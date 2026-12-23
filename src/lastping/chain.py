@@ -127,9 +127,11 @@ class Chain:
     def subnet_price(self):
         return self.s.subnets.subnet_registration_cost()
 
-    def setup_subnet(self, wallet, settings):
-        """Start emissions and set the rules that differ from the chain's defaults."""
+    def setup_subnet(self, wallet, settings, identity=None):
+        """Start emissions, publish the name and set the rules that differ from the chain's defaults."""
         done = {"start": self.send("start", self.bt.StartCall(netuid=self.netuid), wallet)}
+        if identity:
+            done["name"] = self.send("name", self.bt.SetSubnetIdentity(netuid=self.netuid, **identity), wallet)
         for name, value in settings.items():
             done[name] = self.send(name, self.bt.SetHyperparameter(netuid=self.netuid, name=name, value=value), wallet)
         return done

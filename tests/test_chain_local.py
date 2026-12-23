@@ -5,6 +5,8 @@ pytest -m localnet
 """
 
 import hashlib
+import pathlib
+import runpy
 import time
 
 import pytest
@@ -28,6 +30,9 @@ def test_open_lock_pay_and_burn():
     from lastping.chain import Chain
     from lastping.locks import fits, parse
 
+    tool = runpy.run_path(str(pathlib.Path(__file__).parents[1] / "tools" / "open_subnet.py"))
+    RULES, NAME = tool["RULES"], tool["NAME"]
+
     tag = str(int(time.time()))
     rich, owner, alice, copycat = Wallet("Alice"), *[Wallet(n + tag) for n in ("owner", "alice", "copycat")]
     chain = Chain(URL, wallet=owner)
@@ -37,7 +42,7 @@ def test_open_lock_pay_and_burn():
     for w, tao in ((owner, price + 100), (alice, 20), (copycat, 20)):
         assert chain.send("fund", chain.bt.Transfer(dest_ss58=w.coldkey.ss58_address, amount_tao=tao), rich)["ok"]
     chain.open_subnet(owner)
-    done = chain.setup_subnet(owner, {"immunity_period": 65535, "commit_reveal_weights_enabled": False})
+    done = chain.setup_subnet(owner, RULES, NAME)
     assert all(d["ok"] for d in done.values()), done
     for w in (alice, copycat):
         assert chain.join(w)["ok"]

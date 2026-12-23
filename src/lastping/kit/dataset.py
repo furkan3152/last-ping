@@ -58,10 +58,7 @@ class Dataset:
                         flat = np.unpackbits(x[k + "_ok"], axis=1)[:, : int(np.prod(shape[1:]))]
                         x[k + "_ok"] = flat.reshape(shape).astype("f4")
             parts.append(Dataset(x, *meta))
-        if len(parts) == 1:
-            return parts[0]
-        return Dataset({k: np.concatenate([p.inputs[k] for p in parts]) for k in parts[0].inputs},
-                       *[np.concatenate([getattr(p, f) for p in parts]) for f in ("xy", "buoy", "night", "hour")])
+        return parts[0] if len(parts) == 1 else _join(parts, [])
 
 
 class _Later:
@@ -96,9 +93,29 @@ def make(nights, sources, hours=(0,)):
             except SourceNotReady as e:
                 missing.append((night, hour, str(e)))
                 continue
-            n = len(p)
-            parts.append(Dataset(p.inputs, xy, p.code, np.full(n, np.datetime64(night)), np.full(n, hour, "i1")))
+            parts.append(_part(p, xy, night, hour))
+    return _join(parts, missing), missing
+
+
+def from_record(nights, record):
+    """The finished nights of a public record: the exam of yesterday is a lesson for tomorrow."""
+    parts, missing, there = [], [], set(record.nights())
+    for night in nights:
+        xy = record.truth(night) if night in there else None
+        if xy is None:
+            missing.append((night, 0, "not finished, or not in this record"))
+        else:
+            parts.append(_part(record.package(night), xy.astype("f4"), night, 0))
+    return _join(parts, missing), missing
+
+
+def _part(p, xy, night, hour):
+    n = len(p)
+    return Dataset(p.inputs, xy, p.code, np.full(n, np.datetime64(night)), np.full(n, hour, "i1"))
+
+
+def _join(parts, missing):
     if not parts:
         raise SourceNotReady(f"no complete night, first problem: {missing[:1]}")
     return Dataset({k: np.concatenate([p.inputs[k] for p in parts]) for k in parts[0].inputs},
-                   *[np.concatenate([getattr(p, f) for p in parts]) for f in ("xy", "buoy", "night", "hour")]), missing
+                   *[np.concatenate([getattr(p, f) for p in parts]) for f in ("xy", "buoy", "night", "hour")])

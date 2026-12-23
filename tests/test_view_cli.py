@@ -9,6 +9,7 @@ from test_validator import FIRST, N, Ocean, quiet, when
 
 from lastping import validator
 from lastping.cli import main
+from lastping.kit.dataset import Dataset
 from lastping.record import Record
 from lastping.validator import run_once
 from lastping.view import publish
@@ -95,6 +96,16 @@ def test_verify_says_when_a_file_is_not_published_yet(published, capsys):
     assert main(["verify", str(FIRST), "--record", str(record.root)]) == 0
     assert "plain: the file is not published yet" in capsys.readouterr().out
     path.write_bytes(body)
+
+
+def test_finished_nights_become_a_training_set(published, capsys):
+    record, folder = published
+    out = folder / "more.npz"
+    assert main(["dataset", str(FIRST), "2027-01-03", str(out), "--from-record", str(record.root)]) == 0
+    assert "left out 2027-01-03" in capsys.readouterr().out
+    d = Dataset.load(out)
+    assert len(d) == N and np.allclose(d.xy, record.truth(FIRST), atol=1e-3)
+    assert np.allclose(d.inputs["track"], record.package(FIRST).inputs["track"], atol=0.03)
 
 
 def test_mistakes_get_one_sentence(published, tmp_path, capsys):

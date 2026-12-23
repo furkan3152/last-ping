@@ -56,3 +56,4 @@ MAX_LOCK_BYTES = 512
 NETWORK = "test"                # Bittensor testnet
 NETUID = None                   # number of our subnet there, set when it is open
 RECORD_URL = "https://furkan3152.github.io/last-ping-record"
+TRAINING = tuple(f"{RECORD_URL}/training/{part}.npz" for part in ("2026-10-14_2026-11-17", "2026-11-18_2026-12-22"))

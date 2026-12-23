@@ -9,7 +9,7 @@ import sys
 import time
 
 from . import config
-from .config import EXAM_DAYS, HORIZONS, MARGIN, NETWORK, RECORD_URL
+from .config import EXAM_DAYS, HORIZONS, MARGIN, NETWORK, RECORD_URL, TRAINING
 
 UTC = dt.timezone.utc
 
@@ -32,10 +32,12 @@ def main(argv=None):
     add("exam", exam, "examine a file on recorded nights, exactly as the subnet does", file, record,
         (["--nights"], {"type": int, "default": 14}))
     add("train", train, "train the starter network and write one ONNX file", (["out"], {"type": pathlib.Path}),
-        (["--data"], {"nargs": "+", "required": True, "help": "training set files"}),
+        (["--data"], {"nargs": "+", "default": TRAINING, "help": "training set files or addresses, by default the published set"}),
         (["--kind"], {"default": "starter", "choices": ["starter", "wind", "plain", "strong"]}),
         (["--seed"], {"type": int, "default": 0}), (["--until"], {"help": "last night to learn from, for example 2026-12-05"}))
-    add("dataset", dataset, "make a training set from the public sources", (["first"], {}), (["last"], {}), (["out"], {}),
+    add("dataset", dataset, "make a training set from the public sources, or from the finished nights of a record",
+        (["first"], {"help": "first night, 2026-12-01"}), (["last"], {"help": "last night"}), (["out"], {}),
+        (["--from-record"], {"metavar": "RECORD", "help": "take the nights of this record, no other download is needed"}),
         (["--cache"], {"default": "cache"}), (["--hours"], {"default": "0", "help": "start hours, for example 0,6,12,18"}))
     add("join", join, "register your hotkey in the subnet", *net, *keys)
     add("lock", lock, "write the fingerprint of your file to the chain", file,
@@ -100,6 +102,19 @@ def exam(a):
         print(f"an exam needs {-MARGIN:+.0%} over {EXAM_DAYS} nights: {sum(r <= 1 - MARGIN for r in ratio)} of {len(ratio)} windows pass")
 
 
+def _local(where):
+    """A file on this computer. Published parts of the training set are downloaded once."""
+    if not str(where).startswith("https://"):
+        return where
+    from .record import open_record
+
+    folder, name = str(where).rsplit("/", 1)
+    store = open_record(folder)
+    if not store.has(name):
+        raise ValueError(f"there is no {where}")
+    return store.root / name
+
+
 def train(a):
     import numpy as np
 
@@ -107,7 +122,7 @@ def train(a):
     from .kit.net import KINDS, export
     from .kit.train import assemble, features, fit
 
-    d = Dataset.load(*a.data)
+    d = Dataset.load(*[_local(x) for x in a.data])
     if a.until:
         d = d.pick(d.night <= np.datetime64(a.until))
     print(f"{len(d)} questions from {len(np.unique(d.night))} nights, the last one {d.night.max()}")
@@ -117,12 +132,16 @@ def train(a):
 
 
 def dataset(a):
-    from .kit.dataset import make
+    from .kit.dataset import from_record, make
+    from .record import open_record
     from .sources import Sources
 
     first, last = dt.date.fromisoformat(a.first), dt.date.fromisoformat(a.last)
     nights = [first + dt.timedelta(days=k) for k in range((last - first).days + 1)]
-    d, missing = make(nights, Sources(a.cache), [int(h) for h in a.hours.split(",")])
+    if a.from_record:
+        d, missing = from_record(nights, open_record(a.from_record))
+    else:
+        d, missing = make(nights, Sources(a.cache), [int(h) for h in a.hours.split(",")])
     d.save(a.out)
     print(f"{len(d)} questions written to {a.out}")
     for night, hour, why in missing:
