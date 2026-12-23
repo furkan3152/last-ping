@@ -18,6 +18,7 @@
   <div class="title">
     <p class="brand"><a href="#top">Last Ping</a></p>
     <h1>Where is it now?</h1>
+    <p class="what">When something drifting at sea goes silent, Last Ping draws where to look. It is a Bittensor subnet, and the sea itself marks it every night.</p>
     <p class="lead" id="hero-text" aria-live="polite">Loading a real buoy from the record…</p>
     <div class="controls">
       <div class="choice" id="hero-hours" role="group" aria-label="Hours after the last ping"></div>
@@ -55,7 +56,7 @@
 
   <section id="silent" aria-labelledby="silent-title">
     <h2 id="silent-title">Mine went silent</h2>
-    <p class="wide">Give the last days of its track. The champion's own file runs here in your browser and draws where to look. Your track never leaves this page.</p>
+    <p class="wide">Give the last days of its track. The best file so far runs here in your browser and draws where to look. Your track never leaves this page.</p>
     <div class="spread tool">
       <form id="tool">
         <label class="drop" id="drop"><input type="file" id="file" accept=".csv,.txt,.tsv,.gpx"><b>Drop a CSV or GPX file</b><span>or tap to choose one. It needs time (UTC), latitude and longitude, and at least one day of track.</span></label>
@@ -68,9 +69,29 @@
         </div>
         <p id="tool-text" class="note" role="status"></p>
       </form>
-      <div class="chart" id="tool-chart"><p class="empty">The chart appears here.</p></div>
+      <div class="chart" id="tool-chart">
+        <div class="empty">
+          <p>The search area appears here, drawn like the depths on a sea chart.</p>
+          <ul>
+            <li><i class="s0"></i>the most likely quarter, search here first</li>
+            <li><i class="s1"></i>1 in 2 chance up to here</li>
+            <li><i class="s2"></i>3 in 4</li>
+            <li><i class="s3"></i>9 in 10</li>
+          </ul>
+        </div>
+      </div>
     </div>
     <p class="note">This is a research tool, not a rescue order. If someone is missing at sea, call the coast guard first. In most of Europe dial 112.</p>
+  </section>
+
+  <section class="who" aria-labelledby="who-title">
+    <h2 id="who-title">Who goes looking</h2>
+    <dl>
+      <div><dt>Search and rescue</dt><dd>The US Coast Guard drops marker buoys with GPS to see where the water in a search area is going. Such a track is exactly what the model reads, and it answers with the next three days.</dd></div>
+      <div><dt>Fishing fleets</dt><dd>When the satellite buoy on lost gear stops answering, the boat can steer for where the gear is today, not for where it was last week.</dd></div>
+      <div><dt>Ocean robots</dt><dd>A float or a glider that lost its link drifts like any buoy. Its team loads the track and gets an area to sail to.</dd></div>
+    </dl>
+    <p class="note">These are the people we are building for. None of them is a customer yet.</p>
   </section>
 
   <section id="champions" aria-labelledby="champions-title">
@@ -81,9 +102,12 @@
 
   <section class="story" aria-labelledby="story-title">
     <h2 id="story-title">It started with ninety buoys</h2>
+    <div class="spread"><div>
     <p>In 2021 DARPA, the research agency of the US Department of Defense, showed 32 teams the last 20 days of 90 drifting buoys and asked where they would be ten days later. A team of one won, ahead of an oceanographic institute and a university centre. Then the challenge ended.</p>
     <p>The sea did not. Last Ping asks a similar question every night, on more than a thousand buoys, and what stays behind is one open model that anyone can download.</p>
     <p><a href="https://www.darpa.mil/news/2021/turbulence-challenge-winners">DARPA on the winners</a></p>
+    </div>
+    <figure><canvas id="dots" role="img"></canvas><figcaption id="dots-text"></figcaption></figure></div>
   </section>
 
   <section class="check" aria-labelledby="check-title">

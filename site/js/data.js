@@ -73,11 +73,11 @@ export class World {
   at(layer, step, lat, lon) {
     const [ny, nx] = layer.shape.slice(-2), base = step * 2 * ny * nx;
     const y = (lat - layer.lat0) / layer.dlat, x = (((lon - layer.lon0) % 360 + 360) % 360) / layer.dlon;
-    const y0 = Math.floor(y), x0 = Math.floor(x);
+    const y0 = Math.floor(y), x0 = Math.floor(x), ring = Math.abs(nx * layer.dlon - 360) < 1e-3;
     let u = 0, v = 0, total = 0;
     for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
-      const yy = y0 + j, xx = (x0 + i) % nx;
-      if (yy < 0 || yy >= ny) continue;
+      const yy = y0 + j, xx = ring ? (x0 + i) % nx : x0 + i;
+      if (yy < 0 || yy >= ny || xx >= nx) continue;
       const k = base + yy * nx + xx, a = layer.values[k], b = layer.values[k + ny * nx];
       if (a === LAND || b === LAND) continue;
       const w = (1 - Math.abs(y - yy)) * (1 - Math.abs(x - (x0 + i)));

@@ -57,13 +57,14 @@ export class SeaChart {
   draw() {
     const { scene: s, svg } = this;
     const W = this.box.clientWidth, H = this.box.clientHeight;
-    if (!W || !H) return;
+    if (W < 120 || H < 120) return;
     const [fx, fy] = typeof this.focus === "function" ? this.focus(W, H) : this.focus;
     const room = Math.min(W * Math.min(fx, 1 - fx), H * Math.min(fy, 1 - fy)) - FRAME - 6;
     this.k = room / s.reach;
     [this.cx, this.cy] = [W * fx, H * fy];
     this.degree = [KM_PER_DEGREE * Math.cos(s.lat * Math.PI / 180), KM_PER_DEGREE];       // km per degree east, north
     const id = this.id ??= "c" + Math.random().toString(36).slice(2, 8);
+    if (s.wind) this.corner = this.freeCorner(W, H);
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     svg.setAttribute("aria-label", s.label ?? "Chart of the last known track");
     const inner = el("clipPath", { id }, el("rect", { x: FRAME, y: FRAME, width: W - 2 * FRAME, height: H - 2 * FRAME }));
@@ -71,11 +72,12 @@ export class SeaChart {
     svg.replaceChildren(el("defs", {}, inner), sea, this.frame(W, H));
     sea.append(this.grid(W, H), this.shore(), this.name(W, H));
     if (s.map && answered(s.map)) sea.append(this.tints(s.map));
+    if (s.likely) sea.append(el("path", { d: "M" + s.likely.map(([e, n]) => `${this.x(e).toFixed(1)} ${this.y(n).toFixed(1)}`).join("L"), class: "likely" }));
     sea.append(this.way(), this.pings());
     if (s.truth) sea.append(this.found());
     if (s.guess) sea.append(this.guessed());
     sea.append(this.scale(W, H));
-    if (s.wind) sea.append(this.rose(W));
+    if (s.wind) sea.append(this.rose());
   }
 
   // --- the paper ---------------------------------------------------------------------------
@@ -114,7 +116,7 @@ export class SeaChart {
       for (const t of out) {
         const y = this.y(t.km), end = Math.max(this.y(t.km + step), FRAME);
         if (t.dark && y > end) g.append(el("rect", { x, y: end, width: b, height: y - end, class: "bar" }));
-        if (t.label && !left && y > 60 && y < H - 40) {
+        if (t.label && !left && y > 60 && y < H - 40 && !(this.scene.wind && this.corner[0] > W / 2 && Math.abs(y - this.corner[1] - 8) < 60)) {
           g.append(el("text", { x: W - FRAME - 6, y: y + 4, class: "degree", "text-anchor": "end" }, text(t.m, "N", "S")));
         }
       }
@@ -165,10 +167,18 @@ export class SeaChart {
     return g;
   }
 
-  rose(W) {
+  freeCorner(W, H) {                                          // the corner of the chart where the wind hides the least
+    const right = W - FRAME - 48, top = FRAME + 48, low = H - FRAME - 76;
+    const free = W > 900 ? [[right, top], [right, low]] : [[right, top], [right, low], [FRAME + 48, top]];
+    const s = this.scene, busy = [...s.track.map(p => [p[1], p[2]]), ...(s.map ?? []).map(m => [m[1], m[2]]), ...(s.truth ? [s.truth] : [])];
+    const near = ([x, y]) => busy.filter(([e, n]) => Math.abs(this.x(e) - x) < 80 && Math.abs(this.y(n) - y) < 72).length;
+    return free.map(c => [near(c), c]).sort((a, b) => a[0] - b[0])[0][1];
+  }
+
+  rose() {
     const [u, v] = this.scene.wind, speed = Math.hypot(u, v), r = 24;
     const turn = Math.atan2(u, v) * 180 / Math.PI;
-    const g = el("g", { class: "rose", transform: `translate(${W - FRAME - 46} ${FRAME + 48})` });
+    const g = el("g", { class: "rose", transform: `translate(${this.corner})` });
     for (let a = 0; a < 360; a += 30) g.append(el("line", { x1: 0, y1: -r, x2: 0, y2: -r - (a % 90 ? 3 : 6), transform: `rotate(${a})` }));
     g.append(el("circle", { r }), el("path", { d: "M0 15V-15M-5 -8L0 -16L5 -8", class: "arrow", transform: `rotate(${turn})` }),
       el("text", { y: r + 20, "text-anchor": "middle" }, `wind ${speed.toFixed(0)} m/s`));
@@ -189,7 +199,10 @@ export class SeaChart {
     for (const [h, e, n] of track) {
       if (h === 0 || h % 24) continue;
       const x = this.x(e), y = this.y(n), side = e <= 0 ? -1 : 1;
-      g.append(el("circle", { cx: x, cy: y, r: 2.6 }), el("text", { x: x + side * 8, y: y + 4, "text-anchor": side < 0 ? "end" : "start" }, day(time + h * 3600)));
+      g.append(el("circle", { cx: x, cy: y, r: 2.6 }));
+      if (x + side * 58 > FRAME && x + side * 58 < this.box.clientWidth - FRAME) {
+        g.append(el("text", { x: x + side * 8, y: y + 4, "text-anchor": side < 0 ? "end" : "start" }, day(time + h * 3600)));
+      }
     }
     return g;
   }

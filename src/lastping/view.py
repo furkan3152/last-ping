@@ -19,7 +19,7 @@ LAND = -128
 
 
 def publish(record, sources=None, network=None, netuid=None, now=None):
-    """Bring everything the site needs up to date. Only files that changed are written."""
+    """Bring everything the site needs up to date. Nights that did not change are left alone."""
     line = standing(record)
     nights = []
     for night in record.nights():
@@ -30,7 +30,7 @@ def publish(record, sources=None, network=None, netuid=None, now=None):
                "fingerprint": note.get("fingerprint"), "on_chain": note.get("on_chain"), "built_at": note.get("built_at"),
                "known": [], "files": len(note.get("answers", {}))}
         if note["valid"]:
-            show = line["best"] if line["best"] in note["answers"] else "starter"
+            show = next(k for k in (line["best"], "strong", "starter") if k in note["answers"])
             row["shown"] = show
             row["known"] = _night(record, night, note, show)
             if sources is not None and not (record.root / f"nights/{night}/world.bin").exists():
@@ -59,8 +59,11 @@ def publish(record, sources=None, network=None, netuid=None, now=None):
 
 def _night(record, night, note, show):
     """view.json: places, the shown file's maps, the truth. tracks.bin: hourly tracks, once."""
-    p, folder = record.package(night), record.root / f"nights/{night}"
-    xy, known = [], []
+    folder = record.root / f"nights/{night}"
+    old = json.loads((folder / "view.json").read_bytes()) if (folder / "view.json").exists() else {}
+    if old.get("shown") == show and [t is not None for t in old["truth"]] == [record.has(f"nights/{night}/truth-{h}.npz") for h in HORIZONS]:
+        return [sum(v is not None for v in t) if t else None for t in old["truth"]]
+    p, xy, known = record.package(night), [], []
     for h in HORIZONS:
         name = f"nights/{night}/truth-{h}.npz"
         t = record.arrays(name) if record.has(name) else None
@@ -78,10 +81,7 @@ def _night(record, night, note, show):
             "wind": [round(float(v), 1) for v in wind.ravel()], "maps": [round(float(v), 4) for v in maps.reshape(n, -1).ravel()], "truth": xy,
             "area90": [[round(float(v)) for v in a] for a in area.T],
             "swept": [[round(float(v), 1) if np.isfinite(v) else None for v in a] if t else None for a, t in zip(found.T, xy)]}
-    body = json.dumps(view, separators=(",", ":")).encode()
-    path = folder / "view.json"
-    if not path.exists() or path.read_bytes() != body:
-        path.write_bytes(body)
+    (folder / "view.json").write_text(json.dumps(view, separators=(",", ":")))
     if not (folder / "tracks.bin").exists():
         t = np.round(p.inputs["track"] / TRACK_UNIT).clip(-32767, 32767).astype("<i2")
         t[p.inputs["track_ok"] == 0] = -32768
@@ -90,28 +90,24 @@ def _night(record, night, note, show):
 
 
 def _world(record, night, sources):
-    """The night's winds (1 degree) and currents (half a degree) of the whole world in one small file.
+    """The night's winds (every degree) and currents (as published) of the whole world in one small file.
 
     With it a browser can put the same questions to the same model, for any track, without sending the track anywhere.
     """
     parts, head = [], {"night": str(night), "layers": []}
 
-    def add(name, values, unit, lat0, dlat, dlon, **more):
+    def add(name, values, unit, lat0, dlat, lon0, dlon, **more):
         v = np.where(np.isfinite(values), np.round(values / unit).clip(-127, 127), LAND).astype("i1")
-        head["layers"].append({"name": name, "shape": list(v.shape), "unit": unit, "lat0": lat0, "dlat": dlat, "lon0": 0.0,
+        head["layers"].append({"name": name, "shape": list(v.shape), "unit": unit, "lat0": lat0, "dlat": dlat, "lon0": lon0,
                                "dlon": dlon, **more})
         parts.append(v.tobytes())
 
-    def sample(grid, lat, lon):
-        return np.moveaxis(grid.at(*np.meshgrid(lat, lon, indexing="ij")), -1, 0)
-
-    lat, lon = np.arange(-90.0, 90.1, 1.0), np.arange(0.0, 360.0, 1.0)
     hours = [*WIND_HOURS, 78, 84, 90]                  # a bit longer, for trackers that went silent during the day
-    wind = np.stack([sample(sources.wind(night, h), lat, lon) for h in hours])
-    add("wind", wind, WIND_UNIT, -90.0, 1.0, 1.0, hours=hours)
-    lat, lon = np.arange(-80.0, 80.1, 0.5), np.arange(0.0, 360.0, 0.5)
-    add("current", sample(sources.current(night, CURRENT_LEADS[0]), lat, lon), CURRENT_UNIT, -80.0, 0.5, 0.5)
-    add("satellite", sample(sources.satellite(night), lat, lon), CURRENT_UNIT, -80.0, 0.5, 0.5)
+    places = np.meshgrid(np.arange(-90.0, 90.1, 1.0), np.arange(0.0, 360.0, 1.0), indexing="ij")
+    wind = np.stack([np.moveaxis(sources.wind(night, h).at(*places), -1, 0) for h in hours])
+    add("wind", wind, WIND_UNIT, -90.0, 1.0, 0.0, 1.0, hours=hours)
+    for name, g in ("current", sources.current(night, CURRENT_LEADS[0])), ("satellite", sources.satellite(night)):
+        add(name, g.values, CURRENT_UNIT, g.lat0, g.dlat, g.lon0, g.dlon)
     body = json.dumps(head, separators=(",", ":")).encode()
     body = len(body).to_bytes(4, "little") + body + b"".join(parts)
     (record.root / f"nights/{night}/world.bin").write_bytes(gzip.compress(body, 9, mtime=0))

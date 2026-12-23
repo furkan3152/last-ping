@@ -11,6 +11,7 @@ const $ = id => document.getElementById(id);
 const date = (d, more = {}) => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC", ...more });
 const number = n => n.toLocaleString("en-US");
 const dist = v => v < 10 ? v.toFixed(1) : Math.round(v).toString();
+const nameOf = (source, key) => source.entry(key)?.label?.name ?? { starter: "Starter network", plain: "Plain formula", strong: "Strong formula" }[key] ?? key;
 const median = a => { const s = a.filter(v => v !== null).sort((x, y) => x - y); return s.length ? s[s.length >> 1] : null; };
 
 function choice(box, options, value, change) {
@@ -33,7 +34,7 @@ const [live, rehearsal, land50, land110] = await Promise.all([
   Source.open(RECORD), Source.open(RECORD + "rehearsal/"), loadLand("data/land-50m.json"), fetch("data/land-110m.json").then(r => r.json())]);
 const sources = [live, rehearsal].filter(Boolean);
 if (!sources.length) $("hero-text").textContent = "The public record cannot be reached right now. Please try again in a minute.";
-else { hero(); tonight(); silent(); champions($("lines"), sources); foot(); }
+else { hero(); tonight(); silent(); champions($("lines"), live, rehearsal); story(); foot(); }
 
 // --- the question ------------------------------------------------------------------------
 
@@ -80,7 +81,8 @@ async function hero() {
     $("hero-show").hidden = open;
     $("hero-next").classList.toggle("main", open);
     const mine = tries.map(t => t[0]), its = tries.map(t => t[1]);
-    $("hero-score").textContent = tries.length > 1 ? `After ${tries.length} tries: you ${dist(median(mine))} km, the model ${dist(median(its))} km off in the middle case.` : "";
+    $("hero-score").textContent = tries.length > 1 ? `After ${tries.length} tries: you ${dist(median(mine))} km off in the middle case, the model ${dist(median(its))} km.`
+      : from.index.replay ? "From our rehearsal on past nights. The model had learned only from nights before 22 November." : "";
   }
 
   choice($("hero-hours"), HOURS.map((v, j) => [j, `${v} hours`]), 0, v => { h = v; guess = null; open = false; draw(); });
@@ -118,7 +120,7 @@ async function tonight() {
 
   function draw() {
     world.show(night, h);
-    const known = night.truth[h], name = row.source.entry(row.shown)?.label?.name ?? row.shown;
+    const known = night.truth[h], name = nameOf(row.source, row.shown);
     const next = HOURS.findIndex((_, j) => row.known[j] === null), text = $("tonight-text");
     if (next === 0) {
       const at = Date.parse(row.night + "T00:00:00Z") + (HOURS[0] + 6) * 3600e3, left = at - Date.now();
@@ -194,12 +196,14 @@ async function silent() {
       const wanted = [...new Set([nights.find(n => n[1] <= c.time + 72 * 3600) ?? newest, own].map(n => n[0]))];
       say("Fetching the winds and currents…");
       const worlds = await Promise.all(wanted.map(n => from.world(n)));
+      const inputs = toInputs(c, worlds), ahead = [21, 22, 23, 24].map(k => inputs.wind[0].slice(k * 2, k * 2 + 2));
+      c.wind = [0, 1].map(j => ahead.reduce((a, w) => a + w[j], 0) / ahead.length);
       say("Starting the model. The first time this takes a few seconds…");
-      answer = await ask(from, best.sha256, toInputs(c, worlds));
+      answer = await ask(from, best.sha256, inputs);
       const since = (Date.now() / 1000 - c.time) / 3600;
       $("elapsed").value = Math.max(1, Math.min(72, Math.round(since)));
       $("tool-out").hidden = false;
-      say(`The file ${best.label?.name ?? best.key} answered in ${Math.max(1, Math.round(answer.ms))} ms on your device. Its fingerprint matches the published one.` + (since > 72 ? " The last ping is more than three days old, which is as far as the model looks." : ""));
+      say(`${from.index.best ? "The champion, " : ""}${nameOf(from, best.key)}, answered in ${Math.max(1, Math.round(answer.ms))} ms on your device. Its fingerprint matches the published one.` + (since > 72 ? " The last ping is more than three days old, which is as far as the model looks." : ""));
       draw();
     } catch (e) {
       $("tool-out").hidden = true;
@@ -212,12 +216,13 @@ async function silent() {
     const h = +$("elapsed").value, map = between(answer.maps, HOURS, h), f = field(map), track = c.track.map((p, k) => [-k, ...p]).filter((_, k) => c.ok[k]);
     if (!chart) { $("tool-chart").replaceChildren(); chart = new SeaChart($("tool-chart"), { land: land50 }); }
     const wide = answer.maps[2], reach = Math.max(reachOf(track, 1), 1.1 * Math.hypot(...middle(wide)) + 2 * Math.max(wide[0][3], wide[0][4]));
-    chart.show({ lat: c.lat, lon: c.lon, time: c.time, track, map, reach, label: `Search area ${h} hours after the last ping` });
+    const likely = [[0, 0], ...HOURS.filter(v => v < h).map((v, k) => middle(answer.maps[k])), middle(map)];
+    chart.show({ lat: c.lat, lon: c.lon, time: c.time, track, map, reach, likely, wind: c.wind, label: `Search area ${h} hours after the last ping` });
     $("elapsed-label").textContent = `${h} hours after the last ping, ${clock(c.time + h * 3600)} UTC on ${date(new Date((c.time + h * 3600) * 1000).toISOString().slice(0, 10))}`;
     const [e, n] = middle(map), [lat, lon] = moveKm(c.lat, c.lon, e, n);
     $("facts").innerHTML = "";
-    for (const [k, v] of [["Start here", place(lat, lon)], ["Half of the probability", `${km2(f.areas[1])} km²`], ["90% of it", `${km2(f.areas[3])} km²`],
-      ["Drifted", `${dist(Math.hypot(e, n))} km from the last ping`]]) {
+    for (const [k, v] of [["Look here first", place(lat, lon)], ["Drifted", `about ${dist(Math.hypot(e, n))} km since the last ping`],
+      ["1 in 2 chance", `within ${km2(f.areas[1])} km²`], ["9 in 10 chance", `within ${km2(f.areas[3])} km²`]]) {
       const [a, b] = [document.createElement("dt"), document.createElement("dd")];
       a.textContent = k; b.textContent = v; $("facts").append(a, b);
     }
@@ -237,6 +242,22 @@ async function silent() {
     a.download = `last-ping-${h}h.geojson`;
     a.click();
   }
+}
+
+// --- ninety buoys once, more than a thousand every night ----------------------------------------------------
+
+function story() {
+  const night = (live ?? rehearsal).nights().at(-1), canvas = $("dots"), per = 46, rows = Math.ceil(night.cases / per), step = 22;
+  canvas.width = per * step; canvas.height = rows * step;
+  const g = canvas.getContext("2d");
+  for (let k = 0; k < night.cases; k++) {
+    g.beginPath();
+    g.arc((k % per + 0.5) * step, (Math.floor(k / per) + 0.5) * step, 6.5, 0, 7);
+    g.fillStyle = k < 90 ? "#b3186d" : "#7db1d4";
+    g.fill();
+  }
+  $("dots-text").innerHTML = `<span class="key then">90 buoys, asked about once in 2021</span><span class="key now">${number(night.cases)} buoys, asked about on ${date(night.night)}</span>`;
+  canvas.setAttribute("aria-label", `90 dots of ${number(night.cases)} are coloured`);
 }
 
 function foot() {
