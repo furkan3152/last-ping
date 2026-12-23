@@ -50,3 +50,8 @@ FULL_PAY = math.log(2.0)       # halving the area earns the whole pool
 LOCK_PREFIX = "lastping1"
 LOCK_CHANNEL = 1
 MAX_LOCK_BYTES = 512
+
+# --- where things are --------------------------------------------------------------------
+NETWORK = "test"                # Bittensor testnet
+NETUID = None                   # number of our subnet there, set when it is open
+RECORD_URL = "https://furkan3152.github.io/last-ping-record"

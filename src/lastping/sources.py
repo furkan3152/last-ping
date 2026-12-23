@@ -176,15 +176,16 @@ def wind_run(night, hour):
 
 
 class Sources:
-    """Downloads with a cache. `offline=True` reads the cache only."""
+    """Downloads with a cache. `offline=True` reads the cache only. `have` may bring a file into the cache first."""
 
-    def __init__(self, cache, offline=False):
+    def __init__(self, cache, offline=False, have=None):
         self.cache = pathlib.Path(cache)
         self.offline = offline
+        self.have = have or (lambda name: (self.cache / name).exists())
 
     def _grid(self, name, unit, fetch):
         path = self.cache / (name + ".npz")
-        if not path.exists():
+        if not self.have(name + ".npz"):
             if self.offline:
                 raise SourceNotReady(f"not in the cache: {name}")
             _save_grid(path, fetch(), unit)
@@ -276,8 +277,9 @@ class Sources:
 
     # buoys: NOAA OSMC, everything that calls itself a drifting buoy
     def reports(self, night):
-        path = self.cache / f"reports/{night:%Y-%m-%d}.csv.gz"
-        if path.exists():
+        name = f"reports/{night:%Y-%m-%d}.csv.gz"
+        path = self.cache / name
+        if self.have(name):
             return parse_reports(gzip.decompress(path.read_bytes()), night)
         if self.offline:
             raise SourceNotReady(f"not in the cache: {path.name}")
