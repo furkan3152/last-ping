@@ -11,7 +11,7 @@ import tempfile
 
 import numpy as np
 
-from .config import COMPONENTS, FIELDS, HORIZONS, MAX_FILE_BYTES, MAX_MEMORY_BYTES, MAX_SECONDS
+from .config import COMPONENTS, FIELDS, HORIZONS, MAX_FILE_BYTES, MAX_MEMORY_BYTES, MAX_SECONDS, MAX_UNANSWERED
 
 SANDBOX = pathlib.Path(__file__).with_name("sandbox.py")
 MAX_CENTRE_KM = 20000.0
@@ -23,10 +23,11 @@ class BadModel(Exception):
 
 @dataclasses.dataclass(frozen=True)
 class Run:
-    maps: np.ndarray          # [N, 3, 5, 6]
+    maps: np.ndarray          # [N, 3, 5, 6], all weights zero where the file gave no valid map
     seconds: float
     memory_mb: float
     onnxruntime: str
+    unanswered: int = 0
 
 
 def _start(folder, *args):
@@ -68,17 +69,21 @@ def predict(path, inputs):
         raise BadModel(f"crashed (code {done.returncode}), often a sign of too much memory")
     if head["memory"] > MAX_MEMORY_BYTES:
         raise BadModel(f"needs more memory than allowed ({head['memory'] / 2 ** 20:.0f} MB)")
-    maps = np.frombuffer(body, "<f4").reshape(n, len(HORIZONS), COMPONENTS, FIELDS)
-    _check_maps(maps)
-    return Run(maps, head["seconds"], head["memory"] / 2 ** 20, head["onnxruntime"])
+    maps, unanswered = _valid(np.frombuffer(body, "<f4").reshape(n, len(HORIZONS), COMPONENTS, FIELDS).copy())
+    return Run(maps, head["seconds"], head["memory"] / 2 ** 20, head["onnxruntime"], unanswered)
 
 
-def _check_maps(m):
-    w = m[..., 0]
-    if not np.isfinite(m).all():
-        raise BadModel("a map holds a value that is not a number")
-    if (w < 0).any() or np.abs(w.sum(-1) - 1).max() > 1e-3:
-        raise BadModel("the weights of a map must be positive and sum to 1")
-    used = w > 0
-    if (m[..., 3:5][used] <= 0).any() or np.abs(m[..., 1:5][used]).max() > MAX_CENTRE_KM:
-        raise BadModel("a map has an ellipse with an impossible place or size")
+def _valid(m):
+    """One strange question must not sink a file: an invalid map counts as no answer. Many of them do."""
+    w, used = m[..., 0], m[..., 0] > 0
+    with np.errstate(invalid="ignore"):
+        wrong = {
+            "a map holds a value that is not a number": ~np.isfinite(m).all((-1, -2)),
+            "the weights of a map must be positive and sum to 1": (w < 0).any(-1) | (np.abs(w.sum(-1) - 1) > 1e-3),
+            "a map has an ellipse with an impossible place or size":
+                (used & ((m[..., 3:5] <= 0).any(-1) | (np.abs(m[..., 1:5]) > MAX_CENTRE_KM).any(-1))).any(-1)}
+    bad = np.any(list(wrong.values()), 0)
+    if bad.mean() > MAX_UNANSWERED:
+        raise BadModel(max(wrong, key=lambda k: wrong[k].sum()))
+    m[bad] = [0, 0, 0, 1, 1, 0]
+    return m, int(bad.sum())

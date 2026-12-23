@@ -36,6 +36,11 @@ def loss(maps, xy):
     return -np.log((1 - UNIFORM) * density(maps, np.asarray(xy, float)) + floor)
 
 
+def _whole_reach(maps, area, share):
+    """Without an answer every reachable place has to be searched."""
+    return np.where(np.asarray(maps)[..., 0].sum(-1) > 0, area, share * np.pi * reach_km() ** 2)
+
+
 def day_score(losses):
     """Mean over all cases and horizons with a known truth. Lower is better."""
     return float(np.nanmean(losses))
@@ -67,7 +72,9 @@ def swept_km2(maps, xy):
     def part(m, z):
         p, mass = _samples(m)
         found = density(m, z)[..., None]
-        return np.where(np.isnan(found[..., 0]), np.nan, (mass * (p >= found) / p).sum(-1))
+        with np.errstate(invalid="ignore"):
+            area = _whole_reach(m, (mass * (p >= found) / p).sum(-1), 1)
+        return np.where(np.isnan(found[..., 0]), np.nan, area)
     return _in_parts(part, np.asarray(maps), np.asarray(xy, float))
 
 
@@ -78,5 +85,6 @@ def area90_km2(maps):
         order = np.argsort(-p, axis=-1)
         p, mass = np.take_along_axis(p, order, -1), np.take_along_axis(mass, order, -1)
         inside = np.cumsum(mass, -1) <= 0.9
-        return (mass * inside / p).sum(-1)
+        with np.errstate(invalid="ignore"):
+            return _whole_reach(m, (mass * inside / p).sum(-1), 0.9)
     return _in_parts(part, np.asarray(maps))

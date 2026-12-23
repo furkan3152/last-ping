@@ -36,7 +36,7 @@ def turn(v, u, back=False):
 
 
 def size(v):
-    return torch.sqrt((v * v).sum(-1) + 1e-12)
+    return torch.sqrt((v * v).sum(-1).clamp(min=1e-12))       # "+ 1e-12" would vanish in the exported file
 
 
 def solve(a, b):
@@ -55,8 +55,9 @@ class Scene(nn.Module):
 
     def forward(self, track, track_ok, wind, current, current_ok, satellite, satellite_ok, place):
         drift = -track[:, 24]
-        speed = size(drift)
-        u = drift / speed[:, None]
+        speed = size(drift)[:, None]
+        east = torch.tensor([1.0, 0.0])
+        u = torch.where(speed < 1e-3, east, drift / speed)             # back at the same place after a day: any direction
         mirror = torch.where(place[:, :1] < 0, -1.0, 1.0)              # [N, 1]
         flip = torch.cat([torch.ones_like(mirror), mirror], 1)         # [N, 2]
         t = turn(track, u[:, None]) * flip[:, None]

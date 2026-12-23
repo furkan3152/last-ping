@@ -137,3 +137,24 @@ print(os.geteuid() != 0)
 """
     done = runner._start(tmp_path, "-c", code)
     assert done.stdout.decode().split() == ["shut"] * 4 + ["True"], done.stderr.decode()
+
+
+def test_one_strange_question_does_not_sink_a_file(tmp_path):
+    """0/0 for a case at latitude 0: no answer there, all others count."""
+    nodes = [helper.make_node("Div", ["place", "place"], ["ratio"]), helper.make_node("MatMul", ["ratio", "none"], ["nothing"]),
+             helper.make_node("Reshape", ["nothing", "shape"], ["n4"]), helper.make_node("Add", ["base", "n4"], ["maps"])]
+    base = np.tile(np.array((1, 0, 0, 5, 5, 0), "f4"), (1, 3, 1, 1))
+    f = model(tmp_path / "m.onnx", nodes, [("none", np.zeros((3, 6), "f4")), ("shape", np.array([1, 1, 1, 6])), ("base", base)])
+    x = package(200)
+    x["place"][7] = 0
+    run = predict(f, x)
+    assert run.unanswered == 3 and (run.maps[7, :, :, 0] == 0).all() and np.isfinite(run.maps).all()
+    assert (run.maps[8, :, 0, 0] == 1).all()
+    from lastping.score import area90_km2, loss, reach_km, swept_km2
+    xy = np.zeros((200, 3, 2))
+    assert np.allclose(loss(run.maps, xy)[7], np.log(np.pi * reach_km() ** 2 / 0.01))
+    assert np.allclose(swept_km2(run.maps, xy)[7], np.pi * reach_km() ** 2)
+    assert np.isfinite(area90_km2(run.maps)).all()
+    x["place"][:3] = 0
+    with pytest.raises(BadModel, match="not a number"):
+        predict(f, x)

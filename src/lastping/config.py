@@ -39,6 +39,7 @@ MAX_FILE_BYTES = 10 * 1024 * 1024
 MAX_SECONDS = 5.0
 MAX_MEMORY_BYTES = 1024 ** 3
 DOWNLOAD_SECONDS = 60
+MAX_UNANSWERED = 0.01          # so many questions of a night may stay without a valid map
 
 # --- the line of champions ---------------------------------------------------------
 EXAM_DAYS = 5

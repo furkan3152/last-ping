@@ -146,7 +146,8 @@ def _answer(night, e, p, note, record, log):
             log(f"{night}: {key} gave no valid answer: {why}")
             return
         used = np.flatnonzero((run.maps[..., 0] > 0).any((0, 1)))[-1] + 1
-        record.save_arrays(f"nights/{night}/maps/{key}.npz", maps=run.maps[:, :, :used], seconds=run.seconds)
+        record.save_arrays(f"nights/{night}/maps/{key}.npz", maps=run.maps[:, :, :used], seconds=run.seconds,
+                           unanswered=run.unanswered)
         maps = run.maps[:, :, :used]
         log(f"{night}: {key} answered in {run.seconds:.1f} s")
     note["answers"][key] = content_hash({"maps": maps})

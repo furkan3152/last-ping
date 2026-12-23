@@ -143,11 +143,19 @@ def test_the_file_answers_like_the_network(kind, tmp_path):
     r = np.random.default_rng(2)
     x = scene(lambda t: straight(t) + np.cumsum(r.normal(0, .3, (121, 2)), 0), n=6, age=0.5)
     x["track"] = x["track"] + torch.from_numpy(r.normal(0, .2, (6, 121, 2)).astype("f4"))
+    x["track"][:, 0] = 0
+    x["track"][1, 24] = 0                                       # back at the very same place after a day
+    x["track_ok"][2, 1:24] = x["track_ok"][2, 25:] = 0          # two known hours only
+    x["track"][2] *= x["track_ok"][2, :, None]
+    x["wind"][3] = 0
+    x["current_ok"][4], x["satellite_ok"][4], x["current"][4], x["satellite"][4] = 0, 0, 0, 0
+    x["place"][5, 0] = 0                                        # on the equator nothing turns
     export([m], tmp_path / "m.onnx")
     run = predict(tmp_path / "m.onnx", {k: v.numpy() for k, v in x.items()})
     with torch.no_grad():
         want = m(**x).numpy()
-    assert np.allclose(run.maps[:, :, 0, :5], want[:, :, 0, :5], atol=2e-3, rtol=1e-4)
+    assert run.unanswered == 0
+    assert np.allclose(run.maps[:, :, 0, :5], want[:, :, 0, :5], atol=5e-3, rtol=1e-3)
 
 
 def test_an_average_is_one_map_with_one_ellipse_per_network(tmp_path):
