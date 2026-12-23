@@ -68,10 +68,10 @@ replay without a chain. How it was done, and how to repeat it: [docs/evidence.md
 |---|---|---|
 | Incentive mechanism | Pays for the part of the search area that a file removes and nobody removed before; copies, splits and lucky seeds get nothing. | [docs/design.md](docs/design.md), [tests/test_line.py](tests/test_line.py), `tools/luck.py` |
 | Technical implementation | A nightly job that can be stopped and started at any moment, model files in a process that can open nothing, and one command that recomputes every payment. | [src/lastping/validator.py](src/lastping/validator.py), [src/lastping/runner.py](src/lastping/runner.py), [tests](tests) |
-| Market | Whoever loses contact with something at sea searches a circle around the last known place today. | [docs/business.md](docs/business.md) |
+| Market | Rafts whose buoy is off, ocean robots that lost their link, search and rescue: people already pay for boats and aircraft that go looking. | [docs/business.md](docs/business.md) |
 | Fit with Bittensor | One scarce thing, an honest map, made by open competition, with a truth no validator can invent. | [docs/design.md](docs/design.md#why-a-subnet) |
 | Scale and staying power | The questions renew themselves for free, a night costs twenty seconds of one processor core, and if progress stops, so does the spending. | [docs/design.md](docs/design.md#costs) |
-| Go to market | First the makers and users of drifting trackers, with a free map and a paid alarm service. | [docs/business.md](docs/business.md) |
+| Go to market | First the teams that recover lost rafts, then the makers of trackers: the map is free, watching around the clock is paid. | [docs/business.md](docs/business.md) |
 
 ## Take part
 
