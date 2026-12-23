@@ -283,7 +283,7 @@ def verify(record, night, sources=None, log=print, chain=None):
             say(old is not None and content_hash({"maps": old}) == note["answers"].get(key), f"{key}: answers are the announced ones")
     say(fingerprint(note["package"], note["answers"]) == note["fingerprint"], "the fingerprint")
     if chain is not None and not note.get("on_chain"):
-        log("-     this night is older than the subnet, there is nothing on the chain")
+        log("-     no fingerprint of this night was written to the chain, so nothing proves its date")
     elif chain is not None:
         sent = note["on_chain"]
         at = chain.witness(night, note["fingerprint"], sent["hotkey"], sent["extrinsic"]) if sent["ok"] else None

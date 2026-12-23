@@ -20,6 +20,17 @@ def open_wallet(name, hotkey, path=None):
     return bt.Wallet(name=name, hotkey=hotkey, **({"path": str(path)} if path else {}))
 
 
+def _text(fields):
+    """The plain text of a record, or None. Strangers also write hashes, flags and sealed data there."""
+    kind, value = next(iter(fields[0].items()), ("", None)) if fields and isinstance(fields[0], dict) else ("", None)
+    if "Raw" not in kind or not isinstance(value, str):
+        return None
+    try:
+        return bytes.fromhex(value[2:]).decode() if value.startswith("0x") else value
+    except ValueError:
+        return None
+
+
 class Chain:
     fetch = staticmethod(fetch)
 
@@ -40,18 +51,12 @@ class Chain:
         return float(getattr(v, "rao", v)) / 1e9
 
     def _channel(self, channel):
-        """(hotkey, text, block) of every hotkey that wrote to a channel, as of the last final block."""
+        """(hotkey, text, block) of every hotkey that wrote plain text to a channel, as of the last final block."""
         item = self.bt.storage.Commitments.ChannelCommitmentOf
         for (hotkey, number), v in self.s.query_map(item, [self.netuid], block=self.s.finalized_block):
-            fields = v["info"]["fields"]
-            if number != channel or not fields:
-                continue
-            raw = next(iter(fields[0].values()), "") if isinstance(fields[0], dict) else ""
-            try:
-                text = bytes.fromhex(raw[2:]).decode() if raw.startswith("0x") else str(raw)
-            except ValueError:
-                continue
-            yield str(hotkey), text, int(v["block"])
+            text = _text(v["info"]["fields"]) if number == channel else None
+            if text is not None:
+                yield str(hotkey), text, int(v["block"])
 
     def locks(self, seen=()):
         """New locks with the time of their block and their place in it."""
@@ -60,6 +65,9 @@ class Chain:
             if (hotkey, block) in seen:
                 continue
             info = self.s.block_info(block)
+            if info is None:
+                self.log(f"block {block} with a lock of {hotkey[:8]} cannot be read now, the next start tries again")
+                continue
             place = [i for i, x in enumerate(info.extrinsics) if hotkey in json.dumps(x, default=str)]
             found.append({"hotkey": hotkey, "text": text, "block": block, "index": min(place, default=9999),
                           "block_hash": str(info.hash), "locked_at": info.timestamp.timestamp()})
@@ -131,7 +139,11 @@ class Chain:
         done = self.send("open subnet", self.bt.RegisterSubnet(hotkey_ss58=validator), wallet, tries=1)
         if not done["ok"]:
             raise ChainError(done["note"])
-        self.netuid = max({x.netuid for x in self.s.subnets.all()} - before)
+        new, me = {x.netuid for x in self.s.subnets.all()} - before, wallet.coldkeypub.ss58_address
+        ours = [n for n in new if str(self.s.query(self.bt.storage.SubtensorModule.SubnetOwner, [n])) == me]
+        if not ours:                                                    # others open subnets at the same time
+            raise ChainError("the transaction went through but the new subnet was not found, look with: btcli subnets list")
+        self.netuid = ours[0]
         return self.netuid
 
     def subnet_price(self):
