@@ -1,0 +1,141 @@
+"""The only file that talks to Bittensor (library version 11).
+
+Reads need no key. Everything that signs takes a wallet and returns what the chain answered.
+"""
+
+import datetime as dt
+import json
+import time
+
+from .config import LOCK_CHANNEL
+from .locks import BadLock, lock_text
+
+MARK_CHANNEL = 2                       # the validator writes the fingerprint of every night here
+
+
+class ChainError(Exception):
+    pass
+
+
+def open_wallet(name, hotkey, path=None):
+    import bittensor as bt
+
+    return bt.Wallet(name=name, hotkey=hotkey, **({"path": str(path)} if path else {}))
+
+
+class Chain:
+    def __init__(self, network, netuid=None, wallet=None, log=print):
+        import bittensor as bt
+
+        self.bt, self.s = bt, bt.Subtensor(network)
+        self.netuid, self.wallet, self.log = netuid, wallet, log
+
+    # --- reading ------------------------------------------------------------------------
+    def _state(self, name, *key, pallet="SubtensorModule"):
+        item = getattr(getattr(self.bt.storage, pallet), name)
+        return self.s.query(item, [self.netuid, *key])
+
+    def alpha(self, hotkey):
+        """Everything a hotkey has earned and holds in this subnet."""
+        v = self.s.query(self.bt.storage.SubtensorModule.TotalHotkeyAlpha, [hotkey, self.netuid])
+        return float(getattr(v, "rao", v)) / 1e9
+
+    def _channel(self, channel):
+        """(hotkey, text, block) of every hotkey that wrote to a channel, as of the last final block."""
+        item = self.bt.storage.Commitments.ChannelCommitmentOf
+        for (hotkey, number), v in self.s.query_map(item, [self.netuid], block=self.s.finalized_block):
+            fields = v["info"]["fields"]
+            if number != channel or not fields:
+                continue
+            raw = next(iter(fields[0].values()), "") if isinstance(fields[0], dict) else ""
+            try:
+                text = bytes.fromhex(raw[2:]).decode() if raw.startswith("0x") else str(raw)
+            except ValueError:
+                continue
+            yield str(hotkey), text, int(v["block"])
+
+    def locks(self, seen=()):
+        """New locks with the time of their block and their place in it."""
+        found = []
+        for hotkey, text, block in self._channel(LOCK_CHANNEL):
+            if (hotkey, block) in seen:
+                continue
+            info = self.s.block_info(block)
+            place = [i for i, x in enumerate(info.extrinsics) if hotkey in json.dumps(x, default=str)]
+            found.append({"hotkey": hotkey, "text": text, "block": block, "index": min(place, default=9999),
+                          "block_hash": str(info.hash), "locked_at": info.timestamp.timestamp()})
+        return found
+
+    def fingerprints(self):
+        return {hotkey: text for hotkey, text, _ in self._channel(MARK_CHANNEL)}
+
+    def uids(self):
+        return {str(h): i for i, h in enumerate(self.s.subnets.metagraph(self.netuid).hotkeys)}
+
+    def owner_uid(self):
+        return self.uids()[str(self._state("SubnetOwnerHotkey"))]
+
+    def weights(self):
+        """{validator uid: {uid: share}} as the chain has them now."""
+        out = {}
+        for uid, row in dict(self.s.weights.weights(netuid=self.netuid)).items():
+            total = sum(row.values()) or 1
+            out[int(uid)] = {int(u): w / total for u, w in row.items()}
+        return out
+
+    # --- writing ------------------------------------------------------------------------
+    def send(self, what, intent, wallet=None, tries=3):
+        """Sign and send. Tries again when the network drops a transaction."""
+        for attempt in range(tries):
+            try:
+                r = self.s.execute(intent, wallet or self.wallet)
+            except Exception as e:
+                r, why = None, f"{type(e).__name__}: {e}"
+            else:
+                if r.success:
+                    return {"ok": True, "block_hash": r.block_hash, "extrinsic": r.extrinsic_id}
+                why = str(r.message)
+            self.log(f"{what}: {why[:200]}")
+            if attempt + 1 < tries:
+                time.sleep(13)
+        return {"ok": False, "note": why[:200]}
+
+    def lock(self, wallet, file_sha256, url):
+        text = lock_text(wallet.hotkey.ss58_address, file_sha256, url)
+        return self.send("lock", self.bt.SetChannelCommitment(netuid=self.netuid, mechid=0, channel=LOCK_CHANNEL, data=text), wallet)
+
+    def publish_fingerprint(self, night, value):
+        text = f"lastping1:{night}:{value}"
+        return self.send("fingerprint", self.bt.SetChannelCommitment(netuid=self.netuid, mechid=0, channel=MARK_CHANNEL, data=text))
+
+    def set_weights(self, weights):
+        return self.send("weights", self.bt.SetWeights(netuid=self.netuid, weights={int(k): float(v) for k, v in weights.items()}))
+
+    def join(self, wallet):
+        return self.send("register", self.bt.BurnedRegister(netuid=self.netuid), wallet)
+
+    def open_subnet(self, wallet):
+        """Create a subnet and return its number. Costs TAO: see `subnet_price`."""
+        before = {x.netuid for x in self.s.subnets.all()}
+        done = self.send("open subnet", self.bt.RegisterSubnet(), wallet, tries=1)
+        if not done["ok"]:
+            raise ChainError(done["note"])
+        self.netuid = max({x.netuid for x in self.s.subnets.all()} - before)
+        return self.netuid
+
+    def subnet_price(self):
+        return self.s.subnets.subnet_registration_cost()
+
+    def setup_subnet(self, wallet, settings):
+        """Start emissions and set the rules that differ from the chain's defaults."""
+        done = {"start": self.send("start", self.bt.StartCall(netuid=self.netuid), wallet)}
+        for name, value in settings.items():
+            done[name] = self.send(name, self.bt.SetHyperparameter(netuid=self.netuid, name=name, value=value), wallet)
+        return done
+
+
+def newest_final_time(chain):
+    return dt.datetime.fromtimestamp(chain.s.block_info(chain.s.finalized_block).timestamp.timestamp(), dt.timezone.utc)
+
+
+__all__ = ["BadLock", "Chain", "ChainError", "newest_final_time", "open_wallet"]

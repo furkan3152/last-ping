@@ -54,8 +54,8 @@ class FakeChain:
     def __init__(self):
         self.now, self.sent, self.marks = [], [], []
 
-    def locks(self):
-        return [dict(x) for x in self.now]
+    def locks(self, seen=()):
+        return [dict(x) for x in self.now if (x["hotkey"], x["block"]) not in seen]
 
     def uids(self):
         return {"owner": 0, "alice": 3, "copycat": 4}
@@ -88,7 +88,7 @@ def world(tmp_path, monkeypatch):
 
 
 def lock(hotkey, body, day, hour, block, url="https://example.org/good"):
-    return {"hotkey": hotkey, "text": lock_text(hotkey, hashlib.sha256(body).hexdigest(), url), "block": block,
+    return {"hotkey": hotkey, "text": lock_text(hotkey, hashlib.sha256(body).hexdigest(), url), "block": block, "index": 1,
             "locked_at": when(day, hour).timestamp()}
 
 

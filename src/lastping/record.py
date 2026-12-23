@@ -64,7 +64,7 @@ class Record:
 
     def on_the_line(self):
         """Entries whose file was downloaded and fits its lock."""
-        return [Entry(e["key"], e["hotkey"], e["locked_at"], e["block"], 0, e.get("base", False))
+        return [Entry(e["key"], e["hotkey"], e["locked_at"], e["block"], e["index"], e.get("base", False))
                 for e in self.entries() if e["status"] == "ok"]
 
     def file(self, sha256):

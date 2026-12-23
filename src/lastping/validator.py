@@ -58,14 +58,14 @@ def see_locks(record, chain, log=print):
             body = (BASE_FILES / f"{key}.onnx").read_bytes()
             sha = hashlib.sha256(body).hexdigest()
             record.keep_file(sha, body)
-            entries.append({"key": key, "hotkey": "", "text": "", "block": -1, "locked_at": 0.0, "sha256": sha,
+            entries.append({"key": key, "hotkey": "", "text": "", "block": -1, "index": 0, "locked_at": 0.0, "sha256": sha,
                             "url": "", "status": "ok", "note": "published before the start, never paid", "base": True})
         record.write("entries.json", entries)
     if chain is None:
         return
-    known = {(e["hotkey"], e["text"]) for e in entries}
-    for lock in chain.locks():
-        if (lock["hotkey"], lock["text"]) not in known and lock["text"].startswith(LOCK_PREFIX):
+    known = {(e["hotkey"], e["block"]) for e in entries}
+    for lock in chain.locks(known):
+        if (lock["hotkey"], lock["block"]) not in known and lock["text"].startswith(LOCK_PREFIX + ":"):
             entries.append({**lock, "key": f"{lock['hotkey']}-{lock['block']}", "sha256": "", "url": "", "status": "new",
                             "note": ""})
             log(f"new lock by {lock['hotkey'][:8]} in block {lock['block']}")

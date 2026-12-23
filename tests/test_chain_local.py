@@ -1,0 +1,69 @@
+"""A full cycle on a private chain. Start one first:
+
+docker run --rm -p 127.0.0.1:9944:9944 ghcr.io/raofoundation/subtensor-localnet:testnet
+pytest -m localnet
+"""
+
+import hashlib
+import time
+
+import pytest
+
+pytestmark = pytest.mark.localnet
+URL = "ws://127.0.0.1:9944"
+
+
+class Wallet:
+    """Keys that exist only in memory, from the public development phrases of the test node."""
+
+    def __init__(self, name):
+        from bittensor.keyfiles import Keypair
+
+        self.name, self.hotkey_str = name, "default"
+        self.coldkey = self.coldkeypub = Keypair.create_from_uri(f"//{name}")
+        self.hotkey = self.hotkeypub = Keypair.create_from_uri(f"//{name}//hot")
+
+
+def test_open_lock_pay_and_burn():
+    from lastping.chain import Chain
+    from lastping.locks import fits, parse
+
+    tag = str(int(time.time()))
+    rich, owner, alice, copycat = Wallet("Alice"), *[Wallet(n + tag) for n in ("owner", "alice", "copycat")]
+    chain = Chain(URL, wallet=owner)
+    calls = chain.bt.calls                                              # epochs are too short here to leave an owner window
+    chain.s.submit_call(calls.Sudo.sudo(call=chain.s.compose(calls.AdminUtils.sudo_set_admin_freeze_window(0))), rich)
+    price = float(getattr(chain.subnet_price(), "tao", 0) or 0)          # doubles with every new subnet
+    for w, tao in ((owner, price + 100), (alice, 20), (copycat, 20)):
+        assert chain.send("fund", chain.bt.Transfer(dest_ss58=w.coldkey.ss58_address, amount_tao=tao), rich)["ok"]
+    chain.open_subnet(owner)
+    done = chain.setup_subnet(owner, {"immunity_period": 65535, "commit_reveal_weights_enabled": False})
+    assert all(d["ok"] for d in done.values()), done
+    for w in (alice, copycat):
+        assert chain.join(w)["ok"]
+    body = b"a model"
+    sha = hashlib.sha256(body).hexdigest()
+    assert chain.lock(alice, sha, "https://example.org/alice.onnx")["ok"]
+    for _ in range(40):
+        locks = chain.locks()
+        if locks:
+            break
+        time.sleep(1)
+    lock = locks[0]
+    assert lock["hotkey"] == alice.hotkey.ss58_address and fits(parse(lock["text"]), lock["hotkey"], body)
+    assert abs(lock["locked_at"] - time.time()) < 120 and 0 < lock["index"] < 50
+    assert chain.locks({(lock["hotkey"], lock["block"])}) == []
+    assert chain.publish_fingerprint("2027-01-01", "ab" * 32)["ok"]
+
+    uids = chain.uids()
+    a, c, o = uids[alice.hotkey.ss58_address], uids[copycat.hotkey.ss58_address], chain.owner_uid()
+    assert chain.set_weights({a: 0.25, o: 0.75})["ok"]
+    seen = chain.weights()[o]
+    assert seen[a] == pytest.approx(0.25, abs=0.001) and seen[o] == pytest.approx(0.75, abs=0.001) and c not in seen
+    alpha = lambda w: chain.alpha(w.hotkey.ss58_address)
+    before = alpha(alice), alpha(copycat)
+    for _ in range(50):
+        time.sleep(1)
+        if alpha(alice) > before[0]:
+            break
+    assert alpha(alice) > before[0] and alpha(copycat) == before[1]
