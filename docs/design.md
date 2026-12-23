@@ -145,6 +145,8 @@ The data is free and public: buoys from NOAA OSMC, wind from NOAA GFS, satellite
 - **Buoys are not boats.** Nothing here proves that the maps hold for a boat, a raft or a person. A network that had learned only from
   buoys on a sea anchor still worked on free-floating ones, with [28% less sea than the plain formula](evidence.md#four-doubts). That is
   a hint, no more.
+- **The maps do not know the coast.** They may colour a piece of land, and the exam does not correct that. The page leaves the land out.
+  A miner can teach a model where the land is and be paid for it.
 - **A step can be small.** Past the first champion we needed five networks together for 2.8%. Bigger steps need more seasons of data
   and better ideas. That is the job of the miners.
 - **The first champions are ours.** Nobody else knows the task yet. They are labelled as ours everywhere.

@@ -124,7 +124,7 @@ on the live subnet, anybody could lock them first. Their hashes and answers are 
 
 - Nothing about boats, rafts or people.
 - Nothing about spring and summer. All nights lie between 14 October and 23 December.
-- Little about closed seas. In the Mediterranean there are only about two dozen buoys.
+- Little about closed seas. In the Mediterranean there are only about twenty buoys.
 - We chose our ideas while looking at some of the same nights. The real proof is the live exam, where files are locked before the
   night exists.
 - Buoy reports for the rehearsal were read weeks later. A live night misses the few that come in late, or are corrected afterwards.

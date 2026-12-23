@@ -29,15 +29,37 @@ export function field(map, shares = [0.25, 0.5, 0.75, 0.9], size = 180) {
   for (let j = 0, k = 0; j < size; j++) {
     for (let i = 0; i < size; i++, k++) values[k] = density(map, e - half + (i + 0.5) * cell, n + half - (j + 0.5) * cell);
   }
+  return { values, size, cell, west: e - half, north: n + half, shares, ...rings(values, cell, shares) };
+}
+
+function rings(values, cell, shares, whole = 1) {
   const order = Float64Array.from(values).sort().reverse();
   const levels = [], areas = [];
   let sum = 0, k = 0;
   for (const share of shares) {
-    while (k < order.length && sum < share) sum += order[k++] * cell * cell;
+    while (k < order.length && sum < share * whole) sum += order[k++] * cell * cell;
     levels.push(order[Math.max(0, k - 1)]);
     areas.push(k * cell * cell);
   }
-  return { values, size, cell, west: e - half, north: n + half, shares, levels, areas };
+  return { levels, areas };
+}
+
+// What drifts is not on land. Leave the land out and give its probability to the water.
+// When nearly everything is land, the simplified coast is wrong and not the map: then nothing changes.
+export function atSea(f, land) {
+  let dry = 0;
+  for (let k = 0; k < land.length; k++) if (land[k]) dry += f.values[k] * f.cell * f.cell;
+  if (dry === 0 || dry > 0.7) return { ...f, dry };
+  return { ...f, dry, land, ...rings(f.values.filter((_, k) => !land[k]), f.cell, f.shares, 1 - dry) };
+}
+
+// The best single place: the middle, or the likeliest water when the middle is on land.
+export function best(f, map) {
+  const [e, n] = middle(map), at = Math.floor((f.north - n) / f.cell) * f.size + Math.floor((e - f.west) / f.cell);
+  if (!f.land?.[at]) return [e, n];
+  let top = -1;
+  f.values.forEach((v, k) => { if (!f.land[k] && (top < 0 || v > f.values[top])) top = k; });
+  return [f.west + (top % f.size + 0.5) * f.cell, f.north - (Math.floor(top / f.size) + 0.5) * f.cell];
 }
 
 // Search the most likely water first: how much is searched when the object is found at (x, y)?

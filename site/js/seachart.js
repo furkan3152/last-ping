@@ -1,7 +1,7 @@
 // A local chart around one last ping, drawn the way nautical charts are: graduated frame, buff land,
 // slanted lettering for the sea, and blue tints that get deeper where the object most likely is.
 import { moveKm } from "./geo.js";
-import { field, answered } from "./area.js";
+import { field, atSea, answered } from "./area.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const KM_PER_DEGREE = 111.195, FRAME = 13;
@@ -29,6 +29,35 @@ export function seaName(lat, lon) {
   return `${lat < 0 ? "South" : "North"} ${lon > west && lon < 20 ? "Atlantic" : "Pacific"} Ocean`;
 }
 
+// The coast around a place as a path in km: east to the right, south down.
+export function coastline(land, lat, lon) {
+  const parts = [], span = 25, de = KM_PER_DEGREE * Math.cos(lat * Math.PI / 180), dn = KM_PER_DEGREE;
+  for (const poly of land) {
+    const [w, s, e, n] = poly.box;
+    if (n < lat - span || s > lat + span) continue;
+    if (e - w < 300 && Math.min(Math.abs(wrap(w - lon)), Math.abs(wrap(e - lon))) > span && !(wrap(w - lon) < 0 && wrap(e - lon) > 0)) continue;
+    for (const ring of poly.rings) {
+      let x = wrap(ring[0][0] - lon), before = ring[0][0];
+      parts.push(ring.map(([a, b], i) => {
+        x += wrap(a - before); before = a;
+        return `${i ? "L" : "M"}${(x * de).toFixed(1)} ${(-(b - lat) * dn).toFixed(1)}`;
+      }).join("") + "Z");
+    }
+  }
+  return parts.join("");
+}
+
+// Which cells of a grid lie on land? Painted with the coast of the chart.
+export function onLand(coast, { west, north, cell, size }) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const g = canvas.getContext("2d", { willReadFrequently: true });
+  g.setTransform(1 / cell, 0, 0, 1 / cell, -west / cell, north / cell);
+  g.fill(coast);
+  const { data } = g.getImageData(0, 0, size, size);
+  return Uint8Array.from({ length: size * size }, (_, k) => data[4 * k + 3] > 127);
+}
+
 export class SeaChart {
   constructor(box, { land = null, focus = [0.5, 0.5], onTap = null } = {}) {
     Object.assign(this, { box, land, focus, onTap });
@@ -42,9 +71,12 @@ export class SeaChart {
     new ResizeObserver(() => this.scene && this.draw()).observe(box);
   }
 
-  // scene: { lat, lon, time, track, reach, map, truth, truthTime, guess, wind, ping, label }
+  // scene: { lat, lon, time, track, reach, map, field, truth, guess, likely, wind, ping, label }
   show(scene) {
-    if (!this.scene || scene.lat !== this.scene.lat || scene.lon !== this.scene.lon) this.coast = null;
+    if (!this.scene || scene.lat !== this.scene.lat || scene.lon !== this.scene.lon) {
+      this.coast = this.land ? coastline(this.land, scene.lat, scene.lon) : "";
+      this.ground = new Path2D(this.coast);
+    }
     this.scene = scene;
     this.draw();
   }
@@ -70,8 +102,15 @@ export class SeaChart {
     const inner = el("clipPath", { id }, el("rect", { x: FRAME, y: FRAME, width: W - 2 * FRAME, height: H - 2 * FRAME }));
     const sea = el("g", { "clip-path": `url(#${id})` });
     svg.replaceChildren(el("defs", {}, inner), sea, this.frame(W, H));
-    sea.append(this.grid(W, H), this.shore(), this.name(W, H));
-    if (s.map && answered(s.map)) sea.append(this.tints(s.map));
+    const f = s.map && answered(s.map) ? s.field ?? field(s.map) : null;
+    const dry = f ? f.dry ?? atSea(f, onLand(this.ground, f)).dry : 0;
+    const layers = [this.shore()];
+    if (f) {
+      const [rings, note] = this.tints(f);
+      layers.splice(dry > 0.7 ? 1 : 0, 0, rings);                      // the land covers the search area, unless the coast must be wrong
+      layers.push(note);
+    }
+    sea.append(this.grid(W, H), ...layers, this.name(W, H));
     if (s.likely) sea.append(el("path", { d: "M" + s.likely.map(([e, n]) => `${this.x(e).toFixed(1)} ${this.y(n).toFixed(1)}`).join("L"), class: "likely" }));
     sea.append(this.way(), this.pings());
     if (s.truth) sea.append(this.found());
@@ -134,24 +173,6 @@ export class SeaChart {
   }
 
   shore() {
-    if (!this.land) return el("g");
-    const { lat, lon } = this.scene, [de, dn] = this.degree;
-    if (!this.coast) {
-      const parts = [], span = 25;
-      for (const poly of this.land) {
-        const [w, s, e, n] = poly.box;
-        if (n < lat - span || s > lat + span) continue;
-        if (e - w < 300 && Math.min(Math.abs(wrap(w - lon)), Math.abs(wrap(e - lon))) > span && !(wrap(w - lon) < 0 && wrap(e - lon) > 0)) continue;
-        for (const ring of poly.rings) {
-          let x = wrap(ring[0][0] - lon), before = ring[0][0];
-          parts.push(ring.map(([a, b], i) => {
-            x += wrap(a - before); before = a;
-            return `${i ? "L" : "M"}${(x * de).toFixed(1)} ${(-(b - lat) * dn).toFixed(1)}`;
-          }).join("") + "Z");
-        }
-      }
-      this.coast = parts.join("");
-    }
     return el("g", { transform: `translate(${this.cx} ${this.cy}) scale(${this.k})` }, el("path", { d: this.coast, class: "land" }));
   }
 
@@ -161,7 +182,8 @@ export class SeaChart {
 
   scale(W, H) {
     const room = Math.min(W * 0.3, 150) / this.k, unit = [1, 2, 5, 10, 20, 50, 100, 200, 500].filter(v => v <= room).at(-1) ?? 1;
-    const g = el("g", { class: "scale", transform: `translate(${FRAME + 14} ${H - FRAME - 30})` });
+    const left = W > 900 ? W * 0.43 : FRAME + 14;             // on wide screens the title covers the left corner
+    const g = el("g", { class: "scale", transform: `translate(${left} ${H - FRAME - 30})` });
     for (let i = 0; i < 4; i++) g.append(el("rect", { x: i * unit / 4 * this.k, y: 0, width: unit / 4 * this.k, height: 4, class: i % 2 ? "bar" : "gap" }));
     g.append(el("text", { x: 0, y: -6 }, `${unit} km`));
     return g;
@@ -216,8 +238,8 @@ export class SeaChart {
     return g;
   }
 
-  tints(map) {
-    const f = field(map), g = el("g", { class: "tints" });
+  tints(f) {
+    const g = el("g", { class: "tints" });
     const make = d3.contours().size([f.size, f.size]).smooth(true), top = [Infinity, 0];
     const px = v => (this.x(f.west) + v * f.cell * this.k), py = v => (this.y(f.north) + v * f.cell * this.k);
     f.levels.map((level, i) => [level, i]).reverse().forEach(([level, i]) => {
@@ -226,9 +248,7 @@ export class SeaChart {
       g.append(el("path", { d, class: `tint t${i}` }));
       if (i === f.levels.length - 1) for (const [a, b] of shape[0]?.[0] ?? []) if (py(b) < top[0]) { top[0] = py(b); top[1] = px(a); }
     });
-    if (Number.isFinite(top[0])) g.append(el("text", { x: top[1], y: top[0] - 6, "text-anchor": "middle" }, "90%"));
-    this.lastField = f;
-    return g;
+    return [g, el("g", { class: "tints" }, ...Number.isFinite(top[0]) ? [el("text", { x: top[1], y: top[0] - 6, "text-anchor": "middle" }, "90%")] : [])];
   }
 
   found() {

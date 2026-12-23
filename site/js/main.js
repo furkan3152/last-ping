@@ -1,7 +1,7 @@
 import { RECORD, HOURS, Source } from "./data.js";
-import { SeaChart, loadLand, clock } from "./seachart.js";
+import { SeaChart, loadLand, coastline, onLand, clock } from "./seachart.js";
 import { WorldChart } from "./world.js";
-import { field, swept, between, middle, density, answered, km2 } from "./area.js";
+import { field, atSea, best, swept, between, middle, density, answered, km2 } from "./area.js";
 import { km, moveKm, place } from "./geo.js";
 import { parseTrack, toCase, toInputs, TrackProblem } from "./track.js";
 import { ask } from "./model.js";
@@ -94,7 +94,8 @@ async function hero() {
 // --- tonight ---------------------------------------------------------------------------------
 
 async function tonight() {
-  const nights = sources.flatMap(s => s.nights().map(n => ({ ...n, source: s }))).sort((a, b) => a.night < b.night ? 1 : -1);
+  const seen = new Set(), first = n => !seen.has(n.night) && seen.add(n.night);           // a live night goes before its rehearsal
+  const nights = sources.flatMap(s => s.nights().map(n => ({ ...n, source: s }))).filter(first).sort((a, b) => a.night < b.night ? 1 : -1);
   const world = new WorldChart($("world"), land110, choose);
   const chart = new SeaChart($("one-chart"), { land: land50 });
   let row, night, h = 0, chosen = null;
@@ -164,8 +165,8 @@ async function tonight() {
 async function silent() {
   const drop = $("drop"), say = (text, bad = false) => { $("tool-text").textContent = text; $("tool-text").classList.toggle("bad", bad); };
   const from = sources.find(s => s.nights(n => n.world).length);
-  const best = from?.entry(from.index.best) ?? from?.entry("strong");
-  let chart, answer, c;
+  const file = from?.entry(from.index.best) ?? from?.entry("strong");
+  let chart, answer, c, ground;
 
   $("file").onchange = e => e.target.files[0] && read(e.target.files[0]);
   for (const type of ["dragover", "dragleave", "drop"]) drop.addEventListener(type, e => {
@@ -199,11 +200,12 @@ async function silent() {
       const inputs = toInputs(c, worlds), ahead = [21, 22, 23, 24].map(k => inputs.wind[0].slice(k * 2, k * 2 + 2));
       c.wind = [0, 1].map(j => ahead.reduce((a, w) => a + w[j], 0) / ahead.length);
       say("Starting the model. The first time this takes a few seconds…");
-      answer = await ask(from, best.sha256, inputs);
+      answer = await ask(from, file.sha256, inputs);
+      ground = new Path2D(coastline(land50, c.lat, c.lon));
       const since = (Date.now() / 1000 - c.time) / 3600;
       $("elapsed").value = Math.max(1, Math.min(72, Math.round(since)));
       $("tool-out").hidden = false;
-      say(`${from.index.best ? "The champion, " : ""}${nameOf(from, best.key)}, answered in ${Math.max(1, Math.round(answer.ms))} ms on your device. Its fingerprint matches the published one.` + (since > 72 ? " The last ping is more than three days old, which is as far as the model looks." : ""));
+      say(`${from.index.best ? "The champion, " : ""}${nameOf(from, file.key)}, answered in ${Math.max(1, Math.round(answer.ms))} ms on your device. Its fingerprint matches the published one.` + (since > 72 ? " The last ping is more than three days old, which is as far as the model looks." : ""));
       draw();
     } catch (e) {
       $("tool-out").hidden = true;
@@ -213,16 +215,17 @@ async function silent() {
   }
 
   function draw() {
-    const h = +$("elapsed").value, map = between(answer.maps, HOURS, h), f = field(map), track = c.track.map((p, k) => [-k, ...p]).filter((_, k) => c.ok[k]);
+    const h = +$("elapsed").value, map = between(answer.maps, HOURS, h), all = field(map), f = atSea(all, onLand(ground, all));
+    const track = c.track.map((p, k) => [-k, ...p]).filter((_, k) => c.ok[k]), [e, n] = best(f, map), [lat, lon] = moveKm(c.lat, c.lon, e, n);
     if (!chart) { $("tool-chart").replaceChildren(); chart = new SeaChart($("tool-chart"), { land: land50 }); }
     const wide = answer.maps[2], reach = Math.max(reachOf(track, 1), 1.1 * Math.hypot(...middle(wide)) + 2 * Math.max(wide[0][3], wide[0][4]));
-    const likely = [[0, 0], ...HOURS.filter(v => v < h).map((v, k) => middle(answer.maps[k])), middle(map)];
-    chart.show({ lat: c.lat, lon: c.lon, time: c.time, track, map, reach, likely, wind: c.wind, label: `Search area ${h} hours after the last ping` });
+    const likely = [[0, 0], ...HOURS.filter(v => v < h).map((v, k) => middle(answer.maps[k])), [e, n]];
+    chart.show({ lat: c.lat, lon: c.lon, time: c.time, track, map, field: f, reach, likely, wind: c.wind, label: `Search area ${h} hours after the last ping` });
     $("elapsed-label").textContent = `${h} hours after the last ping, ${clock(c.time + h * 3600)} UTC on ${date(new Date((c.time + h * 3600) * 1000).toISOString().slice(0, 10))}`;
-    const [e, n] = middle(map), [lat, lon] = moveKm(c.lat, c.lon, e, n);
+    const water = f.land ? " of water" : "";
     $("facts").innerHTML = "";
     for (const [k, v] of [["Look here first", place(lat, lon)], ["Drifted", `about ${dist(Math.hypot(e, n))} km since the last ping`],
-      ["1 in 2 chance", `within ${km2(f.areas[1])} km²`], ["9 in 10 chance", `within ${km2(f.areas[3])} km²`]]) {
+      ["1 in 2 chance", `within ${km2(f.areas[1])} km²${water}`], ["9 in 10 chance", `within ${km2(f.areas[3])} km²${water}`]]) {
       const [a, b] = [document.createElement("dt"), document.createElement("dd")];
       a.textContent = k; b.textContent = v; $("facts").append(a, b);
     }
@@ -232,7 +235,7 @@ async function silent() {
 
   function save(f, h) {
     const make = d3.contours().size([f.size, f.size]);
-    const features = f.levels.map((level, k) => ({ type: "Feature", properties: { probability: f.shares[k], hours_after_last_ping: h, area_km2: Math.round(f.areas[k]) },
+    const features = f.levels.map((level, k) => ({ type: "Feature", properties: { probability: f.shares[k], hours_after_last_ping: h, water_km2: Math.round(f.areas[k]) },
       geometry: { type: "MultiPolygon", coordinates: make.contour(f.values, level).coordinates.map(poly => poly.map(ring => ring.map(([a, b]) => {
         const [lat, lon] = moveKm(c.lat, c.lon, f.west + a * f.cell, f.north - b * f.cell);
         return [+lon.toFixed(5), +lat.toFixed(5)];

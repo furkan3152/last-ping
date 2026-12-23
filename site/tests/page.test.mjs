@@ -70,6 +70,8 @@ for (const phone of [false, true]) {
 
   test(`${where}: every night opens and no part is wider than the screen`, async () => {
     const { page, problems, close } = await open(phone);
+    const names = await page.locator("#nights button b").allTextContents();
+    assert.deepEqual(names, [...new Set(names)], "a night is listed twice");
     for (const night of await page.locator("#nights button").all()) {
       await night.click();
       await page.waitForFunction(() => document.querySelector("#nights [aria-pressed=true]") && document.querySelector("#one-chart .way"));
@@ -129,6 +131,27 @@ test("the browser gives the answers of the record", async () => {
   // rounder winds and currents may move the middle a little, but not by a real part of the area itself
   assert.ok(result.off[0] < 0.05 && result.off[1] < 0.2, JSON.stringify(result));
   assert.ok(result.ratio[0] > 0.85 && result.ratio[2] < 1.15, JSON.stringify(result));
+  await close();
+});
+
+test("land is left out of the search area", async () => {
+  const { page, problems, close } = await open(false);
+  const areas = await page.evaluate(async () => {
+    const [{ field, atSea }, { onLand }] = await Promise.all(["area", "seachart"].map(m => import(`./js/${m}.js`)));
+    const f = field([[1, 0, 0, 10, 10, 0]]), box = (a, b) => new Path2D(`M${a} -9999H${b}V9999H${a}Z`);
+    return [f, atSea(f, onLand(box(0, 9999), f)), atSea(f, onLand(box(-9999, 9999), f))].map(v => v.areas);
+  });
+  const [whole, half, all] = areas;                           // land east of the last ping: the same rings, half of the water
+  half.forEach((v, k) => assert.ok(Math.abs(v / whole[k] - 0.5) < 0.02, `${v} ${whole[k]}`));
+  assert.deepEqual(all, whole);                               // nothing but land: then the simplified coast is wrong, not the object
+
+  const track = Array.from({ length: 61 }, (_, k) => `2026-12-${20 + Math.floor(k / 24)}T${String(k % 24).padStart(2, "0")}:00:00Z,${(33.6 + k * 0.008).toFixed(3)},${(138.2 + k * 0.001).toFixed(3)}`);
+  await page.locator("#file").setInputFiles({ name: "japan.csv", mimeType: "text/csv", buffer: Buffer.from("time,lat,lon\n" + track.join("\n")) });
+  await page.waitForSelector("#tool-out:not([hidden]), #tool-text.bad", { timeout: 60000 });
+  await page.locator("#elapsed").fill("72");
+  const order = await page.evaluate(() => document.querySelector("#tool-chart .tints").compareDocumentPosition(document.querySelector("#tool-chart .land")));
+  assert.ok(order & 4, "the land must be drawn over the search area");
+  assert.deepEqual(problems, []);
   await close();
 });
 

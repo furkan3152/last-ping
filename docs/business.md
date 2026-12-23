@@ -8,11 +8,13 @@ Something drifts at sea, its tracker goes silent, and from that moment on every 
 
 **Fishing.** Tuna fleets put floating rafts to sea and follow each one with a satellite buoy. In the western and central Pacific alone
 [more than 30,000 are deployed every year](https://www.nature.com/articles/s41598-019-50364-0). Of 80,000 tracks in the Indian and
-Atlantic oceans, [more than 40% ended outside the fishing grounds](https://www.nature.com/articles/s41893-022-00883-y), as lost gear.
-Crews often switch such a buoy off by remote control when it leaves their waters. A paper for the Atlantic tuna commission calls this
+Atlantic oceans, [more than 40% drifted away from the fishing grounds in the end](https://www.nature.com/articles/s41893-022-00883-y), as lost
+or abandoned gear. Once a raft has left their area, crews often switch its buoy off by remote control, so that it stops counting toward
+the limit of active buoys. A paper for the Atlantic tuna commission calls this
 [a key limitation](https://www.iccat.int/Documents/CVSP/CV082_2025/n_6/CV082060022.pdf), because it "prevents the identification
-and recovery" of the raft. The raft drifts on, with nets, towards reefs and beaches. Fleets and nature organisations pay for boats
-that go and look for them, in the Seychelles, on Palmyra and in the Galápagos.
+and recovery" of the raft. The raft drifts on towards reefs and beaches. The same paper lists five programmes, paid by fleets and nature
+organisations, that go and get such rafts: in the Seychelles, on Palmyra and in the Galápagos. One of them began in 2024 to pick rafts up at
+sea by following their live buoys. That works for as long as the buoy talks.
 
 **Ocean robots.** For underwater gliders "the main failure concern is loss of communication". Without it recovery "becomes difficult and
 often impossible", [say the people who run them](https://nora.nerc.ac.uk/id/eprint/504497/).
