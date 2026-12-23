@@ -104,7 +104,7 @@ def exam(a):
 
 def _local(where):
     """A file on this computer. Published parts of the training set are downloaded once."""
-    if not str(where).startswith("https://"):
+    if not str(where).startswith(("https://", "http://")):
         return where
     from .record import open_record
 
@@ -201,7 +201,8 @@ def status(a):
     x = open_record(a.record).read("index.json")
     if not x:
         raise ValueError("no record there")
-    print(f"subnet {x['netuid']} on {x['network']}, updated {x['updated_at']}" + (", REHEARSAL on past nights" if x["replay"] else ""))
+    where = "rehearsal on past nights, without a chain" if x["replay"] else "not on the chain yet"
+    print((f"subnet {x['netuid']} on {x['network']}" if x["netuid"] is not None else where) + f", updated {x['updated_at']}")
     for r in x["line"]:
         name = r["label"].get("name") or r["key"][:12]
         area = "" if r["ratio"] is None else f"{r['ratio'] - 1:+.1%} area"
