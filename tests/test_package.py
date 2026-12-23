@@ -73,9 +73,37 @@ def test_a_glitch_and_a_long_hole_are_masked():
     b = [r for r in buoy() if not -60 < (r[1] - T0) / 3600 < -52]
     b = [(c, t, la + (3.0 if t == T0 - 30 * 3600 else 0), lo) for c, t, la, lo in b]
     c = pick(reports(b), T0)
-    assert np.allclose(c.track[0, 30], [-18, -6], atol=0.1)       # drawn through the glitch
+    assert not c.ok[0, 30] and c.ok[0, 29] and c.ok[0, 31]        # one position far off: no report in that hour
     assert not c.ok[0, 53:60].any() and c.ok[0, 52] and c.ok[0, 60]
     assert (c.track[0, 53:60] == 0).all()
+
+
+def test_an_hour_without_a_report_is_marked_missing():
+    """Nothing is made up between two reports. A model must see how much is really known."""
+    b = [r for r in buoy() if round((T0 - r[1]) / 3600) not in (8, 9, 10)]
+    c = pick(reports(b), T0)
+    assert list(np.flatnonzero(~c.ok[0])) == [8, 9, 10] and (c.track[0, 8:11] == 0).all()
+
+
+@pytest.mark.parametrize("hours,known", [
+    ([-120, -96.2, -71.9, -47.8, -24.3, 0], [0, 24, 48, 72, 96, 120]),            # once a day, never on the minute
+    (range(-128, 1, 16), [0, 16, 32, 48, 64, 80, 96, 112]),
+    ([-41.7, -37.2, -29.6, -21.4, -13.6, -5.7, 0], [0, 6, 14, 21, 30, 37, 42])])
+def test_trackers_that_report_rarely_are_asked_about(hours, known):
+    c = pick(reports(buoy(hours=hours)), T0)
+    assert [k for k in np.flatnonzero(c.ok[0])] == [k for k in known if k <= -min(hours)]
+    k = np.flatnonzero(c.ok[0])
+    assert np.allclose(c.track[0, k, 0], -0.6 * k, atol=0.05)
+
+
+@pytest.mark.parametrize("hours", [range(-13, 1), [-120, -80, -40, 0], [-23, -12, 0]])
+def test_a_day_of_track_is_needed(hours):
+    assert pick(reports(buoy(hours=hours), buoy("Z")), T0).dropped["short"] == 1
+
+
+def test_two_codes_on_one_object_count_once_even_if_one_of_them_reports_rarely():
+    c = pick(reports(buoy("A"), buoy("B", lat=30.005, hours=range(-126, 73, 6))), T0)
+    assert list(c.code) == ["A"] and c.dropped["twin"] == 1
 
 
 def test_nothing_after_midnight_is_ever_used():

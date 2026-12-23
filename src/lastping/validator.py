@@ -24,8 +24,9 @@ from .score import area90_km2, loss, swept_km2
 from .sources import SourceNotReady, midnight
 
 GIVE_UP_DAYS = 8                       # after this the ocean forecast is gone for good
+PATIENCE = 60.0                        # seconds for a file when somebody checks us on a computer of their own
 SAME_KM, CORRECTED = 1.0, 0.03         # two copies of the public list agree this well, but for the few places NOAA corrects later
-BASES = ("starter", "plain", "strong")
+BASES = ("starter", "plain", "strong", "past-winds", "five-networks")     # all that the kit can make is on the line, unpaid
 BASE_FILES = pathlib.Path(__file__).with_name("files")
 
 
@@ -266,7 +267,7 @@ def standing(record, last=None):
     recent = days[-PAY_DAYS:]
     line = [e.key for e in in_order(entries) if verdicts[e.key].status in ("base", "champion")]
     best = min(line, key=lambda k: math.fsum(scores[d].get(k, scores[d][line[0]]) for d in recent)) if line and recent else None
-    why = {k: record.night(v.days[-1])["broken"].get(k) for k, v in verdicts.items() if v.status == "failed" and v.days}
+    why = {k: record.night(v.silent)["broken"].get(k) for k, v in verdicts.items() if v.silent}
     return {"nights": [str(d) for d in days], "best": best, "window": [str(d) for d in pay_window(entries, verdicts, days)],
             "verdicts": {k: {"status": v.status, "days": [str(d) for d in v.days], "ratio": v.ratio, "against": v.against,
                              "note": f"{v.note}: {why[k]}" if why.get(k) else v.note} for k, v in verdicts.items()},
@@ -340,11 +341,19 @@ def verify(record, night, sources=None, log=print, chain=None, fresh=None):
         old = record.maps(night, key)
         if record.has(f"files/{sha}.onnx"):
             say(hashlib.sha256(record.file(sha).read_bytes()).hexdigest() == sha, f"{key}: file")
-            try:
-                maps = predict(record.file(sha), p.inputs).maps
+            told = note["broken"].get(key)
+            try:                                                  # the time limit is for the validator's machine, this one may be slower
+                run = predict(record.file(sha), p.inputs, seconds=PATIENCE)
             except BadModel as why:
-                say(key in note["broken"], f"{key}: breaks a rule ({why})")
+                say(told is not None, f"{key}: breaks a rule ({why})")
                 continue
+            if told and "seconds" in told:
+                log(f"-     {key}: no answer in the record because it {told}. Here it took {run.seconds:.1f}")
+                continue
+            if told:
+                say(False, f"{key}: the validator says it gave no valid answer, here it gives one")
+                continue
+            maps = run.maps
             same = old is not None and np.allclose(maps[:, :, :old.shape[2]], old, atol=1e-2, rtol=1e-3)
             say(same, f"{key}: answers")
             if old is not None and not same:

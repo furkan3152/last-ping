@@ -9,7 +9,7 @@ import datetime as dt
 
 import numpy as np
 
-from ..config import HORIZONS
+from ..config import DAY_AGO_H, HORIZONS, MIN_TRACK_H
 from ..package import build, truth
 from ..sources import SourceNotReady
 
@@ -59,6 +59,20 @@ class Dataset:
                         x[k + "_ok"] = flat.reshape(shape).astype("f4")
             parts.append(Dataset(x, *meta))
         return parts[0] if len(parts) == 1 else _join(parts, [])
+
+
+def thin(inputs, every):
+    """The same questions, asked about trackers that report once in `every` [N] hours: the first report of each stretch stays."""
+    ok = inputs["track_ok"] > 0
+    stretch = np.floor(np.arange(ok.shape[1]) / np.asarray(every, float)[:, None])
+    keep, last = np.zeros_like(ok), np.full(len(ok), -1.0)
+    for h in range(ok.shape[1]):
+        keep[:, h] = ok[:, h] & (stretch[:, h] > last)
+        last = np.where(keep[:, h], stretch[:, h], last)
+    a, b = DAY_AGO_H
+    enough = keep[:, a:b + 1].any(1) & keep[:, MIN_TRACK_H:].any(1)
+    keep = np.where(enough[:, None], keep, ok)
+    return {**inputs, "track": inputs["track"] * keep[..., None], "track_ok": keep.astype("f4")}
 
 
 class _Later:

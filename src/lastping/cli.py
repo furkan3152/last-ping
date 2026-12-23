@@ -36,6 +36,7 @@ def main(argv=None):
     add("train", train, "train the starter network and write one ONNX file", (["out"], {"type": pathlib.Path}),
         (["--data"], {"nargs": "+", "default": TRAINING, "help": "training set files or addresses, by default the published set"}),
         (["--kind"], {"default": "starter", "choices": ["starter", "wind", "plain", "strong"]}),
+        (["--networks"], {"type": int, "default": 1, "help": "average so many networks, each from another random start"}),
         (["--seed"], {"type": int, "default": 0}), (["--until"], {"help": "last night to learn from, for example 2026-12-05"}))
     add("dataset", dataset, "make a training set from the public sources, or from the finished nights of a record",
         (["first"], {"help": "first night, 2026-12-01"}), (["last"], {"help": "last night"}), (["out"], {}),
@@ -140,15 +141,14 @@ def train(a):
     import numpy as np
 
     from .kit.dataset import Dataset
-    from .kit.net import KINDS, export
-    from .kit.train import assemble, features, fit
+    from .kit.net import export
+    from .kit.train import train as learn
 
     d = Dataset.load(*[_local(x) for x in a.data])
     if a.until:
         d = d.pick(d.night <= np.datetime64(a.until))
     print(f"{len(d)} questions from {len(np.unique(d.night))} nights, the last one {d.night.max()}")
-    head = fit(a.kind, features(KINDS[a.kind][0], d.inputs), d.xy, a.seed, log=print)
-    export([assemble(a.kind, head)], a.out)
+    export(learn(a.kind, d, range(a.seed, a.seed + a.networks), log=print), a.out)
     print(f"written: {a.out}. Next: lastping exam {a.out}")
 
 

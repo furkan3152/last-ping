@@ -15,8 +15,9 @@ KINDS = {                    # name: (past winds, hidden layers, hand-made produ
     "wind": (True, (128, 128), ""),
 }
 UNIT = 10.0                  # km per day
+NUMBERS = 40                 # what a formula may see. The last two say how much of the track is known, for networks only
 FLAGS = [9, 10]              # the two numbers that say whether a map of currents is there
-REST = [i for i in range(40) if i not in FLAGS]
+REST = [i for i in range(NUMBERS) if i not in FLAGS]
 INPUTS = ("track", "track_ok", "wind", "current", "current_ok", "satellite", "satellite_ok", "place")
 
 
@@ -41,11 +42,11 @@ class Products(nn.Module):
     def __init__(self):
         super().__init__()
         self.register_buffer("centre", torch.arange(0.0, 61.0, 5.0))
-        self.register_buffer("mean", torch.zeros(40))
-        self.register_buffer("scale", torch.ones(40))
+        self.register_buffer("mean", torch.zeros(NUMBERS))
+        self.register_buffer("scale", torch.ones(NUMBERS))
 
     def forward(self, f):
-        v, n = f["vectors"].flatten(1), f["numbers"]
+        v, n = f["vectors"].flatten(1), f["numbers"][:, :NUMBERS]
         lat = torch.asin(n[:, :1].clamp(0, 1)) / RAD
         step = torch.exp(-0.5 * ((lat - self.centre) / 4) ** 2) + 1e-6
         step = step / step.sum(1, keepdim=True)
@@ -63,7 +64,7 @@ class Head(nn.Module):
         wind, hidden, products = KINDS[kind]
         self.products = Products() if products else None
         with torch.no_grad():
-            f = {"vectors": torch.zeros(1, 83 if wind else 62, 2), "numbers": torch.zeros(1, 40 if wind else 33)}
+            f = {"vectors": torch.zeros(1, 83 if wind else 62, 2), "numbers": torch.zeros(1, NUMBERS + 2 if wind else NUMBERS - 5)}
             n = self.view(f).shape[1]
         self.register_buffer("mean", torch.zeros(n))
         self.register_buffer("scale", torch.ones(n))
@@ -82,8 +83,9 @@ class Head(nn.Module):
 
     def fit_scale(self, f):
         if self.products is not None:
-            self.products.mean.copy_(f["numbers"].mean(0))
-            self.products.scale.copy_(f["numbers"].std(0) + 1e-6)
+            n = f["numbers"][:, :NUMBERS]
+            self.products.mean.copy_(n.mean(0))
+            self.products.scale.copy_(n.std(0) + 1e-6)
         x = self.view(f)
         self.mean.copy_(x.mean(0))
         self.scale.copy_(x.std(0) + 1e-6)

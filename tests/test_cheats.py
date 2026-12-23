@@ -1,0 +1,42 @@
+"""The cheats of the rehearsal are real files, and the pay table switches off exactly one rule."""
+
+import datetime as dt
+import pathlib
+import sys
+
+import numpy as np
+import pytest
+from test_runner import package, simple
+
+from lastping.line import Entry
+from lastping.runner import predict
+
+sys.path.insert(0, str(pathlib.Path(__file__).parent.parent / "tools"))
+import cheats  # noqa: E402
+
+
+def test_the_cheat_files_do_what_they_say(tmp_path):
+    a, b = simple(tmp_path / "a.onnx", (1, 12, 0, 24, 20, 0.5)), simple(tmp_path / "b.onnx", (1, -4, 2, 10, 10, 0))
+    one, two = (predict(f, package()).maps[:, :, 0] for f in (a, b))
+    cheats.average([a, b], tmp_path / "average.onnx")
+    both = predict(tmp_path / "average.onnx", package()).maps
+    half = np.array([0.5, 1, 1, 1, 1, 1], "f4")
+    assert np.allclose(both[:, :, 0], one * half) and np.allclose(both[:, :, 1], two * half) and not both[:, :, 2:].any()
+    cheats.bluff(a, tmp_path / "bluff.onnx")
+    small = predict(tmp_path / "bluff.onnx", package()).maps[:, :, 0]
+    assert np.allclose(small[..., 3] * small[..., 4], 0.7 * 24 * 20) and np.allclose(small[..., [0, 1, 2, 5]], one[..., [0, 1, 2, 5]])
+
+
+def test_the_pay_table_switches_off_one_rule():
+    days = [dt.date(2027, 1, 1) + dt.timedelta(days=k) for k in range(20)]
+    start = dt.datetime(2026, 12, 31, 12, tzinfo=dt.timezone.utc).timestamp()
+    entries = [Entry("s", "s", start, 0, 0, True), Entry("good", "good", start, 1, 0), Entry("copy", "exact-copy", start + 12, 2, 0),
+               Entry("weak", "weak", start + 24, 3, 0)]
+    scores = {d: {"s": 8.0, "good": 7.8, "copy": 7.8, "weak": 7.79} for d in days}
+    pay = lambda **rules: cheats.shares(entries, scores, days, **rules)
+    assert set(pay()) == {"good"}
+    assert set(pay(margin=0.0)) == {"good", "weak"}
+    with_copies, more = cheats.crowd(entries, scores, "good", 3)
+    assert set(cheats.shares(with_copies, more, days)) == {"good"}
+    assert set(cheats.shares(with_copies, more, days, margin=-1, steps=False)) == {"good", "copy", "weak", "crowd-0", "crowd-1", "crowd-2"}
+    assert cheats.line.MARGIN == 0.02

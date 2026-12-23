@@ -16,6 +16,7 @@ RULES = {
     "immunity_period": 65535,                    # 9.1 days, the longest there is: an exam takes 8 days without income
     "commit_reveal_weights_enabled": False,      # everybody can work out the weights from the public record anyway
 }
+SPLIT = {"burn": 0.18, "recycle": 0.0, "owner": 0.0, "validator": 0.41, "miner": 0.41}   # no progress, no pay: also for the owner
 NAME = {
     "subnet_name": "Last Ping", "github_repo": "https://github.com/furkan3152/last-ping",
     "subnet_url": "https://furkan3152.github.io/last-ping/",
@@ -41,7 +42,7 @@ def main():
         if not a.yes and input("Open the subnet for this price? Type yes: ") != "yes":
             return
         print("opened subnet", chain.open_subnet(wallet, a.validator))
-    for step, done in chain.setup_subnet(wallet, RULES, NAME).items():
+    for step, done in chain.setup_subnet(wallet, RULES, NAME, SPLIT).items():
         print(f"{step}: {'done' if done['ok'] else done['note']}")
 
 

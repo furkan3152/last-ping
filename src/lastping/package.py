@@ -11,8 +11,8 @@ import json
 
 import numpy as np
 
-from .config import (CURRENT_LEADS, FROZEN_H, LAST_REPORT_H, MAX_GAP_H, MAX_KM_PER_DAY, MAX_STEP_KM_H, MIN_MOVE_KM_48H,
-                     MIN_TRACK_H, PATCH_KM, TRACK_HOURS, TRUTH_WINDOW_H, TWIN_KM, WIND_HOURS)
+from .config import (CURRENT_LEADS, DAY_AGO_H, FROZEN_H, LAST_REPORT_H, MAX_KM_PER_DAY, MAX_STEP_KM_H, MIN_MOVE_KM_48H,
+                     MIN_TRACK_H, NEAR_H, PATCH_KM, TRACK_HOURS, TRUTH_WINDOW_H, TWIN_KM, WIND_HOURS)
 from .geo import content_hash, move_km, offset_km
 from .sources import midnight
 
@@ -39,7 +39,7 @@ def pick(reports, t0):
     cut = np.flatnonzero(np.r_[True, reports.code[1:] != reports.code[:-1], True])
     for a, b in zip(cut[:-1], cut[1:]):
         t = reports.time[a:b]
-        keep = (t <= t0) & (t >= t0 - (TRACK_HOURS + LAST_REPORT_H + MAX_GAP_H) * HOUR) & np.r_[True, np.diff(t) > 0]
+        keep = (t <= t0) & (t >= t0 - (TRACK_HOURS + LAST_REPORT_H + 1) * HOUR) & np.r_[True, np.diff(t) > 0]
         t, lat, lon = t[keep], reports.lat[a:b][keep], reports.lon[a:b][keep]
         if not len(t) or t0 - t[-1] > LAST_REPORT_H * HOUR:
             dropped["late"] += 1
@@ -64,16 +64,17 @@ def _case(t, lat, lon):
     t, east, north = t[good], east[good], north[good]
     grid = t[-1] - np.arange(TRACK_HOURS + 1) * HOUR
     right = np.clip(np.searchsorted(t, grid), 0, len(t) - 1)
-    left = np.clip(right - 1, 0, None)
-    exact = np.abs(t[right] - grid) < 1
-    ok = (grid >= t[0] - 1) & (exact | (t[right] - t[left] <= MAX_GAP_H * HOUR))
+    away = np.minimum(np.abs(t[right] - grid), np.abs(t[np.clip(right - 1, 0, None)] - grid))
+    ok = (grid >= t[0] - 1) & (away <= NEAR_H * HOUR)
     xy = np.stack([np.interp(grid, t, east), np.interp(grid, t, north)], 1) * ok[:, None]
-    if not ok[MIN_TRACK_H]:
+    known = np.flatnonzero(ok)
+    k = known[np.argmin(np.abs(known - 24))]                # the report next to a day ago
+    if known[-1] < MIN_TRACK_H or not DAY_AGO_H[0] <= k <= DAY_AGO_H[1]:
         return "short", None
     far = np.hypot(*xy.T)
-    if far[MIN_TRACK_H] > MAX_KM_PER_DAY * MIN_TRACK_H / 24:
+    if far[k] > MAX_KM_PER_DAY * k / 24:
         return "aboard", None                          # carried by a ship, not drifting
-    k = np.flatnonzero(ok[:49])[-1]
+    k = known[known <= 48][-1]
     if far[k] * 48 / k < MIN_MOVE_KM_48H:
         return "stranded", None
     day = t >= t[-1] - 24 * HOUR
@@ -113,7 +114,7 @@ def _one_code_per_object(lat, lon, track, ok, count):
             both = ok[i, :49] & ok[j, :49]
             de, dn = offset_km(lat[i], lon[i], lat[j], lon[j])
             apart = np.hypot(track[j, :49, 0] + de - track[i, :49, 0], track[j, :49, 1] + dn - track[i, :49, 1])
-            if both.sum() >= MIN_TRACK_H and apart[both].max() < TWIN_KM:
+            if both.sum() >= 4 and apart[both].max() < TWIN_KM:
                 keep[j] = False
     return keep
 

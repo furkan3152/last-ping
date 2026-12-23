@@ -12,8 +12,9 @@ PATCH_KM = (-80.0, -40.0, 0.0, 40.0, 80.0) # currents are given on a 5 x 5 patch
 # --- which buoys are asked about --------------------------------------------
 LAST_REPORT_H = 2              # last report at most this long before midnight
 MIN_TRACK_H = 24               # shortest track
+NEAR_H = 0.5                   # a report this close to a full hour counts for it, hours without one are marked as missing
+DAY_AGO_H = (12, 36)           # one report must lie between these hours, so that the last day's drift is known
 MIN_MOVE_KM_48H = 3.0          # slower than this is stranded or moored
-MAX_GAP_H = 6                  # longer holes in a track are marked as missing
 FROZEN_H = 6                   # the very same position for this long: broken GPS
 TWIN_KM = 2.0                  # two codes this close for 48 h are one object
 MAX_STEP_KM_H = 20.0           # faster than this between two hours is a glitch

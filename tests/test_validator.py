@@ -97,6 +97,7 @@ def world(tmp_path, monkeypatch):
     simple(files / "plain.onnx", (1, 0, 0, 30, 30, 0))
     simple(files / "strong.onnx", (1, 0, 0, 24, 24, 0))
     monkeypatch.setattr(validator, "BASE_FILES", files)
+    monkeypatch.setattr(validator, "BASES", ("starter", "plain", "strong"))
     monkeypatch.setattr(validator, "MIN_CASES", 60)
     good = simple(tmp_path / "good.onnx", (1, 12, 0, 24, 24, 0)).read_bytes()
     return Record(tmp_path / "record"), Ocean(), FakeChain({"https://example.org/good": good}), good
@@ -153,12 +154,12 @@ def test_the_whole_story(world):
     assert chain.sent[0] == {0: 1.0}
     assert len(chain.marks) == 10
     chain.members.pop("copycat")
-    for day in range(10, 16):
+    for day in range(10, 18):
         line = run_once(when(day, 6.5), record, ocean, chain, quiet)
     answers = record.night(FIRST + dt.timedelta(days=10))["answers"]
     assert "alice-100" in answers and "copycat-200" not in answers
     v = line["verdicts"]["copycat-200"]
-    assert v["status"] == "failed" and v["note"] == "no valid answer on 2027-01-12: the miner has left the subnet"
+    assert v["status"] == "failed" and v["note"] == "no valid answer for 5 nights, the last on 2027-01-16: the miner has left the subnet"
     assert verify(record, FIRST + dt.timedelta(days=5), ocean, quiet) == []
     assert verify(record, FIRST + dt.timedelta(days=9), ocean, quiet) == []
 
@@ -179,19 +180,36 @@ def test_one_new_file_a_day(world, tmp_path):
     assert len(list((record.root / "files").iterdir())) == 5
 
 
-def test_a_file_that_failed_can_be_locked_again(world, monkeypatch):
+def test_one_slow_night_does_not_throw_a_file_out(world, monkeypatch):
     record, ocean, chain, good = world
     real = validator.predict
     monkeypatch.setattr(validator, "predict", lambda path, x: real(path, x) if "2027-01-03" not in str(now) or path.read_bytes() != good
                         else (_ for _ in ()).throw(validator.BadModel("too slow")))
     chain.now = [lock("alice", good, 0, 20, 100)]
-    for day in range(0, 8):
+    for day in range(0, 11):
         now = when(day, 6.5)
-        if day == 6:
-            chain.now = [lock("alice", good, 5, 20, 900)]
         line = run_once(now, record, ocean, chain, quiet)
-    v = line["verdicts"]
-    assert v["alice-100"]["note"] == "no valid answer on 2027-01-03: too slow" and v["alice-900"]["status"] == "waiting"
+        v = line["verdicts"].get("alice-100")
+        if day == 6:
+            assert v["status"] == "waiting" and v["note"] == "no valid answer on 2027-01-03: too slow" and v["days"] == ["2027-01-04", "2027-01-05"]
+    assert v["status"] == "champion" and v["days"][0] == "2027-01-04" and v["note"] == ""
+
+
+def test_a_check_on_a_slower_computer_has_more_time(world, monkeypatch):
+    """The five seconds are a rule for the validator's machine. Whoever checks may have an old laptop."""
+    record, ocean, chain, good = world
+    real, said, asked = validator.predict, [], []
+    chain.now = [lock("alice", good, 0, 20, 100)]
+    run_once(when(0, 6.5), record, ocean, chain, quiet)
+    slow = lambda path, x, **k: real(path, x) if path.read_bytes() != good else (_ for _ in ()).throw(validator.BadModel("needs more than 5 seconds"))
+    monkeypatch.setattr(validator, "predict", slow)
+    run_once(when(1, 6.5), record, ocean, chain, quiet)
+    monkeypatch.setattr(validator, "predict", lambda path, x, seconds=5.0: asked.append(seconds) or real(path, x, seconds=seconds))
+    assert verify(record, FIRST + dt.timedelta(days=1), None, said.append) == [] and min(asked) >= 30
+    assert any("needs more than 5 seconds" in x and "Here it took" in x for x in said)
+    note = record.night(FIRST + dt.timedelta(days=1))
+    record.write(f"nights/{note['night']}/night.json", {**note, "broken": {"alice-100": "a map holds a value that is not a number"}})
+    assert verify(record, FIRST + dt.timedelta(days=1), None, quiet) == ["alice-100: the validator says it gave no valid answer, here it gives one"]
 
 
 def test_whatever_breaks_in_a_night_the_payment_goes_out(world):

@@ -21,7 +21,8 @@ async function unpack(bytes) {
 
 const sessions = new Map();
 
-export async function ask(source, sha, inputs) {
+// The published file behind a fingerprint, ready to run. A file that does not fit its fingerprint is refused.
+export async function session(source, sha) {
   runtime ??= start().catch(e => { runtime = undefined; throw e; });
   const ort = await runtime;
   if (!sessions.has(sha)) {
@@ -30,9 +31,12 @@ export async function ask(source, sha, inputs) {
     if (hash !== sha) throw new Error("The downloaded file does not match its fingerprint.");
     sessions.set(sha, await ort.InferenceSession.create(body, { executionProviders: ["wasm"] }));
   }
-  const feed = Object.fromEntries(Object.entries(inputs).map(([k, [v, shape]]) => [k, new ort.Tensor("float32", v, shape)]));
-  const session = sessions.get(sha), t = performance.now();
-  const { maps } = await session.run(Object.fromEntries(session.inputNames.map(k => [k, feed[k]])));
+  return { ort, model: sessions.get(sha) };
+}
+
+export async function ask(source, sha, inputs) {
+  const { ort, model } = await session(source, sha), t = performance.now();
+  const { maps } = await model.run(Object.fromEntries(model.inputNames.map(k => [k, new ort.Tensor("float32", ...inputs[k])])));
   const [, horizons, k] = maps.dims, v = Array.from(maps.data);
   return { ms: performance.now() - t, maps: Array.from({ length: horizons }, (_, h) =>
     Array.from({ length: k }, (_, j) => v.slice((h * k + j) * 6, (h * k + j) * 6 + 6)).filter(m => m[0] > 0)) };

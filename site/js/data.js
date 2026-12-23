@@ -2,6 +2,7 @@
 const asked = new URLSearchParams(location.search).get("record");
 export const RECORD = new URL(asked || document.documentElement.dataset.record, location.href).href.replace(/\/?$/, "/");
 export const HOURS = [24, 48, 72];
+const OURS = { starter: "Starter network", plain: "Plain formula", strong: "Strong formula", "past-winds": "Past winds", "five-networks": "Five networks" };
 const TRACK_HOURS = 121, LAND = -128;
 
 async function get(url) {
@@ -29,6 +30,7 @@ export class Source {
   nights(test = () => true) { return this.index.nights.filter(n => n.valid && test(n)); }
   row(date) { return this.index.nights.find(n => n.night === date); }
   entry(key) { return this.index.line.find(e => e.key === key); }
+  name(key) { return this.entry(key)?.label?.name ?? OURS[key] ?? key; }
   night(date) { return this.keep("n" + date, async () => new Night(this, await (await get(`${this.base}nights/${date}/view.json`)).json())); }
   tracks(date) { return this.keep("t" + date, async () => new Int16Array(await unzip(await get(`${this.base}nights/${date}/tracks.bin`)))); }
   world(date) { return this.keep("w" + date, async () => new World(await unzip(await get(`${this.base}nights/${date}/world.bin`)))); }

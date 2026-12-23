@@ -167,9 +167,70 @@ test("a wrong file gets a clear sentence", async () => {
   assert.match(await give("b.csv", "hello,world,foo\n1,2,3"), /name the columns/);
   assert.match(await give("c.csv", "time,lat,lon\nyesterday,40,-30\ntoday,41,-30"), /not clear/);
   assert.match(await give("d.csv", "time,lat,lon\n" + hours(10, 1, 0.02)), /at least one day/);
+  assert.match(await give("h.csv", "date,lat,lon\n" + hours(60, 1, 0.02).replace(/ \d\d:00/g, "")), /have no hour/);
+  assert.match(await give("i.csv", "time,lat,lon\n" + hours(60, 1, 0.18)), /faster than anything drifts/);
   assert.match(await give("e.csv", "time,lat,lon\n" + hours(60, 1, 0)), /hardly moves/);
   assert.match(await give("f.csv", "time,lat,lon\n2020-01-01 00:00,40,-30\n2020-01-01 12:00,40,-30.1\n2020-01-02 00:00,40,-30.2\n2020-01-02 12:00,40,-30.3"), /too old/);
   assert.match(await give("g.gpx", "<gpx><trk></trk></gpx>"), /no points/);
+  assert.deepEqual(problems, []);
+  await close();
+});
+
+test("a table is read the way people write it", async () => {
+  const { page, problems, close } = await open(false);
+  const seen = await page.evaluate(async () => {
+    const { parseTrack, toCase } = await import("./js/track.js"), { cutAtDateLine } = await import("./js/geo.js"), { km2 } = await import("./js/area.js");
+    const two = k => String(k).padStart(2, "0"), day = k => `2026-12-${20 + Math.floor(k / 24)}`, hour = k => `${two(k % 24)}:00`;
+    const table = (head, row, step = 1) => [head, ...Array.from({ length: Math.floor(72 / step) + 1 }, (_, k) => row(k * step))].join("\n");
+    const line = table("time,lat,lon", k => `${day(k)} ${hour(k)},40,${(-30 + k * 0.01).toFixed(3)}`);
+    const cases = {
+      line, columns: table("Date;Time;Latitude;Longitude", k => `${day(k)};${hour(k)};40,0;${(-30 + k * 0.01).toFixed(3).replace(".", ",")}`),
+      stamp: table("date,time,lat,lon", k => `${day(k)},${Date.parse(`${day(k)}T${hour(k)}:00Z`) / 1000},40,${(-30 + k * 0.01).toFixed(3)}`),
+      daily: table("time,lat,lon", k => `${day(k)} ${two(k % 24)}:0${k % 7},40,${(-30 + k * 0.01).toFixed(3)}`, 24),
+      odd: table("time,lat,lon", k => `${day(k)} ${hour(k)},40,${(-30 + k * 0.01).toFixed(3)}`, 7) };
+    const read = Object.fromEntries(Object.entries(cases).map(([k, v]) => { const c = toCase(parseTrack(v)); return [k, [new Date(c.time * 1000).toISOString(), c.every, c.ok.flatMap((v, h) => v ? [h] : []), c.track[24].map(v => Math.round(v))]]; }));
+    return { read, areas: [96, 104, 1996, 12340, 99600].map(km2),
+      cut: cutAtDateLine([[[179, 0], [182, 0], [182, 1], [179, 1], [179, 0]]]), whole: cutAtDateLine([[[1, 0], [2, 0], [2, 1], [1, 0]]]).length };
+  });
+  const { line, columns, stamp, daily, odd } = seen.read;
+  assert.deepEqual(columns, line);
+  assert.deepEqual(stamp, line);
+  assert.deepEqual(line, ["2026-12-23T00:00:00.000Z", 1, Array.from({ length: 73 }, (_, k) => k), [-20, 0]]);
+  assert.deepEqual(daily.slice(2, 3), [[0, 24, 48, 72]]);
+  assert.ok(Math.abs(daily[1] - 24) < 0.1);
+  assert.deepEqual(odd.slice(1, 3), [7, [0, 7, 14, 21, 28, 35, 42, 49, 56, 63, 70]]);
+  assert.deepEqual(seen.areas, ["96", "105", "2,000", "12,000", "100,000"]);
+  assert.deepEqual(seen.cut, [[[[179, 0], [180, 0], [180, 1], [179, 1], [179, 0]]], [[[-180, 0], [-178, 0], [-178, 1], [-180, 1], [-180, 0]]]]);
+  assert.equal(seen.whole, 1);
+  assert.deepEqual(problems, []);
+  await close();
+});
+
+test("the browser recomputes a whole night and notices a changed score", { skip: online }, async () => {
+  const { page, problems, close } = await open(false);
+  await page.locator("#check-run").click();
+  await page.waitForSelector("#check-out .good, #check-out .bad[role=status]", { timeout: 170000 });
+  assert.match(await page.textContent("#check-out p"), /[\d,]+ questions, \d+ files, [\d,]+ maps in \d+ seconds on this device\. Questions, answers, scores and shares are the published ones\./);
+  assert.ok(await page.locator("#check-out tbody tr").count() >= 3);
+  assert.equal(await page.locator("#check-out tr.bad").count(), 0);
+  const [key] = await page.evaluate(async () => {
+    const { check } = await import("./js/check.js"), { Source, RECORD } = await import("./js/data.js");
+    window.lie = null;
+    const real = window.fetch, source = await Source.open(RECORD + "rehearsal/"), key = source.index.line.find(e => e.base).key;
+    const night = source.nights(n => n.known.every(k => k !== null)).at(-1).night;
+    source.index.line = source.index.line.filter(e => e.key === key);
+    window.fetch = async url => {
+      const r = await real(url);
+      if (!String(url).endsWith("scores.json")) return r;
+      const s = await r.json();
+      s[key].score += 0.01;
+      return new Response(JSON.stringify(s));
+    };
+    const out = await check(source, night, () => {});
+    window.fetch = real;
+    return [out.right === false && out.sealed && !out.rows[0].right && out.rows[0].same ? "noticed" : JSON.stringify(out)];
+  });
+  assert.equal(key, "noticed");
   assert.deepEqual(problems, []);
   await close();
 });

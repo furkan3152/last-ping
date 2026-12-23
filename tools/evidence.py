@@ -3,6 +3,7 @@
     python tools/evidence.py --record https://furkan3152.github.io/last-ping-record/rehearsal
 
 Only nights that every champion and every published file have answered are used, so all rows are about the same questions.
+With --rare, the last table asks one file again, as trackers that report only every few hours would ask it (some minutes).
 """
 
 import argparse
@@ -10,7 +11,9 @@ import argparse
 import numpy as np
 
 from lastping.config import HORIZONS
+from lastping.kit.dataset import thin
 from lastping.record import open_record
+from lastping.runner import predict
 from lastping.score import area90_km2, loss, swept_km2
 
 
@@ -22,7 +25,9 @@ def middle(maps):
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--record", required=True)
-    record = open_record(a.parse_args().record)
+    a.add_argument("--rare", metavar="FILE", help="also examine this file, for example five-networks, on rare reports")
+    a = a.parse_args()
+    record = open_record(a.record)
     index = record.read("index.json")
     names = {e["key"]: e["label"].get("name", e["key"]) for e in index["line"] if e["status"] in ("base", "champion")}
     nights = [n["night"] for n in index["nights"] if all(k in index["scores"].get(n["night"], {}) for k in names)]
@@ -59,6 +64,28 @@ def main():
     for before, k in zip(keys, keys[1:]):
         d = np.array(score[k]) - np.array(score[before])
         print(f"| {names[k]} against {names[before]} | {np.exp(d.mean()) - 1:+.1%} | {(d < 0).sum()} of {len(d)} |")
+    if a.rare:
+        rare(record, nights, next(e for e in index["line"] if a.rare in (e["key"], e["hotkey"])))
+
+
+def rare(record, nights, entry):
+    """The same nights for a tracker that saves its battery: of every so many hours only the first report stays."""
+    print(f"\nReports are rare, {entry['label'].get('name', entry['key'])}\n\n| one report every | typical miss after 24 h | 48 h | 72 h | area by the whole score "
+          "| inside its 90% area, 24 h | 48 h | 72 h |\n|---|--:|--:|--:|--:|--:|--:|--:|")
+    first = None
+    for every in (1, 3, 6, 12, 24):
+        maps, truth = [], []
+        for n in nights:
+            p = record.package(n)
+            maps.append(predict(record.file(entry["sha256"]), thin(p.inputs, np.full(len(p), float(every)))).maps)
+            truth.append(record.truth(n))
+        m, xy = np.concatenate(maps), np.concatenate(truth)
+        value, swept = np.nanmean(loss(m, xy)), swept_km2(m, xy)
+        inside = np.nanmean(np.where(np.isfinite(swept), swept <= area90_km2(m), np.nan), 0)
+        first = value if first is None else first
+        miss = np.nanmedian(np.hypot(*np.moveaxis(xy - middle(m), -1, 0)), 0)
+        print(f"| {'hour' if every == 1 else f'{every} hours'} | {' | '.join(f'{x:.1f} km' for x in miss)} | "
+              f"{'' if every == 1 else f'{np.exp(value - first) - 1:+.0%}'} | {' | '.join(f'{x:.0%}' for x in inside)} |", flush=True)
 
 
 if __name__ == "__main__":

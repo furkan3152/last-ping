@@ -29,6 +29,7 @@ class Verdict:
     ratio: float = None     # search area compared with the best file before it
     against: str = None     # key of that file
     note: str = ""
+    silent: object = None   # the last night without a valid answer, as long as it holds the file back
 
 
 def _place(e):
@@ -72,15 +73,21 @@ def decide(entries, scores, days):
                 line.append(e.key)
     for key, time in out.items():
         if verdicts[key].status == "waiting" and time < math.inf:
-            verdicts[key] = Verdict("failed", note=f"the same miner has locked {RACE_FILES} newer files")
+            verdicts[key] = Verdict("failed", verdicts[key].days, note=f"the same miner has locked {RACE_FILES} newer files")
     return verdicts
 
 
 def _race(e, line, scores, days):
-    """Where a file stands after the last of `days`: it needs five nights in a row with 2% less sea than the best file before it."""
+    """Where a file stands after the last of `days`, five at most.
+
+    Five nights in a row with 2% less sea than the best file before it, and it is in. A night without a valid answer starts the row
+    again, because even a good file can be too slow once on a busy machine. Five such nights in a row, and it is out."""
     days = tuple(d for d in days if midnight(d).timestamp() > e.locked_at)
-    if e.key not in scores[days[-1]]:
-        return Verdict("failed", days, note=f"no valid answer on {days[-1]}")
+    silent = [d for d in days if e.key not in scores[d]]
+    if len(silent) == EXAM_DAYS:
+        return Verdict("failed", days, note=f"no valid answer for {EXAM_DAYS} nights, the last on {silent[-1]}", silent=silent[-1])
+    if silent:
+        return Verdict("waiting", days[days.index(silent[-1]) + 1:], note=f"no valid answer on {silent[-1]}", silent=silent[-1])
     if len(days) < EXAM_DAYS:
         return Verdict("waiting", days)
     bar, _, against = _best(line, scores, days)

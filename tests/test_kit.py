@@ -6,8 +6,9 @@ import pytest
 torch = pytest.importorskip("torch")
 
 from lastping.config import WIND_HOURS
+from lastping.kit.dataset import thin
 from lastping.kit.features import RECIPES, WINDY, Extend, Features, Scene, lag_drift, solve
-from lastping.kit.net import export, Model, Products, surprise
+from lastping.kit.net import KINDS, Head, Model, Products, export, surprise
 from lastping.runner import predict
 
 HOURS = -np.arange(121.0)
@@ -94,6 +95,42 @@ def test_missing_hours_repeat_the_shorter_drift():
     assert torch.allclose(v, torch.tensor([12.0, 5.0]).expand(4, 24, 2), atol=1e-3)
 
 
+def only(*hours):
+    return np.isin(np.arange(121), hours).astype("f4")
+
+
+@pytest.mark.parametrize("hours", [(0, 24, 48), (0, 23, 47, 70), (0, 16, 32), (0, 14, 21, 28)])
+def test_a_tracker_that_reports_rarely_has_a_drift_too(hours):
+    x = scene(straight, ok=only(*hours))
+    s = Scene()(**x)
+    assert torch.allclose(s["u"], torch.tensor([12.0, 5.0]) / 13, atol=1e-4)
+    v = lag_drift(x["track"], x["track_ok"])
+    assert torch.allclose(v, torch.tensor([12.0, 5.0]).expand(4, 24, 2), atol=1e-3)
+    f = Features(True)(**x)
+    assert all(torch.isfinite(f[k]).all() for k in f)
+    assert torch.allclose(f["numbers"][:, -2:].exp() - 1, torch.tensor([sum(0 < h < 25 for h in hours), len(hours) - 1.0]), atol=1e-3)
+
+
+def test_the_formulas_do_not_look_at_how_much_is_known():
+    f = Features(True)(**scene(straight))
+    for kind in ("plain", "strong"):
+        view = Head(kind).view
+        assert torch.equal(view(f), view({**f, "numbers": f["numbers"].index_fill(1, torch.tensor([40, 41]), 9.0)}))
+
+
+def test_thinned_tracks_look_like_a_tracker_that_saves_its_battery():
+    ok = np.ones((4, 121), "f4")
+    ok[1, 24] = 0                                                # the report of that hour was lost: the next one counts
+    ok[3, 13:] = 0
+    x = {"track": np.ones((4, 121, 2), "f4") * ok[..., None], "track_ok": ok, "place": np.zeros((4, 3))}
+    y = thin(x, np.array([24.0, 24.0, 5.5, 14.0]))
+    assert [list(np.flatnonzero(r)) for r in y["track_ok"][:3]] == [
+        [0, 24, 48, 72, 96, 120], [0, 25, 48, 72, 96, 120],
+        [0, 6, 11, 17, 22, 28, 33, 39, 44, 50, 55, 61, 66, 72, 77, 83, 88, 94, 99, 105, 110, 116]]
+    assert (y["track_ok"][3] == ok[3]).all()                     # thinner than this no last day would be left
+    assert (y["track"][..., 0] == y["track_ok"]).all() and y["place"] is x["place"] and (x["track_ok"][0] == 1).all()
+
+
 def model(kind):
     torch.manual_seed(1)
     m = Model(kind)
@@ -119,7 +156,7 @@ def turned(x, angle):
 def test_the_formula_keeps_its_head_where_a_map_is_missing():
     """Few buoys have no satellite current. Weights of their own would be learned from a handful of examples."""
     r = np.random.default_rng(0)
-    f = {"vectors": torch.from_numpy(r.normal(size=(4, 83, 2)).astype("f4")), "numbers": torch.from_numpy(r.random((4, 40)).astype("f4"))}
+    f = {"vectors": torch.from_numpy(r.normal(size=(4, 83, 2)).astype("f4")), "numbers": torch.from_numpy(r.random((4, 42)).astype("f4"))}
     there = {**f, "numbers": f["numbers"].index_fill(1, torch.tensor([10]), 1.0)}
     gone = {**f, "numbers": f["numbers"].index_fill(1, torch.tensor([10]), 0.0)}
     p = Products()
@@ -177,3 +214,23 @@ def test_an_average_is_one_map_with_one_ellipse_per_network(tmp_path):
     x = scene(straight, n=2)
     maps = predict(tmp_path / "m.onnx", {k: v.numpy() for k, v in x.items()}).maps
     assert np.allclose(maps[..., 0], [0.5, 0.5, 0, 0, 0])
+
+
+def test_the_published_files_keep_their_head():
+    """The files that every miner has to beat: straight drift, a rare tracker, no maps at all, the equator, the far south."""
+    from lastping import validator
+
+    x = scene(straight, n=5)
+    for i, hours in (1, (0, 24, 48)), (4, (0, 12, 24, 36)):
+        x["track_ok"][i] = torch.from_numpy(only(*hours))
+        x["track"][i] *= x["track_ok"][i, :, None]
+    for k in ("current", "current_ok", "satellite", "satellite_ok"):
+        x[k][2] = 0
+    x["place"][3, 0], x["place"][4, 0] = 0, -62
+    for name in validator.BASES:
+        run = predict(validator.BASE_FILES / f"{name}.onnx", {k: v.numpy() for k, v in x.items()})
+        assert run.unanswered == 0, name
+        m = run.maps[..., :1]
+        centre, wide = (m * run.maps[..., 1:3]).sum(2), run.maps[..., 3:5].max((2, 3))
+        assert (np.hypot(*(centre[:, 0] - [12, 5]).T) < 13).all() and (np.hypot(*centre[:, 2].T) < 90).all(), (name, centre)
+        assert (wide < [40, 80, 120]).all(), (name, wide)

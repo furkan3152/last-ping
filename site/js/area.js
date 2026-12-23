@@ -80,5 +80,5 @@ export function between(maps, hours, h) {
   return to.map((m, i) => m.map((v, c) => (c === 0 || c === 5 ? v : from[i][c] + (v - from[i][c]) * f)));
 }
 
-export const km2 = v => v >= 9950 ? `${(v / 1000).toFixed(0)},000` : v >= 1000 ? `${Math.floor(v / 1000)},${String(Math.round(v / 10) * 10 % 1000).padStart(3, "0")}`
+export const km2 = v => v >= 9950 ? `${(Math.round(v / 1000) * 1000).toLocaleString("en-US")}` : v >= 1000 ? (Math.round(v / 10) * 10).toLocaleString("en-US")
   : v >= 100 ? `${Math.round(v / 5) * 5}` : `${Math.round(v)}`;

@@ -2,16 +2,17 @@ import { RECORD, HOURS, Source } from "./data.js";
 import { SeaChart, loadLand, coastline, onLand, clock } from "./seachart.js";
 import { WorldChart } from "./world.js";
 import { field, atSea, best, swept, between, middle, density, answered, km2 } from "./area.js";
-import { km, moveKm, place } from "./geo.js";
+import { cutAtDateLine, km, moveKm, place } from "./geo.js";
 import { parseTrack, toCase, toInputs, TrackProblem } from "./track.js";
 import { ask } from "./model.js";
 import { champions } from "./champions.js";
+import { checker } from "./check.js";
 
 const $ = id => document.getElementById(id);
 const date = (d, more = {}) => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC", ...more });
 const number = n => n.toLocaleString("en-US");
+const FASTEST = 260;                              // km a day, nothing drifts faster
 const dist = v => v < 10 ? v.toFixed(1) : Math.round(v).toString();
-const nameOf = (source, key) => source.entry(key)?.label?.name ?? { starter: "Starter network", plain: "Plain formula", strong: "Strong formula" }[key] ?? key;
 const median = a => { const s = a.filter(v => v !== null).sort((x, y) => x - y); return s.length ? s[s.length >> 1] : null; };
 
 function choice(box, options, value, change) {
@@ -121,7 +122,7 @@ async function tonight() {
 
   function draw() {
     world.show(night, h);
-    const known = night.truth[h], name = nameOf(row.source, row.shown);
+    const known = night.truth[h], name = row.source.name(row.shown);
     const next = HOURS.findIndex((_, j) => row.known[j] === null), text = $("tonight-text");
     if (next === 0) {
       const at = Date.parse(row.night + "T00:00:00Z") + (HOURS[0] + 6) * 3600e3, left = at - Date.now();
@@ -165,10 +166,14 @@ async function tonight() {
 async function silent() {
   const drop = $("drop"), say = (text, bad = false) => { $("tool-text").textContent = text; $("tool-text").classList.toggle("bad", bad); };
   const from = sources.find(s => s.nights(n => n.world).length);
-  const file = from?.entry(from.index.best) ?? from?.entry("strong");
+  const ours = from?.index.line.filter(e => e.base).at(-1), leader = from?.entry(from.index.best) ?? ours;
   let chart, answer, c, ground;
 
-  $("file").onchange = e => e.target.files[0] && read(e.target.files[0]);
+  $("file").onchange = e => {
+    const [file] = e.target.files;
+    if (file) read(file);
+    e.target.value = "";                          // so that the same file can be chosen again
+  };
   for (const type of ["dragover", "dragleave", "drop"]) drop.addEventListener(type, e => {
     e.preventDefault();
     drop.classList.toggle("over", type === "dragover");
@@ -200,12 +205,18 @@ async function silent() {
       const inputs = toInputs(c, worlds), ahead = [21, 22, 23, 24].map(k => inputs.wind[0].slice(k * 2, k * 2 + 2));
       c.wind = [0, 1].map(j => ahead.reduce((a, w) => a + w[j], 0) / ahead.length);
       say("Starting the model. The first time this takes a few seconds…");
+      const rare = c.every > 3, file = rare ? ours : leader;            // the exam is about trackers that report every hour
       answer = await ask(from, file.sha256, inputs);
+      if (answer.maps.some((m, k) => !(Math.hypot(...middle(m)) < FASTEST * HOURS[k] / 24)))
+        throw new TrackProblem("The model has no believable answer for this track.");
       ground = new Path2D(coastline(land50, c.lat, c.lon));
       const since = (Date.now() / 1000 - c.time) / 3600;
       $("elapsed").value = Math.max(1, Math.min(72, Math.round(since)));
       $("tool-out").hidden = false;
-      say(`${from.index.best ? "The champion, " : ""}${nameOf(from, file.key)}, answered in ${Math.max(1, Math.round(answer.ms))} ms on your device. Its fingerprint matches the published one.` + (since > 72 ? " The last ping is more than three days old, which is as far as the model looks." : ""));
+      say(`${file.status === "champion" ? "The champion, " : ""}${from.name(file.key)}, answered in ${Math.max(1, Math.round(answer.ms))} ms on your device. Its fingerprint matches the published one.`
+        + (rare ? ` This tracker reports ${c.every < 20 ? `about every ${Math.round(c.every)} hours` : "about once a day"}, so the area is larger than for one that reports every hour.` : "")
+        + (file !== leader ? ` The champion is examined on hourly trackers only, so ${from.name(file.key)} was used, which also learned from tracks like this one.` : "")
+        + (since > 72 ? " The last ping is more than three days old, which is as far as the model looks." : ""));
       draw();
     } catch (e) {
       $("tool-out").hidden = true;
@@ -236,10 +247,10 @@ async function silent() {
   function save(f, h) {
     const make = d3.contours().size([f.size, f.size]);
     const features = f.levels.map((level, k) => ({ type: "Feature", properties: { probability: f.shares[k], hours_after_last_ping: h, water_km2: Math.round(f.areas[k]) },
-      geometry: { type: "MultiPolygon", coordinates: make.contour(f.values, level).coordinates.map(poly => poly.map(ring => ring.map(([a, b]) => {
+      geometry: { type: "MultiPolygon", coordinates: make.contour(f.values, level).coordinates.flatMap(poly => cutAtDateLine(poly.map(ring => ring.map(([a, b]) => {
         const [lat, lon] = moveKm(c.lat, c.lon, f.west + a * f.cell, f.north - b * f.cell);
-        return [+lon.toFixed(5), +lat.toFixed(5)];
-      }))) } })).reverse();
+        return [+(c.lon + ((lon - c.lon + 540) % 360 - 180)).toFixed(5), +lat.toFixed(5)];                // runs on over the date line
+      })))) } })).reverse();
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify({ type: "FeatureCollection", features })], { type: "application/geo+json" }));
     a.download = `last-ping-${h}h.geojson`;
@@ -267,4 +278,10 @@ function foot() {
   const s = live ?? rehearsal, done = s.nights(n => n.known.every(k => k !== null)).at(-1);
   $("updated").textContent = `Record updated ${s.index.updated_at.replace("T", " ").replace(/:\d\dZ/, " UTC")}.` + (live?.index.netuid ? ` Subnet ${live.index.netuid} on the Bittensor ${live.index.network === "test" ? "testnet" : live.index.network}.` : "");
   $("check-night").textContent = (done ?? s.nights().at(-1))?.night ?? "all";
+  const finished = n => n.known.every(k => k !== null), from = sources.find(v => v.nights(finished).length), night = from?.nights(finished).at(-1).night;
+  $("check-run").hidden = !night;
+  if (night) {
+    $("check-run").textContent = `Recompute ${date(night)} here`;
+    checker($("check-run"), $("check-out"), from, night);
+  }
 }

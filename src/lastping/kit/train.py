@@ -6,14 +6,31 @@ import numpy as np
 import torch
 
 from ..score import area90_km2, loss, swept_km2
+from .dataset import thin
 from .net import KINDS, Head, Model, aim, surprise, to_map
 
-DEFAULTS = {                 # learning rate, weight decay, passes over the data
+LOOKS = 4_000_000            # so many questions a network sees in all, more examples mean fewer passes
+DEFAULTS = {                 # learning rate, weight decay, passes over the data at most
     "plain": (5e-3, 0.1, 30),
     "strong": (4e-3, 2.0, 60),
     "starter": (2e-3, 1e-2, 40),
     "wind": (2e-3, 1e-2, 40),
 }
+
+
+RARE = (1.5, 25.0)           # hours between two reports of a tracker that saves its battery
+
+
+def lessons(kind, inputs, xy, seed=0):
+    """What to learn from. A network sees half of the questions once more, as a tracker that reports rarely would ask them."""
+    wind, hidden, _ = KINDS[kind]
+    f = features(wind, inputs)
+    if not hidden:
+        return f, xy
+    r = np.random.default_rng(seed)
+    i = np.sort(r.choice(len(xy), len(xy) // 2, replace=False))
+    g = features(wind, thin(rows(inputs, i), np.exp(r.uniform(*np.log(RARE), len(i)))))
+    return {k: torch.cat([f[k], g[k]]) for k in f}, np.concatenate([xy, xy[i]])
 
 
 def features(wind, inputs, size=2048):
@@ -34,7 +51,8 @@ def rows(f, i):
 def fit(kind, f, xy, seed=0, lr=None, decay=None, epochs=None, batch=512, log=None):
     """Fit one network or formula on features `f` and true places `xy` [N, 3, 2]."""
     d = DEFAULTS[kind]
-    lr, decay, epochs = lr or d[0], d[1] if decay is None else decay, epochs or d[2]
+    lr, decay, batch = lr or d[0], d[1] if decay is None else decay, min(batch, len(xy))
+    epochs = epochs or (min(d[2], max(8, round(LOOKS / len(xy)))) if KINDS[kind][1] else d[2])
     torch.manual_seed(seed)
     order = torch.Generator().manual_seed(seed)
     head = Head(kind)
@@ -93,4 +111,10 @@ def assemble(kind, head):
     return m.eval()
 
 
-__all__ = ["KINDS", "assemble", "draw", "features", "fit", "report"]
+def train(kind, d, seeds=(0,), log=None):
+    """From a training set to finished networks, one per seed. Ready for `export`."""
+    f, xy = lessons(kind, d.inputs, d.xy, seeds[0])
+    return [assemble(kind, fit(kind, f, xy, s, log=log)) for s in seeds]
+
+
+__all__ = ["KINDS", "assemble", "draw", "features", "fit", "lessons", "report", "train"]

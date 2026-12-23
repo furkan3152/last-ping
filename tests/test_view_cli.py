@@ -27,6 +27,7 @@ def published(tmp_path_factory):
         simple(folder / "files" / f"{name}.onnx", (1, 0, 0, size, size, 0))
     patch = pytest.MonkeyPatch()
     patch.setattr(validator, "BASE_FILES", folder / "files")
+    patch.setattr(validator, "BASES", ("starter", "plain", "strong"))
     patch.setattr(validator, "MIN_CASES", 60)
     record, ocean = Record(folder / "record"), Ocean()
     for day in range(4):
@@ -114,6 +115,21 @@ def test_verify_says_when_a_file_is_not_there(published, capsys):
     assert main(["verify", str(FIRST), "--record", str(record.root)]) == 0
     assert "plain: its file is not here" in capsys.readouterr().out
     path.write_bytes(body)
+
+
+def test_one_command_trains_a_file(tmp_path, capsys):
+    pytest.importorskip("torch")
+    from test_kit import scene, straight
+
+    x = {k: np.repeat(v.numpy(), 300, 0) for k, v in scene(straight, n=2).items()}
+    x["track"] += np.random.default_rng(0).normal(0, 0.3, x["track"].shape).astype("f4") * (np.arange(121) > 0)[:, None]
+    night = np.repeat(np.array(["2026-12-01", "2026-12-02"], "M8[D]"), 300)
+    Dataset(x, np.tile(np.array([[12, 5], [24, 10], [36, 15]], "f4"), (600, 1, 1)), np.arange(600).astype(str), night, np.zeros(600, "i1")).save(tmp_path / "set.npz")
+    out = tmp_path / "mine.onnx"
+    assert main(["train", str(out), "--data", str(tmp_path / "set.npz"), "--kind", "wind", "--networks", "2", "--until", "2026-12-01"]) == 0
+    assert "300 questions from 1 nights, the last one 2026-12-01" in capsys.readouterr().out
+    maps = validator.predict(out, {k: v[:3] for k, v in x.items()}).maps
+    assert np.allclose(maps[..., 0], [0.5, 0.5, 0, 0, 0]) and np.abs(maps[:, 2, 0, 1:3] - [36, 15]).max() < 25
 
 
 def test_finished_nights_become_a_training_set(published, capsys):
@@ -222,8 +238,11 @@ def test_files_that_left_the_race_leave_the_folder(published, tmp_path):
         other.keep_file(sha, b"x")
     other.write("entries.json", entries)
     state = lambda status, day: {"status": status, "days": [str(FIRST + dt.timedelta(days=day))]}
+    entries.append({**entries[-1], "key": "never asked", "sha256": "d" * 64, "locked_at": when(0, 1).timestamp()})
+    other.keep_file("d" * 64, b"x")
+    other.write("entries.json", entries)
     other.write("line.json", {"verdicts": {"gone": state("failed", 0), "fresh": state("failed", 9), "again": state("failed", 0),
-                                           "racing": state("waiting", 20)}})
+                                           "racing": state("waiting", 20), "never asked": {"status": "failed", "days": []}}})
     other.tidy(when(20, 6.5))
     left = {p.stem for p in (other.root / "files").iterdir()}
     assert left == {"b" * 64, "c" * 64} | {e["sha256"] for e in published[0].entries()}

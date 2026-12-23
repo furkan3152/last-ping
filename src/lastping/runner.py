@@ -42,13 +42,13 @@ def _start(folder, *args):
         raise BadModel("did not finish within three minutes") from None
 
 
-def predict(path, inputs):
+def predict(path, inputs, seconds=MAX_SECONDS):
     """Maps for all cases. Raises BadModel if the file breaks any rule."""
     if os.path.getsize(path) > MAX_FILE_BYTES:
         raise BadModel("the file is larger than 10 MB")
     n = len(inputs["place"])
     size = n * len(HORIZONS) * COMPONENTS * FIELDS * 4
-    limits = {"seconds": MAX_SECONDS, "cpu": int(MAX_SECONDS) + 2, "memory": 2 * MAX_MEMORY_BYTES,
+    limits = {"seconds": seconds, "cpu": int(seconds) + 2, "memory": 2 * MAX_MEMORY_BYTES,
               "output": size + 4096, "ellipses": COMPONENTS}
     with tempfile.TemporaryDirectory() as folder:
         folder = pathlib.Path(folder)
@@ -64,7 +64,7 @@ def predict(path, inputs):
     if "bad" in head:
         raise BadModel(head["bad"])
     if done.returncode in (-24, -9):
-        raise BadModel(f"needs more than {MAX_SECONDS:g} seconds")
+        raise BadModel(f"needs more than {seconds:g} seconds")
     if done.returncode or len(body) != size:
         raise BadModel(f"crashed (code {done.returncode}), often a sign of too much memory")
     if head["memory"] > MAX_MEMORY_BYTES:

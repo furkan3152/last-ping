@@ -10,7 +10,7 @@ from .config import CURRENT_LEADS, HORIZONS, KEEP_DAYS, WIND_HOURS
 from .line import in_order
 from .package import OK
 from .score import area90_km2, swept_km2
-from .validator import standing
+from .validator import BASES, standing
 
 TRACK_UNIT = 0.05              # km
 WIND_UNIT = 0.3                # m/s, one byte per number
@@ -31,7 +31,7 @@ def publish(record, sources=None, network=None, netuid=None, now=None):
                "fingerprint": note.get("fingerprint"), "on_chain": note.get("on_chain"), "built_at": note.get("built_at"),
                "known": [], "files": len(note.get("answers", {}))}
         if note["valid"]:
-            show = next(k for k in (line["best"], "strong", "starter") if k in note["answers"])
+            show = next(k for k in (line["best"], *reversed(BASES)) if k in note["answers"])
             row["shown"] = show
             row["known"] = _night(record, night, note, show)
             if sources is not None and night >= oldest and not (record.root / f"nights/{night}/world.bin").exists():

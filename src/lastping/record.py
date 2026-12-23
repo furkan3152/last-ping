@@ -75,9 +75,9 @@ class Record:
                 path.unlink()
         verdicts, gone, needed = self.read("line.json", {"verdicts": {}})["verdicts"], set(), set()
         for e in self.entries():
-            v = verdicts.get(e["key"], {})
-            out = v.get("status") == "failed" and v["days"] and v["days"][-1].replace("-", "") < oldest
-            (gone if out else needed).add(e["sha256"])
+            v = verdicts.get(e["key"], {"status": "new"})
+            last = v["days"][-1].replace("-", "") if v.get("days") else f"{dt.datetime.fromtimestamp(e['locked_at'], dt.timezone.utc):%Y%m%d}"
+            (gone if v["status"] == "failed" and last < oldest else needed).add(e["sha256"])
         for sha in gone - needed:
             self.file(sha).unlink(missing_ok=True)
 

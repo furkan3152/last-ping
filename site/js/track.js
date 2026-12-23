@@ -1,7 +1,7 @@
 // From a file of positions to the exact input of a model. The same rules as src/lastping/package.py.
 import { offsetKm, moveKm } from "./geo.js";
 
-const HOUR = 3600, HOURS = 120, MAX_GAP = 6, MIN_TRACK = 24, MAX_STEP = 20, MIN_MOVE = 3;
+const HOUR = 3600, HOURS = 120, NEAR = 0.5, MIN_TRACK = 24, DAY_AGO = [12, 36], MAX_STEP = 20, MIN_MOVE = 3, MAX_DAY = 260;
 export const WIND_HOURS = Array.from({ length: 33 }, (_, i) => -120 + 6 * i);
 const PATCH = [-80, -40, 0, 40, 80];
 
@@ -36,21 +36,27 @@ function fromTable(text) {
   const cells = lines.map(l => l.split(sep).map(c => c.trim().replace(/^"|"$/g, "")));
   const number = c => Number(sep === "," ? c : c.replace(",", "."));
   const named = (...names) => cells[0].findIndex(c => names.some(n => c.toLowerCase().replace(/[^a-z]/g, "").startsWith(n)));
-  let [t, lat, lon] = [named("time", "date", "timestamp", "utc"), named("lat"), named("lon", "lng")];
+  let [t, day, lat, lon] = [named("time", "utc", "hour"), named("date", "day"), named("lat"), named("lon", "lng")];
   let rows = cells;
-  if (lat >= 0 && lon >= 0 && t >= 0) rows = cells.slice(1);
-  else if (cells[0].length >= 3 && Number.isFinite(number(cells[0][1]))) [t, lat, lon] = [0, 1, 2];
+  if (lat >= 0 && lon >= 0 && (t >= 0 || day >= 0)) rows = cells.slice(1);
+  else if (cells[0].length >= 3 && Number.isFinite(number(cells[0][1]))) [t, day, lat, lon] = [0, -1, 1, 2];
   else throw new TrackProblem("The first line should name the columns: time, latitude, longitude.");
+  const first = rows[0] ?? [], alone = [t, day].find(k => k >= 0 && HAS_HOUR.test(first[k]) && Number.isFinite(toSeconds(first[k])));
+  const when = c => alone !== undefined ? c[alone] : [day, t].filter(k => k >= 0).map(k => c[k]).join(" ");      // date and time in two columns
   const points = [];
   for (const [i, c] of rows.entries()) {
-    const p = { t: toSeconds(c[t]), lat: number(c[lat] ?? ""), lon: number(c[lon] ?? "") };
+    const p = { t: toSeconds(when(c)), lat: number(c[lat] ?? ""), lon: number(c[lon] ?? "") };
     if (c[lat] === "" || c[lon] === "") continue;
-    if (!Number.isFinite(p.t)) throw new TrackProblem(`The time "${c[t]}" is not clear. Write times like 2026-12-24 18:30, in UTC.`);
+    if (!Number.isFinite(p.t)) throw new TrackProblem(`The time "${when(c)}" is not clear. Write times like 2026-12-24 18:30, in UTC.`);
     if (!valid(p)) throw new TrackProblem(`Line ${i + 1 + cells.length - rows.length} has no valid position.`);
     points.push(p);
   }
+  if (rows.length > 2 && !rows.some(c => HAS_HOUR.test(when(c))) && new Set(points.map(p => p.t)).size < points.length)
+    throw new TrackProblem("The times in this file have no hour. Write times like 2026-12-24 18:30, in UTC.");
   return points;
 }
+
+const HAS_HOUR = /\d{1,2}:\d{2}|^\d{9,13}(\.\d+)?$/;
 
 function toSeconds(text = "") {
   if (/^\d{9,10}(\.\d+)?$/.test(text)) return +text;
@@ -66,7 +72,7 @@ function toSeconds(text = "") {
 
 export function toCase(points) {
   const last = points.at(-1);
-  let p = points.filter(q => q.t >= last.t - (HOURS + MAX_GAP) * HOUR)
+  let p = points.filter(q => q.t >= last.t - (HOURS + 1) * HOUR)
     .map(q => { const [e, n] = offsetKm(last.lat, last.lon, q.lat, q.lon); return { t: q.t, e, n }; });
   p = withoutGlitches(p);
   const track = [], ok = [];
@@ -75,16 +81,19 @@ export function toCase(points) {
     const t = last.t - h * HOUR;
     while (k > 0 && p[k - 1].t >= t) k--;                     // first point at or after t
     const b = p[k], a = p[Math.max(k - 1, 0)];
-    const known = t >= p[0].t - 1 && (Math.abs(b.t - t) < 1 || b.t - a.t <= MAX_GAP * HOUR);
+    const known = t >= p[0].t - 1 && Math.min(Math.abs(b.t - t), Math.abs(a.t - t)) <= NEAR * HOUR;
     const f = b.t > a.t && t < b.t ? (t - a.t) / (b.t - a.t) : 1;
     ok.push(known ? 1 : 0);
     track.push(known ? [a.e + (b.e - a.e) * f, a.n + (b.n - a.n) * f] : [0, 0]);
   }
-  if (!ok[MIN_TRACK]) throw new TrackProblem("The model needs at least one day of track before the last ping, without a hole at its start.");
-  let far = 48;
-  while (!ok[far]) far--;
+  const hours = ok.flatMap((v, h) => v ? [h] : []), day = hours.reduce((a, b) => Math.abs(b - 24) < Math.abs(a - 24) ? b : a);
+  if (hours.at(-1) < MIN_TRACK || day < DAY_AGO[0] || day > DAY_AGO[1])
+    throw new TrackProblem("The model needs at least one day of track before the last ping, with at least one report about a day before it.");
+  if (Math.hypot(...track[day]) > MAX_DAY * day / 24) throw new TrackProblem("This moves faster than anything drifts. Was it on board a ship?");
+  const far = hours.filter(h => h <= 48).at(-1);
   if (Math.hypot(...track[far]) * 48 / far < MIN_MOVE) throw new TrackProblem("This track hardly moves. It looks moored or ashore, not adrift.");
-  return { time: last.t, lat: last.lat, lon: last.lon, track, ok };
+  const gaps = p.slice(1).map((q, i) => (q.t - p[i].t) / HOUR).sort((a, b) => a - b);
+  return { time: last.t, lat: last.lat, lon: last.lon, track, ok, every: gaps[gaps.length >> 1] };      // hours between two reports
 }
 
 function withoutGlitches(p) {

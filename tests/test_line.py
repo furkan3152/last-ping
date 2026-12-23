@@ -94,7 +94,9 @@ def test_the_three_newest_files_of_a_miner_are_in_the_race():
     v, _ = run([START, *mine, entry("other", 5, "you")], s, today=20)
     assert [v[k].status for k in "abcd"] == ["failed", "waiting", "waiting", "waiting"] and "newer" in v["a"].note
     v, _ = run([START, *mine], s, today=2)
-    assert v["a"].status == "failed"                                                  # known at once
+    assert v["a"].status == "failed" and v["a"].days == ()                             # known at once
+    v, _ = run([START, *mine[:3], entry("d", 12, "me")], s, today=20)
+    assert v["a"].status == "failed" and list(v["a"].days) == DAYS[5:10]              # the last nights it was in the race
 
 
 def test_a_newer_file_does_not_undo_what_was_already_decided():
@@ -164,11 +166,27 @@ def test_more_than_everything_is_scaled_down():
     assert sum(p.values()) == pytest.approx(1.0) and p["a"] == pytest.approx(0.5)
 
 
-def test_a_night_without_an_answer_fails_the_exam():
+def test_a_night_without_an_answer_starts_the_row_again():
+    """A busy machine can make a good file too slow for one night. That must not throw it out."""
     s = flat(starter=8.0, a=7.5)
     del s[DAYS[2]]["a"]
+    v, _ = run([START, entry("a")], s, today=2)
+    assert v["a"].status == "waiting" and v["a"].days == () and v["a"].silent == DAYS[2]
+    v, p = run([START, entry("a")], s, today=6)
+    assert v["a"].status == "waiting" and list(v["a"].days) == DAYS[3:7] and v["a"].note == f"no valid answer on {DAYS[2]}" and p == {}
+    v, p = run([START, entry("a")], s, today=7)
+    assert v["a"].status == "champion" and list(v["a"].days) == DAYS[3:8] and v["a"].note == "" and p["a"] > 0
+
+
+def test_five_nights_without_an_answer_and_a_file_is_out():
+    s = flat(starter=8.0, a=7.5)
+    for d in DAYS[2:7]:
+        del s[d]["a"]
     v, p = run([START, entry("a")], s)
-    assert v["a"].status == "failed" and "answer" in v["a"].note and p == {}
+    assert v["a"].status == "failed" and list(v["a"].days) == DAYS[2:7] and v["a"].silent == DAYS[6] and p == {}
+    assert v["a"].note == f"no valid answer for 5 nights, the last on {DAYS[6]}"
+    s[DAYS[6]]["a"] = 7.5
+    assert run([START, entry("a")], s)[0]["a"].status == "champion"
 
 
 def test_a_champion_that_breaks_one_night_gets_the_starters_answer():

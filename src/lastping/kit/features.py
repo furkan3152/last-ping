@@ -50,11 +50,18 @@ def solve(a, b):
     return m[..., n]
 
 
+def day_drift(track, ok):
+    """Drift in km per day since the report next to a day ago. Trackers that save their battery miss the full hour."""
+    hours = torch.arange(121.0)
+    near = ok * torch.exp(-5 * (hours - 24).abs())
+    return -24 * (near[..., None] * track).sum(1) / (near * hours).sum(1, keepdim=True).clamp(min=1e-30)
+
+
 class Scene(nn.Module):
     """Turn and mirror the inputs. Gives everything in km, km per day and hours."""
 
     def forward(self, track, track_ok, wind, current, current_ok, satellite, satellite_ok, place):
-        drift = -track[:, 24]
+        drift = day_drift(track, track_ok)
         speed = size(drift)[:, None]
         east = torch.tensor([1.0, 0.0])
         u = torch.where(speed < 1e-3, east, drift / speed)             # back at the same place after a day: any direction
@@ -137,7 +144,7 @@ class Extend(nn.Module):
 
 def lag_drift(track, ok):
     """Mean drift over the last 1, 2, ... 120 hours; a missing hour repeats the shorter one."""
-    last, out = -track[:, 24], []
+    last, out = day_drift(track, ok), []
     for h in LAGS:
         last = torch.where(ok[:, h:h + 1] > 0, -track[:, h] * (24.0 / h), last)
         out.append(last)
@@ -177,5 +184,6 @@ class Features(nn.Module):
             past = self.past_wind @ s["wind"]
             vectors += [past, wind - past[:, :1]]
             numbers.append(torch.stack([low(past[:, 0]), low(wind[:, 0] - past[:, 0])], 1))
+        numbers.append(torch.log1p(torch.stack([s["ok"][:, 1:25].sum(1), s["ok"][:, 1:].sum(1)], 1)))     # how much is known
         return {"vectors": torch.cat(vectors, 1), "numbers": torch.cat(numbers, 1), "u": s["u"], "flip": s["flip"],
                 "days": (self.ahead + s["age"][:, None]) / 24}

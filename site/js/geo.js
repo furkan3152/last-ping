@@ -22,6 +22,23 @@ export function moveKm(lat0, lon0, east, north) {
   return [p / RAD, ((lon0 + dl / RAD + 180) % 360 + 360) % 360 - 180];
 }
 
+// Polygons cut at the date line, as GeoJSON wants them. The longitudes of `rings` run on beyond 180 or -180.
+export function cutAtDateLine(rings) {
+  const lon = rings[0].map(p => p[0]), edge = Math.max(...lon) > 180 ? 180 : Math.min(...lon) < -180 ? -180 : 0;
+  if (!edge) return [rings];
+  const half = (ring, inside) => {
+    const open = ring.slice(0, -1), out = [];
+    open.forEach((p, i) => {
+      const q = open[(i + 1) % open.length], [a, b] = [p, q].map(v => (Math.abs(v[0]) <= 180) === inside);
+      if (a) out.push(p);
+      if (a !== b) out.push([edge, +(p[1] + (edge - p[0]) / (q[0] - p[0]) * (q[1] - p[1])).toFixed(5)]);
+    });
+    return out.length > 2 ? [[...out, out[0]]] : [];
+  };
+  const beyond = rings.flatMap(r => half(r, false)).map(r => r.map(([x, y]) => [+(x === edge ? -edge : x - 2 * edge).toFixed(5), y]));
+  return [rings.flatMap(r => half(r, true)), beyond].filter(r => r.length);
+}
+
 export const km = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 export function place(lat, lon) {

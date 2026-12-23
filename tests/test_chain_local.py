@@ -38,7 +38,7 @@ def test_open_lock_pay_and_burn(tmp_path):
     from lastping.locks import fits, parse
 
     tool = runpy.run_path(str(pathlib.Path(__file__).parents[1] / "tools" / "open_subnet.py"))
-    RULES, NAME = tool["RULES"], tool["NAME"]
+    RULES, NAME, SPLIT = tool["RULES"], tool["NAME"], tool["SPLIT"]
 
     tag = str(int(time.time()))
     rich, owner, server, alice, copycat = Wallet("Alice"), *[Wallet(n + tag) for n in ("owner", "server", "alice", "copycat")]
@@ -49,8 +49,10 @@ def test_open_lock_pay_and_burn(tmp_path):
     for w, tao in ((owner, price + 100), (alice, 20), (copycat, 20)):
         assert chain.send("fund", chain.bt.Transfer(dest_ss58=w.coldkey.ss58_address, amount_tao=tao), rich)["ok"]
     chain.open_subnet(owner, server.hotkey.ss58_address)
-    done = chain.setup_subnet(owner, RULES, NAME)
+    assert chain.split() is None or chain.split()["owner"] == pytest.approx(0.18, abs=0.001)
+    done = chain.setup_subnet(owner, RULES, NAME, SPLIT)
     assert all(d["ok"] for d in done.values()), done
+    assert chain.split() == pytest.approx({"burn": 0.18, "recycle": 0, "owner": 0, "validator": 0.41, "miner": 0.41}, abs=0.001)
     for w in (alice, copycat):
         assert chain.join(w)["ok"]
     body = b"a model"

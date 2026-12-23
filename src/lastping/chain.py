@@ -149,11 +149,21 @@ class Chain:
     def subnet_price(self):
         return self.s.subnets.subnet_registration_cost()
 
-    def setup_subnet(self, wallet, settings, identity=None):
-        """Start emissions, publish the name and set the rules that differ from the chain's defaults."""
+    def setup_subnet(self, wallet, settings, identity=None, split=None):
+        """Start emissions, publish the name and set the rules that differ from the chain's defaults.
+
+        `split` says which part of the emission goes where: burn, recycle, owner, validator, miner."""
         done = {"start": self.send("start", self.bt.StartCall(netuid=self.netuid), wallet)}
         if identity:
             done["name"] = self.send("name", self.bt.SetSubnetIdentity(netuid=self.netuid, **identity), wallet)
         for name, value in settings.items():
             done[name] = self.send(name, self.bt.SetHyperparameter(netuid=self.netuid, name=name, value=value), wallet)
+        if split:
+            parts = self.bt.SetSubnetEmissionWeights(netuid=self.netuid, slots=list(split), values=list(split.values()))
+            done["split"] = self.send("split", parts, wallet)
         return done
+
+    def split(self):
+        """The parts of the emission as the chain holds them, None if they were never changed."""
+        v = self._state("SubnetEmissionWeights")
+        return v and {k: int(x) / (2 ** 64 - 1) for k, x in zip(("burn", "recycle", "owner", "validator", "miner"), v)}

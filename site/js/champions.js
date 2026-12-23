@@ -22,7 +22,7 @@ export function champions(box, live, rehearsal) {
 
 function line(source) {
   const x = source.index, nights = Object.keys(x.scores).sort(), box = node("div", { className: "line" });
-  const names = Object.fromEntries(x.line.map(e => [e.key, e.label.name ?? { starter: "Starter network", plain: "Plain formula", strong: "Strong formula" }[e.key] ?? short(e.hotkey)]));
+  const names = Object.fromEntries(x.line.map(e => [e.key, e.base || e.label.name ? source.name(e.key) : short(e.hotkey)]));
   box.append(node("h3", {}, x.replay ? `Rehearsal, ${date(x.nights[0].night)} to ${date(nights.at(-1))}` : x.netuid ? `Live on testnet, subnet ${x.netuid}` : "Live"));
   if (x.replay) box.append(node("p", { className: "wide" }, "Before going live we ran the same code over past nights. These files had learned only from nights before 22 November. Everything in this part is a replay: real buoys, real maps, no real chain."));
   let h = 0;
@@ -71,8 +71,8 @@ function table(x, names, nights) {
   const body = x.line.map(e => {
     const how = e.status === "base" ? "Published before the start, never paid"
       : e.status === "champion" ? `Champion. ${percent(1 - e.ratio)} less sea than ${names[e.against]}`
-      : e.status === "waiting" ? `In its exam, ${e.days.length} of 5 nights known`
-      : e.status === "failed" ? (e.ratio ? `Not enough: ${e.ratio >= 0.9995 ? "no" : percent(1 - e.ratio)} less sea than ${names[e.against]}` : `Failed: ${e.why}`)
+      : e.status === "waiting" ? (e.ratio ? `In the race. Last five nights: ${e.ratio > 0.9995 ? "no" : percent(1 - e.ratio)} less sea than ${names[e.against]}, 2% needed` : `In the race, ${e.days.length} of 5 nights in a row${e.why ? `. ${e.why[0].toUpperCase()}${e.why.slice(1)}` : ""}`)
+      : e.status === "failed" ? `Out: ${e.why}`
       : e.status === "new" ? `Waiting for its file. ${e.note ?? ""}` : `Void: ${e.note}`;
     const who = e.base ? "Last Ping" : e.label.ours ? "Last Ping, labelled" : short(e.hotkey);
     return node("tr", {}, node("th", { scope: "row" }, names[e.key], ...(e.label.about ? [node("small", {}, e.label.about)] : [])), node("td", { className: "by" }, who), node("td", {}, how),
