@@ -252,6 +252,7 @@ def run(a):
         now = dt.datetime.now(UTC)
         run_once(now, record, sources, chain, lambda text: print(f"{dt.datetime.now(UTC):%H:%M:%S} {text}", flush=True))
         publish(record, sources, a.network if chain else None, chain and chain.netuid)
+        record.tidy(now)
         if not a.every:
             return 0
         time.sleep(a.every * 3600)

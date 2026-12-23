@@ -168,7 +168,7 @@ test("a wrong file gets a clear sentence", async () => {
   assert.match(await give("c.csv", "time,lat,lon\nyesterday,40,-30\ntoday,41,-30"), /not clear/);
   assert.match(await give("d.csv", "time,lat,lon\n" + hours(10, 1, 0.02)), /at least one day/);
   assert.match(await give("e.csv", "time,lat,lon\n" + hours(60, 1, 0)), /hardly moves/);
-  assert.match(await give("f.csv", "time,lat,lon\n2020-01-01 00:00,40,-30\n2020-01-01 12:00,40,-30.1\n2020-01-02 00:00,40,-30.2\n2020-01-02 12:00,40,-30.3"), /before our first maps/);
+  assert.match(await give("f.csv", "time,lat,lon\n2020-01-01 00:00,40,-30\n2020-01-01 12:00,40,-30.1\n2020-01-02 00:00,40,-30.2\n2020-01-02 12:00,40,-30.3"), /too old/);
   assert.match(await give("g.gpx", "<gpx><trk></trk></gpx>"), /no points/);
   assert.deepEqual(problems, []);
   await close();

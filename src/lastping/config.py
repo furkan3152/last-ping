@@ -52,6 +52,9 @@ LOCK_PREFIX = "lastping1"
 LOCK_CHANNEL = 1
 MAX_LOCK_BYTES = 512
 
+# --- the record -----------------------------------------------------------------------------
+KEEP_DAYS = 16                  # so long source data and world maps stay in the folder, later only in its history
+
 # --- where things are --------------------------------------------------------------------
 NETWORK = "test"                # Bittensor testnet
 NETUID = None                   # number of our subnet there, set when it is open

@@ -6,7 +6,7 @@ import json
 
 import numpy as np
 
-from .config import CURRENT_LEADS, HORIZONS, WIND_HOURS
+from .config import CURRENT_LEADS, HORIZONS, KEEP_DAYS, WIND_HOURS
 from .line import in_order
 from .package import OK
 from .score import area90_km2, swept_km2
@@ -20,7 +20,8 @@ LAND = -128
 
 def publish(record, sources=None, network=None, netuid=None, now=None):
     """Bring everything the site needs up to date. Nights that did not change are left alone."""
-    line = standing(record)
+    now = now or dt.datetime.now(dt.timezone.utc)
+    line, oldest = standing(record), (now - dt.timedelta(days=KEEP_DAYS)).date()
     nights = []
     for night in record.nights():
         note = record.night(night)
@@ -33,7 +34,7 @@ def publish(record, sources=None, network=None, netuid=None, now=None):
             show = next(k for k in (line["best"], "strong", "starter") if k in note["answers"])
             row["shown"] = show
             row["known"] = _night(record, night, note, show)
-            if sources is not None and not (record.root / f"nights/{night}/world.bin").exists():
+            if sources is not None and night >= oldest and not (record.root / f"nights/{night}/world.bin").exists():
                 _world(record, night, sources)
             row["world"] = (record.root / f"nights/{night}/world.bin").exists()
         nights.append(row)
@@ -52,7 +53,7 @@ def publish(record, sources=None, network=None, netuid=None, now=None):
     start = record.read("start.json", {})
     payments = record.lines("payments.jsonl")
     record.write("index.json", {
-        "updated_at": f"{now or dt.datetime.now(dt.timezone.utc):%Y-%m-%dT%H:%M:%SZ}", "replay": bool(start.get("replay")),
+        "updated_at": f"{now:%Y-%m-%dT%H:%M:%SZ}", "replay": bool(start.get("replay")),
         "network": network, "netuid": netuid, "nights": nights, "line": rows, "best": line["best"], "window": line["window"],
         "burned": line["burned"], "scores": scores, "last_payment": payments[-1] if payments else None})
 

@@ -2,7 +2,7 @@
 
     entries.json              every lock, as first seen
     files/<sha256>.onnx       every locked file, as first downloaded
-    raw/reports, raw/current  source data that its owner deletes after some days
+    raw/                      source data that its owners delete after some days, here for 16 days, then in the history
     nights/<date>/            package.npz, maps/<entry>.npz, truth-24/48/72.npz, night.json, scores.json
     payments.jsonl            one line for every time weights were sent to the chain
     index.json                summary, read by the site
@@ -17,7 +17,7 @@ import urllib.request
 
 import numpy as np
 
-from .config import HORIZONS
+from .config import HORIZONS, KEEP_DAYS
 from .geo import content_hash
 from .line import Entry
 from .package import Package
@@ -62,6 +62,14 @@ class Record:
             raise FileNotFoundError(name)
         with np.load(self.root / name) as z:
             return {k: z[k] for k in z.files}
+
+    def tidy(self, now):
+        """Source data and world maps are most of the record, and the page can hold 1 GB. Old ones leave the folder, not the history."""
+        oldest = f"{now - dt.timedelta(days=KEEP_DAYS):%Y%m%d}"
+        for path in [*self.root.glob("raw/*/*"), *self.root.glob("nights/*/world.bin")]:
+            day = path.parent.name if path.name == "world.bin" else path.name
+            if day.replace("-", "")[:8] < oldest:
+                path.unlink()
 
     # --- entries -----------------------------------------------------------------------
     def entries(self):

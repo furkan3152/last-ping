@@ -144,9 +144,10 @@ The data is free and public: buoys from NOAA OSMC, wind from NOAA GFS, satellite
 **If many miners come.** A file that has failed is not asked again, and a miner has one file in the exam at a time. So 256 miners, all
 with the slowest file that the rules allow, keep one core busy for less than an hour a night.
 
-**What grows is the record**, by 27 MB a night plus the locked files. Most of it is the wind and the currents, because their owners
-delete them after some days and nobody could check us without them. A public git repository carries that for about half a year. Then
-old nights move to plain file storage.
+**What grows is the record**, by 12 MB a night plus the locked files. Three quarters of it are copies of the ocean currents, which their
+owner deletes after nine days, and a map of the world's winds and currents for the page. After 16 days both leave the folder and stay
+in its history, so the page never outgrows its host. A public git repository carries that history for about a year. Then old nights
+move to plain file storage.
 
 ## What we know to be weak
 

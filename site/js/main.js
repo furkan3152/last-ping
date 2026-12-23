@@ -192,7 +192,7 @@ async function silent() {
       const nights = from.nights(n => n.world).map(n => [n.night, Date.parse(n.night + "T00:00:00Z") / 1000]).reverse();
       const [newest] = nights, first = nights.at(-1);
       if (c.time > newest[1] + 36 * 3600) throw new TrackProblem(`The newest maps are from ${date(newest[0])}, and this track ends later. Try again after 06:00 UTC, when the next maps are in.`);
-      if (c.time < first[1] - 24 * 3600) throw new TrackProblem(`This track ends before our first maps, which are from ${date(first[0])}.`);
+      if (c.time < first[1] - 24 * 3600) throw new TrackProblem(`This track is too old. The oldest wind and current maps that we keep are from ${date(first[0])}.`);
       const own = nights.find(n => n[1] <= c.time) ?? first;
       const wanted = [...new Set([nights.find(n => n[1] <= c.time + 72 * 3600) ?? newest, own].map(n => n[0]))];
       say("Fetching the winds and currents…");

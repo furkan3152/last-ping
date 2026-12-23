@@ -1,6 +1,7 @@
 import datetime as dt
 import gzip
 import json
+import shutil
 
 import numpy as np
 import pytest
@@ -70,6 +71,22 @@ def test_a_night_that_did_not_change_is_left_alone(published):
     before = path.stat().st_mtime_ns
     publish(record, Ocean(), "test", 7)
     assert path.stat().st_mtime_ns == before
+
+
+def test_large_old_files_leave_the_folder(published, tmp_path):
+    """The page can hold 1 GB. The history of the repository keeps what leaves."""
+    other = Record(shutil.copytree(published[0].root, tmp_path / "copy"))
+    old, kept = ("raw/wind/2027010218_006.npz", "raw/reports/2027-01-02.csv.gz"), ("raw/wind/2027010318_006.npz", "raw/reports/2027-01-03.csv.gz")
+    for name in (*old, *kept):
+        other.write(name, {})
+    before = {str(p.relative_to(other.root)) for p in other.root.rglob("*") if p.is_file()}
+    now = when(17, 6.5)                                                                        # 19 January
+    publish(other, Ocean(), "test", 7, now=now)
+    other.tidy(now)
+    publish(other, Ocean(), "test", 7, now=now)
+    after = {str(p.relative_to(other.root)) for p in other.root.rglob("*") if p.is_file()}
+    assert before - after == {*old, f"nights/{FIRST}/world.bin"} and not after - before
+    assert [n["world"] for n in other.read("index.json")["nights"]] == [False, True, True, True]
 
 
 def test_status_exam_and_verify(published, capsys):
