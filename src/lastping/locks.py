@@ -3,9 +3,10 @@
 import dataclasses
 import hashlib
 import ipaddress
+import queue
 import re
 import socket
-import time
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -91,25 +92,39 @@ def _open(url, timeout):
 
 
 def fetch(url):
-    """The bytes behind a lock. Every hop must be https and public."""
-    end = time.monotonic() + DOWNLOAD_SECONDS
+    """The bytes behind a lock, or BadLock. A stranger's server may do what it likes: this ends in time, with one of the two."""
+    result = queue.SimpleQueue()
+    threading.Thread(target=lambda: result.put(_outcome(url)), daemon=True).start()
+    try:
+        body = result.get(timeout=DOWNLOAD_SECONDS)
+    except queue.Empty:
+        raise BadLock(f"the download took more than {DOWNLOAD_SECONDS} seconds") from None
+    if isinstance(body, BadLock):
+        raise body
+    return body
+
+
+def _outcome(url):
+    try:
+        return _download(url)
+    except BadLock as why:
+        return why
+    except Exception as e:
+        return BadLock(f"download failed: {type(e).__name__}")
+
+
+def _download(url):
+    """Every hop must be https and public."""
     for _ in range(6):
         _check_public(_check_url(url))
-        try:
-            with _open(url, 15) as page:
-                if page.status in (301, 302, 303, 307, 308) and page.headers.get("Location"):
-                    url = urllib.parse.urljoin(url, page.headers["Location"])
-                    continue
-                if page.status != 200:
-                    raise BadLock(f"the server answered {page.status}")
-                body = b""
-                while chunk := page.read(65536):
-                    body += chunk
-                    if len(body) > MAX_FILE_BYTES:
-                        raise BadLock("the file is larger than 10 MB")
-                    if time.monotonic() > end:
-                        raise BadLock(f"the download took more than {DOWNLOAD_SECONDS} seconds")
-                return body
-        except (OSError, ValueError) as e:
-            raise BadLock(f"download failed: {type(e).__name__}") from None
+        with _open(url, 15) as page:
+            if page.status in (301, 302, 303, 307, 308) and page.headers.get("Location"):
+                url = urllib.parse.urljoin(url, page.headers["Location"])
+                continue
+            if page.status != 200:
+                raise BadLock(f"the server answered {page.status}")
+            body = page.read(MAX_FILE_BYTES + 1)
+            if len(body) > MAX_FILE_BYTES:
+                raise BadLock("the file is larger than 10 MB")
+            return body
     raise BadLock("too many redirects")

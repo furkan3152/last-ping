@@ -67,6 +67,18 @@ def test_waits_until_five_days_are_known():
     assert v["a"].status == "waiting" and len(v["a"].days) == 4 and p == {}
 
 
+def test_a_miner_has_one_file_in_the_exam_at_a_time():
+    good = flat(starter=8.0, a=7.0, b=6.8, other=6.0)
+    v, _ = run([START, entry("a", 0, "me"), entry("b", 4, "me")], good)
+    assert v["a"].status == "failed" and "newer file" in v["a"].note and v["b"].status == "champion"
+    v, _ = run([START, entry("a", 0, "me"), entry("b", 4, "me")], good, today=3)
+    assert v["a"].status == "failed" and v["b"].status == "waiting"        # known at once, not only when the exam would be over
+    v, _ = run([START, entry("a", 0, "me"), entry("b", 5, "me")], good)
+    assert v["a"].status == v["b"].status == "champion"                    # the fifth night of a had begun
+    v, _ = run([START, entry("a", 0, "me"), entry("other", 1, "you")], good)
+    assert v["a"].status == "champion"
+
+
 def test_a_copy_earns_nothing_and_takes_nothing():
     v, p = run([START, entry("a"), entry("copy", 3)], flat(starter=8.0, a=7.8, copy=7.8))
     assert v["copy"].status == "failed"

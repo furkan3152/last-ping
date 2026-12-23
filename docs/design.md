@@ -51,7 +51,8 @@ three times.
 
 **Getting in.** A miner locks a file. Its exam is the next five valid nights. It joins the line if it needs at least 2% less sea than
 the best of *all* files before it on the same nights. Otherwise it fails, and a new attempt needs a new lock. The order in the
-line is the order on the chain: block, then place inside the block.
+line is the order on the chain: block, then place inside the block. A miner has one file in the exam at a time: a new lock takes the
+place of the older one.
 
 **Getting paid.** Every day all champions are measured again on the same nights, at most the latest 14, all of them after the newest
 champion's lock. The pay of a file is the step between it and the best file before it:
@@ -139,6 +140,13 @@ three minutes on the clock. Each further file adds one to two seconds. There is 
 rehearsal were trained on four ordinary cores within minutes.
 
 The data is free and public: buoys from NOAA OSMC, wind from NOAA GFS, satellite currents from NOAA AOML, ocean currents from HYCOM.
+
+**If many miners come.** A file that has failed is not asked again, and a miner has one file in the exam at a time. So 256 miners, all
+with the slowest file that the rules allow, keep one core busy for less than an hour a night.
+
+**What grows is the record**, by 27 MB a night plus the locked files. Most of it is the wind and the currents, because their owners
+delete them after some days and nobody could check us without them. A public git repository carries that for about half a year. Then
+old nights move to plain file storage.
 
 ## What we know to be weak
 

@@ -4,6 +4,7 @@ Scores are mean losses per night (lower is better). A difference of ln(2) means 
 """
 
 import dataclasses
+import datetime as dt
 import math
 
 from .config import EXAM_DAYS, FULL_PAY, MARGIN, PAY_DAYS
@@ -34,6 +35,14 @@ def exam_days(entry, days):
     return [d for d in sorted(days) if midnight(d).timestamp() > entry.locked_at][:EXAM_DAYS]
 
 
+def _replaced(entry, entries):
+    """A miner has one file in the exam at a time: a new lock takes the place of the old one until its fifth night has begun."""
+    first = dt.datetime.fromtimestamp(entry.locked_at, dt.timezone.utc).date() + dt.timedelta(days=1)
+    fifth = midnight(first + dt.timedelta(days=EXAM_DAYS - 1)).timestamp()
+    return any(o.hotkey == entry.hotkey and (o.block, o.index, o.key) > (entry.block, entry.index, entry.key) and o.locked_at < fifth
+               for o in entries)
+
+
 def _mean(scores, key, days, start):
     """Mean over nights. A file that gave no valid answer one night gets the starter's answer that night."""
     return math.fsum(scores[d].get(key, scores[d][start]) for d in days) / len(days)
@@ -59,6 +68,8 @@ def decide(entries, scores, days):
         missing = [d for d in exam if e.key not in scores[d]]
         if missing:
             verdicts[e.key] = Verdict("failed", tuple(exam), note=f"no valid answer on {missing[0]}")
+        elif _replaced(e, entries):
+            verdicts[e.key] = Verdict("failed", tuple(exam), note="the same miner locked a newer file before this exam was over")
         elif len(exam) < EXAM_DAYS:
             verdicts[e.key] = Verdict("waiting", tuple(exam))
         else:

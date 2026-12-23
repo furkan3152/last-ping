@@ -8,6 +8,8 @@ import datetime as dt
 import hashlib
 import math
 import pathlib
+import threading
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
@@ -70,27 +72,31 @@ def see_locks(record, chain, log=print):
             entries.append({**lock, "key": f"{lock['hotkey']}-{lock['block']}", "sha256": "", "url": "", "status": "new",
                             "note": ""})
             log(f"new lock by {lock['hotkey'][:8]} in block {lock['block']}")
-    for e in entries:
-        if e["status"] == "new":
-            _fetch_file(e, entries, record, chain, log)
+    new, disk = [e for e in entries if e["status"] == "new"], threading.Lock()
+    with ThreadPoolExecutor(16) as pool:                              # a crowd of slow servers must not hold the job for hours
+        files = list(pool.map(lambda e: _fetch_file(e, record, chain, disk), new))
+    for e, (sha, note) in zip(new, files):
+        if sha and any(o["hotkey"] == e["hotkey"] and o["sha256"] == sha for o in entries):
+            sha, note = "", "this hotkey has locked the same file before"
+        e.update(sha256=sha, note=note, status="ok" if sha else "new")
+        log(f"file of {e['hotkey'][:8]}: {note or 'kept'}")
     record.write("entries.json", entries)
 
 
-def _fetch_file(e, entries, record, chain, log):
+def _fetch_file(e, record, chain, disk):
+    """Checksum of the file behind a lock, once the file is in the record. Or no checksum and the reason."""
     try:
         lock = parse(e["text"])
         e["url"] = lock.url
         body = chain.fetch(lock.url)
         if not fits(lock, e["hotkey"], body):
             raise BadLock("the file does not match the lock of this hotkey")
-        e["sha256"] = hashlib.sha256(body).hexdigest()
-        if any(o is not e and o["hotkey"] == e["hotkey"] and o["sha256"] == e["sha256"] for o in entries):
-            raise BadLock("this hotkey has locked the same file before")
-        record.keep_file(e["sha256"], body)
-        e["status"], e["note"] = "ok", ""
     except BadLock as why:
-        e["note"] = str(why)
-    log(f"file of {e['hotkey'][:8]}: {e['note'] or 'kept'}")
+        return "", str(why)
+    sha = hashlib.sha256(body).hexdigest()
+    with disk:                                                        # two locks may lead to the same file
+        record.keep_file(sha, body)
+    return sha, ""
 
 
 def _close_late_files(night, record):
@@ -126,8 +132,9 @@ def ask(night, now, record, sources, log=print):
             "sources": p.sources, "built_at": f"{now:%Y-%m-%dT%H:%M:%SZ}", "answers": {}, "files": {}, "broken": {}}
     if note["valid"]:
         _close_late_files(night, record)
+        failed = {k for k, v in standing(record, night)["verdicts"].items() if v["status"] == "failed"}      # not asked again
         for e in record.entries():
-            if e["status"] == "ok" and e["locked_at"] < midnight(night).timestamp():
+            if e["status"] == "ok" and e["key"] not in failed and e["locked_at"] < midnight(night).timestamp():
                 _answer(night, e, p, note, record, log)
         note["fingerprint"] = fingerprint(note["package"], note["answers"])
     record.write(f"nights/{night}/night.json", note)

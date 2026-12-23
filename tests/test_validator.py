@@ -1,6 +1,7 @@
 import datetime as dt
 import hashlib
 import json
+import threading
 
 import numpy as np
 import pytest
@@ -114,6 +115,20 @@ def snapshot(record):
             if p.is_file() and p.name not in ("line.json", "payments.jsonl")}
 
 
+def test_many_slow_servers_are_asked_at_the_same_time(world):
+    """Otherwise a crowd of them could hold the job for hours."""
+    record, ocean, chain, good = world
+    crowd, together = threading.Barrier(8, timeout=5), []
+
+    def fetch(url):
+        together.append(crowd.wait())
+        raise BadLock("too slow")
+
+    chain.fetch, chain.now = fetch, [lock(f"miner{k}", good, 0, 5, k) for k in range(8)]
+    run_once(when(0, 6.5), record, ocean, chain, quiet)
+    assert sorted(together) == list(range(8)) and {e["note"] for e in record.entries() if e["status"] == "new"} == {"too slow"}
+
+
 def test_the_whole_story(world):
     """A better file is locked, examined for five nights, paid; its copy is not."""
     record, ocean, chain, good = world
@@ -136,6 +151,9 @@ def test_the_whole_story(world):
     assert chain.sent[-1] == {3: share, 0: pytest.approx(1 - share)}
     assert chain.sent[0] == {0: 1.0}
     assert len(chain.marks) == 10
+    run_once(when(10, 6.5), record, ocean, chain, quiet)
+    answers = record.night(FIRST + dt.timedelta(days=10))["answers"]
+    assert "alice-100" in answers and "copycat-200" not in answers                     # what has failed is not asked again
     assert verify(record, FIRST + dt.timedelta(days=5), ocean, quiet) == []
     assert verify(record, FIRST + dt.timedelta(days=9), ocean, quiet) == []
 

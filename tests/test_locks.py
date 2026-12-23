@@ -1,5 +1,9 @@
+import contextlib
 import hashlib
 import io
+import socket
+import threading
+import time
 
 import pytest
 
@@ -7,6 +11,7 @@ from lastping import locks
 from lastping.locks import BadLock, fetch, fits, lock_text, parse
 
 ME, OTHER = "5F" + "a" * 46, "5G" + "b" * 46
+OPEN = locks._open                          # the real one, most tests replace it
 FILE = b"model bytes"
 SHA = hashlib.sha256(FILE).hexdigest()
 URL = "https://example.org/files/model.onnx"
@@ -76,15 +81,67 @@ def test_fetch_stops_at_ten_megabytes(web):
         fetch(URL)
 
 
-def test_fetch_stops_a_slow_server(web, monkeypatch):
-    clock = iter(range(0, 10000, 40))
-    monkeypatch.setattr(locks.time, "monotonic", lambda: next(clock))
-    web[URL] = Page(b"x" * 300000)
-    with pytest.raises(BadLock, match="60 seconds"):
-        fetch(URL)
-
-
 def test_fetch_gives_up_on_a_redirect_loop(web):
     web[URL] = Page(status=302, location=URL)
     with pytest.raises(BadLock, match="redirect"):
         fetch(URL)
+
+
+@contextlib.contextmanager
+def server(talk):
+    """A real server on this machine that says to every caller whatever `talk` wants."""
+    def run():
+        with contextlib.suppress(OSError):
+            while True:
+                caller = door.accept()[0]
+                with caller, contextlib.suppress(OSError):
+                    caller.recv(4096)
+                    talk(caller)
+
+    with socket.create_server(("127.0.0.1", 0)) as door:
+        threading.Thread(target=run, daemon=True).start()
+        yield f"http://127.0.0.1:{door.getsockname()[1]}/"
+
+
+def drip(caller):
+    for _ in range(30):
+        time.sleep(0.1)
+        caller.sendall(b"x")
+
+
+OK = b"HTTP/1.1 200 OK\r\n"
+
+
+@pytest.mark.parametrize("talk", [
+    lambda c: c.sendall(b"hello there\r\n\r\n"),
+    lambda c: c.sendall(OK + b"Transfer-Encoding: chunked\r\n\r\nzz\r\nabc\r\n"),
+    lambda c: c.sendall(OK + b"Transfer-Encoding: chunked\r\n\r\nff\r\nabc"),
+    lambda c: c.sendall(OK + b"X: " + b"a" * 70000 + b"\r\n\r\n"),
+    lambda c: c.sendall(OK + b"X: a\r\n" * 200 + b"\r\n"),
+    lambda c: None], ids=["no http", "bad chunk", "half a chunk", "endless header", "too many headers", "hangs up"])
+def test_a_rude_server_costs_one_file_and_not_the_night(monkeypatch, talk):
+    monkeypatch.setenv("no_proxy", "127.0.0.1")
+    monkeypatch.setattr(locks, "_check_public", lambda host: None)
+    with server(talk) as here:
+        monkeypatch.setattr(locks, "_open", lambda url, timeout: OPEN(here, timeout))
+        with pytest.raises(BadLock, match="download failed"):
+            fetch(URL)
+
+
+@pytest.mark.parametrize("start", [OK, OK + b"Content-Length: 1000\r\n\r\n"], ids=["headers", "body"])
+def test_a_server_that_speaks_one_letter_at_a_time_is_left_alone(monkeypatch, start):
+    monkeypatch.setenv("no_proxy", "127.0.0.1")
+    monkeypatch.setattr(locks, "_check_public", lambda host: None)
+    monkeypatch.setattr(locks, "DOWNLOAD_SECONDS", 0.5)
+    with server(lambda c: (c.sendall(start), drip(c))) as here:
+        monkeypatch.setattr(locks, "_open", lambda url, timeout: OPEN(here, timeout))
+        begin = time.monotonic()
+        with pytest.raises(BadLock, match="took more than"):
+            fetch(URL)
+        assert time.monotonic() - begin < 1.5
+
+
+def test_a_name_that_no_computer_can_look_up(monkeypatch):
+    monkeypatch.setattr(locks, "_proxied", lambda: False)
+    with pytest.raises(BadLock):
+        fetch("https://" + "x" * 80 + ".example.org/")

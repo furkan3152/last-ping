@@ -110,6 +110,7 @@ The pool is the miners' share of the subnet's emission. You earn the part `ln(ar
 | Part of the pool | 2.9% | 7.4% | 15.2% | 32.2% | 100% |
 
 You keep it while your step still holds, no matter who comes after you. If you do not pass you earn nothing and may lock again.
+You have one file in the exam at a time: a new lock takes the place of a file of yours that is still in its exam.
 
 On the testnet the coins have no value. You would do it to be on the line, or for the fun of beating the sea.
 
