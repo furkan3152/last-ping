@@ -55,6 +55,7 @@ class Ocean:
 class FakeChain:
     def __init__(self, web):
         self.now, self.sent, self.marks, self.web = [], [], [], web
+        self.members = {"owner": 0, "alice": 3, "copycat": 4}
 
     def fetch(self, url):
         if url not in self.web:
@@ -65,7 +66,7 @@ class FakeChain:
         return [dict(x) for x in self.now if (x["hotkey"], x["block"]) not in seen]
 
     def uids(self):
-        return {"owner": 0, "alice": 3, "copycat": 4}
+        return dict(self.members)
 
     def owner_uid(self):
         return 0
@@ -140,7 +141,7 @@ def test_the_whole_story(world):
             line = run_once(when(day, hour), record, ocean, chain, quiet)
         states.append({k[:5]: v["status"] for k, v in line["verdicts"].items() if v["status"] != "base"})
     assert states[0] == {"alice": "waiting", "copyc": "waiting"}
-    assert states[-1] == {"alice": "champion", "copyc": "failed"}
+    assert states[-1] == {"alice": "champion", "copyc": "waiting"} and line["verdicts"]["copycat-200"]["ratio"] == 1
     v = line["verdicts"]["alice-100"]
     assert v["days"] == [str(FIRST + dt.timedelta(days=k)) for k in range(1, 6)]       # nights that began after the lock
     assert v["against"] == "strong" and v["ratio"] < 0.98
@@ -151,11 +152,84 @@ def test_the_whole_story(world):
     assert chain.sent[-1] == {3: share, 0: pytest.approx(1 - share)}
     assert chain.sent[0] == {0: 1.0}
     assert len(chain.marks) == 10
-    run_once(when(10, 6.5), record, ocean, chain, quiet)
+    chain.members.pop("copycat")
+    for day in range(10, 16):
+        line = run_once(when(day, 6.5), record, ocean, chain, quiet)
     answers = record.night(FIRST + dt.timedelta(days=10))["answers"]
-    assert "alice-100" in answers and "copycat-200" not in answers                     # what has failed is not asked again
+    assert "alice-100" in answers and "copycat-200" not in answers
+    v = line["verdicts"]["copycat-200"]
+    assert v["status"] == "failed" and v["note"] == "no valid answer on 2027-01-12: the miner has left the subnet"
     assert verify(record, FIRST + dt.timedelta(days=5), ocean, quiet) == []
     assert verify(record, FIRST + dt.timedelta(days=9), ocean, quiet) == []
+
+
+def test_one_new_file_a_day(world, tmp_path):
+    """Otherwise a single miner could fill the record with four large files a day."""
+    record, ocean, chain, good = world
+    more = {f"https://example.org/{k}": simple(tmp_path / f"{k}.onnx", (1, k, 0, 24, 24, 0)).read_bytes() for k in (1, 2, 3)}
+    chain.web.update(more)
+    first, second, third = [lock("alice", body, 0, 7 + 6 * k, 100 + k, url) for k, (url, body) in enumerate(more.items())]
+    run_once(when(0, 6.5), record, ocean, chain, quiet)
+    for hour, now in (12.5, first), (18.5, second):
+        chain.now = [now]
+        run_once(when(0, hour), record, ocean, chain, quiet)
+    chain.now = [{**third, "locked_at": when(1, 1).timestamp()}]
+    run_once(when(1, 6.5), record, ocean, chain, quiet)
+    assert [(e["status"], e["note"]) for e in record.entries()[3:]] == [("ok", ""), ("void", "one file a day, and there was one already"), ("ok", "")]
+    assert len(list((record.root / "files").iterdir())) == 5
+
+
+def test_a_file_that_failed_can_be_locked_again(world, monkeypatch):
+    record, ocean, chain, good = world
+    real = validator.predict
+    monkeypatch.setattr(validator, "predict", lambda path, x: real(path, x) if "2027-01-03" not in str(now) or path.read_bytes() != good
+                        else (_ for _ in ()).throw(validator.BadModel("too slow")))
+    chain.now = [lock("alice", good, 0, 20, 100)]
+    for day in range(0, 8):
+        now = when(day, 6.5)
+        if day == 6:
+            chain.now = [lock("alice", good, 5, 20, 900)]
+        line = run_once(now, record, ocean, chain, quiet)
+    v = line["verdicts"]
+    assert v["alice-100"]["note"] == "no valid answer on 2027-01-03: too slow" and v["alice-900"]["status"] == "waiting"
+
+
+def test_whatever_breaks_in_a_night_the_payment_goes_out(world):
+    record, ocean, chain, _ = world
+    real, said = ocean.current, []
+    ocean.current = lambda *a, **k: 1 / 0
+    line = run_once(when(0, 6.5), record, ocean, chain, said.append)
+    assert chain.sent == [{0: 1.0}] and line["burned"] == 1 and not record.night(FIRST)
+    assert any("ZeroDivisionError" in x for x in said)
+    ocean.current = real
+    run_once(when(0, 12.5), record, ocean, chain, quiet)
+    assert record.night(FIRST)["cases"] == N
+
+
+def test_a_night_waits_while_our_own_file_does_not_run(world, monkeypatch):
+    """That is a fault of the machine, not of the night. The starter must answer every night: it is the measure for all."""
+    record, ocean, chain, _ = world
+    real = validator.predict
+    monkeypatch.setattr(validator, "predict", lambda *a: (_ for _ in ()).throw(validator.BadModel("the machine is ill")))
+    said = []
+    run_once(when(0, 6.5), record, ocean, chain, said.append)
+    assert not record.night(FIRST) and len(chain.sent) == 1 and any("the machine is ill" in x for x in said)
+    monkeypatch.setattr(validator, "predict", real)
+    run_once(when(0, 12.5), record, ocean, chain, quiet)
+    assert set(record.night(FIRST)["answers"]) == {"starter", "plain", "strong"}
+
+
+def test_refused_weights_are_not_called_sent(world):
+    record, ocean, chain, _ = world
+    chain.set_weights = lambda w: {"ok": False, "note": "no permit"}
+    said = []
+    line = run_once(when(0, 6.5), record, ocean, chain, said.append)
+    assert line["trouble"] == ["the chain did not take the weights: no permit"] and not any("weights sent" in x for x in said)
+    chain.set_weights = lambda w: {"ok": True}
+    assert run_once(when(0, 12.5), record, ocean, chain, quiet)["trouble"] == []
+    ocean.late = [FIRST + dt.timedelta(days=k) for k in range(1, 9)]
+    assert run_once(when(1, 12.5), record, ocean, chain, quiet)["trouble"] == []
+    assert run_once(when(2, 18.5), record, ocean, chain, quiet)["trouble"] == ["no night has been asked since 2027-01-02"]
 
 
 def test_a_late_source_leaves_nothing_half_done(world):

@@ -4,11 +4,12 @@ Scores are mean losses per night (lower is better). A difference of ln(2) means 
 """
 
 import dataclasses
-import datetime as dt
 import math
 
-from .config import EXAM_DAYS, FULL_PAY, MARGIN, PAY_DAYS
+from .config import EXAM_DAYS, FULL_PAY, HORIZONS, MARGIN, PAY_DAYS, RACE_FILES, TRUTH_DELAY_H
 from .sources import midnight
+
+KNOWN_AFTER = (HORIZONS[-1] + TRUTH_DELAY_H) * 3600          # seconds from the midnight of a night to its scores
 
 
 @dataclasses.dataclass(frozen=True)
@@ -24,23 +25,24 @@ class Entry:
 @dataclasses.dataclass(frozen=True)
 class Verdict:
     status: str             # "base", "waiting", "champion" or "failed"
-    days: tuple = ()        # exam days so far
+    days: tuple = ()        # the last nights in the race, five at most. For a champion: those that opened the line
     ratio: float = None     # search area compared with the best file before it
     against: str = None     # key of that file
     note: str = ""
 
 
-def exam_days(entry, days):
-    """The first five valid nights that began after the lock."""
-    return [d for d in sorted(days) if midnight(d).timestamp() > entry.locked_at][:EXAM_DAYS]
+def _place(e):
+    return not e.base, e.block, e.index, e.key
 
 
-def _replaced(entry, entries):
-    """A miner has one file in the exam at a time: a new lock takes the place of the old one until its fifth night has begun."""
-    first = dt.datetime.fromtimestamp(entry.locked_at, dt.timezone.utc).date() + dt.timedelta(days=1)
-    fifth = midnight(first + dt.timedelta(days=EXAM_DAYS - 1)).timestamp()
-    return any(o.hotkey == entry.hotkey and (o.block, o.index, o.key) > (entry.block, entry.index, entry.key) and o.locked_at < fifth
-               for o in entries)
+def in_order(entries):
+    return sorted(entries, key=_place)
+
+
+def _pushed_out(e, entries):
+    """The three newest files of a miner are in the race. This is the time of the lock that pushes `e` out."""
+    newer = sorted(o.locked_at for o in entries if o.hotkey == e.hotkey and _place(o) > _place(e))
+    return newer[RACE_FILES - 1] if len(newer) >= RACE_FILES else math.inf
 
 
 def _mean(scores, key, days, start):
@@ -52,34 +54,38 @@ def _best(line, scores, days):
     return min((_mean(scores, k, days, line[0]), i, k) for i, k in enumerate(line))
 
 
-def in_order(entries):
-    return sorted(entries, key=lambda e: (not e.base, e.block, e.index, e.key))
-
-
 def decide(entries, scores, days):
-    """One verdict per entry. `days` are the nights whose three answers are all known."""
-    verdicts, line = {}, []
-    for e in in_order(entries):
-        if e.base:
-            verdicts[e.key] = Verdict("base")
-            line.append(e.key)
-            continue
-        exam = exam_days(e, days)
-        missing = [d for d in exam if e.key not in scores[d]]
-        if missing:
-            verdicts[e.key] = Verdict("failed", tuple(exam), note=f"no valid answer on {missing[0]}")
-        elif _replaced(e, entries):
-            verdicts[e.key] = Verdict("failed", tuple(exam), note="the same miner locked a newer file before this exam was over")
-        elif len(exam) < EXAM_DAYS:
-            verdicts[e.key] = Verdict("waiting", tuple(exam))
-        else:
-            bar, _, against = _best(line, scores, exam)
-            ratio = math.exp(_mean(scores, e.key, exam, line[0]) - bar)
-            won = ratio <= 1 - MARGIN
-            verdicts[e.key] = Verdict("champion" if won else "failed", tuple(exam), ratio, against)
-            if won:
+    """One verdict per entry, worked out night after night as the scores came in. Who is on the line stays there.
+
+    `days` are the nights whose three answers are all known. A copy sees the same nights as its original and stands behind it,
+    so it can never get in first.
+    """
+    order, days = in_order(entries), sorted(days)
+    verdicts = {e.key: Verdict("base" if e.base else "waiting") for e in order}
+    out = {e.key: _pushed_out(e, order) for e in order if not e.base}
+    for k, today in enumerate(days):
+        line, known = [], midnight(today).timestamp() + KNOWN_AFTER
+        for e in order:
+            if verdicts[e.key].status == "waiting" and known <= out[e.key] and midnight(today).timestamp() > e.locked_at:
+                verdicts[e.key] = _race(e, line, scores, days[max(0, k + 1 - EXAM_DAYS):k + 1])
+            if verdicts[e.key].status in ("base", "champion"):
                 line.append(e.key)
+    for key, time in out.items():
+        if verdicts[key].status == "waiting" and time < math.inf:
+            verdicts[key] = Verdict("failed", note=f"the same miner has locked {RACE_FILES} newer files")
     return verdicts
+
+
+def _race(e, line, scores, days):
+    """Where a file stands after the last of `days`: it needs five nights in a row with 2% less sea than the best file before it."""
+    days = tuple(d for d in days if midnight(d).timestamp() > e.locked_at)
+    if e.key not in scores[days[-1]]:
+        return Verdict("failed", days, note=f"no valid answer on {days[-1]}")
+    if len(days) < EXAM_DAYS:
+        return Verdict("waiting", days)
+    bar, _, against = _best(line, scores, days)
+    ratio = math.exp(_mean(scores, e.key, days, line[0]) - bar)
+    return Verdict("champion" if ratio <= 1 - MARGIN else "waiting", days, ratio, against)
 
 
 def pay_window(entries, verdicts, days):

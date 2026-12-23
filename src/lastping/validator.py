@@ -1,7 +1,7 @@
 """The nightly job. Safe to start at any time, as often as you like, and to kill at any moment.
 
 Every step looks at what is already in the record and does only what is missing. A source that is
-late stops only the steps that need it; the next start picks them up.
+late stops only the steps that need it; the next start picks them up. Whatever happens, the payment is reached.
 """
 
 import datetime as dt
@@ -29,21 +29,37 @@ BASE_FILES = pathlib.Path(__file__).with_name("files")
 
 
 def run_once(now, record, sources, chain=None, log=print):
-    """One pass over everything. Returns the current line of champions and payments."""
-    see_locks(record, chain, log)
+    """One pass over everything. Returns the line of champions, the payments and what a person has to look at."""
     first = record.read("start.json") or {"first_night": str(newest_night(now))}
     record.write("start.json", first)
-    night = dt.date.fromisoformat(first["first_night"])
-    while night <= newest_night(now):
+    trouble, members, first = [], None, dt.date.fromisoformat(first["first_night"])
+
+    def careful(what, step):
+        """One bad lock, night or answer of a server must not stop the rest."""
         try:
-            ask(night, now, record, sources, log)
-            announce(night, now, record, chain)
-            learn(night, now, record, sources, log)
+            return step()
         except SourceNotReady as e:
-            log(f"{night}: waiting for a source: {e}")
-        judge(night, record, log)
-        night += dt.timedelta(days=1)
-    return settle(now, record, chain, log)
+            log(f"{what}: waiting for a source: {e}")
+        except Exception as e:
+            log(f"{what}: {type(e).__name__}: {e}")
+            trouble.append(f"{what}: {type(e).__name__}: {e}"[:300])
+
+    careful("locks", lambda: see_locks(record, chain, log))
+    if chain is not None:
+        members = careful("members", chain.uids)
+    for k in range((newest_night(now) - first).days + 1):
+        night = first + dt.timedelta(days=k)
+        careful(night, lambda: ask(night, now, record, sources, members, log))
+        careful(night, lambda: announce(night, now, record, chain))
+        careful(night, lambda: learn(night, now, record, sources, log))
+        careful(night, lambda: judge(night, record, log))
+    asked = max((n for n in record.nights() if record.night(n)), default=first - dt.timedelta(days=1))
+    if (newest_night(now) - asked).days >= 2:
+        trouble.append(f"no night has been asked since {asked}")
+    line = settle(now, record, chain, log)
+    for what in trouble + line["trouble"]:
+        log(f"LOOK HERE: {what}")
+    return {**line, "trouble": trouble + line["trouble"]}
 
 
 def newest_night(now):
@@ -69,18 +85,21 @@ def see_locks(record, chain, log=print):
     known = {(e["hotkey"], e["block"]) for e in entries}
     for lock in chain.locks(known):
         if (lock["hotkey"], lock["block"]) not in known and lock["text"].startswith(LOCK_PREFIX + ":"):
-            entries.append({**lock, "key": f"{lock['hotkey']}-{lock['block']}", "sha256": "", "url": "", "status": "new",
-                            "note": ""})
+            second = any(o["hotkey"] == lock["hotkey"] and o["status"] == "ok" and _day(o) == _day(lock) for o in entries)
+            entries.append({**lock, "key": f"{lock['hotkey']}-{lock['block']}", "sha256": "", "url": "",
+                            "status": "void" if second else "new", "note": "one file a day, and there was one already" if second else ""})
             log(f"new lock by {lock['hotkey'][:8]} in block {lock['block']}")
     new, disk = [e for e in entries if e["status"] == "new"], threading.Lock()
     with ThreadPoolExecutor(16) as pool:                              # a crowd of slow servers must not hold the job for hours
         files = list(pool.map(lambda e: _fetch_file(e, record, chain, disk), new))
     for e, (sha, note) in zip(new, files):
-        if sha and any(o["hotkey"] == e["hotkey"] and o["sha256"] == sha for o in entries):
-            sha, note = "", "this hotkey has locked the same file before"
         e.update(sha256=sha, note=note, status="ok" if sha else "new")
         log(f"file of {e['hotkey'][:8]}: {note or 'kept'}")
     record.write("entries.json", entries)
+
+
+def _day(lock):
+    return dt.datetime.fromtimestamp(lock["locked_at"], dt.timezone.utc).date()
 
 
 def _fetch_file(e, record, chain, disk):
@@ -112,16 +131,15 @@ def _close_late_files(night, record):
 # --- 2. the question and the answers ----------------------------------------------------------
 
 
-def ask(night, now, record, sources, log=print):
-    """Freeze the package of one night and let every locked file answer it."""
+def ask(night, now, record, sources, members=None, log=print):
+    """Freeze the package of one night and let every file in the race and on the line answer it."""
     if record.night(night):
         return
     folder = record.root / f"nights/{night}"
+    if now - midnight(night) > dt.timedelta(days=GIVE_UP_DAYS):
+        record.write(f"nights/{night}/night.json", {"night": str(night), "valid": False, "note": "it could not be asked in time"})
+        return
     if not (folder / "package.npz").exists():
-        if now - midnight(night) > dt.timedelta(days=GIVE_UP_DAYS):
-            folder.mkdir(parents=True, exist_ok=True)
-            record.write(f"nights/{night}/night.json", {"night": str(night), "valid": False, "note": "a source never came"})
-            return
         p = build(night, sources, archive=bool((record.read("start.json") or {}).get("replay")))
         folder.mkdir(parents=True, exist_ok=True)
         p.save(folder / "package.part")
@@ -132,9 +150,14 @@ def ask(night, now, record, sources, log=print):
             "sources": p.sources, "built_at": f"{now:%Y-%m-%dT%H:%M:%SZ}", "answers": {}, "files": {}, "broken": {}}
     if note["valid"]:
         _close_late_files(night, record)
-        failed = {k for k, v in standing(record, night)["verdicts"].items() if v["status"] == "failed"}      # not asked again
+        verdicts = standing(record, night)["verdicts"]
         for e in record.entries():
-            if e["status"] == "ok" and e["key"] not in failed and e["locked_at"] < midnight(night).timestamp():
+            if e["status"] != "ok" or e["locked_at"] >= midnight(night).timestamp():
+                continue
+            status = verdicts[e["key"]]["status"]
+            if status == "waiting" and members is not None and e["hotkey"] not in members:
+                note["broken"][e["key"]] = "the miner has left the subnet"
+            elif status != "failed":
                 _answer(night, e, p, note, record, log)
         note["fingerprint"] = fingerprint(note["package"], note["answers"])
     record.write(f"nights/{night}/night.json", note)
@@ -157,6 +180,8 @@ def _answer(night, e, p, note, record, log):
         try:
             run = predict(record.file(e["sha256"]), p.inputs)
         except BadModel as why:
+            if e.get("base"):                                 # the fault of this machine: the next start tries again
+                raise RuntimeError(f"our own file {key} gives no answer: {why}") from why
             note["broken"][key] = str(why)
             log(f"{night}: {key} gave no valid answer: {why}")
             return
@@ -214,7 +239,7 @@ def grade(maps, xy):
 
 def settle(now, record, chain=None, log=print):
     """Verdicts, shares and, if there is a chain, the weights."""
-    line = standing(record)
+    line, trouble = standing(record), []
     record.write("line.json", {**line, "updated_at": f"{now:%Y-%m-%dT%H:%M:%SZ}"})
     if chain is not None:
         uids = chain.uids()
@@ -224,8 +249,11 @@ def settle(now, record, chain=None, log=print):
         sent = chain.set_weights(weights)
         record.append("payments.jsonl", {"at": f"{now:%Y-%m-%dT%H:%M:%SZ}", "nights": line["nights"], "shares": line["shares"],
                                          "weights": weights, **sent})
-        log(f"weights sent: {weights}")
-    return line
+        if sent["ok"]:
+            log(f"weights sent: {weights}")
+        else:
+            trouble.append(f"the chain did not take the weights: {sent.get('note', '')}")
+    return {**line, "trouble": trouble}
 
 
 def standing(record, last=None):
@@ -237,9 +265,10 @@ def standing(record, last=None):
     recent = days[-PAY_DAYS:]
     line = [e.key for e in in_order(entries) if verdicts[e.key].status in ("base", "champion")]
     best = min(line, key=lambda k: math.fsum(scores[d].get(k, scores[d][line[0]]) for d in recent)) if line and recent else None
+    why = {k: record.night(v.days[-1])["broken"].get(k) for k, v in verdicts.items() if v.status == "failed" and v.days}
     return {"nights": [str(d) for d in days], "best": best, "window": [str(d) for d in pay_window(entries, verdicts, days)],
             "verdicts": {k: {"status": v.status, "days": [str(d) for d in v.days], "ratio": v.ratio, "against": v.against,
-                             "note": v.note} for k, v in verdicts.items()},
+                             "note": f"{v.note}: {why[k]}" if why.get(k) else v.note} for k, v in verdicts.items()},
             "shares": shares, "burned": 1 - math.fsum(shares.values())}
 
 

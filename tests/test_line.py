@@ -4,7 +4,7 @@ import math
 import numpy as np
 import pytest
 
-from lastping.line import Entry, decide, exam_days, pay
+from lastping.line import Entry, decide, pay
 
 DAYS = [dt.date(2027, 1, 1) + dt.timedelta(days=k) for k in range(40)]
 LN2 = math.log(2)
@@ -35,13 +35,16 @@ def run(entries, scores, today=39):
     return v, pay(entries, v, scores, days)
 
 
-def test_exam_is_the_first_five_valid_days_after_the_lock():
-    e = entry("a", 2)
-    assert exam_days(e, DAYS) == DAYS[3:8]
-    assert exam_days(e, [d for d in DAYS if d not in DAYS[4:6]]) == [DAYS[3], *DAYS[6:10]]
-    assert exam_days(entry("b", 37), DAYS) == DAYS[38:40]
-    same_second = Entry("c", "c", at(3), 0, 0)
-    assert exam_days(same_second, DAYS)[0] == DAYS[4]          # locked at midnight is too late for that night
+def test_five_good_nights_in_a_row_after_the_lock_open_the_line():
+    s = flat(starter=8.0, a=7.9)
+    v, _ = run([START, entry("a", 2)], s, today=6)
+    assert v["a"].status == "waiting" and list(v["a"].days) == DAYS[3:7] and v["a"].ratio is None
+    v, _ = run([START, entry("a", 2)], s, today=7)
+    assert v["a"].status == "champion" and list(v["a"].days) == DAYS[3:8]
+    v, _ = run([START, Entry("a", "a", at(3), 0, 0)], s, today=8)           # locked at midnight is too late for that night
+    assert list(v["a"].days) == DAYS[4:9]
+    valid = [d for d in DAYS[:11] if d not in DAYS[4:6]]                    # nights that were skipped do not count
+    assert list(decide([START, entry("a", 2)], s, valid)["a"].days) == [DAYS[3], *DAYS[6:10]]
 
 
 def test_a_real_step_is_paid_and_the_rest_is_burned():
@@ -55,39 +58,64 @@ def test_half_the_area_earns_everything():
     assert p["a"] == pytest.approx(1.0)
 
 
-def test_less_than_two_percent_fails():
+def test_less_than_two_percent_does_not_get_in():
     v, p = run([START, entry("a")], flat(starter=8.0, a=8.0 - 0.0200))
-    assert v["a"].status == "failed" and p == {}
+    assert v["a"].status == "waiting" and v["a"].against == "starter" and v["a"].ratio == pytest.approx(math.exp(-0.02)) and p == {}
     v, _ = run([START, entry("a")], flat(starter=8.0, a=8.0 - 0.0203))
     assert v["a"].status == "champion"
 
 
-def test_waits_until_five_days_are_known():
-    v, p = run([START, entry("a", 0)], flat(starter=8.0, a=7.0), today=4)
-    assert v["a"].status == "waiting" and len(v["a"].days) == 4 and p == {}
+def test_a_file_stays_in_the_race_until_it_gets_in():
+    s = {d: {"starter": 8.0, "a": 7.99 if i < 20 else 7.95} for i, d in enumerate(DAYS)}
+    v, _ = run([START, entry("a")], s, today=20)
+    assert v["a"].status == "waiting" and list(v["a"].days) == DAYS[16:21]
+    v, _ = run([START, entry("a")], s)
+    assert v["a"].status == "champion" and list(v["a"].days) == DAYS[17:22]            # 3 old nights and 2 new ones were enough
 
 
-def test_a_miner_has_one_file_in_the_exam_at_a_time():
-    good = flat(starter=8.0, a=7.0, b=6.8, other=6.0)
-    v, _ = run([START, entry("a", 0, "me"), entry("b", 4, "me")], good)
-    assert v["a"].status == "failed" and "newer file" in v["a"].note and v["b"].status == "champion"
-    v, _ = run([START, entry("a", 0, "me"), entry("b", 4, "me")], good, today=3)
-    assert v["a"].status == "failed" and v["b"].status == "waiting"        # known at once, not only when the exam would be over
-    v, _ = run([START, entry("a", 0, "me"), entry("b", 5, "me")], good)
-    assert v["a"].status == v["b"].status == "champion"                    # the fifth night of a had begun
-    v, _ = run([START, entry("a", 0, "me"), entry("other", 1, "you")], good)
-    assert v["a"].status == "champion"
+def test_who_is_on_the_line_stays_there():
+    s = {d: {"starter": 8.0, "a": 7.9 if i < 5 else 8.3} for i, d in enumerate(DAYS)}
+    v, p = run([START, entry("a")], s)
+    assert v["a"].status == "champion" and list(v["a"].days) == DAYS[:5] and p == {}
+
+
+def test_the_copy_of_a_near_miss_never_gets_in():
+    """It sees the same nights as its original, and the original stands in front of it."""
+    s = {d: {"starter": 8.0, "a": 7.981 if i < 12 else 7.97, "copy": 7.981 if i < 12 else 7.97} for i, d in enumerate(DAYS)}
+    v, p = run([START, entry("a", 0), entry("copy", 6)], s)
+    assert v["a"].status == "champion" and v["copy"].status == "waiting" and list(p) == ["a"]
+
+
+def test_the_three_newest_files_of_a_miner_are_in_the_race():
+    s = flat(starter=8.0, **{k: 7.99 for k in "abcd"}, other=7.99)
+    mine = [entry(k, i, "me") for i, k in enumerate("abcd")]
+    v, _ = run([START, *mine[:3], entry("other", 5, "you")], s, today=20)
+    assert [v[k].status for k in "abc"] == ["waiting"] * 3
+    v, _ = run([START, *mine, entry("other", 5, "you")], s, today=20)
+    assert [v[k].status for k in "abcd"] == ["failed", "waiting", "waiting", "waiting"] and "newer" in v["a"].note
+    v, _ = run([START, *mine], s, today=2)
+    assert v["a"].status == "failed"                                                  # known at once
+
+
+def test_a_newer_file_does_not_undo_what_was_already_decided():
+    s = {d: {"starter": 8.0, "a": 7.8, "b": 8.0, "c": 8.0, "d": 8.0} for d in DAYS}
+    late = [entry(k, 10, "me", index=i) for i, k in enumerate("bcd")]
+    v, _ = run([START, entry("a", 0, "me"), *late], s)
+    assert v["a"].status == "champion"                          # five nights were known (78 hours after the fifth) before the lock
+    early = [entry(k, 7, "me", index=i) for i, k in enumerate("bcd")]
+    v, _ = run([START, entry("a", 0, "me"), *early], s)
+    assert v["a"].status == "failed"                            # locked while the fifth night was still open
 
 
 def test_a_copy_earns_nothing_and_takes_nothing():
     v, p = run([START, entry("a"), entry("copy", 3)], flat(starter=8.0, a=7.8, copy=7.8))
-    assert v["copy"].status == "failed"
+    assert v["copy"].status == "waiting" and v["copy"].ratio == 1 and v["copy"].against == "a"
     assert p == {"a": pytest.approx(0.2 / LN2)}
 
 
 def test_our_own_published_formula_earns_nothing():
     v, p = run([START, FORMULA, entry("a")], flat(starter=8.0, formula=7.9, a=7.9))
-    assert v["a"].status == "failed" and p == {}
+    assert v["a"].status == "waiting" and p == {}
     _, p = run([START, FORMULA, entry("a")], flat(starter=8.0, formula=7.9, a=7.8))
     assert p == {"a": pytest.approx(0.1 / LN2)}
 
@@ -157,8 +185,9 @@ def test_nobody_better_burns_everything():
 
 
 def test_buying_many_tickets_does_not_help():
+    """300 files that are no better than ours, each a bit luckier or less lucky every night."""
     r = np.random.default_rng(1)
     names = [f"t{k}" for k in range(300)]
     s = {d: {"starter": 8.0, **{n: 8.0 + r.normal(0, 0.012) for n in names}} for d in DAYS}
-    v, _ = run([START, *[entry(n) for n in names]], s)
-    assert sum(x.status == "champion" for x in v.values()) == 0
+    v, p = run([START, *[entry(n) for n in names]], s)
+    assert sum(x.status == "champion" for x in v.values()) <= 2 and sum(p.values()) < 0.02
