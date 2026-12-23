@@ -99,7 +99,7 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setattr(validator, "BASE_FILES", files)
     monkeypatch.setattr(validator, "BASES", ("starter", "plain", "strong"))
     monkeypatch.setattr(validator, "MIN_CASES", 60)
-    good = simple(tmp_path / "good.onnx", (1, 12, 0, 24, 24, 0)).read_bytes()
+    good = simple(tmp_path / "good.onnx", (1, 5, 0, 24, 24, 0)).read_bytes()
     return Record(tmp_path / "record"), Ocean(), FakeChain({"https://example.org/good": good}), good
 
 
