@@ -1,0 +1,82 @@
+"""From maps to numbers.
+
+A map is up to five ellipses. Each row is
+    weight, east km, north km, size 1 km, size 2 km, angle of axis 1 (radians, from east towards north)
+and the shape of every ellipse is a Student t with 4 degrees of freedom.
+
+The loss is -ln(probability density at the true place). If one model's loss is lower
+by ln(2), it needs half the search area.
+"""
+
+import numpy as np
+
+from .config import HORIZONS, LAST_REPORT_H, MAX_KM_PER_DAY, MIN_SIZE_KM, NU, TRUTH_WINDOW_H, UNIFORM
+
+SAMPLES = 256
+
+
+def reach_km():
+    """How far a drifting object can be at each horizon."""
+    return MAX_KM_PER_DAY / 24 * (np.array(HORIZONS) + LAST_REPORT_H + TRUTH_WINDOW_H)
+
+
+def density(maps, xy):
+    """Probability per km2 of the ellipses alone. maps [..., K, 6], xy [..., 2]."""
+    w, e, n, s1, s2, a = np.moveaxis(np.asarray(maps, float), -1, 0)
+    s1, s2 = np.maximum(s1, MIN_SIZE_KM), np.maximum(s2, MIN_SIZE_KM)
+    x, y = xy[..., None, 0] - e, xy[..., None, 1] - n
+    c, s = np.cos(a), np.sin(a)
+    r2 = ((x * c + y * s) / s1) ** 2 + ((y * c - x * s) / s2) ** 2
+    return (w / (2 * np.pi * s1 * s2) * (1 + r2 / NU) ** -(NU / 2 + 1)).sum(-1)
+
+
+def loss(maps, xy):
+    """[N, 3] losses, NaN where the truth is unknown."""
+    floor = UNIFORM / (np.pi * reach_km() ** 2)
+    return -np.log((1 - UNIFORM) * density(maps, np.asarray(xy, float)) + floor)
+
+
+def day_score(losses):
+    """Mean over all cases and horizons with a known truth. Lower is better."""
+    return float(np.nanmean(losses))
+
+
+def _samples(maps):
+    """Evenly spread points of each map (more of them far out), with the probability each one stands for."""
+    maps = np.asarray(maps, float)
+    used = np.flatnonzero((maps[..., 0] > 0).reshape(-1, maps.shape[-2]).any(0))
+    maps = maps[..., : used[-1] + 1, :]
+    v = 1 - (np.arange(SAMPLES) + 0.5) / SAMPLES
+    r = np.sqrt(NU * (v ** (-4 / NU) - 1))
+    t = 2 * np.pi * ((np.arange(SAMPLES) * 0.6180339887498949) % 1)
+    w, e, n, s1, s2, a = np.moveaxis(maps[..., None, :], -1, 0)
+    s1, s2 = np.maximum(s1, MIN_SIZE_KM), np.maximum(s2, MIN_SIZE_KM)
+    x, y = r * np.cos(t) * s1, r * np.sin(t) * s2
+    pts = np.stack([e + x * np.cos(a) - y * np.sin(a), n + x * np.sin(a) + y * np.cos(a)], -1)
+    pts = pts.reshape(pts.shape[:-3] + (-1, 2))
+    mass = (w * 2 * v / SAMPLES).reshape(pts.shape[:-1])
+    return density(maps[..., None, :, :], pts), mass
+
+
+def _in_parts(f, maps, *rest, size=256):
+    return np.concatenate([f(maps[i:i + size], *[r[i:i + size] for r in rest]) for i in range(0, len(maps), size)])
+
+
+def swept_km2(maps, xy):
+    """Area searched, most likely water first, until the object is found."""
+    def part(m, z):
+        p, mass = _samples(m)
+        found = density(m, z)[..., None]
+        return np.where(np.isnan(found[..., 0]), np.nan, (mass * (p >= found) / p).sum(-1))
+    return _in_parts(part, np.asarray(maps), np.asarray(xy, float))
+
+
+def area90_km2(maps):
+    """Smallest area that holds 90% of the probability."""
+    def part(m):
+        p, mass = _samples(m)
+        order = np.argsort(-p, axis=-1)
+        p, mass = np.take_along_axis(p, order, -1), np.take_along_axis(mass, order, -1)
+        inside = np.cumsum(mass, -1) <= 0.9
+        return (mass * inside / p).sum(-1)
+    return _in_parts(part, np.asarray(maps))

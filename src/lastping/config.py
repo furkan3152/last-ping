@@ -7,13 +7,14 @@ HORIZONS = (24, 48, 72)        # hours after the last night's midnight
 TRACK_HOURS = 120              # hours of track a model is shown
 WIND_HOURS = tuple(range(-120, 73, 6))     # valid hours of the wind series
 CURRENT_LEADS = (-36, 12, 36, 60)          # noon of day -2, then forecast noons
-PATCH = (-0.6, -0.3, 0.0, 0.3, 0.6)        # degrees around the last position
+PATCH_KM = (-80.0, -40.0, 0.0, 40.0, 80.0) # currents are given on a 5 x 5 patch, km from the last position
 
 # --- which buoys are asked about --------------------------------------------
 LAST_REPORT_H = 2              # last report at most this long before midnight
 MIN_TRACK_H = 24               # shortest track
 MIN_MOVE_KM_48H = 3.0          # slower than this is stranded or moored
-FROZEN_H = 6                   # same position for this long: broken GPS
+MAX_GAP_H = 6                  # longer holes in a track are marked as missing
+FROZEN_H = 6                   # the very same position for this long: broken GPS
 TWIN_KM = 2.0                  # two codes this close for 48 h are one object
 MAX_STEP_KM_H = 20.0           # faster than this between two hours is a glitch
 MIN_CASES = 500                # a night with fewer questions is skipped
