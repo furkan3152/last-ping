@@ -1,0 +1,210 @@
+import datetime as dt
+import hashlib
+import json
+
+import numpy as np
+import pytest
+from test_runner import simple
+
+from lastping import validator
+from lastping.geo import move_km
+from lastping.locks import lock_text
+from lastping.record import Record
+from lastping.sources import Grid, Reports, SourceNotReady, midnight
+from lastping.validator import run_once, to_weights, verify
+
+FIRST = dt.date(2027, 1, 2)
+N = 520
+
+
+def when(day, hour):
+    return midnight(FIRST) + dt.timedelta(days=day, hours=hour)
+
+
+class Ocean:
+    """520 buoys near the equator that drift about 14 km east a day, each on its own crooked way."""
+
+    late = ()
+
+    def __init__(self):
+        r = np.random.default_rng(4)
+        self.h = np.arange(-160, 24 * 14)
+        way = np.cumsum(r.normal([0.6, 0.0], 0.8, (N, len(self.h), 2)), 1)
+        self.lat, self.lon = move_km(0.0, r.uniform(-180, 180, (N, 1)), way[..., 0], way[..., 1])
+
+    def reports(self, night):
+        if night in self.late:
+            raise SourceNotReady(str(night))
+        a = (night - FIRST).days * 24 - 23
+        k = np.flatnonzero((self.h >= a) & (self.h < a + 24))
+        code = np.repeat([f"{i:04d}" for i in range(N)], len(k))
+        t = np.tile(midnight(FIRST).timestamp() + self.h[k] * 3600.0, N)
+        return Reports(code, t, self.lat[:, k].ravel(), self.lon[:, k].ravel())
+
+    def track_reports(self, night):
+        return Reports.join([self.reports(night - dt.timedelta(days=k)) for k in range(6)])
+
+    def grid(self, *a, **k):
+        return Grid(np.zeros((2, 10, 10), "f4") + 1, -90, 20, 0, 36, "https://example.org/map", "00")
+
+    wind = current = satellite = grid
+
+
+class FakeChain:
+    def __init__(self):
+        self.now, self.sent, self.marks = [], [], []
+
+    def locks(self):
+        return [dict(x) for x in self.now]
+
+    def uids(self):
+        return {"owner": 0, "alice": 3, "copycat": 4}
+
+    def owner_uid(self):
+        return 0
+
+    def set_weights(self, w):
+        self.sent.append(w)
+        return {"ok": True}
+
+    def publish_fingerprint(self, night, text):
+        self.marks.append((night, text))
+        return {"block": 1}
+
+
+@pytest.fixture
+def world(tmp_path, monkeypatch):
+    files = tmp_path / "files"
+    files.mkdir()
+    simple(files / "starter.onnx", (1, 0, 0, 25, 25, 0))
+    simple(files / "plain.onnx", (1, 0, 0, 30, 30, 0))
+    simple(files / "strong.onnx", (1, 0, 0, 24, 24, 0))
+    monkeypatch.setattr(validator, "BASE_FILES", files)
+    web = {}
+    good = simple(tmp_path / "good.onnx", (1, 12, 0, 24, 24, 0)).read_bytes()
+    web["https://example.org/good"] = good
+    monkeypatch.setattr(validator, "fetch", lambda url: web[url])
+    return Record(tmp_path / "record"), Ocean(), FakeChain(), good
+
+
+def lock(hotkey, body, day, hour, block, url="https://example.org/good"):
+    return {"hotkey": hotkey, "text": lock_text(hotkey, hashlib.sha256(body).hexdigest(), url), "block": block,
+            "locked_at": when(day, hour).timestamp()}
+
+
+def quiet(*a):
+    pass
+
+
+def snapshot(record):
+    return {str(p.relative_to(record.root)): p.read_bytes() for p in record.root.rglob("*")
+            if p.is_file() and p.name not in ("line.json", "payments.jsonl")}
+
+
+def test_the_whole_story(world):
+    """A better file is locked, examined for five nights, paid; its copy is not."""
+    record, ocean, chain, good = world
+    run_once(when(0, 6.5), record, ocean, chain, quiet)
+    chain.now = [lock("alice", good, 0, 20, 100), lock("copycat", good, 1, 3, 200)]
+    states = []
+    for day in range(1, 10):
+        for hour in (6.5, 18.5):
+            line = run_once(when(day, hour), record, ocean, chain, quiet)
+        states.append({k[:5]: v["status"] for k, v in line["verdicts"].items() if v["status"] != "base"})
+    assert states[0] == {"alice": "waiting", "copyc": "waiting"}
+    assert states[-1] == {"alice": "champion", "copyc": "failed"}
+    v = line["verdicts"]["alice-100"]
+    assert v["days"] == [str(FIRST + dt.timedelta(days=k)) for k in range(1, 6)]       # nights that began after the lock
+    assert v["against"] == "strong" and v["ratio"] < 0.98
+    # night 1-5 are complete when the 72 h truth of night 5 is frozen, on day 8 at 06:00
+    assert states.index({"alice": "champion", "copyc": "waiting"}) == 7
+    share = line["shares"]["alice-100"]
+    assert 0 < share < 1 and list(line["shares"]) == ["alice-100"]
+    assert chain.sent[-1] == {3: share, 0: pytest.approx(1 - share)}
+    assert chain.sent[0] == {0: 1.0}
+    assert len(chain.marks) == 10
+    assert verify(record, FIRST + dt.timedelta(days=5), ocean, quiet) == []
+    assert verify(record, FIRST + dt.timedelta(days=9), ocean, quiet) == []
+
+
+def test_a_late_source_leaves_nothing_half_done(world):
+    record, ocean, chain, _ = world
+    ocean.late = [FIRST]
+    run_once(when(0, 6.5), record, ocean, chain, quiet)
+    assert not record.night(FIRST) and not list((record.root).glob("nights/*/*"))
+    ocean.late = ()
+    run_once(when(0, 12.5), record, ocean, chain, quiet)
+    assert record.night(FIRST)["cases"] == N
+
+
+def test_running_twice_changes_nothing(world):
+    record, ocean, chain, _ = world
+    run_once(when(3, 6.5), record, ocean, chain, quiet)
+    first = snapshot(record)
+    run_once(when(3, 6.6), record, ocean, chain, quiet)
+    assert snapshot(record) == first
+
+
+def test_a_killed_job_goes_on_where_it_stopped(world, tmp_path, monkeypatch):
+    record, ocean, chain, _ = world
+    real, calls = validator.predict, []
+
+    def dies(path, inputs):
+        calls.append(path)
+        if len(calls) == 2:
+            raise KeyboardInterrupt
+        return real(path, inputs)
+
+    monkeypatch.setattr(validator, "predict", dies)
+    with pytest.raises(KeyboardInterrupt):
+        run_once(when(0, 6.5), record, ocean, chain, quiet)
+    run_once(when(0, 6.6), record, ocean, chain, quiet)
+    assert len(calls) == 4                                                   # the first answer was kept
+    other = Record(tmp_path / "other")
+    run_once(when(0, 6.5), other, ocean, chain, quiet)
+    assert other.night(FIRST)["fingerprint"] == record.night(FIRST)["fingerprint"]
+
+
+def test_verify_finds_what_was_changed(world):
+    record, ocean, chain, _ = world
+    for day in (0, 4):
+        run_once(when(day, 6.5), record, ocean, chain, quiet)
+    folder = record.root / "nights" / str(FIRST)
+    assert verify(record, FIRST, ocean, quiet) == []
+    scores = (folder / "scores.json").read_text()
+    s = json.loads(scores)
+    s["starter"]["score"] -= 0.01
+    record.write(f"nights/{FIRST}/scores.json", s)
+    assert verify(record, FIRST, ocean, quiet) == ["starter: score"]
+    (folder / "scores.json").write_text(scores)
+    m = record.maps(FIRST, "plain")
+    record.save_arrays(f"nights/{FIRST}/maps/plain.npz", maps=m + np.float32(0.5))
+    assert "plain: answers" in verify(record, FIRST, ocean, quiet)
+    record.save_arrays(f"nights/{FIRST}/maps/plain.npz", maps=m)
+    t = record.arrays(f"nights/{FIRST}/truth-24.npz")
+    record.save_arrays(f"nights/{FIRST}/truth-24.npz", xy=t["xy"] + np.float32(1), reason=t["reason"])
+    assert "the places after 24 hours" in verify(record, FIRST, ocean, quiet)
+
+
+def test_a_file_that_never_arrives_is_void(world, monkeypatch):
+    record, ocean, chain, good = world
+    chain.now = [lock("alice", good, -1, 20, 100, "https://example.org/gone")]
+    monkeypatch.setattr(validator, "fetch", lambda url: (_ for _ in ()).throw(validator.BadLock("the server answered 404")))
+    line = run_once(when(0, 6.5), record, ocean, chain, quiet)
+    assert "alice-100" not in line["verdicts"]
+    e = record.entries()[-1]
+    assert (e["status"], e["note"]) == ("void", "the server answered 404")
+
+
+def test_someone_elses_lock_text_is_void(world):
+    record, ocean, chain, good = world
+    stolen = {**lock("alice", good, -1, 20, 100), "hotkey": "copycat"}
+    chain.now = [stolen]
+    run_once(when(0, 6.5), record, ocean, chain, quiet)
+    assert record.entries()[-1]["status"] == "void"
+
+
+def test_shares_of_the_unregistered_and_of_the_owner_are_burned():
+    w, lost = to_weights({"a": 0.2, "b": 0.1, "c": 0.3, "d": 0.05}, {"a": "x", "b": "gone", "c": "own", "d": "x"},
+                         {"x": 7, "own": 0}, 0)
+    assert w == {7: pytest.approx(0.25), 0: pytest.approx(0.75)} and lost == ["b", "c"]

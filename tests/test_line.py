@@ -131,6 +131,14 @@ def test_a_night_without_an_answer_fails_the_exam():
     assert v["a"].status == "failed" and "answer" in v["a"].note and p == {}
 
 
+def test_a_champion_that_breaks_one_night_gets_the_starters_answer():
+    s = flat(starter=8.0, a=7.8)
+    del s[DAYS[30]]["a"]
+    v, p = run([START, entry("a")], s)
+    assert v["a"].status == "champion"
+    assert p == {"a": pytest.approx(0.2 / LN2 * 13 / 14)}
+
+
 def test_nobody_better_burns_everything():
     assert run([START], flat(starter=8.0))[1] == {}
     assert run([START, entry("a")], {}, today=-1)[1] == {}

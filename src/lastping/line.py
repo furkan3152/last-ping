@@ -34,12 +34,13 @@ def exam_days(entry, days):
     return [d for d in sorted(days) if midnight(d).timestamp() > entry.locked_at][:EXAM_DAYS]
 
 
-def _mean(scores, key, days):
-    return math.fsum(scores[d][key] for d in days) / len(days)
+def _mean(scores, key, days, start):
+    """Mean over nights. A file that gave no valid answer one night gets the starter's answer that night."""
+    return math.fsum(scores[d].get(key, scores[d][start]) for d in days) / len(days)
 
 
-def _best(keys, scores, days):
-    return min(((_mean(scores, k, days), i, k) for i, k in enumerate(keys)))
+def _best(line, scores, days):
+    return min((_mean(scores, k, days, line[0]), i, k) for i, k in enumerate(line))
 
 
 def in_order(entries):
@@ -62,7 +63,7 @@ def decide(entries, scores, days):
             verdicts[e.key] = Verdict("waiting", tuple(exam))
         else:
             bar, _, against = _best(line, scores, exam)
-            ratio = math.exp(_mean(scores, e.key, exam) - bar)
+            ratio = math.exp(_mean(scores, e.key, exam, line[0]) - bar)
             won = ratio <= 1 - MARGIN
             verdicts[e.key] = Verdict("champion" if won else "failed", tuple(exam), ratio, against)
             if won:
@@ -87,7 +88,7 @@ def pay(entries, verdicts, scores, days):
     for e in in_order(entries):
         status = verdicts[e.key].status
         if status == "champion":
-            step = _best(before, scores, window)[0] - _mean(scores, e.key, window)
+            step = _best(before, scores, window)[0] - _mean(scores, e.key, window, before[0])
             if step > 0:
                 shares[e.key] = step / FULL_PAY
         if status in ("base", "champion"):

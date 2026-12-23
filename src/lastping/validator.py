@@ -1,0 +1,283 @@
+"""The nightly job. Safe to start at any time, as often as you like, and to kill at any moment.
+
+Every step looks at what is already in the record and does only what is missing. A source that is
+late stops only the steps that need it; the next start picks them up.
+"""
+
+import datetime as dt
+import hashlib
+import math
+import pathlib
+
+import numpy as np
+
+from .config import BUILD_DELAY_H, HORIZONS, LOCK_PREFIX, MIN_CASES, TRUTH_DELAY_H
+from .geo import content_hash
+from .line import decide, pay, pay_window
+from .locks import BadLock, fetch, fits, parse
+from .package import build, truth
+from .record import fingerprint
+from .runner import BadModel, predict
+from .score import area90_km2, loss, swept_km2
+from .sources import SourceNotReady, midnight
+
+GIVE_UP_DAYS = 8                       # after this the ocean forecast is gone for good
+BASES = ("starter", "plain", "strong")
+BASE_FILES = pathlib.Path(__file__).with_name("files")
+
+
+def run_once(now, record, sources, chain=None, log=print):
+    """One pass over everything. Returns the current line of champions and payments."""
+    see_locks(record, chain, log)
+    first = record.read("start.json") or {"first_night": str(newest_night(now))}
+    record.write("start.json", first)
+    night = dt.date.fromisoformat(first["first_night"])
+    while night <= newest_night(now):
+        try:
+            ask(night, now, record, sources, chain, log)
+            learn(night, now, record, sources, log)
+        except SourceNotReady as e:
+            log(f"{night}: waiting for a source: {e}")
+        judge(night, record, log)
+        night += dt.timedelta(days=1)
+    return settle(now, record, chain, log)
+
+
+def newest_night(now):
+    return (now - dt.timedelta(hours=BUILD_DELAY_H)).date()
+
+
+# --- 1. locks ------------------------------------------------------------------------------
+
+
+def see_locks(record, chain, log=print):
+    """Write down every lock at first sight and keep a copy of its file."""
+    entries = record.entries()
+    if not entries:
+        for key in BASES:
+            body = (BASE_FILES / f"{key}.onnx").read_bytes()
+            sha = hashlib.sha256(body).hexdigest()
+            record.keep_file(sha, body)
+            entries.append({"key": key, "hotkey": "", "text": "", "block": -1, "locked_at": 0.0, "sha256": sha,
+                            "url": "", "status": "ok", "note": "published before the start, never paid", "base": True})
+        record.write("entries.json", entries)
+    if chain is None:
+        return
+    known = {(e["hotkey"], e["text"]) for e in entries}
+    for lock in chain.locks():
+        if (lock["hotkey"], lock["text"]) not in known and lock["text"].startswith(LOCK_PREFIX):
+            entries.append({**lock, "key": f"{lock['hotkey']}-{lock['block']}", "sha256": "", "url": "", "status": "new",
+                            "note": ""})
+            log(f"new lock by {lock['hotkey'][:8]} in block {lock['block']}")
+    for e in entries:
+        if e["status"] == "new":
+            _fetch_file(e, entries, record, log)
+    record.write("entries.json", entries)
+
+
+def _fetch_file(e, entries, record, log):
+    try:
+        lock = parse(e["text"])
+        e["url"] = lock.url
+        body = fetch(lock.url)
+        if not fits(lock, e["hotkey"], body):
+            raise BadLock("the file does not match the lock of this hotkey")
+        e["sha256"] = hashlib.sha256(body).hexdigest()
+        if any(o is not e and o["hotkey"] == e["hotkey"] and o["sha256"] == e["sha256"] for o in entries):
+            raise BadLock("this hotkey has locked the same file before")
+        record.keep_file(e["sha256"], body)
+        e["status"], e["note"] = "ok", ""
+    except BadLock as why:
+        e["note"] = str(why)
+    log(f"file of {e['hotkey'][:8]}: {e['note'] or 'kept'}")
+
+
+def _close_late_files(night, record):
+    """A file that could not be fetched before its first exam night is void."""
+    entries, t0 = record.entries(), midnight(night).timestamp()
+    late = [e for e in entries if e["status"] == "new" and e["locked_at"] < t0]
+    for e in late:
+        e["status"] = "void"
+    if late:
+        record.write("entries.json", entries)
+
+
+# --- 2. the question and the answers ----------------------------------------------------------
+
+
+def ask(night, now, record, sources, chain=None, log=print):
+    """Freeze the package of one night and let every locked file answer it."""
+    if record.night(night):
+        return
+    folder = record.root / f"nights/{night}"
+    if not (folder / "package.npz").exists():
+        if now - midnight(night) > dt.timedelta(days=GIVE_UP_DAYS):
+            folder.mkdir(parents=True, exist_ok=True)
+            record.write(f"nights/{night}/night.json", {"night": str(night), "valid": False, "note": "a source never came"})
+            return
+        p = build(night, sources)
+        folder.mkdir(parents=True, exist_ok=True)
+        p.save(folder / "package.part")
+        (folder / "package.part").replace(folder / "package.npz")
+        log(f"{night}: package with {len(p)} buoys")
+    p = record.package(night)
+    note = {"night": str(night), "valid": len(p) >= MIN_CASES, "cases": len(p), "package": p.sha256(), "dropped": p.dropped,
+            "sources": p.sources, "built_at": f"{now:%Y-%m-%dT%H:%M:%SZ}", "answers": {}, "files": {}, "broken": {}}
+    if note["valid"]:
+        _close_late_files(night, record)
+        for e in record.entries():
+            if e["status"] == "ok" and e["locked_at"] < midnight(night).timestamp():
+                _answer(night, e, p, note, record, log)
+        note["fingerprint"] = fingerprint(note["package"], note["answers"])
+        if chain is not None:
+            note["on_chain"] = chain.publish_fingerprint(night, note["fingerprint"])
+    record.write(f"nights/{night}/night.json", note)
+
+
+def _answer(night, e, p, note, record, log):
+    key = e["key"]
+    note["files"][key] = e["sha256"]
+    maps = record.maps(night, key)
+    if maps is None:
+        try:
+            run = predict(record.file(e["sha256"]), p.inputs)
+        except BadModel as why:
+            note["broken"][key] = str(why)
+            log(f"{night}: {key} gave no valid answer: {why}")
+            return
+        used = np.flatnonzero((run.maps[..., 0] > 0).any((0, 1)))[-1] + 1
+        record.save_arrays(f"nights/{night}/maps/{key}.npz", maps=run.maps[:, :, :used], seconds=run.seconds)
+        maps = run.maps[:, :, :used]
+        log(f"{night}: {key} answered in {run.seconds:.1f} s")
+    note["answers"][key] = content_hash({"maps": maps})
+
+
+# --- 3. the truth and the scores ------------------------------------------------------------------
+
+
+def learn(night, now, record, sources, log=print):
+    """Freeze where the buoys really were, one horizon at a time."""
+    note = record.night(night)
+    if not note or not note["valid"]:
+        return
+    for h in HORIZONS:
+        name = f"nights/{night}/truth-{h}.npz"
+        if (record.root / name).exists() or now < midnight(night) + dt.timedelta(hours=h + TRUTH_DELAY_H):
+            continue
+        xy, why = truth(record.package(night), h, sources.reports(night + dt.timedelta(hours=h)))
+        record.save_arrays(name, xy=xy, reason=why)
+        log(f"{night}: {int((why == 0).sum())} of {len(why)} buoys found after {h} hours")
+
+
+def judge(night, record, log=print):
+    """Score every answer once all three truths are known."""
+    if (record.root / f"nights/{night}/scores.json").exists():
+        return
+    xy = record.truth(night) if record.night(night) else None
+    if xy is None:
+        return
+    scores = {}
+    for key in record.night(night)["answers"]:
+        scores[key] = grade(record.maps(night, key), xy)
+    record.write(f"nights/{night}/scores.json", scores)
+    log(f"{night}: scored {len(scores)} files")
+
+
+def grade(maps, xy):
+    v = loss(maps, xy)
+    known = np.isfinite(v)
+    swept, area = swept_km2(maps, xy), area90_km2(maps)
+    r = lambda a: [round(float(x), 6) for x in a]
+    return {"score": round(float(np.nanmean(v)), 9), "loss": r(np.nanmean(v, 0)), "swept_km2": r(np.nanmedian(swept, 0)),
+            "inside90": r([(swept[known[:, i], i] <= area[known[:, i], i]).mean() for i in range(3)]),
+            "cases": [int(n) for n in known.sum(0)]}
+
+
+# --- 4. the line and the payment ---------------------------------------------------------------------
+
+
+def settle(now, record, chain=None, log=print):
+    """Verdicts, shares and, if there is a chain, the weights."""
+    line = standing(record)
+    record.write("line.json", {**line, "updated_at": f"{now:%Y-%m-%dT%H:%M:%SZ}"})
+    if chain is not None:
+        uids = chain.uids()
+        weights, lost = to_weights(line["shares"], {e.key: e.hotkey for e in record.on_the_line()}, uids, chain.owner_uid())
+        if lost:
+            log(f"no longer registered, share burned: {', '.join(lost)}")
+        sent = chain.set_weights(weights)
+        record.append("payments.jsonl", {"at": f"{now:%Y-%m-%dT%H:%M:%SZ}", "nights": line["nights"], "shares": line["shares"],
+                                         "weights": weights, **sent})
+        log(f"weights sent: {weights}")
+    return line
+
+
+def standing(record, last=None):
+    """The line as of the finished nights in the record (up to `last`)."""
+    scores = {n: s for n, s in record.scores().items() if last is None or n <= last}
+    entries, days = record.on_the_line(), sorted(scores)
+    verdicts = decide(entries, scores, days)
+    shares = pay(entries, verdicts, scores, days)
+    return {"nights": [str(d) for d in days], "window": [str(d) for d in pay_window(entries, verdicts, days)],
+            "verdicts": {k: {"status": v.status, "days": [str(d) for d in v.days], "ratio": v.ratio, "against": v.against,
+                             "note": v.note} for k, v in verdicts.items()},
+            "shares": shares, "burned": 1 - math.fsum(shares.values())}
+
+
+def to_weights(shares, hotkeys, uids, owner_uid):
+    """Shares of entries become weights of UIDs. Whatever nobody earned goes to the owner, where the chain burns it."""
+    weights, lost = {}, []
+    for key, share in shares.items():
+        uid = uids.get(hotkeys[key])
+        if uid is None or uid == owner_uid:
+            lost.append(key)
+        else:
+            weights[uid] = weights.get(uid, 0.0) + share
+    weights[owner_uid] = max(0.0, 1 - math.fsum(weights.values()))
+    return weights, lost
+
+
+# --- anyone can check ------------------------------------------------------------------------------------
+
+
+def verify(record, night, sources=None, log=print):
+    """Recompute one night from the record. Returns the list of differences, empty if all is right."""
+    bad = []
+    say = lambda ok, what: (log(("ok    " if ok else "WRONG ") + what), ok or bad.append(what))
+    note = record.night(night)
+    if not note or not note["valid"]:
+        return [f"{night} is not a valid night"]
+    p = record.package(night)
+    say(p.sha256() == note["package"], "the package is the one that was announced")
+    if sources is not None:
+        q = build(night, sources)
+        say(q.sha256() == note["package"], "the package follows from the buoy reports and the public maps")
+    for key, sha in note["files"].items():
+        body = record.file(sha).read_bytes()
+        say(hashlib.sha256(body).hexdigest() == sha, f"{key}: file")
+        try:
+            maps = predict(record.file(sha), p.inputs).maps
+        except BadModel as why:
+            say(key in note["broken"], f"{key}: breaks a rule ({why})")
+            continue
+        old = record.maps(night, key)
+        say(old is not None and np.allclose(maps[:, :, :old.shape[2]], old, atol=1e-2, rtol=1e-3), f"{key}: answers")
+        say(old is not None and content_hash({"maps": old}) == note["answers"].get(key), f"{key}: answers are the announced ones")
+    say(fingerprint(note["package"], note["answers"]) == note["fingerprint"], "the fingerprint")
+    xy = record.truth(night)
+    scores = record.read(f"nights/{night}/scores.json")
+    if xy is None or not scores:
+        log("the truth of this night is not complete yet")
+        return bad
+    if sources is not None:
+        for i, h in enumerate(HORIZONS):
+            again, _ = truth(p, h, sources.reports(night + dt.timedelta(hours=h)))
+            say(np.array_equal(again, xy[:, i], equal_nan=True), f"the places after {h} hours")
+    for key in note["answers"]:
+        say(abs(grade(record.maps(night, key), xy)["score"] - scores[key]["score"]) < 1e-4, f"{key}: score")
+    for row in record.lines("payments.jsonl"):
+        if row["nights"] and row["nights"][-1] == str(night):
+            again = standing(record, night)["shares"]
+            say(set(again) == set(row["shares"]) and all(abs(again[k] - row["shares"][k]) < 1e-4 for k in again),
+                f"the payment sent at {row['at']}")
+    return bad
