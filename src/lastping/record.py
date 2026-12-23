@@ -54,6 +54,9 @@ class Record:
     def lines(self, name):
         return [json.loads(x) for x in (self.root / name).read_text().splitlines()] if self.has(name) else []
 
+    def save_bytes(self, name, body):
+        _replace(self.root / name, lambda f: f.write(body))
+
     def save_arrays(self, name, **arrays):
         _replace(self.root / name, lambda f: np.savez_compressed(f, **arrays))
 
@@ -64,12 +67,19 @@ class Record:
             return {k: z[k] for k in z.files}
 
     def tidy(self, now):
-        """Source data and world maps are most of the record, and the page can hold 1 GB. Old ones leave the folder, not the history."""
+        """The page can hold 1 GB. Old source data, old world maps and files out of the race leave the folder, not the history."""
         oldest = f"{now - dt.timedelta(days=KEEP_DAYS):%Y%m%d}"
         for path in [*self.root.glob("raw/*/*"), *self.root.glob("nights/*/world.bin")]:
             day = path.parent.name if path.name == "world.bin" else path.name
             if day.replace("-", "")[:8] < oldest:
                 path.unlink()
+        verdicts, gone, needed = self.read("line.json", {"verdicts": {}})["verdicts"], set(), set()
+        for e in self.entries():
+            v = verdicts.get(e["key"], {})
+            out = v.get("status") == "failed" and v["days"] and v["days"][-1].replace("-", "") < oldest
+            (gone if out else needed).add(e["sha256"])
+        for sha in gone - needed:
+            self.file(sha).unlink(missing_ok=True)
 
     # --- entries -----------------------------------------------------------------------
     def entries(self):

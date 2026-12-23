@@ -14,16 +14,17 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 
 from .config import BUILD_DELAY_H, HORIZONS, LOCK_PREFIX, MIN_CASES, PAY_DAYS, TRUTH_DELAY_H
-from .geo import content_hash
+from .geo import content_hash, offset_km
 from .line import decide, in_order, pay, pay_window
 from .locks import BadLock, fits, parse
-from .package import build, truth
+from .package import build, pick, truth
 from .record import fingerprint
 from .runner import BadModel, predict
 from .score import area90_km2, loss, swept_km2
 from .sources import SourceNotReady, midnight
 
 GIVE_UP_DAYS = 8                       # after this the ocean forecast is gone for good
+SAME_KM, CORRECTED = 1.0, 0.03         # two copies of the public list agree this well, but for the few places NOAA corrects later
 BASES = ("starter", "plain", "strong")
 BASE_FILES = pathlib.Path(__file__).with_name("files")
 
@@ -288,10 +289,37 @@ def to_weights(shares, hotkeys, uids, owner_uid):
 # --- anyone can check ------------------------------------------------------------------------------------
 
 
-def verify(record, night, sources=None, log=print, chain=None):
+def _listed(record, night, p, fresh, say, log):
+    """The buoys of the record against the public list as it is today, so that nobody has to trust our copy of it."""
+    def judge(what, tail, km, codes):
+        same = km < SAME_KM
+        say(same.mean() >= 1 - CORRECTED, f"{what} are the ones NOAA lists")
+        others = ", ".join(f"{c} ({'gone' if np.isnan(d) else f'{d:.0f} km'})" for c, d in list(zip(codes[~same], km[~same]))[:9])
+        log(f"      {same.sum()} of {len(km)} {tail}" + (f", not {others}" if others else ""))
+
+    now = pick(fresh.track_reports(night), midnight(night).timestamp())
+    at, km = {c: j for j, c in enumerate(now.code)}, np.full(len(p), np.nan)
+    for i, c in enumerate(p.code):
+        if c in at:
+            j = at[c]
+            both = (p.inputs["track_ok"][i] > 0) & now.ok[j]
+            km[i] = max(np.hypot(*offset_km(p.lat[i], p.lon[i], now.lat[j], now.lon[j])),
+                        np.hypot(*(p.inputs["track"][i] - now.track[j])[both].T).mean())
+    judge("the last pings and tracks", "buoys were on this way", km, p.code)
+    for h in HORIZONS:
+        name = f"nights/{night}/truth-{h}.npz"
+        if record.has(name):
+            xy = record.arrays(name)["xy"]
+            again, _ = truth(p, h, fresh.reports(night + dt.timedelta(hours=h)))
+            known = np.isfinite(xy[:, 0])
+            judge(f"the places after {h} hours", f"places after {h} hours", np.hypot(*(again - xy)[known].T), p.code[known])
+
+
+def verify(record, night, sources=None, log=print, chain=None, fresh=None):
     """Recompute one night from the record. Returns the list of differences, empty if all is right.
 
-    With `sources` the question and the truth are built again, with `chain` the date of the fingerprint is looked up."""
+    `sources` builds the question and the truth again from the copies of the reports in the record and the public maps,
+    `fresh` compares those copies with the public list, `chain` looks up the date of the fingerprint."""
     bad = []
     say = lambda ok, what: (log(("ok    " if ok else "WRONG ") + what), ok or bad.append(what))
     note = record.night(night)
@@ -303,6 +331,11 @@ def verify(record, night, sources=None, log=print, chain=None):
     if sources is not None:
         q = build(night, sources, archive=bool((record.read("start.json") or {}).get("replay")))
         say(q.sha256() == note["package"], "the package follows from the buoy reports and the public maps")
+    if fresh is not None:
+        try:
+            _listed(record, night, p, fresh, say, log)
+        except SourceNotReady as e:
+            log(f"-     the reports of this night cannot be compared with the public list now: {e}")
     for key, sha in note["files"].items():
         old = record.maps(night, key)
         if record.has(f"files/{sha}.onnx"):
@@ -317,7 +350,7 @@ def verify(record, night, sources=None, log=print, chain=None):
             if old is not None and not same:
                 log(f"      here they are up to {np.abs(maps[:, :, :old.shape[2], 1:5] - old[..., 1:5]).max():.1f} km away from the record")
         else:
-            log(f"-     {key}: the file is not published yet")
+            log(f"-     {key}: its file is not here. Either it is held back, or it left the race long ago and is in the history")
         if key not in note["broken"]:
             say(old is not None and content_hash({"maps": old}) == note["answers"].get(key), f"{key}: answers are the announced ones")
     say(fingerprint(note["package"], note["answers"]) == note["fingerprint"], "the fingerprint")

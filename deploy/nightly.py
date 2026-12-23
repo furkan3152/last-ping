@@ -9,6 +9,7 @@ import datetime as dt
 import hashlib
 import os
 import pathlib
+import shutil
 import subprocess
 import sys
 import time
@@ -44,39 +45,73 @@ def write_keys():
     print(f"hotkey of this validator: {hotkey.ss58_address}\nkey that must be allowed to write to the record: {public} last-ping", flush=True)
 
 
-def git(*words, tries=1):
+def git(*words, tries=1, at=None, quiet=False):
+    name, mail = os.environ.get("AUTHOR", "Last Ping <nightly@localhost>").rstrip(">").split(" <")
+    who = {f"GIT_{role}_{what}": value for role in ("AUTHOR", "COMMITTER") for what, value in (("NAME", name), ("EMAIL", mail))}
     for attempt in range(tries):
-        if subprocess.run(["git", "-C", str(RECORD), *words]).returncode == 0:
-            return
+        if subprocess.run(["git", "-C", str(at or RECORD), *words], env={**os.environ, **who},
+                          stderr=subprocess.DEVNULL if quiet else None).returncode == 0:
+            return True
         time.sleep(2 ** attempt * 5 if attempt + 1 < tries else 0)
+    if quiet:
+        return False
     raise RuntimeError(f"git {words[0]} failed")
 
 
-def one_pass():
+def keep():
+    """Commit whatever is new in the folder."""
+    git("add", "--all")
+    if not git("diff", "--cached", "--quiet", quiet=True):
+        git("commit", "--quiet", "-m", f"{dt.datetime.now(dt.timezone.utc):%Y-%m-%d %H:%M} UTC")
+
+
+def join(tries=1):
+    """Put our commits on top of what others have sent in the meantime."""
+    try:
+        git("pull", "--rebase", "--quiet", tries=tries)
+    except RuntimeError:
+        git("rebase", "--abort", quiet=True)
+        raise
+
+
+def ready():
+    """Bring the folder up to date. What a killed pass left behind is kept. A folder that cannot be repaired is fetched again."""
     if (RECORD / ".git").exists():
-        git("pull", "--rebase", "--quiet", tries=4)
-    else:                                                       # only what the job reads, not the history
-        RECORD.mkdir(parents=True, exist_ok=True)
-        git("clone", "--quiet", "--depth", "1", "--filter=blob:none", "--sparse", os.environ["RECORD_REPO"], ".", tries=4)
-        git("sparse-checkout", "set", "--no-cone", "/*", "!/rehearsal/", "!/training/")
+        try:
+            git("rebase", "--abort", quiet=True)
+            keep()
+            return join(tries=4)
+        except RuntimeError as e:
+            if not git("ls-remote", os.environ["RECORD_REPO"], "HEAD", at=".", quiet=True):
+                raise                                           # no connection, so nothing is wrong with the folder
+            print(f"{e}, the folder is fetched again", flush=True)
+    new = RECORD.with_name(RECORD.name + ".new")                # takes the place of the old one only when it is complete
+    shutil.rmtree(new, ignore_errors=True)
+    new.mkdir(parents=True)                                     # only what the job reads, not the history
+    git("clone", "--quiet", "--depth", "1", "--filter=blob:none", "--sparse", os.environ["RECORD_REPO"], ".", tries=4, at=new)
+    git("sparse-checkout", "set", "--no-cone", "/*", "!/rehearsal/", "!/training/", tries=4, at=new)
+    shutil.rmtree(RECORD, ignore_errors=True)
+    new.rename(RECORD)
+
+
+def job():
     netuid = os.environ.get("NETUID")
     chain = ["--network", os.environ.get("NETWORK", "test"), "--netuid", netuid, "--wallet", "validator"] if netuid else ["--no-chain"]
-    done = subprocess.run([sys.executable, "-m", "lastping.cli", "run", "--record", str(RECORD), *chain]).returncode
-    git("add", "--all")
-    if subprocess.run(["git", "-C", str(RECORD), "diff", "--cached", "--quiet"]).returncode:
-        who = os.environ.get("AUTHOR", "Last Ping <nightly@localhost>")
-        name, mail = who.rstrip(">").split(" <")
-        git("-c", f"user.name={name}", "-c", f"user.email={mail}", "commit", "--quiet", "-m", f"{dt.datetime.now(dt.timezone.utc):%Y-%m-%d %H:%M} UTC")
-        for attempt in range(5):
-            try:
-                git("pull", "--rebase", "--quiet")
-                git("push", "--quiet")
-                break
-            except RuntimeError:
-                time.sleep(15 * (attempt + 1))
-        else:
-            raise RuntimeError("the record could not be sent, the next pass tries again")
-    return done
+    return subprocess.run([sys.executable, "-m", "lastping.cli", "run", "--record", str(RECORD), *chain]).returncode
+
+
+def one_pass():
+    ready()
+    done = job()
+    keep()
+    for attempt in range(5):
+        try:
+            join()
+            git("push", "--quiet")
+            return done
+        except RuntimeError:
+            time.sleep(15 * (attempt + 1))
+    raise RuntimeError("the record could not be sent, the next pass tries again")
 
 
 if __name__ == "__main__":

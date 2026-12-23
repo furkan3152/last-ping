@@ -15,6 +15,8 @@ KINDS = {                    # name: (past winds, hidden layers, hand-made produ
     "wind": (True, (128, 128), ""),
 }
 UNIT = 10.0                  # km per day
+FLAGS = [9, 10]              # the two numbers that say whether a map of currents is there
+REST = [i for i in range(40) if i not in FLAGS]
 INPUTS = ("track", "track_ok", "wind", "current", "current_ok", "satellite", "satellite_ok", "place")
 
 
@@ -30,11 +32,15 @@ def full_view(f):
 
 
 class Products(nn.Module):
-    """The strongest formula we could build: every vector times smooth steps of latitude and times every number."""
+    """The strongest formula we could build: every vector times smooth steps of latitude and times every number.
+
+    Few buoys live beyond 60 degrees or where a map is missing. They get no weights of their own: a first version had some,
+    and drew areas there that were a hundred times too large.
+    """
 
     def __init__(self):
         super().__init__()
-        self.register_buffer("centre", torch.arange(0.0, 71.0, 5.0))
+        self.register_buffer("centre", torch.arange(0.0, 61.0, 5.0))
         self.register_buffer("mean", torch.zeros(40))
         self.register_buffer("scale", torch.ones(40))
 
@@ -43,8 +49,9 @@ class Products(nn.Module):
         lat = torch.asin(n[:, :1].clamp(0, 1)) / RAD
         step = torch.exp(-0.5 * ((lat - self.centre) / 4) ** 2) + 1e-6
         step = step / step.sum(1, keepdim=True)
-        z = ((n - self.mean) / self.scale).clamp(-4, 4)
-        return torch.cat([v, z, z * z, (v[:, :, None] * step[:, None]).flatten(1), (v[:, :, None] * z[:, None]).flatten(1)], 1)
+        z = ((n - self.mean) / self.scale).clamp(-4, 4)[:, REST]
+        return torch.cat([v, z, z * z, (v[:, :, None] * step[:, None]).flatten(1), (v[:, :, None] * z[:, None]).flatten(1),
+                          n[:, FLAGS]], 1)
 
 
 class Head(nn.Module):
@@ -118,6 +125,7 @@ def surprise(out, y, days):
     e = (torch.where(known[..., None], y, 0.0) - out[..., :2]) * torch.exp(-out[..., 2:].clamp(-4, 4))
     v = out[..., 2:].clamp(-4, 4).sum(-1) + (NU / 2 + 1) * torch.log1p((e * e).sum(-1) / NU)
     v = v + math.log(2 * math.pi) + 2 * torch.log(UNIT * days)
+    v = v + (out[..., 2:].abs() - 4).clamp(min=0).sum(-1)          # beyond the limits nothing else pulls a size back
     return torch.where(known, v, 0.0), known
 
 

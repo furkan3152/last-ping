@@ -10,7 +10,7 @@ from .net import KINDS, Head, Model, aim, surprise, to_map
 
 DEFAULTS = {                 # learning rate, weight decay, passes over the data
     "plain": (5e-3, 0.1, 30),
-    "strong": (2e-3, 0.5, 30),
+    "strong": (4e-3, 2.0, 60),
     "starter": (2e-3, 1e-2, 40),
     "wind": (2e-3, 1e-2, 40),
 }

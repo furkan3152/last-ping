@@ -62,6 +62,11 @@ def _night(record, night, note, show):
     """view.json: places, the shown file's maps, the truth. tracks.bin: hourly tracks, once."""
     folder = record.root / f"nights/{night}"
     old = json.loads((folder / "view.json").read_bytes()) if (folder / "view.json").exists() else {}
+    if not (folder / "tracks.bin").exists():
+        q = record.package(night)
+        t = np.round(q.inputs["track"] / TRACK_UNIT).clip(-32767, 32767).astype("<i2")
+        t[q.inputs["track_ok"] == 0] = -32768
+        record.save_bytes(f"nights/{night}/tracks.bin", gzip.compress(t.tobytes(), 9, mtime=0))
     if old.get("shown") == show and [t is not None for t in old["truth"]] == [record.has(f"nights/{night}/truth-{h}.npz") for h in HORIZONS]:
         return [sum(v is not None for v in t) if t else None for t in old["truth"]]
     p, xy, known = record.package(night), [], []
@@ -82,11 +87,7 @@ def _night(record, night, note, show):
             "wind": [round(float(v), 1) for v in wind.ravel()], "maps": [round(float(v), 4) for v in maps.reshape(n, -1).ravel()], "truth": xy,
             "area90": [[round(float(v)) for v in a] for a in area.T],
             "swept": [[round(float(v), 1) if np.isfinite(v) else None for v in a] if t else None for a, t in zip(found.T, xy)]}
-    (folder / "view.json").write_text(json.dumps(view, separators=(",", ":")))
-    if not (folder / "tracks.bin").exists():
-        t = np.round(p.inputs["track"] / TRACK_UNIT).clip(-32767, 32767).astype("<i2")
-        t[p.inputs["track_ok"] == 0] = -32768
-        (folder / "tracks.bin").write_bytes(gzip.compress(t.tobytes(), 9, mtime=0))
+    record.save_bytes(f"nights/{night}/view.json", json.dumps(view, separators=(",", ":")).encode())
     return known
 
 
@@ -111,4 +112,4 @@ def _world(record, night, sources):
         add(name, g.values, CURRENT_UNIT, g.lat0, g.dlat, g.lon0, g.dlon)
     body = json.dumps(head, separators=(",", ":")).encode()
     body = len(body).to_bytes(4, "little") + body + b"".join(parts)
-    (record.root / f"nights/{night}/world.bin").write_bytes(gzip.compress(body, 9, mtime=0))
+    record.save_bytes(f"nights/{night}/world.bin", gzip.compress(body, 9, mtime=0))

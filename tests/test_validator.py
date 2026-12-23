@@ -353,3 +353,35 @@ def test_shares_of_the_unregistered_and_of_the_owner_are_burned():
     w, lost = to_weights({"a": 0.2, "b": 0.1, "c": 0.3, "d": 0.05}, {"a": "x", "b": "gone", "c": "own", "d": "x"},
                          {"x": 7, "own": 0}, 0)
     assert w == {7: pytest.approx(0.25), 0: pytest.approx(0.75)} and lost == ["b", "c"]
+
+
+class Corrected(Ocean):
+    """What the public list says later: some buoys were somewhere else."""
+
+    def __init__(self, moved, km=7.6, until=10 ** 9):
+        super().__init__()
+        self.lat[:moved] = np.where(self.h < until, self.lat[:moved] + km / 111.2, self.lat[:moved])
+
+
+@pytest.mark.parametrize("fresh, wrong, words", [
+    (Corrected(0), [], ["80 of 80 buoys were on this way", "80 of 80 places after 72 hours"]),
+    (Corrected(2), [], ["78 of 80 buoys", "0000 (8 km", "0001 (8 km"]),                        # NOAA corrects a few positions later
+    (Corrected(5), ["the last pings and tracks are the ones NOAA lists", *[f"the places after {h} hours are the ones NOAA lists" for h in (24, 48, 72)]],
+     ["75 of 80 buoys"])])
+def test_the_public_list_is_compared_buoy_by_buoy(world, fresh, wrong, words):
+    """Without this a dishonest validator could shift buoys in its own copy of the reports, and every other check would stay green."""
+    record, ocean, chain, _ = world
+    for day in (0, 4):
+        run_once(when(day, 6.5), record, ocean, chain, quiet)
+    said = []
+    assert verify(record, FIRST, ocean, said.append, fresh=fresh) == wrong
+    assert all(any(w in x for x in said) for w in words), said
+
+
+def test_a_list_that_ended_is_said_not_judged(world):
+    record, ocean, chain, _ = world
+    run_once(when(0, 6.5), record, ocean, chain, quiet)
+    gone, said = Ocean(), []
+    gone.late = [FIRST - dt.timedelta(days=k) for k in range(9)]
+    assert verify(record, FIRST, ocean, said.append, fresh=gone) == []
+    assert any("cannot be compared" in x for x in said)

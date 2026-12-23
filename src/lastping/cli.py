@@ -6,12 +6,14 @@ import hashlib
 import math
 import pathlib
 import sys
+import tempfile
 import time
 
 from . import config
-from .config import EXAM_DAYS, HORIZONS, MARGIN, NETWORK, RECORD_URL, TRAINING
+from .config import BUILD_DELAY_H, EXAM_DAYS, HORIZONS, MARGIN, NETWORK, RECORD_URL, TRAINING, TRUTH_DELAY_H
 
 UTC = dt.timezone.utc
+EXTRAS = {"eccodes": "data", "netCDF4": "data", "torch": "train", "onnxscript": "train", "bittensor": "chain"}
 
 
 def main(argv=None):
@@ -40,11 +42,12 @@ def main(argv=None):
         (["--from-record"], {"metavar": "RECORD", "help": "take the nights of this record, no other download is needed"}),
         (["--cache"], {"default": "cache"}), (["--hours"], {"default": "0", "help": "start hours, for example 0,6,12,18"}))
     add("join", join, "register your hotkey in the subnet", *net, *keys)
-    add("lock", lock, "write the fingerprint of your file to the chain", file,
-        (["--url"], {"required": True, "help": "https address where everyone can download this very file"}), record, *net, *keys)
+    add("lock", lock, "write the fingerprint of your file to the chain, before anybody can see the file", file,
+        (["--url"], {"required": True, "help": "https address where you will put this very file afterwards"}),
+        (["--check"], {"action": "store_true", "help": "send nothing, only check that the address serves the file"}), record, *net, *keys)
     add("status", status, "show the line of champions", record)
     add("verify", verify, "recompute one night, or all of them, from the record", (["night"], {"help": "2027-01-02, or all"}), record,
-        (["--rebuild"], {"action": "store_true", "help": "also rebuild the question from the public sources"}),
+        (["--rebuild"], {"action": "store_true", "help": "also rebuild the question from the public sources and compare every buoy with NOAA's list"}),
         (["--chain"], {"action": "store_true", "help": "also look up on the chain when the fingerprint was written"}), *net)
     add("run", run, "do the validator's work: ask, answer, score, pay", (["--record"], {"required": True}), *net, *keys,
         (["--no-chain"], {"action": "store_true", "help": "keep the record only, send nothing"}),
@@ -52,6 +55,12 @@ def main(argv=None):
     a = p.parse_args(argv)
     try:
         return a.call(a) or 0
+    except ImportError as e:
+        extra = EXTRAS.get((e.name or "").split(".")[0])
+        if not extra:
+            raise
+        print(f'error: {e.name} is missing. Install it with: pip install "lastping[{extra}]"', file=sys.stderr)
+        return 1
     except (OSError, ValueError, RuntimeError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
@@ -74,15 +83,25 @@ def _finished(record, count):
     return record, done[-count:]
 
 
+def _to_beat(live, record):
+    """The best file of the live line. On rehearsal nights that is the same recipe, trained without those nights."""
+    x = record.read("index.json") or record.read("line.json")
+    if record is live:
+        return x["best"]
+    twins = {name: e["key"] for e in x["line"] for name in (e["key"], e["hotkey"]) if name}
+    return twins.get((live.read("index.json") or {}).get("best"), x["best"])
+
+
 def exam(a):
     from .record import open_record
     from .runner import BadModel, predict
     from .validator import grade
 
-    record, nights = _finished(open_record(a.record), a.nights)
+    live = open_record(a.record)
+    record, nights = _finished(live, a.nights)
     if not nights:
         raise ValueError("this record has no finished night yet")
-    best = record.read("index.json")["best"] if record.has("index.json") else record.read("line.json")["best"]
+    best = _to_beat(live, record)
     print(f"{'night':12}{'yours':>9}{'best':>9}{'area':>9}   km2 to search after 24 / 48 / 72 h, seconds")
     mine, bar = [], []
     for n in nights:
@@ -98,9 +117,10 @@ def exam(a):
               + " / ".join(f"{v:.0f}" for v in g["swept_km2"]) + f", {answer.seconds:.1f}")
     ratio = [math.exp(sum(mine[i:i + EXAM_DAYS]) / EXAM_DAYS - sum(bar[i:i + EXAM_DAYS]) / EXAM_DAYS)
              for i in range(len(nights) - EXAM_DAYS + 1)]
-    print(f"\nagainst the best file ({best}): {math.exp((sum(mine) - sum(bar)) / len(mine)) - 1:+.1%} search area")
+    print(f"\nagainst the file to beat ({best}): {math.exp((sum(mine) - sum(bar)) / len(mine)) - 1:+.1%} search area")
     if ratio:
-        print(f"an exam needs {-MARGIN:+.0%} over {EXAM_DAYS} nights: {sum(r <= 1 - MARGIN for r in ratio)} of {len(ratio)} windows pass")
+        got = sum(r <= 1 - MARGIN for r in ratio)
+        print(f"to get in, a file needs {-MARGIN:+.0%} or better over {EXAM_DAYS} nights in a row: true for {got} of these {len(ratio)} windows")
 
 
 def _local(where):
@@ -142,6 +162,8 @@ def dataset(a):
     if a.from_record:
         d, missing = from_record(nights, open_record(a.from_record))
     else:
+        import eccodes, netCDF4  # noqa: E401, F401  (say what is missing before the long downloads)
+
         d, missing = make(nights, Sources(a.cache), [int(h) for h in a.hours.split(",")])
     d.save(a.out)
     print(f"{len(d)} questions written to {a.out}")
@@ -172,28 +194,35 @@ def join(a):
 
 
 def lock(a):
-    from .locks import fetch
+    from . import locks
     from .record import open_record
     from .runner import predict
     from .sources import midnight
 
     body = a.file.read_bytes()
     sha = hashlib.sha256(body).hexdigest()
-    if fetch(a.url) != body:
-        raise ValueError("the address does not serve this very file")
+    if a.check:
+        if locks.fetch(a.url) != body:
+            raise ValueError("the address does not serve this very file")
+        print("the address serves this very file")
+        return 0
+    locks.lock_text("", sha, a.url)                                    # refuses an address nobody could use
     record, nights = _finished(open_record(a.record), 1)
     if nights:
         predict(a.file, record.package(nights[-1]).inputs)
         print("the file answers a whole night within the limits")
     chain = _chain(a)
+    if chain.wallet.hotkey.ss58_address not in chain.uids():
+        raise ValueError("this hotkey is not in the subnet yet. First: lastping join")
     done = chain.lock(chain.wallet, sha, a.url)
     if not done["ok"]:
         print(f"failed: {done['note']}")
         return 1
     night = dt.datetime.now(UTC).date() + dt.timedelta(days=1)
-    result = midnight(night) + dt.timedelta(days=EXAM_DAYS - 1, hours=HORIZONS[-1] + 6)
-    print(f"locked {sha[:16]}... First exam night: {night}. Verdict: {result:%Y-%m-%d %H:%M} UTC, if no night is skipped.")
-    print("Keep the file at its address until the first night has been asked.")
+    result = midnight(night) + dt.timedelta(days=EXAM_DAYS - 1, hours=HORIZONS[-1] + TRUTH_DELAY_H)
+    print(f"locked {sha[:16]}...\n\nNow put the file at {a.url}\nIt has to be there before {night} {BUILD_DELAY_H:02d}:00 UTC and may go when "
+          f"`lastping status` lists it. Look with: lastping lock {a.file} --url {a.url} --check\n\n"
+          f"Its first night is {night}. It can get in from {result:%Y-%m-%d %H:%M} UTC on, and stays in the race until it does.")
 
 
 def status(a):
@@ -216,6 +245,8 @@ def status(a):
 
 # --- for everyone who does not want to believe us -----------------------------------------------
 
+LISTED_DAYS = 23               # NOAA lists 30 days, and a track looks back over six of them
+
 
 def verify(a):
     from . import validator
@@ -223,15 +254,24 @@ def verify(a):
     from .sources import Sources
 
     record = open_record(a.record)
-    sources = Sources(record.root / "raw", have=lambda name: record.has("raw/" + name)) if a.rebuild else None
-    nights = [n for n in record.nights() if (record.night(n) or {}).get("valid")]
+    there = record.nights()
+    if not there:
+        raise ValueError(f"there is no record at {a.record}")
+    nights = [n for n in there if (record.night(n) or {}).get("valid")]
     if a.night != "all":
         nights = [dt.date.fromisoformat(a.night)]
-    bad = 0
+        if nights[0] not in there:
+            raise ValueError(f"this record has no night {nights[0]}, only {there[0]} to {there[-1]}")
+    sources = Sources(record.root / "raw", have=lambda name: record.has("raw/" + name)) if a.rebuild else None
+    bad, today = 0, dt.datetime.now(UTC).date()
     chain = _chain(a, sign=False) if a.chain else None
-    for n in nights:
-        print(n)
-        bad += len(validator.verify(record, n, sources, chain=chain))
+    with tempfile.TemporaryDirectory() as empty:                       # nothing of ours is in there
+        for n in nights:
+            print(n)
+            fresh = Sources(empty) if a.rebuild and (today - n).days <= LISTED_DAYS else None
+            if a.rebuild and not fresh:
+                print("-     NOAA lists reports for 30 days. This night is older, so only the copies in the record are left to check")
+            bad += len(validator.verify(record, n, sources, chain=chain, fresh=fresh))
     print("everything matches" if not bad else f"does not match in {bad} place{'s' * (bad > 1)}")
     return 1 if bad else 0
 
@@ -247,14 +287,23 @@ def run(a):
 
     record = Record(a.record)
     sources = Sources(record.root / "raw")
-    while True:
+
+    def one_pass():
+        """1 if a person has to look at something. The host of the job reports that."""
         chain = None if a.no_chain else _chain(a)
         now = dt.datetime.now(UTC)
-        run_once(now, record, sources, chain, lambda text: print(f"{dt.datetime.now(UTC):%H:%M:%S} {text}", flush=True))
+        line = run_once(now, record, sources, chain, lambda text: print(f"{dt.datetime.now(UTC):%H:%M:%S} {text}", flush=True))
         publish(record, sources, a.network if chain else None, chain and chain.netuid)
         record.tidy(now)
-        if not a.every:
-            return 0
+        return 1 if line["trouble"] else 0
+
+    if not a.every:
+        return one_pass()
+    while True:
+        try:
+            one_pass()
+        except Exception as e:                                         # the next pass does what is missing
+            print(f"{dt.datetime.now(UTC):%H:%M:%S} this pass broke off: {type(e).__name__}: {e}", flush=True)
         time.sleep(a.every * 3600)
 
 

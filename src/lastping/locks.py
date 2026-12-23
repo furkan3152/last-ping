@@ -29,6 +29,7 @@ def seal(hotkey, file_sha256):
 
 
 def lock_text(hotkey, file_sha256, url):
+    _check_url(url)
     text = f"{LOCK_PREFIX}:{seal(hotkey, file_sha256)}:{url}"
     parse(text)
     return text

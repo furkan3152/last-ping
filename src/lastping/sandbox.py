@@ -121,7 +121,9 @@ def main(model_path, input_path, output_path, limits):
             text = str(e) if isinstance(e, Refused) else f"{type(e).__name__}: {e}"
             if isinstance(e, MemoryError) or "alloc" in text.lower():
                 text = "needs more memory than allowed"
-            head, body = {"bad": text[:300]}, b""
+            if len(text) > 400:                             # the useful part of a long message is often its end
+                text = f"{text[:150]} ... {text[-250:]}"
+            head, body = {"bad": text}, b""
         for part in (json.dumps(head).encode() + b"\n", body):
             while part:
                 part = part[answer.write(part):]

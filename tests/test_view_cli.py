@@ -2,13 +2,15 @@ import datetime as dt
 import gzip
 import json
 import shutil
+import sys
+import types
 
 import numpy as np
 import pytest
 from test_runner import simple
 from test_validator import FIRST, N, Ocean, quiet, when
 
-from lastping import validator
+from lastping import cli, validator
 from lastping.cli import main
 from lastping.kit.dataset import Dataset
 from lastping.record import Record
@@ -97,13 +99,12 @@ def test_status_exam_and_verify(published, capsys):
     good = simple(folder / "mine.onnx", (1, 12, 0, 24, 24, 0))
     assert main(["exam", str(good), *here]) == 0
     said = capsys.readouterr().out
-    assert str(FIRST) in said and "against the best file (strong): -" in said
+    assert str(FIRST) in said and "against the file to beat (strong): -" in said
     assert main(["verify", str(FIRST), *here]) == 0
     assert main(["verify", "all", *here]) == 0
-    assert main(["verify", "2027-03-01", *here]) == 1
 
 
-def test_verify_says_when_a_file_is_not_published_yet(published, capsys):
+def test_verify_says_when_a_file_is_not_there(published, capsys):
     record, _ = published
     sha = record.read(f"nights/{FIRST}/night.json")["files"]["plain"]
     path = record.root / f"files/{sha}.onnx"
@@ -111,7 +112,7 @@ def test_verify_says_when_a_file_is_not_published_yet(published, capsys):
     path.unlink()
     capsys.readouterr()
     assert main(["verify", str(FIRST), "--record", str(record.root)]) == 0
-    assert "plain: the file is not published yet" in capsys.readouterr().out
+    assert "plain: its file is not here" in capsys.readouterr().out
     path.write_bytes(body)
 
 
@@ -125,7 +126,7 @@ def test_finished_nights_become_a_training_set(published, capsys):
     assert np.allclose(d.inputs["track"], record.package(FIRST).inputs["track"], atol=0.03)
 
 
-def test_mistakes_get_one_sentence(published, tmp_path, capsys):
+def test_mistakes_get_one_sentence(published, tmp_path, capsys, monkeypatch):
     assert main(["status", "--record", str(tmp_path)]) == 1
     assert "no record there" in capsys.readouterr().err
     assert main(["exam", str(tmp_path / "missing.onnx"), "--record", str(published[0].root)]) == 1
@@ -134,4 +135,120 @@ def test_mistakes_get_one_sentence(published, tmp_path, capsys):
     assert main(["lock", str(tmp_path / "my.onnx"), "--url", "http://example.org/my.onnx", "--record", str(published[0].root)]) == 1
     assert capsys.readouterr().err == "error: only plain https addresses are allowed\n"
     assert main(["verify", "2020-01-01", "--record", str(published[0].root)]) == 1
-    assert "this record has no valid night 2020-01-01" in capsys.readouterr().out
+    assert capsys.readouterr().err == "error: this record has no night 2020-01-01, only 2027-01-02 to 2027-01-05\n"
+    assert main(["verify", "all", "--record", str(tmp_path)]) == 1
+    assert capsys.readouterr().err == f"error: there is no record at {tmp_path}\n"
+    monkeypatch.setitem(sys.modules, "eccodes", None)
+    assert main(["dataset", "2026-12-01", "2026-12-01", str(tmp_path / "x.npz"), "--cache", str(tmp_path)]) == 1
+    assert capsys.readouterr().err == "error: eccodes is missing. Install it with: pip install \"lastping[data]\"\n"
+
+
+class OneMiner:
+    """A chain that knows alice and remembers what was written in which order."""
+
+    def __init__(self, member=True):
+        self.wallet = types.SimpleNamespace(hotkey=types.SimpleNamespace(ss58_address="alice"))
+        self.member, self.done = member, []
+
+    def uids(self):
+        return {"alice": 3} if self.member else {}
+
+    def lock(self, wallet, sha, url):
+        self.done.append(url)
+        return {"ok": True}
+
+
+def test_a_file_is_locked_before_anybody_can_see_it(published, capsys, monkeypatch):
+    """Whoever finds an unlocked file could lock it first and would get all the pay for it."""
+    record, folder = published
+    good, chain, url = simple(folder / "mine.onnx", (1, 12, 0, 24, 24, 0)), OneMiner(), "https://example.org/mine.onnx"
+    call = ["lock", str(good), "--url", url, "--record", str(record.root)]
+    monkeypatch.setattr(cli, "_chain", lambda a, sign=True: chain)
+    asked = []
+    monkeypatch.setattr("lastping.locks.fetch", lambda u: asked.append(u) or b"something else")
+    assert main(call) == 0 and chain.done == [url] and not asked
+    said = capsys.readouterr().out
+    assert f"Now put the file at {url}" in said and "06:00 UTC" in said
+    assert main([*call, "--check"]) == 1 and len(chain.done) == 1
+    assert "does not serve this very file" in capsys.readouterr().err
+    monkeypatch.setattr("lastping.locks.fetch", lambda u: good.read_bytes())
+    assert main([*call, "--check"]) == 0 and len(chain.done) == 1
+    monkeypatch.setattr(cli, "_chain", lambda a, sign=True: OneMiner(member=False))
+    assert main(call) == 1 and "lastping join" in capsys.readouterr().err
+
+
+def test_a_pass_that_needs_a_person_ends_with_an_error(tmp_path, monkeypatch, capsys):
+    fine = {"trouble": []}
+    monkeypatch.setattr("lastping.view.publish", lambda *a, **k: None)
+    call = ["run", "--record", str(tmp_path), "--no-chain"]
+    for trouble, code in ([], 0), (["the chain did not take the weights"], 1):
+        monkeypatch.setattr(validator, "run_once", lambda *a, **k: {"trouble": trouble})
+        assert main(call) == code
+    passes = []
+
+    def pass_(*a, **k):
+        passes.append(1)
+        if len(passes) == 1:
+            raise TypeError("the node sent nonsense")
+        if len(passes) == 3:
+            raise KeyboardInterrupt
+        return fine
+
+    monkeypatch.setattr(validator, "run_once", pass_)
+    monkeypatch.setattr(cli.time, "sleep", lambda s: None)
+    with pytest.raises(KeyboardInterrupt):
+        main([*call, "--every", "6"])
+    assert len(passes) == 3 and "the node sent nonsense" in capsys.readouterr().out
+
+
+def test_an_exam_on_rehearsal_nights_uses_the_file_that_has_to_be_beaten_today(published, tmp_path, monkeypatch, capsys):
+    """The rehearsal may hold a file that is not on the live line yet."""
+    record, folder = published
+    live = Record(tmp_path / "live")
+    live.url = "https://example.org"
+    live.write("index.json", {"best": "plain", "line": [], "nights": []})
+    monkeypatch.setattr("lastping.record.open_record", lambda where, cache=None: record if str(where).endswith("/rehearsal") else live)
+    good = simple(folder / "mine.onnx", (1, 12, 0, 24, 24, 0))
+    assert main(["exam", str(good), "--record", "https://example.org"]) == 0
+    said = capsys.readouterr().out
+    assert "using the rehearsal nights" in said and "against the file to beat (plain): -" in said
+
+
+def test_files_that_left_the_race_leave_the_folder(published, tmp_path):
+    other = Record(shutil.copytree(published[0].root, tmp_path / "copy"))
+    entries = other.entries()
+    for k, (name, sha) in enumerate({"gone": "a" * 64, "fresh": "b" * 64, "again": "c" * 64, "racing": "c" * 64}.items()):
+        entries.append({"key": name, "hotkey": name, "text": "", "block": k, "index": 0, "locked_at": 1.0, "sha256": sha, "url": "", "status": "ok", "note": ""})
+        other.keep_file(sha, b"x")
+    other.write("entries.json", entries)
+    state = lambda status, day: {"status": status, "days": [str(FIRST + dt.timedelta(days=day))]}
+    other.write("line.json", {"verdicts": {"gone": state("failed", 0), "fresh": state("failed", 9), "again": state("failed", 0),
+                                           "racing": state("waiting", 20)}})
+    other.tidy(when(20, 6.5))
+    left = {p.stem for p in (other.root / "files").iterdir()}
+    assert left == {"b" * 64, "c" * 64} | {e["sha256"] for e in published[0].entries()}
+
+
+@pytest.mark.parametrize("name", ["view.json", "tracks.bin", "world.bin"])
+def test_a_kill_while_writing_never_leaves_half_a_file(published, tmp_path, monkeypatch, name):
+    other = Record(shutil.copytree(published[0].root, tmp_path / "copy"))
+    path = other.root / f"nights/{FIRST}/{name}"
+    path.unlink()
+    if name == "tracks.bin":
+        (path.parent / "view.json").unlink()
+    from lastping import record as module
+
+    real = module.os.replace
+
+    def dies(a, b):
+        if str(b).endswith(name):
+            raise KeyboardInterrupt
+        return real(a, b)
+
+    monkeypatch.setattr(module.os, "replace", dies)
+    with pytest.raises(KeyboardInterrupt):
+        publish(other, Ocean(), "test", 7, now=when(3, 6.5))
+    assert not path.exists()
+    monkeypatch.setattr(module.os, "replace", real)
+    publish(other, Ocean(), "test", 7, now=when(3, 6.5))
+    assert path.exists()

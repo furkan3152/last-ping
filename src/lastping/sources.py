@@ -10,6 +10,7 @@ import dataclasses
 import datetime as dt
 import gzip
 import hashlib
+import http.client
 import io
 import os
 import pathlib
@@ -45,7 +46,7 @@ def _get(url, headers=None, timeout=60, tries=4):
             if e.code in (400, 403, 404):
                 raise SourceNotReady(f"{e.code} {url}") from e
             last = e
-        except (urllib.error.URLError, OSError, ValueError) as e:
+        except (urllib.error.URLError, OSError, ValueError, http.client.HTTPException) as e:
             last = e
         if attempt + 1 < tries:
             time.sleep(2 * (attempt + 1))
@@ -175,20 +176,31 @@ def wind_run(night, hour):
     return day - dt.timedelta(days=1), step
 
 
+def _read(fetch):
+    """A maintenance page, half a file, an unknown format: whatever cannot be read is not there yet."""
+    try:
+        return fetch()
+    except (SourceNotReady, ImportError):
+        raise
+    except Exception as e:
+        raise SourceNotReady(f"cannot read what the server sent ({type(e).__name__}: {e})"[:300]) from e
+
+
 class Sources:
     """Downloads with a cache. `offline=True` reads the cache only. `have` may bring a file into the cache first."""
 
-    def __init__(self, cache, offline=False, have=None):
+    def __init__(self, cache, offline=False, have=None, clock=lambda: dt.datetime.now(UTC)):
         self.cache = pathlib.Path(cache)
         self.offline = offline
         self.have = have or (lambda name: (self.cache / name).exists())
+        self.clock = clock
 
     def _grid(self, name, unit, fetch):
         path = self.cache / (name + ".npz")
         if not self.have(name + ".npz"):
             if self.offline:
                 raise SourceNotReady(f"not in the cache: {name}")
-            _save_grid(path, fetch(), unit)
+            _save_grid(path, _read(fetch), unit)
         return _load_grid(path)
 
     # winds: NOAA GFS, 10 m above the sea, kept every half degree
@@ -287,16 +299,18 @@ class Sources:
         stamp = "%Y-%m-%dT%H:%M:%SZ"
         url = (f"{OSMC}?platform_code,time,latitude,longitude&platform_type=~%22DRIFTING.*%22"
                f"&time%3E{start:{stamp}}&time%3C={end:{stamp}}")
-        r = parse_reports(_get(url, timeout=120), night)
+        r = _read(lambda: parse_reports(_get(url, timeout=120), night))
         t0 = midnight(night).timestamp()
         fresh = len(set(r.code[(r.time >= t0 - 3600) & (r.time <= t0)]))
-        if fresh < MIN_CASES:
+        old = self.clock() - midnight(night) > dt.timedelta(days=1)     # what is missing after a day never comes
+        if fresh < (1 if old else MIN_CASES):
             raise SourceNotReady(f"only {fresh} buoys have reported the last hour before {night}")
+        body = dump_reports(r)
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(".part")
-        tmp.write_bytes(gzip.compress(dump_reports(r), 9, mtime=0))
+        tmp.write_bytes(gzip.compress(body, 9, mtime=0))
         os.replace(tmp, path)
-        return r
+        return parse_reports(body, night)                               # exactly what everybody else will read
 
     def track_reports(self, night, days=6):
         """The nights needed to rebuild the last five days before `night`."""

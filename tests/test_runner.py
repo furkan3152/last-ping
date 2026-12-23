@@ -174,3 +174,8 @@ def test_one_strange_question_does_not_sink_a_file(tmp_path):
     x["place"][:3] = 0
     with pytest.raises(BadModel, match="not a number"):
         predict(f, x)
+
+
+def test_a_too_new_file_is_told_what_would_work(tmp_path):
+    with pytest.raises(BadModel, match="opset"):
+        predict(simple(tmp_path / "m.onnx", opset=99), package())

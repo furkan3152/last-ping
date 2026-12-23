@@ -1,4 +1,6 @@
 import datetime as dt
+import http.client
+import io
 import urllib.error
 
 import numpy as np
@@ -87,11 +89,56 @@ def test_second_call_reads_the_cache(tmp_path, monkeypatch):
     assert (first.time == again.time).all() and (first.code == again.code).all()
 
 
+def hours_later(h):
+    return lambda: sources.midnight(NIGHT) + dt.timedelta(hours=h)
+
+
 def test_too_few_buoys_near_midnight_means_not_ready(tmp_path, monkeypatch):
     monkeypatch.setattr(sources, "_get", lambda url, **kw: CSV.encode())
-    with pytest.raises(SourceNotReady):
-        Sources(tmp_path).reports(NIGHT)
+    with pytest.raises(SourceNotReady, match="only 1 buoys"):
+        Sources(tmp_path, clock=hours_later(6)).reports(NIGHT)
     assert not list(tmp_path.rglob("*.gz"))
+
+
+def test_a_poor_day_does_not_block_the_nights_that_look_back_at_it(tmp_path, monkeypatch):
+    monkeypatch.setattr(sources, "_get", lambda url, **kw: CSV.encode())
+    assert len(Sources(tmp_path, clock=hours_later(30)).reports(NIGHT).code) == 4
+    monkeypatch.setattr(sources, "_get", lambda url, **kw: b"platform_code,time,latitude,longitude")
+    with pytest.raises(SourceNotReady):
+        Sources(tmp_path / "other", clock=hours_later(30)).reports(NIGHT)
+
+
+def test_the_first_reading_is_the_stored_one(tmp_path, monkeypatch):
+    """NOAA sends six decimals and the record keeps five. A question made of six could never be made again."""
+    monkeypatch.setattr(sources, "_get", lambda url, **kw: CSV.replace("1.5,2.5", "1.526176,2.512345678").encode())
+    first, again = [Sources(tmp_path, clock=hours_later(30)).reports(NIGHT) for _ in range(2)]
+    assert (first.lat == again.lat).all() and (first.lon == again.lon).all() and first.lat[-1] == 1.52618
+
+
+class Broken(io.BytesIO):
+    def read(self, *a):
+        raise http.client.IncompleteRead(b"half", 100)
+
+
+def test_a_transfer_that_breaks_is_tried_again(monkeypatch):
+    answers = [Broken(), io.BytesIO(b"whole"), *[Broken() for _ in range(4)]]
+    monkeypatch.setattr(sources.urllib.request, "urlopen", lambda *a, **kw: answers.pop(0))
+    monkeypatch.setattr(sources.time, "sleep", lambda s: None)
+    assert sources._get("https://example.org/x") == b"whole"
+    with pytest.raises(SourceNotReady, match="IncompleteRead"):
+        sources._get("https://example.org/x")
+
+
+@pytest.mark.parametrize("page", [b"", b"<html>We are back soon</html>", b"\xff\xfe\x00rubbish"])
+def test_a_page_that_is_no_data_means_not_ready(page, tmp_path, monkeypatch):
+    pytest.importorskip("eccodes"), pytest.importorskip("netCDF4")
+    monkeypatch.setattr(sources, "_get", lambda url, *a, **kw: page)
+    s = Sources(tmp_path)
+    for call in (lambda: s.reports(NIGHT), lambda: s.wind(NIGHT, 0), lambda: s.satellite(NIGHT), lambda: s.current(NIGHT, 12),
+                 lambda: s.current(NIGHT, -36)):
+        with pytest.raises(SourceNotReady):
+            call()
+    assert not [p for p in tmp_path.rglob("*") if p.is_file()]
 
 
 def test_a_missing_page_means_not_ready(monkeypatch):
