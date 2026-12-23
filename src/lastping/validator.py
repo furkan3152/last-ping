@@ -257,16 +257,19 @@ def verify(record, night, sources=None, log=print):
         q = build(night, sources, archive=bool((record.read("start.json") or {}).get("replay")))
         say(q.sha256() == note["package"], "the package follows from the buoy reports and the public maps")
     for key, sha in note["files"].items():
-        body = record.file(sha).read_bytes()
-        say(hashlib.sha256(body).hexdigest() == sha, f"{key}: file")
-        try:
-            maps = predict(record.file(sha), p.inputs).maps
-        except BadModel as why:
-            say(key in note["broken"], f"{key}: breaks a rule ({why})")
-            continue
         old = record.maps(night, key)
-        say(old is not None and np.allclose(maps[:, :, :old.shape[2]], old, atol=1e-2, rtol=1e-3), f"{key}: answers")
-        say(old is not None and content_hash({"maps": old}) == note["answers"].get(key), f"{key}: answers are the announced ones")
+        if record.has(f"files/{sha}.onnx"):
+            say(hashlib.sha256(record.file(sha).read_bytes()).hexdigest() == sha, f"{key}: file")
+            try:
+                maps = predict(record.file(sha), p.inputs).maps
+            except BadModel as why:
+                say(key in note["broken"], f"{key}: breaks a rule ({why})")
+                continue
+            say(old is not None and np.allclose(maps[:, :, :old.shape[2]], old, atol=1e-2, rtol=1e-3), f"{key}: answers")
+        else:
+            log(f"-     {key}: the file is not published yet")
+        if key not in note["broken"]:
+            say(old is not None and content_hash({"maps": old}) == note["answers"].get(key), f"{key}: answers are the announced ones")
     say(fingerprint(note["package"], note["answers"]) == note["fingerprint"], "the fingerprint")
     xy = record.truth(night)
     scores = record.read(f"nights/{night}/scores.json")
