@@ -125,6 +125,29 @@ test("a buoy that really went silent is shown with its map and, if it came back,
   await close();
 });
 
+test("weather buoys that are adrift are shown with tonight's map and, a day later, with the place", async () => {
+  const { page, problems, close } = await open(true);
+  const { now, marks } = await page.evaluate(async () => {
+    const { RECORD, Source } = await import("./js/data.js");
+    return (await Source.open(RECORD)).index.adrift ?? { now: [] };
+  });
+  const drawn = now.filter(b => b.i !== null), buttons = await page.locator("#loose-list button").all();
+  assert.equal(buttons.length, drawn.length);
+  assert.equal(await page.locator("#loose").isVisible(), drawn.length > 0);
+  if (drawn.length) assert.match(await page.textContent("#loose-text"), marks[24].n ? /marked by the buoys so far/ : /have not marked them yet/);
+  for (const [k, b] of drawn.entries()) {
+    await buttons[k].click();
+    await page.waitForFunction(code => document.querySelector("#tool-text").textContent.startsWith(`Buoy ${code}`), b.code);
+    const said = await page.textContent("#tool-text");
+    assert.equal(await page.locator("#tool-chart .found").count(), /km from the middle of the map, (in|out)side/.test(said) ? 1 : 0);
+    assert.equal(await page.locator("#tool-chart .tint").count(), 4);
+    assert.ok(!/undefined|NaN|null/.test(said), said);
+  }
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+  assert.deepEqual(problems, []);
+  await close();
+});
+
 test("a tracker that seldom reports is given to a file that knows such tracks", async () => {
   const { page, problems, close } = await open(false);
   const [csv, ours] = await page.evaluate(async () => {

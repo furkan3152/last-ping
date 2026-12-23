@@ -1,67 +1,107 @@
 # Who needs this, and who would pay
 
-This is a plan. We have not spoken to a customer yet, and no price below has been tested.
+This is a plan. We have not spoken to a customer yet, and no price below has been tested. A number with a link comes from the source behind
+the link. A number without one is our own estimate, and the text says so.
 
 ## The problem
 
-Something drifts at sea, its tracker goes silent, and from that moment on every hour makes the search bigger.
+Something drifts at sea. From its last report on, the area in which it can be grows every hour. A ship that goes to get it needs a day or two,
+costs thousands of dollars a day, and has to steer for a place where the thing is not yet.
 
-**Fishing.** Tuna fleets put floating rafts to sea and follow each one with a satellite buoy. In the western and central Pacific alone
-[more than 30,000 are deployed every year](https://www.nature.com/articles/s41598-019-50364-0). Of 80,000 tracks in the Indian and
-Atlantic oceans, [more than 40% drifted away from the fishing grounds in the end](https://www.nature.com/articles/s41893-022-00883-y), as lost
-or abandoned gear. Once a raft has left their area, crews often switch its buoy off by remote control, so that it stops counting toward
-the limit of active buoys. A paper for the Atlantic tuna commission calls this
-[a key limitation](https://www.iccat.int/Documents/CVSP/CV082_2025/n_6/CV082060022.pdf), because it "prevents the identification
-and recovery" of the raft. The raft drifts on towards reefs and beaches. The same paper lists five programmes, paid by fleets and nature
-organisations, that go and get such rafts: in the Seychelles, on Palmyra and in the Galápagos. One of them began in 2024 to pick rafts up at
-sea by following their live buoys. That works for as long as the buoy talks.
+**Right now.** The US National Data Buoy Center publishes [a list of its stations](https://www.ndbc.noaa.gov/data/stations/station_table.txt)
+with a note on each anchored weather or tsunami buoy that has torn loose. On 23 December 2026 seven of them were adrift with their transmitters
+still working, three since that very month. One had broken loose off Florida in July 2025 and was in the middle of the Atlantic, 3,479 km
+away. The list gives the places of the last hours. It says nothing about tomorrow. [Our page](https://furkan3152.github.io/last-ping/#silent)
+does, every night, and lets the buoys mark it.
 
-**Ocean robots.** For underwater gliders "the main failure concern is loss of communication". Without it recovery "becomes difficult and
-often impossible", [say the people who run them](https://nora.nerc.ac.uk/id/eprint/504497/).
+**When it goes silent.** In November 2024 a storm tore a weather buoy of the British Met Office off its anchor, 4.5 tonnes, seven metres tall.
+"Luckily, at this point, the buoy was still trackable", [writes the Met Office](https://www.metoffice.gov.uk/blog/2025/about-a-buoy-how-three-storms-and-a-missing-marine-buoy-sparked-a-technical-transformation).
+But "just as recovery efforts were being planned", the next storm came, "the buoy capsized, and all communications were lost". It washed ashore in
+Ireland seven weeks later. That is far longer than our maps reach. But in the twelve days before, while a ship could still have gone, the middle of our
+map was typically [17 km away from it a day later. Its last place was 34 km away](evidence.md#weather-buoys-that-tore-loose).
 
-**Search and rescue.** Coast guards throw marker buoys to see how the water moves. The US Coast Guard signed a five-year agreement for
-them in 2026, [worth about 10 million dollars](https://oceannews.com/news/science-technology/metocean-telematics-awarded-search-and-rescue-buoy-contract-with-us-coast-guard/).
-Search time is expensive: an hour of its long-range aircraft was billed at
-[15,741 dollars in 2015](https://nrt.org/sites/175/files/USCG_Standard_Reimbursible_Rates_2015.pdf). This is not our first market. Our
-maps are not tested on boats or people.
+## Customers
 
-## What people use today
+| Who | What they lose | What we know about how often and how much |
+|---|---|---|
+| **Weather services and ocean institutes** | weather, wave and tsunami buoys | The US list names at least seven that tore loose in 2025 and five in 2026. Getting one back took from six weeks to over a year. NOAA put the average damage by vandalism at [$100,000 per event](https://vos.noaa.gov/MWL/apr_10/vandalism.shtml), with "ship time" and "the cost of searching for adrift buoys" in it |
+| **Tuna fleets, and the teams that clean up after them** | floating rafts, each with a satellite buoy | In the eastern Pacific [84.2% of 100,474 buoys](https://www.iattc.org/GetAttachment/7c692d4f-5aa7-4fda-b286-fbe104945866/FAD_10_02_FAD_dynamics-EN.pdf) were still in the water at their last report, over 20,000 a year. A new buoy costs [800 to 1,000 dollars](https://iotc.org/sites/default/files/documents/2026/05/IOTC-2026-WGFAD08-06-FAD_stranding.pdf) |
+| **Teams with ocean robots** | gliders and floats | [Ten gliders were lost](https://nora.nerc.ac.uk/id/eprint/504497/) in 205 missions. The authors call the loss of communication their main concern |
+| Later: search and rescue | boats and people | Not our first customer. Our maps are not tested on them |
 
-Drift calculators such as SAROPS of the US Coast Guard or the free [OpenDrift](https://opendrift.github.io/). They take the current and
-wind maps and [a table of measured values](https://opendrift.github.io/_modules/opendrift/models/leeway.html) that says how much each
-kind of object is pushed by the wind. They need a trained person, and a class that fits the object.
+For the fleets a rule has just changed. Since January 2026 a purse seine vessel in the Indian Ocean may have 250 active buoys, and before a raft is
+reported lost its owner must ["attempt to locate and retrieve"](https://iotc.org/sites/default/files/documents/compliance/cmm/iotc_cmm_2402.pdf) it as
+soon as possible.
 
-Last Ping learns from the last days of the object's own track how this very object drifts, and says honestly how sure it is. On our buoys
-the best possible settings of a calculator that knows only the maps miss by [11.6 km after 24 hours](evidence.md#four-doubts). Our best
-file misses by 6.0 km. And its quality is not our word: it is measured in public every night.
+## What they use today
 
-## What is free and what is paid
+| | Uses the object's own track | Says how sure it is | Shows how good it was |
+|---|---|---|---|
+| Last speed and heading, carried on by hand. [Field teams of NOAA](https://sael-swfsc.github.io/adrift-field-methods/content/Field-Tracking.html) do it that way | yes | no | no |
+| Drift calculators: [SAROPS](https://www.metsci.com/wp-content/uploads/2019/08/Search-and-Rescue-Optimal-Planning-System.pdf) of the US Coast Guard, [Leeway](https://arxiv.org/pdf/1111.1102), the free [OpenDrift](https://opendrift.github.io/) | no, they start from the last place and a table of object types | yes | in studies |
+| Forecasts in the software of buoy makers, for example [Zunibal](https://zunibal.com/en/the-artificial-intelligence-solutions-that-will-revolutionize-the-fishing-sector/) and [Marine Instruments](https://www.marineinstruments.es/products/oceanographic-solution-for-efficient-and-sustainable-fishing/) | we could not find out | we could not find out | we found no published number |
+| **Last Ping** | yes | yes | every night, in public, for every object |
+
+That makers already forecast live buoys is good news and bad news. It proves that somebody wants the forecast. And it means that we are not
+alone. What none of their pages mentions is how good the forecast is, or what happens after the buoy has gone silent.
+
+On small drifting buoys a calculator that knows only the maps of wind and current misses by [11 km after 24 hours](evidence.md#four-doubts) even with
+its best settings. Carrying on the last speed misses by 10 km. Our best file misses by 6 km.
+
+## How big is it, honestly
+
+**Small at first.** For the rafts we did the sum in two ways. If one in ten of the 23,000 active buoys in
+[two](https://iotc.org/sites/default/files/documents/2025/06/IOTC-2025-WGFAD07-05_-_Data_overview_0.pdf)
+[oceans](https://www.iattc.org/GetAttachment/32c3df36-e15e-4378-9ace-73f0e6f799e4/FAD-10-01_Floating-object-fishery-indicators-a-2025-report-EN.pdf)
+paid 5 dollars a month, that would be 140,000 dollars a year. If one in twenty of the buoys that go silent in the eastern Pacific were looked for, at
+50 dollars a case, it would be 53,000. The two are not to be added. Weather buoys are few, about ten a year that we know of, but each one is
+worth a ship.
+
+**It does not need to be big to live.** The server costs about a dollar a month, because the questions and the answers are free and no graphics card is
+involved. And the subnet pays only for progress.
+
+**What can make it bigger is the live fleet.** A tuna vessel has to choose which of its rafts to visit, while all of them move. A study planned such
+trips by computer, with real data of a fishing company. Compared with the trips really made it found
+[a potential saving of around 57% of the fuel and 33% of the time at sea](https://ideas.repec.org/a/eee/ejores/v312y2024i2p718-732.html).
+Whoever plans like that has to know where each raft will be, for hundreds of rafts at once. That is the map we make.
+
+## Monetization
 
 | | For whom | Price |
 |---|---|---|
 | The model file, the page, the command line | everybody, rescue and science included | free, for good |
-| **Watch.** Trackers are connected once. When one goes silent, the map arrives by itself and is renewed every few hours | fleets, recovery teams, robot operators, tracker makers | idea: 5 dollars per tracker and month |
-| **Private exam.** The customer brings old tracks of its own devices. The subnet asks them as extra questions, and miners compete for this kind of object | makers of trackers, robots and rafts | idea: a yearly fee per kind of object |
+| **Watch.** Trackers are connected once. When one breaks loose or goes silent, the map arrives by itself and is renewed every few hours | weather services, fleets, recovery teams, robot operators | idea: 5 dollars per tracker and month, or 50 dollars per case |
+| **Private exam.** A customer brings old tracks of its own objects. The subnet asks them as extra questions, and miners compete for this kind of object | makers of trackers, buoys, robots and rafts | idea: a yearly fee per kind of object |
 
-Why anybody would pay for something open: they do not pay for the file. They pay for not having to run it at three in the morning, and
-for a file that knows their own device. A file that has learned from the same kind of buoy needs 27% less sea than one that has not
-([check 2](evidence.md#four-doubts)).
+Why pay for something open? Nobody pays for the file. They pay for not having to run it at three in the morning, and for a file that knows their own kind
+of object. That is worth a lot: a file that had also learned from the same kind of buoy needed [25% less sea](evidence.md#four-doubts) than one that had
+not. And our test with [weather buoys that tore loose](evidence.md#weather-buoys-that-tore-loose) shows where a file made for small drifters is not good enough yet.
 
-For scale: the satellite link of a tracker alone costs
-[12 to 122 dollars a month](https://groundcontrol.com/products/iridium/short-burst-data-range/short-burst-data-sbd-tracking-tariffs/).
-In the Atlantic a tuna vessel may run [300 active buoys](https://www.iccat.int/Documents/CVSP/CV082_2025/n_6/CV082060022.pdf). Four
-vessels at 5 dollars per tracker would be 72,000 dollars a year. Running the whole subnet costs less than 1% of that, because the data is free
-and no graphics card is involved.
+A vessel that collects rafts costs [about 1.6 million dollars for 200 to 250 days at sea](https://iotc.org/sites/default/files/documents/2026/05/IOTC-2026-WGFAD08-06-FAD_stranding.pdf),
+around 300 dollars an hour. A map for 50 dollars pays for itself if it saves ten minutes.
 
-## Who we would call first
+## Channels
 
-1. **Recovery teams**: FAD Watch in the Seychelles, Oceanika, the Palmyra programme. They look for silent rafts already. They get a free trial on
-   tracks from the past: would our map have led the boat to it?
-2. **Makers of buoys**: Marine Instruments, Satlink, Zunibal, MetOcean, Sofar. A "where is it now" button in software that their
-   customers have open all day is the shortest way to many users.
-3. **Glider teams** at ocean institutes. They read papers and open code. The nightly public record is our reference.
+**To the people who lose things:**
 
-What we would show them is always the same: their own lost device, on the page, in one minute.
+1. **Their own buoy, on the day it is lost.** Everything we need to know about our first customers is public: which of their buoys is adrift, and since
+   when. We write to them with the map of that very buoy, and three days later with its mark. No sales talk needed.
+2. **Recovery teams.** [FAD Watch](https://iotc.org/sites/default/files/documents/2025/08/IOTC-2025-WPEB21AS-32_-_FADWatch_project_paper_rev2.pdf)
+   in the Seychelles writes that without the buoy's position a recovery depends on being in the "right time, right place". They get a
+   free trial on their own old cases: would the map have led the boat to it?
+3. **Makers of trackers.** A "where will it be" button in software that customers have open all day reaches many users at once. Our record is the only
+   thing we have to show them, and they can check it.
+
+**To the miners:**
+
+1. [A notebook](first-file.ipynb) in the browser. The first file is trained and examined five minutes after the click.
+2. The people who liked the DARPA challenge of 2021: 32 teams, and all who read about it. The same game, every night, for ever.
+3. Groups that work on ocean drift. The record is an open yardstick for their own methods, with or without a wallet.
+
+## How the money reaches the miners
+
+On the testnet it does not, the coins are worthless there. On mainnet the pay of miners is worth what buyers give for the subnet's token.
+The plan is to spend half of the revenue on buying it. This will be written down as a rule before the first customer pays.
 
 ## Next to other subnets
 
@@ -69,25 +109,21 @@ Weather subnets forecast the air at fixed points of a grid. Last Ping follows on
 We have not found another subnet or contest entry about the sea. Weather subnets could become suppliers: better wind makes better maps, and a
 miner is free to use any public source while training.
 
-## How the money reaches the miners
+## Roadmap
 
-On the testnet it does not, the coins are worthless there. On mainnet the pay of miners is worth what buyers give for the subnet's token.
-The plan is to spend half of the revenue on buying it. This will be written down as a rule before the first customer pays.
-
-## Steps
-
-1. **Contest.** The exam runs every night, in public. *Runs since 23 December 2026.*
-2. **Three months of record**, a second validator that is not ours, and longer maps: five, seven and ten days. Silent rafts are often looked for
-   after more than three days.
-3. **One recovery team** tries the map on its own old cases.
-4. **Mainnet**, when three things are true: somebody else validates, somebody else has become champion, and one team outside uses the map.
+1. **Contest.** The exam runs every night, in public. *Since 23 December 2026.*
+2. **First letters** to the owners of buoys that are adrift, with the maps of their own buoys and how good they were.
+3. **Three months of record**, a second validator that is not ours, and longer maps: five, seven and ten days. Lost things are often looked for after
+   more than three days.
+4. **The first private exam**: tracks of weather buoys that tore loose, or of rafts. One recovery team tries the map on its own old cases.
+5. **Mainnet**, when three things are true: somebody else validates, somebody else has become champion, and one team outside uses the map.
    The best file known on that day becomes the starting point, so that nobody is paid for old progress.
-5. **Watch and private exams**, with the first tracker maker.
+6. **Watch**, with the first maker of trackers.
 
 ## What would prove us wrong
 
-- Recovery teams say that three days, or even ten, are too short for them.
-- The maps do not hold for rafts with deep nets. They drift with deeper water than most buoys. A private exam would show it within a week.
-- Trackers go silent so rarely that nobody wants to pay for the case.
+- Owners say that three days, or even ten, are too short for them.
+- The maps do not hold for things with a long line or a deep net. They drift with deeper water than most buoys. A private exam would show it within a week.
+- Those who lose things would rather lose them than pay for a ship, however good the map is.
 
 We would rather learn this from ten talks than from a year of work.
