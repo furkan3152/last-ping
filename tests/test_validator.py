@@ -8,6 +8,7 @@ from test_runner import simple
 
 from lastping import validator
 from lastping.geo import move_km
+from lastping.line import in_order
 from lastping.locks import BadLock, lock_text
 from lastping.record import Record
 from lastping.sources import Grid, Reports, SourceNotReady, midnight
@@ -138,6 +139,7 @@ def test_a_late_source_leaves_nothing_half_done(world):
     ocean.late = ()
     run_once(when(0, 12.5), record, ocean, chain, quiet)
     assert record.night(FIRST)["cases"] == N
+    assert [e.key for e in in_order(record.on_the_line())] == ["starter", "plain", "strong"]
 
 
 def test_running_twice_changes_nothing(world):

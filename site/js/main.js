@@ -1,0 +1,246 @@
+import { RECORD, HOURS, Source } from "./data.js";
+import { SeaChart, loadLand, clock } from "./seachart.js";
+import { WorldChart } from "./world.js";
+import { field, swept, between, middle, density, answered, km2 } from "./area.js";
+import { km, moveKm, place } from "./geo.js";
+import { parseTrack, toCase, toInputs, TrackProblem } from "./track.js";
+import { ask } from "./model.js";
+import { champions } from "./champions.js";
+
+const $ = id => document.getElementById(id);
+const date = (d, more = {}) => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC", ...more });
+const number = n => n.toLocaleString("en-US");
+const dist = v => v < 10 ? v.toFixed(1) : Math.round(v).toString();
+const median = a => { const s = a.filter(v => v !== null).sort((x, y) => x - y); return s.length ? s[s.length >> 1] : null; };
+
+function choice(box, options, value, change) {
+  box.replaceChildren(...options.map(([v, text]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = text; b.setAttribute("aria-pressed", v === value);
+    b.onclick = () => { for (const o of box.children) o.setAttribute("aria-pressed", o === b); change(v); };
+    return b;
+  }));
+}
+
+// how much sea to show, decided only by the past, so that the frame gives nothing away
+function reachOf(track, days) {
+  const at = h => track.find(p => p[0] === -h) ?? track.at(-1);
+  const day = Math.hypot(at(24)[1], at(24)[2]), past = Math.max(...track.filter(p => p[0] >= -72).map(p => Math.hypot(p[1], p[2])));
+  return Math.max(18, 1.6 * day * days, Math.min(past * 1.08, 2.4 * day * Math.max(days, 1.6)));
+}
+
+const [live, rehearsal, land50, land110] = await Promise.all([
+  Source.open(RECORD), Source.open(RECORD + "rehearsal/"), loadLand("data/land-50m.json"), fetch("data/land-110m.json").then(r => r.json())]);
+const sources = [live, rehearsal].filter(Boolean);
+if (!sources.length) $("hero-text").textContent = "The public record cannot be reached right now. Please try again in a minute.";
+else { hero(); tonight(); silent(); champions($("lines"), sources); foot(); }
+
+// --- the question ------------------------------------------------------------------------
+
+async function hero() {
+  const from = sources.find(s => s.nights(n => n.known[2] !== null).length) ?? sources[0];
+  const row = from.nights(n => n.known[2] !== null).at(-1) ?? from.nights(n => n.known[0] !== null).at(-1);
+  if (!row) { $("hero-text").textContent = "The first night is still being examined."; return; }
+  const night = await from.night(row.night);
+  const chart = new SeaChart($("hero-chart"), { land: land50, focus: (W, H) => W > 900 ? [0.64, 0.5] : [0.5, 0.5], onTap: tap });
+  let i, h = 0, guess = null, open = false, track, tries = [];
+  const good = [...Array(night.count).keys()].filter(k => HOURS.every((_, j) => night.truthAt(k, j)));
+  const seed = [...row.night].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+
+  async function pick(k) {
+    i = k; guess = null; open = false;
+    track = await night.track(i);
+    draw(true);
+  }
+
+  function tap(at) {
+    if (open) return;
+    guess = at; open = true;
+    const map = night.map(i, h);
+    tries.push([km(at, night.truthAt(i, h)), km(middle(map), night.truthAt(i, h))]);
+    draw();
+  }
+
+  function draw(ping = false) {
+    const map = night.map(i, h), truth = night.truthAt(i, h), start = night.start[i], wind = [0, 0];
+    for (let j = 0; j <= h; j++) night.windAt(i, j).forEach((v, c) => { wind[c] += v / (h + 1); });
+    let reach = reachOf(track, HOURS[h] / 24);
+    if (open) reach = Math.max(reach, 1.25 * Math.hypot(...truth), 1.15 * Math.hypot(...middle(map)) + 1.5 * Math.max(map[0][3], map[0][4]));
+    chart.show({ lat: night.lat[i], lon: night.lon[i], time: start, track, reach, wind, guess, ping,
+      map: open ? map : null, truth: open ? truth : null, label: `Track of buoy ${night.code[i]} before its last ping` });
+    const when = `${clock(start)} UTC on ${date(new Date(start * 1000).toISOString().slice(0, 10))}`;
+    const text = $("hero-text");
+    if (!open) text.textContent = `A buoy sent its last ping here at ${when}. Tap the chart where you think it was ${HOURS[h]} hours later.`;
+    else {
+      const f = field(map), area = swept(f, map, ...truth), hit = density(map, ...truth) >= f.levels.at(-1);
+      const you = guess ? `You were ${dist(km(guess, truth))} km off. ` : "";
+      text.textContent = `${you}The model's best single guess was ${dist(km(middle(map), truth))} km off. Searching the darkest blue first, you would have found it after ${km2(area)} km².`
+        + (hit ? "" : " This time it was outside the 90% area.") + " The buoy never really went silent, that is how we know.";
+    }
+    $("hero-show").hidden = open;
+    $("hero-next").classList.toggle("main", open);
+    const mine = tries.map(t => t[0]), its = tries.map(t => t[1]);
+    $("hero-score").textContent = tries.length > 1 ? `After ${tries.length} tries: you ${dist(median(mine))} km, the model ${dist(median(its))} km off in the middle case.` : "";
+  }
+
+  choice($("hero-hours"), HOURS.map((v, j) => [j, `${v} hours`]), 0, v => { h = v; guess = null; open = false; draw(); });
+  $("hero-show").onclick = () => { open = true; draw(); };
+  $("hero-next").onclick = () => pick(good[Math.floor(Math.random() * good.length)]);
+  await pick(good[seed % good.length]);
+}
+
+// --- tonight ---------------------------------------------------------------------------------
+
+async function tonight() {
+  const nights = sources.flatMap(s => s.nights().map(n => ({ ...n, source: s }))).sort((a, b) => a.night < b.night ? 1 : -1);
+  const world = new WorldChart($("world"), land110, choose);
+  const chart = new SeaChart($("one-chart"), { land: land50 });
+  let row, night, h = 0, chosen = null;
+
+  const buttons = nights.slice(0, 14).map(n => {
+    const b = document.createElement("button"), state = n.known.every(k => k !== null) ? "all known" : n.known[0] !== null ? "coming in" : "locked";
+    b.type = "button"; b.innerHTML = `<b></b><span></span>`;
+    b.firstChild.textContent = date(n.night, { month: "short" }); b.lastChild.textContent = n.source.index.replay ? "rehearsal" : state;
+    b.onclick = () => open(n);
+    return b;
+  });
+  $("nights").replaceChildren(...buttons);
+
+  async function open(n) {
+    row = n; chosen = null;
+    buttons.forEach((b, k) => b.setAttribute("aria-pressed", nights[k] === n));
+    night = await n.source.night(n.night);
+    h = Math.max(0, n.known.filter(k => k !== null).length - 1);
+    if (n.known.every(k => k !== null)) h = 0;
+    draw();
+    choose(null);
+  }
+
+  function draw() {
+    world.show(night, h);
+    const known = night.truth[h], name = row.source.entry(row.shown)?.label?.name ?? row.shown;
+    const next = HOURS.findIndex((_, j) => row.known[j] === null), text = $("tonight-text");
+    if (next === 0) {
+      const at = Date.parse(row.night + "T00:00:00Z") + (HOURS[0] + 6) * 3600e3, left = at - Date.now();
+      const wait = left > 0 ? `, in ${Math.floor(left / 3600e3)} h ${Math.floor(left / 60e3) % 60} min` : ", any minute now";
+      text.textContent = `${number(night.count)} buoys have been asked about and ${row.files} files have answered. The first truth is frozen on ${new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" })} at 06:00 UTC${wait}.`;
+    } else {
+      const seen = night.truth[h].filter(Boolean).length, inside = night.swept[h].filter((v, k) => v !== null && v <= night.area90[h][k]).length;
+      const miss = median(night.truth[h].map((t, k) => t && answered(night.map(k, h)) ? km(t, middle(night.map(k, h))) : null));
+      text.textContent = `${row.source.index.replay ? "A rehearsal night: the models had never seen it. " : ""}${HOURS[h]} hours after the last ping of ${date(row.night)}, ${number(seen)} of ${number(night.count)} buoys were found again. `
+        + `The best file (${name}) missed them by ${dist(miss)} km in the middle case, and ${Math.round(100 * inside / seen)}% were inside its 90% area.`;
+    }
+    const legend = $("world-legend");
+    legend.innerHTML = known
+      ? `<span class="key in">inside the 90% area</span><span class="key out">outside</span><span class="key lost">not heard again</span>`
+      : `<span class="key wait">asked about, answer locked</span>`;
+    const box = document.createElement("div");
+    box.className = "choice"; legend.append(box);
+    const can = HOURS.map((v, j) => [j, `${v} h`]).filter(([j]) => row.known[j] !== null);
+    if (can.length) choice(box, can, h, v => { h = v; draw(); if (chosen !== null) choose(chosen); });
+  }
+
+  async function choose(k) {
+    const busy = night;
+    chosen = k ?? night.swept[h]?.findIndex(v => v !== null) ?? 0;
+    if (chosen < 0) chosen = 0;
+    const track = await night.track(chosen);
+    if (busy !== night) return;
+    world.mark(chosen);
+    const map = night.map(chosen, h), truth = night.truthAt(chosen, h), [lat, lon] = [night.lat[chosen], night.lon[chosen]];
+    const far = Math.max(reachOf(track, HOURS[h] / 24), truth ? 1.2 * Math.hypot(...truth) : 0, 1.1 * Math.hypot(...middle(map)) + 1.6 * Math.max(map[0][3], map[0][4]));
+    chart.show({ lat, lon, time: night.start[chosen], track, map, truth, reach: far, label: `Buoy ${night.code[chosen]}, search area after ${HOURS[h]} hours` });
+    $("one-text").textContent = `Buoy ${night.code[chosen]}, last ping at ${place(lat, lon)}. ${HOURS[h]} hours later, 90% of the probability lies within ${km2(night.area90[h][chosen])} km².`
+      + (truth ? ` It was ${dist(km(truth, middle(map)))} km from the middle of the map.` : " Where it really is, nobody knows yet.");
+  }
+
+  if (nights.length) await open(nights[0]);
+}
+
+// --- the tool ----------------------------------------------------------------------------------
+
+async function silent() {
+  const drop = $("drop"), say = (text, bad = false) => { $("tool-text").textContent = text; $("tool-text").classList.toggle("bad", bad); };
+  const from = sources.find(s => s.nights(n => n.world).length);
+  const best = from?.entry(from.index.best) ?? from?.entry("strong");
+  let chart, answer, c;
+
+  $("file").onchange = e => e.target.files[0] && read(e.target.files[0]);
+  for (const type of ["dragover", "dragleave", "drop"]) drop.addEventListener(type, e => {
+    e.preventDefault();
+    drop.classList.toggle("over", type === "dragover");
+    if (type === "drop" && e.dataTransfer.files[0]) read(e.dataTransfer.files[0]);
+  });
+  const read = async file => run(() => file.text(), file.name);
+  $("example").onclick = () => run(async () => {
+    const night = await from.night(from.nights(n => n.world).at(-1).night), i = Math.floor(Math.random() * night.count);
+    const track = await night.track(i), lines = track.map(([h, e, n]) => {
+      const [lat, lon] = moveKm(night.lat[i], night.lon[i], e, n);
+      return `${new Date((night.start[i] + h * 3600) * 1000).toISOString().slice(0, 19)}Z,${lat.toFixed(5)},${lon.toFixed(5)}`;
+    });
+    return ["time,latitude,longitude", ...lines.reverse()].join("\n");
+  }, "a real buoy");
+
+  async function run(text, name) {
+    try {
+      if (!from) throw new TrackProblem("No wind and current maps have been published yet.");
+      say(`Reading ${name}…`);
+      c = toCase(parseTrack(await text()));
+      const nights = from.nights(n => n.world).map(n => [n.night, Date.parse(n.night + "T00:00:00Z") / 1000]).reverse();
+      const [newest] = nights, first = nights.at(-1);
+      if (c.time > newest[1] + 36 * 3600) throw new TrackProblem(`The newest maps are from ${date(newest[0])}, and this track ends later. Try again after 06:00 UTC, when the next maps are in.`);
+      if (c.time < first[1] - 24 * 3600) throw new TrackProblem(`This track ends before our first maps, which are from ${date(first[0])}.`);
+      const own = nights.find(n => n[1] <= c.time) ?? first;
+      const wanted = [...new Set([nights.find(n => n[1] <= c.time + 72 * 3600) ?? newest, own].map(n => n[0]))];
+      say("Fetching the winds and currents…");
+      const worlds = await Promise.all(wanted.map(n => from.world(n)));
+      say("Starting the model. The first time this takes a few seconds…");
+      answer = await ask(from, best.sha256, toInputs(c, worlds));
+      const since = (Date.now() / 1000 - c.time) / 3600;
+      $("elapsed").value = Math.max(1, Math.min(72, Math.round(since)));
+      $("tool-out").hidden = false;
+      say(`The file ${best.label?.name ?? best.key} answered in ${Math.max(1, Math.round(answer.ms))} ms on your device. Its fingerprint matches the published one.` + (since > 72 ? " The last ping is more than three days old, which is as far as the model looks." : ""));
+      draw();
+    } catch (e) {
+      $("tool-out").hidden = true;
+      if (!(e instanceof TrackProblem)) console.error(e);
+      say(e instanceof TrackProblem ? e.message : `The model could not run here: ${e.message}`, true);
+    }
+  }
+
+  function draw() {
+    const h = +$("elapsed").value, map = between(answer.maps, HOURS, h), f = field(map), track = c.track.map((p, k) => [-k, ...p]).filter((_, k) => c.ok[k]);
+    if (!chart) { $("tool-chart").replaceChildren(); chart = new SeaChart($("tool-chart"), { land: land50 }); }
+    const wide = answer.maps[2], reach = Math.max(reachOf(track, 1), 1.1 * Math.hypot(...middle(wide)) + 2 * Math.max(wide[0][3], wide[0][4]));
+    chart.show({ lat: c.lat, lon: c.lon, time: c.time, track, map, reach, label: `Search area ${h} hours after the last ping` });
+    $("elapsed-label").textContent = `${h} hours after the last ping, ${clock(c.time + h * 3600)} UTC on ${date(new Date((c.time + h * 3600) * 1000).toISOString().slice(0, 10))}`;
+    const [e, n] = middle(map), [lat, lon] = moveKm(c.lat, c.lon, e, n);
+    $("facts").innerHTML = "";
+    for (const [k, v] of [["Start here", place(lat, lon)], ["Half of the probability", `${km2(f.areas[1])} km²`], ["90% of it", `${km2(f.areas[3])} km²`],
+      ["Drifted", `${dist(Math.hypot(e, n))} km from the last ping`]]) {
+      const [a, b] = [document.createElement("dt"), document.createElement("dd")];
+      a.textContent = k; b.textContent = v; $("facts").append(a, b);
+    }
+    $("save").onclick = () => save(f, h);
+  }
+  $("elapsed").oninput = draw;
+
+  function save(f, h) {
+    const make = d3.contours().size([f.size, f.size]);
+    const features = f.levels.map((level, k) => ({ type: "Feature", properties: { probability: f.shares[k], hours_after_last_ping: h, area_km2: Math.round(f.areas[k]) },
+      geometry: { type: "MultiPolygon", coordinates: make.contour(f.values, level).coordinates.map(poly => poly.map(ring => ring.map(([a, b]) => {
+        const [lat, lon] = moveKm(c.lat, c.lon, f.west + a * f.cell, f.north - b * f.cell);
+        return [+lon.toFixed(5), +lat.toFixed(5)];
+      }))) } })).reverse();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ type: "FeatureCollection", features })], { type: "application/geo+json" }));
+    a.download = `last-ping-${h}h.geojson`;
+    a.click();
+  }
+}
+
+function foot() {
+  const s = live ?? rehearsal, done = s.nights(n => n.known.every(k => k !== null)).at(-1);
+  $("updated").textContent = `Record updated ${s.index.updated_at.replace("T", " ").replace(/:\d\dZ/, " UTC")}.` + (live?.index.netuid ? ` Subnet ${live.index.netuid} on the Bittensor ${live.index.network === "test" ? "testnet" : live.index.network}.` : "");
+  $("check-night").textContent = (done ?? s.nights().at(-1))?.night ?? "all";
+}

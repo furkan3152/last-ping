@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en" data-record="../last-ping-record/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Last Ping: where is it now?</title>
+<meta name="description" content="Something drifting at sea goes silent. Last Ping maps where it is now, and is examined every night on more than a thousand real buoys. A Bittensor subnet.">
+<meta name="theme-color" content="#f7fbfd">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/archivo-latin-standard-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#tonight">Skip the chart</a>
+
+<header class="hero" id="top">
+  <div class="chart" id="hero-chart"></div>
+  <div class="title">
+    <p class="brand"><a href="#top">Last Ping</a></p>
+    <h1>Where is it now?</h1>
+    <p class="lead" id="hero-text" aria-live="polite">Loading a real buoy from the record…</p>
+    <div class="controls">
+      <div class="choice" id="hero-hours" role="group" aria-label="Hours after the last ping"></div>
+      <button type="button" id="hero-show" class="main">Show the answer</button>
+      <button type="button" id="hero-next">Another buoy</button>
+    </div>
+    <p class="score" id="hero-score"></p>
+  </div>
+  <nav aria-label="Page">
+    <a href="#tonight">Tonight</a><a href="#silent">Mine went silent</a><a href="#champions">Champions</a><a href="https://github.com/furkan3152/last-ping">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <section class="how" aria-labelledby="how-title">
+    <h2 id="how-title">Every night the sea marks the exam</h2>
+    <p class="wide">More than a thousand buoys drift on the oceans and report where they are. Last Ping is a Bittensor subnet that treats each one as if it had just gone silent, and pays only for models that make the search area smaller.</p>
+    <ol>
+      <li><b>Lock</b> A miner writes the fingerprint of a model file to the chain. After that the file cannot change.</li>
+      <li><b>Ask</b> At midnight UTC every drifting buoy becomes a question: this was its last ping, where will it be?</li>
+      <li><b>Answer</b> Each locked file draws a map for 24, 48 and 72 hours later, before anyone can know.</li>
+      <li><b>Pay</b> The buoys never really stopped. Where they turn up decides who earns, and no progress means no pay.</li>
+    </ol>
+  </section>
+
+  <section id="tonight" aria-labelledby="tonight-title">
+    <h2 id="tonight-title">Tonight</h2>
+    <p class="wide" id="tonight-text"></p>
+    <div class="nights" id="nights" role="group" aria-label="Night"></div>
+    <div class="spread">
+      <figure class="world"><div id="world"></div><figcaption id="world-legend"></figcaption></figure>
+      <aside><div class="chart small" id="one-chart"></div><p id="one-text">Choose a buoy on the map.</p></aside>
+    </div>
+  </section>
+
+  <section id="silent" aria-labelledby="silent-title">
+    <h2 id="silent-title">Mine went silent</h2>
+    <p class="wide">Give the last days of its track. The champion's own file runs here in your browser and draws where to look. Your track never leaves this page.</p>
+    <div class="spread tool">
+      <form id="tool">
+        <label class="drop" id="drop"><input type="file" id="file" accept=".csv,.txt,.tsv,.gpx"><b>Drop a CSV or GPX file</b><span>or tap to choose one. It needs time (UTC), latitude and longitude, and at least one day of track.</span></label>
+        <p class="or">No file at hand? <button type="button" class="link" id="example">Use a real buoy's track</button></p>
+        <div id="tool-out" hidden>
+          <label for="elapsed" id="elapsed-label">Hours since the last ping</label>
+          <input type="range" id="elapsed" min="1" max="72" step="1" value="24">
+          <dl id="facts"></dl>
+          <button type="button" id="save">Save the search area (GeoJSON)</button>
+        </div>
+        <p id="tool-text" class="note" role="status"></p>
+      </form>
+      <div class="chart" id="tool-chart"><p class="empty">The chart appears here.</p></div>
+    </div>
+    <p class="note">This is a research tool, not a rescue order. If someone is missing at sea, call the coast guard first. In most of Europe dial 112.</p>
+  </section>
+
+  <section id="champions" aria-labelledby="champions-title">
+    <h2 id="champions-title">Champions</h2>
+    <p class="wide">A new file must need at least 2% less sea than the best file before it, over five nights. Then it earns in proportion to what it still saves today. Halving the area would earn everything.</p>
+    <div id="lines"></div>
+  </section>
+
+  <section class="story" aria-labelledby="story-title">
+    <h2 id="story-title">It started with ninety buoys</h2>
+    <p>In 2021 DARPA, the research agency of the US Department of Defense, showed 32 teams the last 20 days of 90 drifting buoys and asked where they would be ten days later. A team of one won, ahead of an oceanographic institute and a university centre. Then the challenge ended.</p>
+    <p>The sea did not. Last Ping asks a similar question every night, on more than a thousand buoys, and what stays behind is one open model that anyone can download.</p>
+    <p><a href="https://www.darpa.mil/news/2021/turbulence-challenge-winners">DARPA on the winners</a></p>
+  </section>
+
+  <section class="check" aria-labelledby="check-title">
+    <h2 id="check-title">Do not take our word for it</h2>
+    <p class="wide">Every question, file, answer, truth and payment is published. This recomputes a night on your own machine:</p>
+    <pre><code>pip install git+https://github.com/furkan3152/last-ping
+lastping verify <span id="check-night">2026-12-23</span></code></pre>
+    <p class="wide">Think you can beat the champion? A laptop is enough. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/miner.md">How to compete</a></p>
+  </section>
+</main>
+
+<footer>
+  <p>Buoys: NOAA OSMC. Winds: NOAA GFS. Currents: HYCOM ESPC-D-V02 and NOAA AOML. Coastline: Natural Earth, simplified. Not to be used for navigation.</p>
+  <p>Last Ping knows objects, not people. It has been tested on drifting buoys, not on boats or persons.</p>
+  <p id="updated"></p>
+</footer>
+<script src="vendor/internmap.min.js"></script><script src="vendor/d3-array.min.js"></script><script src="vendor/d3-geo.min.js"></script><script src="vendor/d3-contour.min.js"></script><script src="vendor/topojson-client.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

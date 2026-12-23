@@ -54,11 +54,11 @@ def see_locks(record, chain, log=print):
     """Write down every lock at first sight and keep a copy of its file."""
     entries = record.entries()
     if not entries:
-        for key in BASES:
+        for place, key in enumerate(BASES):
             body = (BASE_FILES / f"{key}.onnx").read_bytes()
             sha = hashlib.sha256(body).hexdigest()
             record.keep_file(sha, body)
-            entries.append({"key": key, "hotkey": "", "text": "", "block": -1, "index": 0, "locked_at": 0.0, "sha256": sha,
+            entries.append({"key": key, "hotkey": "", "text": "", "block": -1, "index": place, "locked_at": 0.0, "sha256": sha,
                             "url": "", "status": "ok", "note": "published before the start, never paid", "base": True})
         record.write("entries.json", entries)
     if chain is None:
