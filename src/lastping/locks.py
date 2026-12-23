@@ -1,0 +1,115 @@
+"""The lock: one line on the chain that ties a file to a miner before the exam starts."""
+
+import dataclasses
+import hashlib
+import ipaddress
+import re
+import socket
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+from .config import DOWNLOAD_SECONDS, LOCK_PREFIX, MAX_FILE_BYTES, MAX_LOCK_BYTES
+
+
+class BadLock(Exception):
+    """The text or the file behind it breaks a rule."""
+
+
+@dataclasses.dataclass(frozen=True)
+class Lock:
+    seal: str
+    url: str
+
+
+def seal(hotkey, file_sha256):
+    return hashlib.sha256(f"{hotkey}:{file_sha256}".encode()).hexdigest()
+
+
+def lock_text(hotkey, file_sha256, url):
+    text = f"{LOCK_PREFIX}:{seal(hotkey, file_sha256)}:{url}"
+    parse(text)
+    return text
+
+
+def parse(text):
+    if len(text.encode()) > MAX_LOCK_BYTES:
+        raise BadLock(f"longer than {MAX_LOCK_BYTES} bytes")
+    m = re.fullmatch(LOCK_PREFIX + r":([0-9a-f]{64}):(https://[!-~]+)", text)
+    if not m:
+        raise BadLock(f"not of the form {LOCK_PREFIX}:<seal>:<https url>")
+    _check_url(m[2])
+    return Lock(m[1], m[2])
+
+
+def fits(lock, hotkey, body):
+    return lock.seal == seal(hotkey, hashlib.sha256(body).hexdigest())
+
+
+# --- download -------------------------------------------------------------------------
+
+
+def _check_url(url):
+    try:
+        u = urllib.parse.urlsplit(url)
+        port = u.port
+    except ValueError as e:
+        raise BadLock(f"bad address: {e}") from None
+    if u.scheme != "https" or not u.hostname or u.username is not None or port not in (None, 443):
+        raise BadLock("only plain https addresses are allowed")
+    return u.hostname
+
+
+def _proxied():
+    return "https" in urllib.request.getproxies()
+
+
+def _check_public(host):
+    """Refuse names that lead into the validator's own network."""
+    if _proxied():
+        return                                  # the proxy looks the name up, not this machine
+    try:
+        found = {a[4][0].split("%")[0] for a in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)}
+    except OSError as e:
+        raise BadLock(f"cannot find {host}: {e}") from None
+    if not found or not all(ipaddress.ip_address(a).is_global for a in found):
+        raise BadLock(f"{host} is not a public address")
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):
+        return None
+
+
+def _open(url, timeout):
+    opener = urllib.request.build_opener(_NoRedirect)
+    try:
+        return opener.open(urllib.request.Request(url, headers={"User-Agent": "lastping"}), timeout=timeout)
+    except urllib.error.HTTPError as e:
+        return e
+
+
+def fetch(url):
+    """The bytes behind a lock. Every hop must be https and public."""
+    end = time.monotonic() + DOWNLOAD_SECONDS
+    for _ in range(6):
+        _check_public(_check_url(url))
+        try:
+            with _open(url, 15) as page:
+                if page.status in (301, 302, 303, 307, 308) and page.headers.get("Location"):
+                    url = urllib.parse.urljoin(url, page.headers["Location"])
+                    continue
+                if page.status != 200:
+                    raise BadLock(f"the server answered {page.status}")
+                body = b""
+                while chunk := page.read(65536):
+                    body += chunk
+                    if len(body) > MAX_FILE_BYTES:
+                        raise BadLock("the file is larger than 10 MB")
+                    if time.monotonic() > end:
+                        raise BadLock(f"the download took more than {DOWNLOAD_SECONDS} seconds")
+                return body
+        except (OSError, ValueError) as e:
+            raise BadLock(f"download failed: {type(e).__name__}") from None
+    raise BadLock("too many redirects")
