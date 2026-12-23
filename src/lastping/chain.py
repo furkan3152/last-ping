@@ -3,12 +3,11 @@
 Reads need no key. Everything that signs takes a wallet and returns what the chain answered.
 """
 
-import datetime as dt
 import json
 import time
 
 from .config import LOCK_CHANNEL
-from .locks import BadLock, lock_text
+from .locks import fetch, lock_text
 
 MARK_CHANNEL = 2                       # the validator writes the fingerprint of every night here
 
@@ -24,6 +23,8 @@ def open_wallet(name, hotkey, path=None):
 
 
 class Chain:
+    fetch = staticmethod(fetch)
+
     def __init__(self, network, netuid=None, wallet=None, log=print):
         import bittensor as bt
 
@@ -132,10 +133,3 @@ class Chain:
         for name, value in settings.items():
             done[name] = self.send(name, self.bt.SetHyperparameter(netuid=self.netuid, name=name, value=value), wallet)
         return done
-
-
-def newest_final_time(chain):
-    return dt.datetime.fromtimestamp(chain.s.block_info(chain.s.finalized_block).timestamp.timestamp(), dt.timezone.utc)
-
-
-__all__ = ["BadLock", "Chain", "ChainError", "newest_final_time", "open_wallet"]

@@ -12,6 +12,8 @@ import datetime as dt
 import json
 import os
 import pathlib
+import urllib.error
+import urllib.request
 
 import numpy as np
 
@@ -34,10 +36,12 @@ class Record:
     def __init__(self, root):
         self.root = pathlib.Path(root)
 
+    def has(self, name):
+        return (self.root / name).exists()
+
     # --- plain files -----------------------------------------------------------------
     def read(self, name, default=None):
-        path = self.root / name
-        return json.loads(path.read_text()) if path.exists() else default
+        return json.loads((self.root / name).read_text()) if self.has(name) else default
 
     def write(self, name, value):
         body = json.dumps(value, indent=1, sort_keys=True, default=str).encode() + b"\n"
@@ -48,13 +52,14 @@ class Record:
             f.write(json.dumps(value, sort_keys=True, default=str) + "\n")
 
     def lines(self, name):
-        path = self.root / name
-        return [json.loads(x) for x in path.read_text().splitlines()] if path.exists() else []
+        return [json.loads(x) for x in (self.root / name).read_text().splitlines()] if self.has(name) else []
 
     def save_arrays(self, name, **arrays):
         _replace(self.root / name, lambda f: np.savez_compressed(f, **arrays))
 
     def arrays(self, name):
+        if not self.has(name):
+            raise FileNotFoundError(name)
         with np.load(self.root / name) as z:
             return {k: z[k] for k in z.files}
 
@@ -68,6 +73,7 @@ class Record:
                 for e in self.entries() if e["status"] == "ok"]
 
     def file(self, sha256):
+        self.has(f"files/{sha256}.onnx")
         return self.root / "files" / f"{sha256}.onnx"
 
     def keep_file(self, sha256, body):
@@ -82,16 +88,19 @@ class Record:
         return self.read(f"nights/{night}/night.json")
 
     def package(self, night):
-        return Package.load(self.root / f"nights/{night}/package.npz")
+        name = f"nights/{night}/package.npz"
+        if not self.has(name):
+            raise FileNotFoundError(name)
+        return Package.load(self.root / name)
 
     def maps(self, night, key):
         path = f"nights/{night}/maps/{key}.npz"
-        return self.arrays(path)["maps"] if (self.root / path).exists() else None
+        return self.arrays(path)["maps"] if self.has(path) else None
 
     def truth(self, night):
         """Places at all three horizons, or None while one is still unknown."""
         parts = [f"nights/{night}/truth-{h}.npz" for h in HORIZONS]
-        if not all((self.root / p).exists() for p in parts):
+        if not all(self.has(p) for p in parts):
             return None
         return np.stack([self.arrays(p)["xy"] for p in parts], 1)
 
@@ -103,6 +112,47 @@ class Record:
             if s:
                 out[n] = {k: v["score"] for k, v in s.items()}
         return out
+
+
+class Mirror(Record):
+    """A published record, copied file by file into a folder as it is needed."""
+
+    FRESH = ("index.json", "entries.json", "payments.jsonl", "line.json", "start.json")
+
+    def __init__(self, url, folder):
+        super().__init__(folder)
+        self.url, self.missing = url.rstrip("/"), set()
+        for name in self.FRESH:
+            (self.root / name).unlink(missing_ok=True)
+
+    def has(self, name):
+        path = self.root / name
+        if path.exists():
+            return True
+        if name in self.missing:
+            return False
+        try:
+            with urllib.request.urlopen(urllib.request.Request(f"{self.url}/{name}", headers={"User-Agent": "lastping"}),
+                                        timeout=60) as r:
+                body = r.read()
+        except urllib.error.HTTPError as e:
+            if e.code != 404:
+                raise
+            self.missing.add(name)
+            return False
+        _replace(path, lambda f: f.write(body))
+        return True
+
+    def nights(self):
+        return [dt.date.fromisoformat(n["night"]) for n in (self.read("index.json") or {"nights": []})["nights"]]
+
+
+def open_record(where, cache=None):
+    """A folder, or the web address of a published record."""
+    if not str(where).startswith(("https://", "http://")):
+        return Record(where)
+    name = str(where).split("://")[1].strip("/").replace("/", "_").replace(":", "_")
+    return Mirror(str(where), pathlib.Path(cache or pathlib.Path.home() / ".cache" / "lastping") / name)
 
 
 def fingerprint(package_sha256, answers):

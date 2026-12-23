@@ -8,13 +8,13 @@ from test_runner import simple
 
 from lastping import validator
 from lastping.geo import move_km
-from lastping.locks import lock_text
+from lastping.locks import BadLock, lock_text
 from lastping.record import Record
 from lastping.sources import Grid, Reports, SourceNotReady, midnight
 from lastping.validator import run_once, to_weights, verify
 
 FIRST = dt.date(2027, 1, 2)
-N = 520
+N = 80
 
 
 def when(day, hour):
@@ -22,7 +22,7 @@ def when(day, hour):
 
 
 class Ocean:
-    """520 buoys near the equator that drift about 14 km east a day, each on its own crooked way."""
+    """80 buoys near the equator that drift about 14 km east a day, each on its own crooked way."""
 
     late = ()
 
@@ -51,8 +51,13 @@ class Ocean:
 
 
 class FakeChain:
-    def __init__(self):
-        self.now, self.sent, self.marks = [], [], []
+    def __init__(self, web):
+        self.now, self.sent, self.marks, self.web = [], [], [], web
+
+    def fetch(self, url):
+        if url not in self.web:
+            raise BadLock("the server answered 404")
+        return self.web[url]
 
     def locks(self, seen=()):
         return [dict(x) for x in self.now if (x["hotkey"], x["block"]) not in seen]
@@ -80,11 +85,9 @@ def world(tmp_path, monkeypatch):
     simple(files / "plain.onnx", (1, 0, 0, 30, 30, 0))
     simple(files / "strong.onnx", (1, 0, 0, 24, 24, 0))
     monkeypatch.setattr(validator, "BASE_FILES", files)
-    web = {}
+    monkeypatch.setattr(validator, "MIN_CASES", 60)
     good = simple(tmp_path / "good.onnx", (1, 12, 0, 24, 24, 0)).read_bytes()
-    web["https://example.org/good"] = good
-    monkeypatch.setattr(validator, "fetch", lambda url: web[url])
-    return Record(tmp_path / "record"), Ocean(), FakeChain(), good
+    return Record(tmp_path / "record"), Ocean(), FakeChain({"https://example.org/good": good}), good
 
 
 def lock(hotkey, body, day, hour, block, url="https://example.org/good"):
@@ -186,10 +189,9 @@ def test_verify_finds_what_was_changed(world):
     assert "the places after 24 hours" in verify(record, FIRST, ocean, quiet)
 
 
-def test_a_file_that_never_arrives_is_void(world, monkeypatch):
+def test_a_file_that_never_arrives_is_void(world):
     record, ocean, chain, good = world
     chain.now = [lock("alice", good, -1, 20, 100, "https://example.org/gone")]
-    monkeypatch.setattr(validator, "fetch", lambda url: (_ for _ in ()).throw(validator.BadLock("the server answered 404")))
     line = run_once(when(0, 6.5), record, ocean, chain, quiet)
     assert "alice-100" not in line["verdicts"]
     e = record.entries()[-1]

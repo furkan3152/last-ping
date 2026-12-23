@@ -1,0 +1,109 @@
+"""What the site reads: one index, and a few small files per night. All of it is copied from the record."""
+
+import datetime as dt
+import gzip
+import json
+
+import numpy as np
+
+from .config import CURRENT_LEADS, HORIZONS, WIND_HOURS
+from .line import in_order
+from .package import OK
+from .validator import standing
+
+TRACK_UNIT = 0.05              # km
+WIND_UNIT = 0.3                # m/s, one byte per number
+CURRENT_UNIT = 0.025
+LAND = -128
+
+
+def publish(record, sources=None, network=None, netuid=None, now=None):
+    """Bring everything the site needs up to date. Only files that changed are written."""
+    line = standing(record)
+    nights = []
+    for night in record.nights():
+        note = record.night(night)
+        if not note:
+            continue
+        row = {"night": str(night), "valid": note["valid"], "cases": note.get("cases", 0), "note": note.get("note", ""),
+               "fingerprint": note.get("fingerprint"), "on_chain": note.get("on_chain"), "built_at": note.get("built_at"),
+               "known": [], "files": len(note.get("answers", {}))}
+        if note["valid"]:
+            show = line["best"] if line["best"] in note["answers"] else "starter"
+            row["shown"] = show
+            row["known"] = _night(record, night, note, show)
+            if sources is not None and not (record.root / f"nights/{night}/world.bin").exists():
+                _world(record, night, sources)
+            row["world"] = (record.root / f"nights/{night}/world.bin").exists()
+        nights.append(row)
+    labels = record.read("labels.json", {})
+    scores = {str(n): {k: [v["score"], *v["swept_km2"]] for k, v in record.read(f"nights/{n}/scores.json").items()}
+              for n in record.nights() if record.has(f"nights/{n}/scores.json")}
+    rows, entries = [], record.entries()
+    on_line = {e.key for e in in_order(record.on_the_line())}
+    for e in sorted(entries, key=lambda e: (not e.get("base"), e["block"], e["index"], e["key"])):
+        v = line["verdicts"].get(e["key"], {})
+        rows.append({k: e.get(k) for k in ("key", "hotkey", "block", "locked_at", "sha256", "url", "note")}
+                    | {"base": bool(e.get("base")), "status": v.get("status") if e["key"] in on_line else e["status"],
+                       "days": v.get("days", []), "ratio": v.get("ratio"), "against": v.get("against"),
+                       "why": v.get("note", ""), "share": line["shares"].get(e["key"], 0.0),
+                       "label": labels.get(e["key"]) or labels.get(e["hotkey"]) or {}})
+    start = record.read("start.json", {})
+    payments = record.lines("payments.jsonl")
+    record.write("index.json", {
+        "updated_at": f"{now or dt.datetime.now(dt.timezone.utc):%Y-%m-%dT%H:%M:%SZ}", "replay": bool(start.get("replay")),
+        "network": network, "netuid": netuid, "nights": nights, "line": rows, "best": line["best"], "window": line["window"],
+        "burned": line["burned"], "scores": scores, "last_payment": payments[-1] if payments else None})
+
+
+def _night(record, night, note, show):
+    """view.json: places, the shown file's maps, the truth. tracks.bin: hourly tracks, once."""
+    p, folder = record.package(night), record.root / f"nights/{night}"
+    xy, known = [], []
+    for h in HORIZONS:
+        name = f"nights/{night}/truth-{h}.npz"
+        t = record.arrays(name) if record.has(name) else None
+        known.append(int((t["reason"] == OK).sum()) if t else None)
+        xy.append([[round(float(a), 2), round(float(b), 2)] if np.isfinite(a) else None for a, b in t["xy"]] if t else None)
+    maps = record.maps(night, show)
+    maps = np.concatenate([np.round(maps[..., :1], 4), np.round(maps[..., 1:5], 2), np.round(maps[..., 5:], 4)], -1)
+    n, k = len(p), maps.shape[2]
+    view = {"night": str(night), "shown": show, "ellipses": k, "code": p.code.tolist(), "start": p.start.astype(int).tolist(),
+            "lat": np.round(p.lat, 4).tolist(), "lon": np.round(p.lon, 4).tolist(),
+            "maps": [round(float(v), 4) for v in maps.reshape(n, -1).ravel()], "truth": xy}
+    body = json.dumps(view, separators=(",", ":")).encode()
+    path = folder / "view.json"
+    if not path.exists() or path.read_bytes() != body:
+        path.write_bytes(body)
+    if not (folder / "tracks.bin").exists():
+        t = np.round(p.inputs["track"] / TRACK_UNIT).clip(-32767, 32767).astype("<i2")
+        t[p.inputs["track_ok"] == 0] = -32768
+        (folder / "tracks.bin").write_bytes(gzip.compress(t.tobytes(), 9, mtime=0))
+    return known
+
+
+def _world(record, night, sources):
+    """The night's winds (1 degree) and currents (half a degree) of the whole world in one small file.
+
+    With it a browser can put the same questions to the same model, for any track, without sending the track anywhere.
+    """
+    parts, head = [], {"night": str(night), "layers": []}
+
+    def add(name, values, unit, lat0, dlat, dlon, **more):
+        v = np.where(np.isfinite(values), np.round(values / unit).clip(-127, 127), LAND).astype("i1")
+        head["layers"].append({"name": name, "shape": list(v.shape), "unit": unit, "lat0": lat0, "dlat": dlat, "lon0": 0.0,
+                               "dlon": dlon, **more})
+        parts.append(v.tobytes())
+
+    def sample(grid, lat, lon):
+        return np.moveaxis(grid.at(*np.meshgrid(lat, lon, indexing="ij")), -1, 0)
+
+    lat, lon = np.arange(-90.0, 90.1, 1.0), np.arange(0.0, 360.0, 1.0)
+    wind = np.stack([sample(sources.wind(night, h), lat, lon) for h in WIND_HOURS])
+    add("wind", wind, WIND_UNIT, -90.0, 1.0, 1.0, hours=list(WIND_HOURS))
+    lat, lon = np.arange(-80.0, 80.1, 0.5), np.arange(0.0, 360.0, 0.5)
+    add("current", sample(sources.current(night, CURRENT_LEADS[0]), lat, lon), CURRENT_UNIT, -80.0, 0.5, 0.5)
+    add("satellite", sample(sources.satellite(night), lat, lon), CURRENT_UNIT, -80.0, 0.5, 0.5)
+    body = json.dumps(head, separators=(",", ":")).encode()
+    body = len(body).to_bytes(4, "little") + body + b"".join(parts)
+    (record.root / f"nights/{night}/world.bin").write_bytes(gzip.compress(body, 9, mtime=0))

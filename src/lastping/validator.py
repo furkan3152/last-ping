@@ -11,10 +11,10 @@ import pathlib
 
 import numpy as np
 
-from .config import BUILD_DELAY_H, HORIZONS, LOCK_PREFIX, MIN_CASES, TRUTH_DELAY_H
+from .config import BUILD_DELAY_H, HORIZONS, LOCK_PREFIX, MIN_CASES, PAY_DAYS, TRUTH_DELAY_H
 from .geo import content_hash
-from .line import decide, pay, pay_window
-from .locks import BadLock, fetch, fits, parse
+from .line import decide, in_order, pay, pay_window
+from .locks import BadLock, fits, parse
 from .package import build, truth
 from .record import fingerprint
 from .runner import BadModel, predict
@@ -71,15 +71,15 @@ def see_locks(record, chain, log=print):
             log(f"new lock by {lock['hotkey'][:8]} in block {lock['block']}")
     for e in entries:
         if e["status"] == "new":
-            _fetch_file(e, entries, record, log)
+            _fetch_file(e, entries, record, chain, log)
     record.write("entries.json", entries)
 
 
-def _fetch_file(e, entries, record, log):
+def _fetch_file(e, entries, record, chain, log):
     try:
         lock = parse(e["text"])
         e["url"] = lock.url
-        body = fetch(lock.url)
+        body = chain.fetch(lock.url)
         if not fits(lock, e["hotkey"], body):
             raise BadLock("the file does not match the lock of this hotkey")
         e["sha256"] = hashlib.sha256(body).hexdigest()
@@ -115,7 +115,7 @@ def ask(night, now, record, sources, chain=None, log=print):
             folder.mkdir(parents=True, exist_ok=True)
             record.write(f"nights/{night}/night.json", {"night": str(night), "valid": False, "note": "a source never came"})
             return
-        p = build(night, sources)
+        p = build(night, sources, archive=bool((record.read("start.json") or {}).get("replay")))
         folder.mkdir(parents=True, exist_ok=True)
         p.save(folder / "package.part")
         (folder / "package.part").replace(folder / "package.npz")
@@ -218,7 +218,10 @@ def standing(record, last=None):
     entries, days = record.on_the_line(), sorted(scores)
     verdicts = decide(entries, scores, days)
     shares = pay(entries, verdicts, scores, days)
-    return {"nights": [str(d) for d in days], "window": [str(d) for d in pay_window(entries, verdicts, days)],
+    recent = days[-PAY_DAYS:]
+    line = [e.key for e in in_order(entries) if verdicts[e.key].status in ("base", "champion")]
+    best = min(line, key=lambda k: math.fsum(scores[d].get(k, scores[d][line[0]]) for d in recent)) if line and recent else None
+    return {"nights": [str(d) for d in days], "best": best, "window": [str(d) for d in pay_window(entries, verdicts, days)],
             "verdicts": {k: {"status": v.status, "days": [str(d) for d in v.days], "ratio": v.ratio, "against": v.against,
                              "note": v.note} for k, v in verdicts.items()},
             "shares": shares, "burned": 1 - math.fsum(shares.values())}
@@ -250,7 +253,7 @@ def verify(record, night, sources=None, log=print):
     p = record.package(night)
     say(p.sha256() == note["package"], "the package is the one that was announced")
     if sources is not None:
-        q = build(night, sources)
+        q = build(night, sources, archive=bool((record.read("start.json") or {}).get("replay")))
         say(q.sha256() == note["package"], "the package follows from the buoy reports and the public maps")
     for key, sha in note["files"].items():
         body = record.file(sha).read_bytes()
