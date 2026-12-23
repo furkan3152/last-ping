@@ -1,0 +1,121 @@
+"""Runs one model file. Started by runner.py as a separate process.
+
+The file is treated as hostile: before a single byte of it is parsed, this process gives up
+root (if it had it) and the right to open any file, socket or pipe. All it can do afterwards
+is compute and write its answer into a file that is already open.
+"""
+
+import json
+import os
+import sys
+import time
+
+try:
+    import resource
+except ImportError:            # Windows: fine for testing your own file, not for a validator
+    resource = None
+
+import numpy as np
+import onnx
+import onnxruntime as ort
+
+
+def lock(limits):
+    if resource is None:
+        return
+    now = resource.getrusage(resource.RUSAGE_SELF)
+    spent = int(now.ru_utime + now.ru_stime)
+    resource.setrlimit(resource.RLIMIT_CPU, (spent + limits["cpu"], spent + limits["cpu"] + 1))
+    resource.setrlimit(resource.RLIMIT_FSIZE, (limits["output"], limits["output"]))
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    if sys.platform == "linux":
+        with open("/proc/self/statm") as f:
+            space = int(f.read().split()[0]) * resource.getpagesize() + limits["memory"]
+        resource.setrlimit(resource.RLIMIT_AS, (space, space))
+    resource.setrlimit(resource.RLIMIT_NOFILE, (0, 0))
+    if os.geteuid() == 0:
+        os.setgroups([])
+        os.setgid(65534)
+        os.setuid(65534)
+
+
+class Refused(Exception):
+    pass
+
+
+def check(model, known):
+    """Names of the inputs the file wants. Raises Refused if it is not plain, self-contained ONNX."""
+    def inside(*tensors):
+        if any(t.data_location == onnx.TensorProto.EXTERNAL or t.external_data for t in tensors):
+            raise Refused("weights kept outside the file")
+
+    def walk(graph):
+        inside(*graph.initializer, *[t for s in graph.sparse_initializer for t in (s.values, s.indices)])
+        for node in graph.node:
+            if node.domain not in ("", "ai.onnx"):
+                raise Refused(f"operator {node.domain}.{node.op_type} is not a standard operator")
+            for a in node.attribute:
+                inside(a.t, *a.tensors)
+                for g in [a.g, *a.graphs]:
+                    walk(g)
+
+    walk(model.graph)
+    if model.functions:
+        raise Refused("operator functions are not standard operators")
+    own = {t.name for t in model.graph.initializer}
+    names = [i.name for i in model.graph.input if i.name not in own]
+    for name in names:
+        if name not in known:
+            raise Refused(f"unknown input {name}")
+    if [o.name for o in model.graph.output] != ["maps"]:
+        raise Refused("the only output must be called maps")
+    return names
+
+
+def answer_all(blob, inputs, limits):
+    start = time.process_time()
+    names = check(onnx.load_model_from_string(blob), inputs)
+    options = ort.SessionOptions()
+    options.intra_op_num_threads = options.inter_op_num_threads = 1
+    options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+    session = ort.InferenceSession(blob, options, providers=["CPUExecutionProvider"])
+    n = len(inputs["place"])
+    maps = np.zeros((n, 3, limits["ellipses"], 6), "f4")
+    for i in range(n):                                  # one question at a time, like in real life
+        out = session.run(["maps"], {k: inputs[k][i:i + 1] for k in names})[0]
+        if out.ndim != 4 or out.shape[:2] != (1, 3) or out.shape[2] > maps.shape[2] or out.shape[3] != 6:
+            raise Refused(f"maps has the wrong shape {out.shape}")
+        maps[i, :, :out.shape[2]] = out[0]
+        if time.process_time() - start > limits["seconds"]:
+            raise Refused(f"needs more than {limits['seconds']:g} seconds")
+    return maps, time.process_time() - start
+
+
+def main(model_path, input_path, output_path, limits):
+    limits = json.loads(limits)
+    with open(model_path, "rb") as f:
+        blob = f.read()
+    with np.load(input_path) as z:
+        inputs = {k: z[k] for k in z.files}
+    ort.set_default_logger_severity(4)
+    with open(output_path, "wb", buffering=0) as answer:
+        lock(limits)
+        try:
+            maps, seconds = answer_all(blob, inputs, limits)
+            used = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss if resource else 0
+            head = {"seconds": round(seconds, 3), "memory": used * (1 if sys.platform == "darwin" else 1024),
+                    "onnxruntime": ort.__version__}
+            body = maps.astype("<f4").tobytes()
+        except BaseException as e:
+            text = str(e) if isinstance(e, Refused) else f"{type(e).__name__}: {e}"
+            if isinstance(e, MemoryError) or "alloc" in text.lower():
+                text = "needs more memory than allowed"
+            head, body = {"bad": text[:300]}, b""
+        for part in (json.dumps(head).encode() + b"\n", body):
+            while part:
+                part = part[answer.write(part):]
+        os._exit(0)
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:5])

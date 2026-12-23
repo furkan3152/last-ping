@@ -1,0 +1,139 @@
+import numpy as np
+import onnx
+import pytest
+from onnx import TensorProto, helper, numpy_helper
+
+from lastping import runner
+from lastping.runner import BadModel, predict
+
+N = 40
+
+
+def package(n=N):
+    r = np.random.default_rng(0)
+    shapes = {"track": (121, 2), "track_ok": (121,), "wind": (33, 2), "current": (4, 5, 5, 2), "current_ok": (4, 5, 5),
+              "satellite": (5, 5, 2), "satellite_ok": (5, 5), "place": (3,)}
+    return {k: r.normal(size=(n,) + s).astype("f4") for k, s in shapes.items()}
+
+
+def model(path, nodes, constants=(), inputs=("place",), opset=17, domains=(), out=(1, 3, 1, 6)):
+    x = package(1)
+    graph = helper.make_graph(
+        list(nodes), "g", [helper.make_tensor_value_info(k, TensorProto.FLOAT, x.get(k, x["place"]).shape) for k in inputs],
+        [helper.make_tensor_value_info("maps", TensorProto.FLOAT, out)],
+        [numpy_helper.from_array(np.asarray(v), k) for k, v in constants])
+    m = helper.make_model(graph, opset_imports=[helper.make_opsetid("", opset), *domains])
+    m.ir_version = 8
+    onnx.save(m, path)
+    return path
+
+
+def simple(path, row=(1, 0, 0, 5, 5, 0), extra=(), k=1, **kw):
+    """Every case gets the same map, moved east by its latitude."""
+    base = np.tile(np.array(row, "f4"), (1, 3, k, 1))
+    base[..., 0] /= k
+    pick = np.zeros((3, 6), "f4")
+    pick[0, 1] = 1
+    nodes = [helper.make_node("MatMul", ["place", "pick"], ["shift"]),
+             helper.make_node("Reshape", ["shift", "shape"], ["s4"]),
+             helper.make_node("Add", ["base", "s4"], ["maps"]), *extra]
+    return model(path, nodes, [("pick", pick), ("shape", np.array([1, 1, 1, 6])), ("base", base)], **kw)
+
+
+def test_a_good_file_answers_every_case(tmp_path):
+    x = package()
+    run = predict(simple(tmp_path / "m.onnx"), x)
+    assert run.maps.shape == (N, 3, 5, 6) and run.maps.dtype == np.float32
+    assert np.allclose(run.maps[:, 1, 0, 1], x["place"][:, 0], atol=1e-6)
+    assert np.allclose(run.maps[:, :, 0, 0], 1) and (run.maps[:, :, 1:, 0] == 0).all()
+    assert 0 < run.seconds < 5 and run.memory_mb < 1024
+
+
+@pytest.mark.parametrize("row", [(0.9, 0, 0, 5, 5, 0), (1, 0, 0, -5, 5, 0), (1, 0, 0, 5, float("nan"), 0),
+                                 (1, 0, 0, float("inf"), 5, 0), (1, 1e9, 0, 5, 5, 0)])
+def test_answers_that_are_not_maps_are_refused(tmp_path, row):
+    with pytest.raises(BadModel, match="map"):
+        predict(simple(tmp_path / "m.onnx", row), package())
+
+
+def test_six_ellipses_are_refused(tmp_path):
+    with pytest.raises(BadModel, match="shape"):
+        predict(simple(tmp_path / "m.onnx", k=6, out=(1, 3, 6, 6)), package())
+
+
+def test_only_known_inputs(tmp_path):
+    with pytest.raises(BadModel, match="input"):
+        predict(simple(tmp_path / "m.onnx", inputs=("place", "buoy_id")), package())
+
+
+def test_only_standard_operators(tmp_path):
+    odd = helper.make_node("Gelu", ["place"], ["unused"], domain="com.microsoft")
+    with pytest.raises(BadModel, match="operator"):
+        predict(simple(tmp_path / "m.onnx", extra=[odd], domains=[helper.make_opsetid("com.microsoft", 1)]), package())
+
+
+def test_no_outside_files(tmp_path):
+    path = simple(tmp_path / "m.onnx")
+    m = onnx.load(path)
+    onnx.external_data_helper.convert_model_to_external_data(m, location="weights.bin", size_threshold=0)
+    onnx.save(m, path)
+    with pytest.raises(BadModel, match="outside"):
+        predict(path, package())
+
+
+def test_too_big(tmp_path):
+    path = simple(tmp_path / "m.onnx")
+    path.write_bytes(path.read_bytes() + b"\0" * (10 * 1024 * 1024))
+    with pytest.raises(BadModel, match="10 MB"):
+        predict(path, package())
+
+
+def test_garbage_is_refused(tmp_path):
+    (tmp_path / "m.onnx").write_bytes(b"MZ\x90\0" * 500)
+    with pytest.raises(BadModel):
+        predict(tmp_path / "m.onnx", package())
+
+
+def loop(path, turns, body):
+    """A file that repeats `body` on a matrix before it answers."""
+    cond = helper.make_tensor_value_info("c_in", TensorProto.BOOL, [])
+    it = helper.make_tensor_value_info("i", TensorProto.INT64, [])
+    v = helper.make_tensor_value_info("v_in", TensorProto.FLOAT, None)
+    g = helper.make_graph([helper.make_node("Identity", ["c_in"], ["c_out"]), *body], "body", [it, cond, v],
+                          [helper.make_tensor_value_info("c_out", TensorProto.BOOL, []),
+                           helper.make_tensor_value_info("v_out", TensorProto.FLOAT, None)])
+    nodes = [helper.make_node("Loop", ["turns", "yes", "start"], ["end"], body=g),
+             helper.make_node("ReduceMean", ["end"], ["m"], keepdims=0),
+             helper.make_node("Mul", ["m", "zero"], ["z"]), helper.make_node("Add", ["base", "z"], ["maps"])]
+    base = np.tile(np.array([1, 0, 0, 5, 5, 0], "f4"), (1, 3, 1, 1))
+    return model(path, nodes, [("turns", np.array(turns)), ("yes", np.array(True)), ("zero", np.array(0, "f4")),
+                               ("start", np.ones((256, 256), "f4") / 256), ("base", base)])
+
+
+def test_an_endless_file_is_stopped(tmp_path):
+    slow = loop(tmp_path / "m.onnx", 10 ** 12, [helper.make_node("MatMul", ["v_in", "v_in"], ["v_out"])])
+    with pytest.raises(BadModel, match="second"):
+        predict(slow, package(2))
+
+
+def test_a_greedy_file_is_stopped(tmp_path):
+    grow = loop(tmp_path / "m.onnx", 14, [helper.make_node("Concat", ["v_in", "v_in"], ["v_out"], axis=0)])
+    with pytest.raises(BadModel, match="memory"):
+        predict(grow, package(2))
+
+
+def test_the_locked_child_cannot_open_anything(tmp_path):
+    code = f"""
+import importlib.util, os, socket
+spec = importlib.util.spec_from_file_location("sandbox", {str(runner.SANDBOX)!r})
+box = importlib.util.module_from_spec(spec); spec.loader.exec_module(box)
+box.lock({{"cpu": 5, "output": 4096, "memory": 2 ** 30}})
+for f in (lambda: open("/etc/hostname"), socket.socket, os.pipe, lambda: os.setuid(0)):
+    try:
+        f(); print("open")
+    except OSError:
+        print("shut")
+print(os.geteuid() != 0)
+"""
+    done = runner._start(tmp_path, "-c", code)
+    assert done.stdout.decode().split() == ["shut"] * 4 + ["True"], done.stderr.decode()
