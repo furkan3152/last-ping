@@ -1,50 +1,139 @@
 # Miner guide
 
-A miner is one file. You train it, examine it at home, put it on the web and write its fingerprint to the chain. Then you can
-switch your computer off.
+A miner is one file. You train it, examine it at home, write its fingerprint to the chain and put it on the web. Then you can switch
+your computer off.
+
+## Why join
+
+- **It costs almost nothing.** No server, no graphics card, nothing to keep online. A laptop trains a file in a minute.
+- **The prize is open.** You are not paid from what others earn. What nobody has earned is burned, on the first live night all of it. Your
+  step is paid from there.
+- **You know where you stand before you enter.** The exam runs on your own computer, with the same code and the same nights.
+- **Your step stays yours.** When somebody overtakes you, that miner is paid for what comes on top, and you keep the pay for your own part until
+  it has faded.
+- **Nobody decides about you.** The sea says who was right, and everybody can compute your payment again.
+
+On the testnet the coins have no value. There you do it to be first on the line, or for the fun of beating the sea.
 
 ## 1. Train and examine
 
-Works on Windows, macOS and Linux with Python 3.11 or newer. No graphics card.
+In the browser, without installing anything: [open the notebook in Colab](https://colab.research.google.com/github/furkan3152/last-ping/blob/main/docs/first-file.ipynb).
+
+On your own computer, Windows, macOS or Linux with Python 3.11 or newer:
 
 ```bash
 pip install "lastping[train] @ git+https://github.com/furkan3152/last-ping"
 
-lastping train my.onnx --until 2026-12-05     # downloads the published training set (56 MB) once, then learns for a minute
-lastping exam my.onnx                         # the last 14 finished nights, scored exactly as the subnet does it
+lastping train my.onnx --kind wind --until 2026-12-05     # downloads the training set (55 MB) once, then learns for a minute
+lastping exam my.onnx                                     # the last 14 finished nights, scored exactly as the subnet does it
 ```
 
 On Linux add `--extra-index-url https://download.pytorch.org/whl/cpu` to the first line. Otherwise pip also downloads several gigabytes of
 graphics card software that nobody needs here.
 
-`--until` keeps the last nights out of the training, so that the exam is fair. `lastping exam` prints your score, the score of the best
-file so far, the difference in search area, and how many five-night exams you would have passed.
+`--until` keeps the last nights out of the training, so that the exam is fair. `lastping exam` prints for every night your score, the score of
+the file you have to beat, and the difference in search area. At the end it says in how many windows of five nights you would have got in.
 
-This trains the starter network that every miner is given. It will not pass: it has to beat the best file so far by 2%.
+This first file will not get in. It is one of those that we give to everybody.
 
 ## 2. Make it better
 
-`--kind` offers what we have tried ourselves:
+The kit makes everything that stands on the line unpaid:
 
-| Kind | What it is | Against the one above |
+| Command | What it is | Search area |
 |---|---|--:|
-| `plain` | formula: track, current and wind, weighted | |
-| `starter` | small network on a few hand-made features | 24% less sea |
-| `strong` | formula with 1,368 inputs | 5% less |
-| `wind` | network that also sees how this very object followed the wind on past days | 11% less |
+| `--kind plain` | formula: the last movement, current and wind, weighted | |
+| `--kind starter` | small network on a few features made by hand | 26% less than `plain` |
+| `--kind strong` | formula with 8,710 inputs | 12% less than `starter` |
+| `--kind wind` | network that also sees how this very object followed the wind on the days before | 4% less than `strong` |
+| `--kind wind --networks 5`, with four times the examples | five of them, averaged | 5% less than `wind` |
 
-Averaging five `wind` networks and training on more start hours gave another 3%.
+The last one is the file to beat. For it we made examples for four start hours a day instead of one, straight from the public sources:
+`lastping dataset 2026-11-25 2026-12-20 more.npz --hours 0,6,12,18`. NOAA lists buoy reports for 30 days.
 
-You are free to do something entirely different. Only the file counts. Ideas we have not tried, or not far enough:
+### Try an idea of your own
 
-- more seasons. Our training set covers ten weeks. `lastping dataset` builds one from the public sources for any nights that they still hold
-- reading the whole track with a network instead of features made by hand
-- treating buoys with and without a sea anchor differently. Their tracks give them away
-- tides and the daily turn of the wind near the coast
+You do not need to write a network. Say in one small class what it should know as well, and the kit does the rest:
 
-When live nights are finished they become training material: `lastping dataset 2026-12-24 2027-01-05 new.npz --from-record https://furkan3152.github.io/last-ping-record`
+```python
+class Idea(torch.nn.Module):
+    def forward(self, f, place, **x):                  # every input of the exam by its name
+        ...
+        return arrows, numbers                         # what the network should look at as well
+```
 
-## 3. What the file must look like
+```bash
+lastping train my.onnx --kind wind --idea examples/where.py --until 2026-12-05
+```
+
+[examples/where.py](../examples/where.py) tells the network where on Earth it is. IDEA_RESULT
+
+You are free to do something entirely different. Only the file counts. Things that we have not tried, or not far enough:
+
+- reading the whole track with a network, instead of features made by hand
+- buoys with and without a sea anchor. Their tracks give them away
+- tides, and the daily turn of the wind near a coast
+- **the forecast of the currents.** Every live night has it, for 12, 36 and 60 hours ahead. The training set does not, because nobody keeps old
+  forecasts. A file that learns from live nights can see what ours never saw
+- more seasons. The training set covers ten weeks
+
+Live nights become training material as soon as they are finished:
+`lastping dataset 2026-12-24 2027-01-05 new.npz --from-record https://furkan3152.github.io/last-ping-record`
+
+## 3. Enter
+
+This part needs Linux, macOS or [WSL 2](https://learn.microsoft.com/windows/wsl/install), because the Bittensor library has no
+Windows version.
+
+```bash
+pip install "lastping[chain] @ git+https://github.com/furkan3152/last-ping"
+btcli wallet create -w miner -H default           # write the words down, they are the only way back
+btcli wallet balance -w miner -n test             # shows your address
+```
+
+You have no test TAO? The [faucet](https://taoswap.org/testnet-faucet) gives some to any address. Joining the subnet costs a small
+fraction of one.
+
+```bash
+lastping join --wallet miner
+
+lastping lock my.onnx --url https://example.org/my.onnx --wallet miner       # nobody can see the file yet
+# now put my.onnx at that address
+lastping lock my.onnx --url https://example.org/my.onnx --check              # does the address serve this very file?
+```
+
+**Lock first, publish afterwards.** Whoever locks a file first owns it. If you put it on the web before, somebody could lock it before you.
+
+The address must be https. The "raw" address of a file in a public GitHub repository will do. The file has to be there before 06:00 UTC of the
+next day, and may go as soon as `lastping status` lists it: the public record keeps a copy.
+
+## 4. The race
+
+| Day | What happens |
+|---|---|
+| 0 | you lock |
+| 1 | your file answers its first night |
+| 8 | five nights are finished. If your file needed at least 2% less sea than the best file before it, it is on the line and paid |
+| later | not yet? It stays in the race. Every new night the last five count again |
+
+You may lock one new file a day. Your newest three stay in the race. A night on which your file gives no valid answer starts your row again,
+and after five of those in a row the file is out.
+
+`lastping status` shows how everybody stands. The same is on the [page](https://furkan3152.github.io/last-ping/#champions).
+
+## 5. What you earn
+
+The pool is the miners' part of the subnet's emission. A step is paid by its size, and its pay halves every 30 days:
+
+| You need less sea by | 2% | 5% | 10% | 15% | 20% | 25% |
+|---|--:|--:|--:|--:|--:|--:|
+| Part of the pool on the first day | 7% | 18% | 37% | 56% | 78% | 100% |
+| All in all, in days of the whole pool | 3 | 8 | 16 | 25 | 34 | 44 |
+
+It depends only on what the file still saves. It does not depend on how many others there are. If the pool is not enough for everybody, all are
+cut by the same factor. Why the pay fades: [a place on the line is a patent, not a pension](design.md#a-place-on-the-line-is-a-patent-not-a-pension).
+
+## What the file must look like
 
 One ONNX file. `lastping exam` checks all of this.
 
@@ -52,7 +141,7 @@ One ONNX file. `lastping exam` checks all of this.
 |---|---|
 | size | 10 MB, everything inside the file |
 | operators | standard ONNX only |
-| time | 5 seconds of one processor core for all questions of a night |
+| time | 5 seconds of processor time for all questions of a night. Stay below 3 on your own computer, the validator's may be slower |
 | memory | 1 GB |
 | output | one, called `maps`, shape `[1, 3, k, 6]` with `k` up to 5 |
 
@@ -64,58 +153,20 @@ It is asked one question at a time and may use any of these inputs, all `float32
 | `track_ok` | 1, 121 | 1 where that hour is known |
 | `wind` | 1, 33, 2 | wind at 10 m, m/s east and north, every 6 hours from -120 to +72 |
 | `current` | 1, 4, 5, 5, 2 | HYCOM surface current, m/s, at -36, +12, +36 and +60 hours, on a grid 40 km apart around the last position. Rows go north, columns go east |
-| `current_ok` | 1, 4, 5, 5 | 0 over land |
+| `current_ok` | 1, 4, 5, 5 | 0 over land, and where there is no forecast |
 | `satellite`, `satellite_ok` | 1, 5, 5, 2 and 1, 5, 5 | current seen by satellite two days earlier, same grid |
 | `place` | 1, 3 | latitude, longitude, age of the last report in hours |
 
 Each row of `maps[0, h]` is one ellipse for 24, 48 or 72 hours: weight, km east, km north, size 1, size 2, angle of axis 1 from east
-towards north. Weights are positive and sum to 1. The shape is a Student t with 4 degrees of freedom, so it has soft, wide edges.
+towards north in radians. Weights are positive and sum to 1. The shape is a Student t with 4 degrees of freedom, so it has soft, wide edges.
 
-## 4. Enter
-
-This part needs Linux, macOS or [WSL 2](https://learn.microsoft.com/windows/wsl/install), because the Bittensor library has no
-Windows version.
-
-```bash
-pip install "lastping[chain] @ git+https://github.com/furkan3152/last-ping"
-btcli wallet create -w miner -H default           # write the words down, they are the only way back
-btcli wallet balance -w miner -n test             # shows your address. Joining costs a small amount of test TAO
-
-lastping join --wallet miner
-lastping lock my.onnx --url https://example.org/my.onnx --wallet miner
-```
-
-The address must serve this very file over https until the first night has been asked. A file in a public GitHub repository will
-do: use the "raw" address. `lastping lock` downloads it first and refuses if a single byte differs.
-
-You have no test TAO? Ask in the [Bittensor Discord](https://discord.gg/bittensor), or open an issue here.
-
-## 5. Wait eight days
-
-| Day | What happens |
-|---|---|
-| 0 | you lock |
-| 1 to 5 | your file answers five nights |
-| 8 | the last buoys of your exam report, the verdict falls |
-| from then on | if you passed you are measured and paid every day |
-
-`lastping status` shows the line. The same is on the [page](https://furkan3152.github.io/last-ping/#champions).
-
-## What you earn
-
-The pool is the miners' share of the subnet's emission. You earn the part `ln(area before you / your area) / ln 2` of it:
-
-| You need less sea by | 2% | 5% | 10% | 20% | 50% |
-|---|--:|--:|--:|--:|--:|
-| Part of the pool | 2.9% | 7.4% | 15.2% | 32.2% | 100% |
-
-You keep it while your step still holds, no matter who comes after you. If you do not pass you earn nothing and may lock again.
-You have one file in the exam at a time: a new lock takes the place of a file of yours that is still in its exam.
-
-On the testnet the coins have no value. You would do it to be on the line, or for the fun of beating the sea.
+A training set is a NumPy file. `lastping.kit.dataset.Dataset.load("a.npz", "b.npz")` gives the inputs in these very units, `d.inputs["track"]`
+and so on, and the truth as `d.xy`: kilometres east and north after 24, 48 and 72 hours, NaN where nobody knows.
 
 ## House rules
 
 - One person, one honest account. A second one brings no advantage.
-- The file becomes public when you lock it. The record keeps a copy, and anybody may build on it.
+- The file becomes public. The record keeps a copy, and anybody may build on it. That includes you, on the files of all others.
 - The owner's own entries carry a label. They follow the same rules, and the chain burns whatever the owner's key would earn.
+- Something does not work? [Open an issue](https://github.com/furkan3152/last-ping/issues) or ask in the
+  [Bittensor Discord](https://discord.gg/bittensor).

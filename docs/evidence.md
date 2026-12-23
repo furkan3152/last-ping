@@ -2,47 +2,78 @@
 
 Every number here comes from a script in this repository and from public data. The last section says what we could not show.
 
+| | |
+|---|---|
+| [The rehearsal](#the-rehearsal) | 29 past nights with honest files and cheats, scored and paid by the rules |
+| [Which rule stops what](#which-rule-stops-what) | the same scores paid under other rules |
+| [Luck](#luck) | 24 equal files try to get in by chance |
+| [Three validators, one of them lies](#three-validators-one-of-them-lies) | what the chain makes of it |
+| [Buoys that really went silent](#buoys-that-really-went-silent) | the service itself, not the exam |
+| [A tracker that reports rarely](#a-tracker-that-reports-rarely) | every 3, 6, 12 or 24 hours instead of every hour |
+| [Four doubts](#four-doubts) | what a scientist would ask |
+| [Repeat it](#repeat-it) | the commands |
+
 ## The rehearsal
 
 Before the start we let the nightly job run over 29 past nights, 25 November to 23 December 2026, as if each one were today. All files
-had learned only from nights up to 21 November. Four of them were locked on the way, as real miners would do.
+had learned only from nights up to 21 November. Three files played honest miners and five played cheats. They were locked on the way, as
+real miners would do.
 
-Real: the buoys, the winds, the currents, the places where the buoys turned up, the code, the scores. Not real: the chain. Nobody was
-paid. All files are ours.
+Real: the buoys, the winds, the currents, the places where the buoys turned up, the code, the scores. Not real: the miners and the chain.
+**All eight files are ours, and nobody was paid.**
 
-The tables cover the 16 nights that every file has answered and whose truth is known: 5 to 20 December, 1,229 buoys, 55,309 places.
+**What did the exam say?** 26 nights are finished.
+
+| Locked on | File | | Less or more sea than the best file before it | Result | Pay at the end, part of the pool |
+|---|---|---|--:|---|--:|
+| 25 Nov | Past winds: learns how much this object catches the wind | honest | -3.8% | on the line after 5 nights | 8.2% |
+| 27 Nov | An exact copy of it | cheat | 0.0% | still outside after 23 nights | 0 |
+| 28 Nov | The same file, every number changed by 1% | cheat | +0.3% | still outside | 0 |
+| 29 Nov | The same recipe, trained with new luck | cheat | +0.3% | still outside | 0 |
+| 30 Nov | Three published files joined into one | cheat | -1.4% | still outside | 0 |
+| 4 Dec | Five networks, four times the examples | honest | -3.4% | on the line after 5 nights | 12.6% |
+| 6 Dec | The file above, but with areas drawn 30% smaller than it believes | cheat | +2.1% | still outside | 0 |
+| 9 Dec | Currents around: also asks how the current changes around the object | honest | -9.0% | on the line after 5 nights | 29.8% |
+| | Not earned by anybody, burned | | | | 49.4% |
+
+The first step had been fading for three weeks at the end, that is why it earns less than half of what it started with.
+
+The tables below cover the 11 nights that all files have answered and whose truth is known: 10 to 20 December, 1,221 buoys, 38,154 places.
 
 **How far off is the best single guess?** Kilometres, typical buoy (median).
 
 | | 24 h | 48 h | 72 h |
 |---|--:|--:|--:|
-| It stayed where it was | 16.4 | 30.7 | 43.6 |
-| It kept yesterday's speed | 9.9 | 21.3 | 33.8 |
-| Plain formula | 7.7 | 15.8 | 24.3 |
-| Starter network | 6.8 | 14.1 | 21.8 |
-| Strong formula | 6.3 | 13.4 | 20.6 |
-| Past winds (first champion) | 6.1 | 12.9 | 20.3 |
-| Five networks (second champion) | 6.0 | 12.7 | 20.0 |
+| It stayed where it was | 16.5 | 31.0 | 44.4 |
+| It kept yesterday's speed | 10.1 | 21.8 | 34.7 |
+| Plain formula | 7.7 | 16.0 | 24.7 |
+| Starter network, given to every miner | 6.9 | 14.2 | 22.0 |
+| Strong formula, the best one we could build | 6.2 | 13.2 | 20.8 |
+| Past winds | 6.2 | 13.0 | 20.5 |
+| Five networks | 6.0 | 12.7 | 20.1 |
+| Currents around | 5.9 | 12.1 | 18.9 |
 
 **How much sea has to be searched until it is found?** Square kilometres, most likely water first.
 
 | | 24 h | 48 h | 72 h |
 |---|--:|--:|--:|
-| Plain formula | 184 | 794 | 1,859 |
-| Starter network | 146 | 625 | 1,502 |
-| Strong formula | 124 | 561 | 1,351 |
-| Past winds | 119 | 520 | 1,296 |
-| Five networks | 114 | 508 | 1,260 |
+| Plain formula | 188 | 819 | 1,926 |
+| Starter network | 151 | 628 | 1,537 |
+| Strong formula | 119 | 546 | 1,363 |
+| Past winds | 121 | 535 | 1,338 |
+| Five networks | 115 | 510 | 1,258 |
+| Currents around | 108 | 461 | 1,115 |
 
 **Is the map honest?** Share of buoys found inside the area that is said to hold 90%.
 
 | | 24 h | 48 h | 72 h |
 |---|--:|--:|--:|
-| Plain formula | 91.3% | 91.7% | 91.7% |
-| Starter network | 92.1% | 92.3% | 92.3% |
-| Strong formula | 91.0% | 91.3% | 91.5% |
-| Past winds | 92.4% | 92.2% | 92.3% |
-| Five networks | 93.6% | 93.3% | 93.4% |
+| Plain formula | 90.6% | 91.3% | 91.3% |
+| Starter network | 92.2% | 91.9% | 92.0% |
+| Strong formula | 91.4% | 91.5% | 91.6% |
+| Past winds | 92.5% | 91.7% | 91.9% |
+| Five networks | 93.6% | 93.0% | 92.9% |
+| Currents around | 93.1% | 92.5% | 92.9% |
 
 The maps are slightly too careful. There is a little to win here for a miner.
 
@@ -50,56 +81,141 @@ The maps are slightly too careful. There is a little to win here for a miner.
 
 | | area | smaller on |
 |---|--:|--:|
-| Starter network against plain formula | -24.4% | 16 of 16 nights |
-| Strong formula against starter network | -5.0% | 16 of 16 |
-| Past winds against strong formula | -10.8% | 16 of 16 |
-| Five networks against past winds | -3.1% | 16 of 16 |
+| Strong formula against plain formula | -34.6% | 11 of 11 nights |
+| Past winds against strong formula | -3.7% | 11 of 11 |
+| Five networks against past winds | -4.6% | 11 of 11 |
+| Currents around against five networks | -9.4% | 11 of 11 |
 
-**What would have been paid?** Exams and shares as the rules gave them.
+The live line starts higher than the rehearsal did: everything that our own kit can make stands on it unpaid, five files up to "Five networks".
+A miner starts from there, and we do not pay ourselves for what we give away.
 
-| Locked on | File | Exam against the best before it | Result | Share at the end |
-|---|---|--:|---|--:|
-| 25 Nov | Past winds | -10.9% | champion | 15.9% |
-| 27 Nov | An exact copy of it | 0.0% | failed | 0 |
-| 29 Nov | The same recipe, trained with other random numbers | +0.1% | failed | 0 |
-| 4 Dec | Five networks, four times the examples | -2.8% | champion | 4.8% |
-| | Burned | | | 79.3% |
+## Which rule stops what
+
+The same nights and the same scores, paid under other rules.
+
+| | to the honest files | to the cheats | burned |
+|---|--:|--:|--:|
+| **Our rules** | 50.6% | 0.0% | 49.4% |
+| Our rules, and 60 more accounts lock the best file again | 50.6% | 0.0% | 49.4% |
+| Everybody is paid for how good the file is | 71.1% | 28.9% | 0.0% |
+| The same, and 60 more accounts | 2.7% | 97.3% | 0.0% |
+| Any step counts, not only 2% and more | 47.8% | 2.5% | 49.7% |
+| What nobody has earned is handed out as well | 100.0% | 0.0% | 0.0% |
+
+Read it like this. **Paying the step and not the quality** is what stops copies and crowds: it is the one rule without which everything
+falls. **The 2%** stops the file that joins three published ones, a trick of one minute that really makes maps 1.4% better. **The five nights**
+change nothing in this table, because these five cheats fail for other reasons. What they are good for shows the next test. And
+**burning** is not a protection, it is honesty about how much was achieved.
 
 ## Luck
 
-If somebody trains the same recipe again and again, how often does a file pass by chance? We trained eight, let each challenge each in
-every window of five nights, and counted: **0 of 1,344 exams passed.** The luckiest file was 1.62% smaller, 2% is needed. Had all of
-them been let in, luck would have earned them 0.16% of the pool on average and 1.0% at best.
+If somebody trains the same recipe again and again, how often does a file get in by chance? We trained 24 equal files. One of them stood
+on the line, the other 23 raced against it for 26 nights, each under its own account.
+
+| 23 accounts, equal files | get in | part of the pool, average day | luckiest day |
+|---|--:|--:|--:|
+| **Our rules**: five nights in a row, 2% less sea | 0 | 0.00% | 0.00% |
+| One night is enough | 1 | 0.39% | 1.56% |
+| Any step counts | 14 | 0.64% | 1.86% |
+| One night is enough and any step counts | 23 | 0.99% | 5.37% |
+
+We also let each of the 24 challenge each other one in every window of five nights: 0 of 12,144 exams passed. The luckiest needed 1.71% less
+sea, 2% is asked for. So the margin is not wide. More accounts than ours, or a year of nights, would sooner or later push one through. It
+would earn 7% of the pool on its first day at most, and only for as long as its luck holds, because its step is measured again every night.
+
+## Three validators, one of them lies
+
+A private Bittensor chain with three validators and eight miners. The miners are the files of the rehearsal. Every validator works out the
+payment from the public record. Two of them send what comes out. The third gives its whole vote to a cheat.
+
+| UID | who | stake | trust in its vote | miners' part |
+|--:|---|--:|--:|--:|
+| 0 | validator 1, owner | 42% | 1.00 | 49.4%, burned |
+| 1 | validator 2 | 28% | 1.00 | |
+| 2 | validator 3, lies for "Bluff" | 25% | 0.00 | |
+| 3 | miner, Past winds | | | 8.2% |
+| 4 | miner, Exact copy (cheat) | | | 0.0% |
+| 5 | miner, Nearly a copy (cheat) | | | 0.0% |
+| 6 | miner, Same recipe, new luck (cheat) | | | 0.0% |
+| 7 | miner, Average (cheat) | | | 0.0% |
+| 8 | miner, Five networks | | | 12.6% |
+| 9 | miner, Bluff (cheat) | | | 0.0% |
+| 10 | miner, Currents around | | | 29.8% |
+
+The liar moved nothing, and the payments on the chain are the ones in the record. A liar with more than half of the stake would win, as on every
+Bittensor subnet. But everybody could show it, because the honest payment can be recomputed from public data.
+
+This was one of our machines, with keys made for the test. The live subnet has one validator so far. `tools/private_chain.py` repeats it.
+
+## Buoys that really went silent
+
+In the exam the buoys never stop talking, we only pretend. That is needed, because otherwise nobody would know who was right. But some do go
+silent, and a few come back. The service watches for them every night: a buoy that has sent nothing for a day gets a map, made with the best
+file and with nothing that was known only later. If it is heard again within three days, the map is marked.
+
+From 25 November to 21 December 44 buoys went silent for a day or longer. Six of them were heard again within three days, typically after 46 hours
+and 57 km away from the last ping.
+
+| | inside the 90% area | typical miss | typical area until found |
+|---|--:|--:|--:|
+| Strong formula | 6 of 6 | 13.9 km | 702 km² |
+| Five networks | 6 of 6 | 9.7 km | 325 km² |
+| Currents around | 6 of 6 | 14.0 km | 921 km² |
+
+Six are far too few to say which file is better. They show that the maps also hold when the silence is real.
+
+There is a larger group beside it: buoys of the exam that could not be found after 24 hours and turned up after 48 or 72. That happened 92
+times. 83 to 87% of them lay inside the 90% area, less than the 92% of all others. So a buoy that falls silent is a little harder than one that does
+not, and the maps are a little too sure about it.
+
+On the live page the list of silent buoys renews itself every night. `tools/silences.py` made this table.
+
+## A tracker that reports rarely
+
+The buoys of the exam report every hour. Many trackers report every few hours to save power and money. So we threw away most of the reports and
+asked "Five networks" again.
+
+| one report every | typical miss after 24 h | 48 h | 72 h | area by the whole score | inside its 90% area, 24 h | 48 h | 72 h |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| hour | 6.0 km | 12.7 km | 20.1 km | | 94% | 93% | 93% |
+| 3 hours | 6.2 km | 12.9 km | 20.2 km | +4% | 93% | 93% | 93% |
+| 6 hours | 6.5 km | 13.2 km | 20.5 km | +8% | 94% | 93% | 93% |
+| 12 hours | 6.6 km | 13.6 km | 21.0 km | +14% | 94% | 93% | 93% |
+| 24 hours | 7.0 km | 14.0 km | 21.6 km | +26% | 90% | 91% | 92% |
+
+The maps grow, but they stay honest. That is no accident: our networks learned from thinned copies of the tracks as well. The exam does not ask
+for this, so another miner's file may not have learned it. For trackers slower than every three hours the page and the command line therefore take
+the best of the networks that did.
 
 ## Four doubts
 
 **1. Does it only know these buoys by heart?** No. A network that had learned from one half of the buoys was examined on the other half. It
-needed 32% less sea than the plain formula trained in the same way. Knowing the buoys brings another 5%.
+needed 33% less sea than the plain formula trained in the same way. Knowing the buoys brings another 5%.
 
 **2. Does it work on a kind of object it has never seen?** Partly. A network that had learned only from buoys hanging on a sea anchor was
-examined on buoys that float freely. It needed 28% less sea than the plain formula. A network that had also learned from free buoys needed
-27% less again. So a file made for a kind of object is worth a lot, and this is the reason for the
+examined on buoys that float freely. It needed 30% less sea than the plain formula. A network that had also learned from free buoys needed
+25% less again. So a file made for a kind of object is worth a lot, and this is the reason for the
 [private exam](business.md#what-is-free-and-what-is-paid).
 
-**3. Does it really learn how this object follows the wind?** Yes. The network with past winds needs 15.5% less sea than the starter
-network, which sees none. When every buoy was given the past winds of another buoy from the same night, the advantage was gone (+0.5%).
+**3. Does it really learn how this object follows the wind?** Yes. The network with past winds needs 15% less sea than the starter
+network, which sees none. When every buoy was given the past winds of another buoy from the same night, the advantage was gone (+1.0%).
 
 **4. Does a file grow old?** Not within weeks. A network that had learned from 21 nights from 14 October on was as good in mid December as one
-that had learned from the 21 nights before 22 November (+0.1%). More examples help: with 39 nights it is 4.3% better.
+that had learned from the 21 nights before 22 November (+0.6%). More examples help: with 39 nights it is 4% better.
 
 And one from research. [Rabault, Dagestad and Hope](https://arxiv.org/abs/2608.21875), whose paper grew out of the DARPA challenge,
 tested models on a year of drifting buoys. A simple formula did as well as a neural network. That is a fair warning, so we built the
-strongest formula we could, with 1,368 inputs. It beats our starter network. But given the same past winds, a network needs 11% less sea
-than the formula, on every night.
+strongest formula we could, with 8,710 inputs. It needs 12% less sea than our starter network. The network with past winds is only 4% better
+than that formula. Five networks are 8% better, "Currents around" is 17% better, each on every night.
 
 For comparison with a common drift calculator: a formula that knows only the maps of current and wind, with the best possible
-settings for these buoys, misses by 11.6, 21.6 and 31.1 km. It had to do without current forecasts, because nobody keeps old ones. So had
-all other files in the rehearsal.
+setting for each kind of buoy, misses by 10.9, 20.5 and 29.6 km. It had to do without current forecasts, because nobody keeps old ones. So
+had all other files in the rehearsal.
 
 ## Same answer on another computer
 
-`lastping verify` runs the published files again on your machine. The page runs the best published file inside the browser, on lighter maps. On the
-night we compared, the centre of its search area was off by 3% of the area's width for the typical buoy.
+`lastping verify` runs the published files again on your machine. The [page](https://furkan3152.github.io/last-ping/#check) does the same inside
+your browser: one night, over a thousand questions, all files, in less than a minute.
 
 The chain part, from opening the subnet to a copy that earns nothing, runs as a test on a private chain:
 [tests/test_chain_local.py](../tests/test_chain_local.py).
@@ -112,13 +228,15 @@ git clone https://github.com/furkan3152/last-ping-record ../record
 pip install -e ".[train]"
 
 lastping verify all --record ../record/rehearsal                                  # answers, scores and shares
-python tools/evidence.py --record ../record/rehearsal                             # the tables, one minute
-python tools/luck.py --data ../record/training/*.npz                              # luck, about ten minutes
-python tools/checks.py --data ../record/training/*.npz --anchor ../record/training/anchor.csv     # the doubts, about ten minutes
+python tools/evidence.py --record ../record/rehearsal --rare five-networks        # the tables, five minutes
+python tools/cheats.py --record ../record/rehearsal                               # other rules, some seconds
+python tools/luck.py --data ../record/training/*.npz                              # luck, over an hour on four cores
+python tools/checks.py --data ../record/training/*.npz --anchor ../record/training/anchor.csv     # the doubts, ten minutes
+python tools/private_chain.py --record ../record/rehearsal                        # three validators, needs Docker
 ```
 
-`tools/rehearsal.py` made the rehearsal. The three files that we made for the contest are not public yet: until their successors are locked
-on the live subnet, anybody could lock them first. Their hashes and answers are in the record.
+`tools/rehearsal.py` made the rehearsal. The file "Currents around" is not public yet: it is our own entry for the live subnet, and until it is
+locked there, anybody could lock it first. Its hash and all its answers are in the record.
 
 ## What we could not show
 
@@ -128,3 +246,4 @@ on the live subnet, anybody could lock them first. Their hashes and answers are 
 - We chose our ideas while looking at some of the same nights. The real proof is the live exam, where files are locked before the
   night exists.
 - Buoy reports for the rehearsal were read weeks later. A live night misses the few that come in late, or are corrected afterwards.
+- No miner from outside has taken part yet. All cheats are the ones that we could think of ourselves.

@@ -7,7 +7,7 @@ torch = pytest.importorskip("torch")
 
 from lastping.config import WIND_HOURS
 from lastping.kit.dataset import thin
-from lastping.kit.features import RECIPES, WINDY, Extend, Features, Scene, lag_drift, solve
+from lastping.kit.features import RECIPES, WINDY, Extend, Features, Scene, lag_drift, solve, turn
 from lastping.kit.net import KINDS, Head, Model, Products, export, surprise
 from lastping.runner import predict
 
@@ -57,7 +57,6 @@ def test_inertial_circles_are_continued():
     s = Scene()(**x)
     future, _, _ = Extend()(s)
     want = torch.tensor((way(np.array([day])) - way(np.array([0.0])))[0], dtype=torch.float32)
-    from lastping.kit.features import turn
     got = turn(future[:, 5, 0], s["u"], back=True)
     assert torch.allclose(got, want.expand(4, 2), atol=0.35)
     plain = turn(future[:, 1, 0], s["u"], back=True)
@@ -80,7 +79,6 @@ def test_wind_push_is_learned_from_the_track():
     x["wind"] = torch.from_numpy(np.repeat(w[None], 4, 0).astype("f4"))
     s = Scene()(**x)
     future, _, _ = Extend(RECIPES + WINDY)(s)
-    from lastping.kit.features import turn
     want = torch.tensor(way(np.array([24.0]))[0], dtype=torch.float32)
     got = turn(future[:, :, 0], s["u"][:, None], back=True)
     miss = (got - want).norm(dim=-1)[0]
@@ -234,3 +232,41 @@ def test_the_published_files_keep_their_head():
         centre, wide = (m * run.maps[..., 1:3]).sum(2), run.maps[..., 3:5].max((2, 3))
         assert (np.hypot(*(centre[:, 0] - [12, 5]).T) < 13).all() and (np.hypot(*centre[:, 2].T) < 90).all(), (name, centre)
         assert (wide < [40, 80, 120]).all(), (name, wide)
+
+
+class Downstream(torch.nn.Module):
+    """An idea as a miner would write it: the current 80 km to the east, and the length of the last day's drift."""
+
+    def forward(self, f, **x):
+        return x["current"][:, 0, 2, 4][:, None], x["track"][:, 24].norm(dim=1, keepdim=True)
+
+
+def small_set(n=96):
+    from lastping.kit.dataset import Dataset
+
+    r = np.random.default_rng(3)
+    x = {k: v.numpy().copy() for k, v in scene(straight, n=n).items()}
+    way = r.normal(0, 12, (n, 1, 2)).astype("f4")
+    x["track"] = way * (HOURS / 24)[None, :, None].astype("f4") + r.normal(0, 0.3, (n, 121, 2)).astype("f4")
+    x["track"] -= x["track"][:, :1]
+    x["current"] = r.normal(0, 0.3, x["current"].shape).astype("f4")
+    return Dataset(x, way * np.array([1, 2, 3], "f4")[None, :, None], np.array(["1"] * n), np.array(["2026-11-01"] * n, "datetime64[D]"),
+                   np.zeros(n, "i1"))
+
+
+def test_an_own_idea_is_one_small_class(tmp_path):
+    from lastping.kit.train import train
+
+    d = small_set()
+    plain, own = train("wind", d), train("wind", d, seeds=(0, 1), idea=Downstream())
+    assert len(own[0].head.mean) == len(plain[0].head.mean) + 3                 # one vector and one number more
+    x = {k: torch.from_numpy(v[:5]) for k, v in d.inputs.items()}
+    vectors = own[0].features(**x)["vectors"][:, -1] - turn(x["current"][:, 0, 2, 4], own[0].features(**x)["u"])
+    assert vectors.abs().max() < 1e-5                                           # the kit turns it like everything else
+    export(own, tmp_path / "own.onnx")
+    with torch.no_grad():
+        want = torch.cat([m(**x) for m in own], 2)
+    got = predict(tmp_path / "own.onnx", {k: v.numpy() for k, v in x.items()}).maps
+    assert np.allclose(got[:, :, :2, 1:5], want[..., 1:5], atol=1e-2)
+    with pytest.raises(ValueError, match="network"):
+        train("strong", d, idea=Downstream())

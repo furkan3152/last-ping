@@ -152,11 +152,15 @@ def lag_drift(track, ok):
 
 
 class Features(nn.Module):
-    """All numbers the published models look at. `wind=True` adds how the object answered past winds."""
+    """All numbers the published models look at. `wind=True` adds how the object answered past winds.
 
-    def __init__(self, wind=False):
+    `idea` is a module of your own. It is called with these features and the raw inputs, and returns what the network should know as well:
+    vectors [N, any, 2] east and north, and plain numbers [N, any]. Nothing in it is learned.
+    """
+
+    def __init__(self, wind=False, idea=None):
         super().__init__()
-        self.wind = wind
+        self.wind, self.idea = wind, idea
         self.scene = Scene()
         self.extend = Extend(RECIPES + WINDY if wind else RECIPES)
         ahead = torch.tensor(WIND_HOURS)
@@ -185,5 +189,10 @@ class Features(nn.Module):
             vectors += [past, wind - past[:, :1]]
             numbers.append(torch.stack([low(past[:, 0]), low(wind[:, 0] - past[:, 0])], 1))
         numbers.append(torch.log1p(torch.stack([s["ok"][:, 1:25].sum(1), s["ok"][:, 1:].sum(1)], 1)))     # how much is known
-        return {"vectors": torch.cat(vectors, 1), "numbers": torch.cat(numbers, 1), "u": s["u"], "flip": s["flip"],
-                "days": (self.ahead + s["age"][:, None]) / 24}
+        f = {"vectors": torch.cat(vectors, 1), "numbers": torch.cat(numbers, 1), "u": s["u"], "flip": s["flip"],
+             "days": (self.ahead + s["age"][:, None]) / 24}
+        if self.idea is not None:
+            v, n = self.idea(f, **x)
+            v = turn(v, s["u"][:, None]) * s["flip"][:, None]
+            f = {**f, "vectors": torch.cat([f["vectors"], v], 1), "numbers": torch.cat([f["numbers"], n], 1)}
+        return f

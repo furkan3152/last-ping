@@ -21,23 +21,25 @@ DEFAULTS = {                 # learning rate, weight decay, passes over the data
 RARE = (1.5, 25.0)           # hours between two reports of a tracker that saves its battery
 
 
-def lessons(kind, inputs, xy, seed=0):
+def lessons(kind, inputs, xy, seed=0, idea=None):
     """What to learn from. A network sees half of the questions once more, as a tracker that reports rarely would ask them."""
     wind, hidden, _ = KINDS[kind]
-    f = features(wind, inputs)
+    if idea is not None and not hidden:
+        raise ValueError("an own idea needs a network: starter or wind")
+    f = features(wind, inputs, idea)
     if not hidden:
         return f, xy
     r = np.random.default_rng(seed)
     i = np.sort(r.choice(len(xy), len(xy) // 2, replace=False))
-    g = features(wind, thin(rows(inputs, i), np.exp(r.uniform(*np.log(RARE), len(i)))))
+    g = features(wind, thin(rows(inputs, i), np.exp(r.uniform(*np.log(RARE), len(i)))), idea)
     return {k: torch.cat([f[k], g[k]]) for k in f}, np.concatenate([xy, xy[i]])
 
 
-def features(wind, inputs, size=2048):
+def features(wind, inputs, idea=None, size=2048):
     """Features of many cases, worked out once because nothing in them is learned."""
     from .features import Features
 
-    net, parts = Features(wind).eval(), []
+    net, parts = Features(wind, idea).eval(), []
     with torch.no_grad():
         for i in range(0, len(inputs["place"]), size):
             parts.append(net(**{k: torch.from_numpy(v[i:i + size]) for k, v in inputs.items()}))
@@ -55,7 +57,7 @@ def fit(kind, f, xy, seed=0, lr=None, decay=None, epochs=None, batch=512, log=No
     epochs = epochs or (min(d[2], max(8, round(LOOKS / len(xy)))) if KINDS[kind][1] else d[2])
     torch.manual_seed(seed)
     order = torch.Generator().manual_seed(seed)
-    head = Head(kind)
+    head = Head(kind, f["vectors"].shape[1], f["numbers"].shape[1])
     y = aim(torch.from_numpy(np.asarray(xy, "f4")), f)
     few = torch.randperm(len(y), generator=order)[:40000]
     head.fit_scale(rows(f, few))
@@ -105,16 +107,14 @@ def report(maps, xy):
             "inside90": [float((swept <= area)[known[:, i], i].mean()) for i in range(3)], "cases": known.sum(0)}
 
 
-def assemble(kind, head):
-    m = Model(kind)
-    m.head = head
-    return m.eval()
+def assemble(kind, head, idea=None):
+    return Model(kind, head, idea).eval()
 
 
-def train(kind, d, seeds=(0,), log=None):
+def train(kind, d, seeds=(0,), log=None, idea=None):
     """From a training set to finished networks, one per seed. Ready for `export`."""
-    f, xy = lessons(kind, d.inputs, d.xy, seeds[0])
-    return [assemble(kind, fit(kind, f, xy, s, log=log)) for s in seeds]
+    f, xy = lessons(kind, d.inputs, d.xy, seeds[0], idea)
+    return [assemble(kind, fit(kind, f, xy, s, log=log), idea) for s in seeds]
 
 
 __all__ = ["KINDS", "assemble", "draw", "features", "fit", "lessons", "report", "train"]

@@ -1,0 +1,192 @@
+"""Weather buoys that broke loose: does a map made for small drifters hold for an object of several tonnes?
+
+    python tools/adrift.py --files five-networks=src/lastping/files/five-networks.onnx --cache adrift
+
+Now and then a weather buoy tears itself off its anchor and drifts away while its transmitter goes on. NOAA's archive holds the tracks of
+some of them. Every six hours of such a drift is a question here: this was its last ping, where will it be? The files were
+trained on small drifting buoys only. They have never seen an object like this one, and are told nothing that was not known then.
+"""
+
+import argparse
+import collections
+import csv
+import dataclasses
+import datetime as dt
+import io
+import json
+import pathlib
+import threading
+import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
+
+import numpy as np
+
+from lastping import watch
+from lastping.config import HORIZONS
+from lastping.geo import offset_km
+from lastping.sources import HYCOM_PAST, Grid, Reports, Sources, SourceNotReady, _dods, _get, midnight
+from lastping.view import world
+
+UTC, STEP_H = dt.timezone.utc, 6
+ARCHIVE = "https://osmc.noaa.gov/erddap/tabledap/OSMC_flattened.csv"
+CASES = (   # number in the archive, what it is, first and last day of the drift
+    ("6200442", "Weather buoy of the UK Met Office, 4.5 tonnes, North Atlantic", "2024-11-24", "2024-12-06"),
+    ("2300015", "Tropical weather buoy (RAMA), Indian Ocean, equator", "2024-11-05", "2024-12-20"),
+    ("2300012", "Tropical weather buoy (RAMA), Arabian Sea", "2025-09-14", "2025-10-14"),
+    ("1500009", "Tropical weather buoy (PIRATA), Atlantic, equator", "2025-12-25", "2026-02-07"),
+)
+
+
+@dataclasses.dataclass
+class Box:
+    """A part of the world, in grid steps of the ocean model. Old currents are slow to download as a whole."""
+    south: int
+    north: int
+    west: int
+    east: int
+
+
+class Nearby(Sources):
+    """The public sources of a past night, with currents only around one object."""
+
+    box, locks = None, collections.defaultdict(threading.Lock)
+
+    def _grid(self, name, unit, fetch):
+        with self.locks[self.cache, name]:                          # several nights are fetched at once and share some files
+            return super()._grid(name, unit, fetch)
+
+    def _fetch_current(self, run, step):
+        if step:
+            raise SourceNotReady("nobody keeps old current forecasts")
+        valid, b, parts = midnight(run) + dt.timedelta(hours=12), self.box, []
+        for c in "uv":
+            base = HYCOM_PAST.format(c=c, year=valid.year) + ".dods?"
+            hours = _dods(_get(base + "time", timeout=60), ">f8")
+            want = (valid - dt.datetime(2000, 1, 1, tzinfo=UTC)).total_seconds() / 3600
+            i = int(np.argmin(np.abs(hours - want)))
+            if abs(hours[i] - want) > 0.1:
+                raise SourceNotReady(f"no archived current for {valid}")
+            cut = f"[{b.south * 6}:6:{b.north * 6}][{b.west * 6}:6:{b.east * 6}]"
+            v = _dods(_get(f"{base}water_{c}.water_{c}[{i}:1:{i}][0:1:0]{cut}", timeout=60), ">i4")
+            v = v.reshape(b.north - b.south + 1, b.east - b.west + 1).astype("f4")
+            whole = np.full((709, 750), np.nan, "f4")
+            whole[b.south:b.north + 1, b.west:b.east + 1] = np.where(v <= -29999, np.nan, v * 0.001)
+            parts.append(whole)
+        return Grid(np.stack(parts), -80.0, 0.24, 0.0, 0.48, base)
+
+
+def track(code, first, last, cache):
+    """All positions of one buoy, from five days before the drift to three days after it."""
+    path = cache / f"{code}_{first}.csv"
+    if not path.exists():
+        a, b = dt.date.fromisoformat(first) - dt.timedelta(days=6), dt.date.fromisoformat(last) + dt.timedelta(days=4)
+        ask = f'platform_code,time,latitude,longitude&platform_code="{code}"&time>={a}T00:00:00Z&time<={b}T00:00:00Z&distinct()&orderBy("time")'
+        path.write_bytes(_get(f"{ARCHIVE}?{urllib.parse.quote(ask, safe='=&,()')}", timeout=120))
+    rows = [r for r in csv.reader(io.StringIO(path.read_text()))][2:]
+    rows = [(dt.datetime.fromisoformat(r[1].replace("Z", "+00:00")).timestamp(), float(r[2]), float(r[3])) for r in rows if "NaN" not in r[2:4]]
+    t, lat, lon = np.array(sorted(rows)).T
+    return Reports(np.full(len(t), code), t, lat, lon)
+
+
+def near(r, box=8.0):
+    """The box around the whole drift, in steps of the ocean model's thinned grid."""
+    lon = np.mod(r.lon, 360)
+    return Box(int((r.lat.min() - box + 80) / 0.24), int((r.lat.max() + box + 80) / 0.24),
+               max(0, int((lon.min() - box) / 0.48)), min(749, int((lon.max() + box) / 0.48)))
+
+
+def ask(code, first, last, files, cache, log=print):
+    r = track(code, first, last, cache)
+    source = Nearby(cache / code)
+    source.box = near(r) if np.ptp(np.mod(r.lon, 360)) < 180 else Box(0, 708, 0, 749)
+    start, end = (dt.datetime.fromisoformat(d).replace(tzinfo=UTC).timestamp() for d in (first, last))
+    cases, seen = [], set()
+    for x in np.arange(start, end + 1, STEP_H * 3600):
+        i = int(np.argmin(np.abs(r.time - x)))
+        if abs(r.time[i] - x) > 3 * 3600 or r.time[i] in seen:
+            continue
+        seen.add(r.time[i])
+        c = watch.one_case(code, Reports(r.code[:i + 1], r.time[:i + 1], r.lat[:i + 1], r.lon[:i + 1]))       # the last ping is the last it knows
+        if c is not None:
+            cases.append(c)
+    nights = sorted({dt.datetime.fromtimestamp(c["time"], UTC).date() for c in cases})
+    log(f"{code}: {len(r.time)} positions, {len(cases)} questions, maps of {len(nights)} nights")
+
+    def around(night):
+        path = cache / code / f"{night}.bin"
+        if not path.exists():
+            try:
+                body = world(night, source, max_age=4)
+            except SourceNotReady as e:
+                log(f"  {night}: {e}")
+                return None
+            path.write_bytes(body)
+        return night, watch.World(path.read_bytes())
+
+    with ThreadPoolExecutor(6) as pool:
+        worlds = dict(w for w in pool.map(around, nights) if w)
+    cases = [c for c in cases if dt.datetime.fromtimestamp(c["time"], UTC).date() in worlds]
+    maps = {n: watch.draw(f, cases, lambda t: [worlds[dt.datetime.fromtimestamp(t, UTC).date()]]) for n, f in files.items()}
+    out = []
+    for k, c in enumerate(cases):
+        day = next((c["track"][h] / h for h in (24, 23, 25, 22, 26, 21, 27) if c["ok"][h]), None)
+        for j, hours in enumerate(HORIZONS):
+            i = int(np.argmin(np.abs(r.time - c["time"] - hours * 3600)))
+            if abs(r.time[i] - c["time"] - hours * 3600) > 3600 or day is None:
+                continue
+            xy = np.array(offset_km(c["lat"], c["lon"], r.lat[i], r.lon[i]), float)
+            row = {"time": c["time"], "hours": hours, "stayed": float(np.hypot(*xy)), "same speed": float(np.hypot(*(xy + day * hours)))}
+            for n, m in maps.items():
+                one = np.asarray(m[k][j], float)
+                row[n] = float(np.hypot(*(watch.middle(one) - xy)))
+                row[n, "inside"] = bool(watch.searched(one, xy) <= watch.area(one))
+            out.append(row)
+    return out
+
+
+def table(rows, files):
+    lines = ["| after | places | " + " | ".join(["it stayed", "same speed as before", *files]) + " | " + " | ".join(f"{n}, inside its 90% area" for n in files) + " |",
+             "|--:|--:|" + "--:|" * (2 + 2 * len(files))]
+    for hours in HORIZONS:
+        r = [x for x in rows if x["hours"] == hours]
+        if r:
+            miss = [f"{np.median([x[n] for x in r]):.0f} km" for n in ("stayed", "same speed", *files)]
+            inside = [f"{np.mean([x[n, 'inside'] for x in r]):.0%}" for n in files]
+            lines.append(f"| {hours} h | {len(r)} | " + " | ".join(miss + inside) + " |")
+    return "\n".join(lines)
+
+
+def main():
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    a.add_argument("--files", nargs="+", required=True, metavar="NAME=FILE")
+    a.add_argument("--cache", type=pathlib.Path, required=True, help="folder for downloads")
+    a.add_argument("--only", help="number of one buoy")
+    a.add_argument("--out", type=pathlib.Path, help="write every single result to this JSON file")
+    a = a.parse_args()
+    files = dict(f.split("=", 1) for f in a.files)
+    a.cache.mkdir(parents=True, exist_ok=True)
+    every = {}
+    for code, what, first, last in CASES:
+        if a.only in (None, code):
+            every[code] = ask(code, first, last, files, a.cache)
+            print(f"\n{what} ({code}), adrift from {first}\n\n{table(every[code], files)}\n", flush=True)
+    if len(every) > 1:
+        print(f"All of them, every buoy with the same weight\n\n{together(every, files)}")
+    if a.out:
+        a.out.write_text(json.dumps({c: [{" ".join(k) if isinstance(k, tuple) else k: v for k, v in x.items()} for x in r] for c, r in every.items()}))
+
+
+def together(every, files):
+    """Mean of the buoys' own medians, so that a long drift does not outweigh a short one."""
+    lines = ["| after | buoys | " + " | ".join(["it stayed", "same speed as before", *files]) + " | " + " | ".join(f"{n}, inside its 90% area" for n in files) + " |",
+             "|--:|--:|" + "--:|" * (2 + 2 * len(files))]
+    for hours in HORIZONS:
+        parts = [r for r in ([x for x in rows if x["hours"] == hours] for rows in every.values()) if r]
+        miss = [f"{np.mean([np.median([x[n] for x in r]) for r in parts]):.0f} km" for n in ("stayed", "same speed", *files)]
+        inside = [f"{np.mean([np.mean([x[n, 'inside'] for x in r]) for r in parts]):.0%}" for n in files]
+        lines.append(f"| {hours} h | {len(parts)} | " + " | ".join(miss + inside) + " |")
+    return "\n".join(lines)
+
+
+if __name__ == "__main__":
+    main()

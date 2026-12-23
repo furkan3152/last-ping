@@ -30,6 +30,11 @@ answer:
 
 That leaves 1,140 to 1,180 questions a night. With fewer than 500 the night is skipped.
 
+**Every miner gets the same questions, and gets all of them.** Some buoys are simply harder than others. We split the buoys of a night
+into two random halves and scored one and the same file on both: the halves differ by 6% on a typical night, and still by 2.5% over five
+nights. That is more than the 2% a new file has to win by. With separate questions, luck would decide. With the same questions it cancels
+out. Nothing leaks by this, because the answer lies in the future for everybody.
+
 ## The answer
 
 A map for 24, 48 and 72 hours after midnight. Each map is made of up to five soft ellipses, each with a weight, a centre, two
@@ -49,55 +54,94 @@ three times.
 
 ## The line of champions
 
-**Getting in.** A miner locks a file. Its exam is the next five valid nights. It joins the line if it needs at least 2% less sea than
-the best of *all* files before it on the same nights. Otherwise it fails, and a new attempt needs a new lock. The order in the
-line is the order on the chain: block, then place inside the block. A miner has one file in the exam at a time: a new lock takes the
-place of the older one.
+**Getting in: a race without an end.** A miner locks a file. From the next midnight on it answers every night. As soon as it needs at
+least 2% less sea than the best of *all* files before it, measured over the latest five nights in a row, it is on the line. Until then it
+stays in the race and is compared again every night. The order is the order on the chain: block, then place inside the block. A miner can
+have three files in the race, the newest three, and add one a day.
+
+A night without a valid answer starts the row again, because even a good file can be too slow once on a busy machine. Five such nights
+in a row, and the file is out.
 
 **Getting paid.** Every day all champions are measured again on the same nights, at most the latest 14, all of them after the newest
-champion's lock. The pay of a file is the step between it and the best file before it:
+champion's lock. The step of a file is how much better it is than the best file before it. A quarter less sea earns the whole pool:
 
 ```
-pay = (best loss before it - its own loss) / ln 2
+step = best loss before it - its own loss
+pay  = step / ln(4/3) × 0.5 ^ (days since the fifth night of its exam / 30)
 ```
 
-So a file that halves the search area earns the whole pool, and one that shrinks it by 10% earns about 15%. What nobody has earned
-is sent to the owner's key, where the chain burns it.
+| The step: less sea by | 2% | 5% | 10% | 15% | 20% | 25% |
+|---|--:|--:|--:|--:|--:|--:|
+| Pay on the first day, part of the pool | 7% | 18% | 37% | 56% | 78% | 100% |
+| All in all, in days of the whole pool | 3 | 8 | 16 | 25 | 34 | 44 |
 
-**An example with real numbers.** In our [rehearsal](evidence.md) the first champion passed its exam with 10.9% less sea than the best
-published formula. Measured on the last fourteen nights it would have earned 15.9% of the pool. The second passed with 2.8% less than the
-first and would have earned 4.8%. The other 79.3% would have been burned.
+What nobody has earned is sent to the owner's key, where the chain burns it.
 
-What follows from these two rules:
+The pool is 41% of what the subnet pays out, as the chain sets it for a new subnet. Another 41% goes to validators and the people who stake
+with them. The owner's 18% is burned on the testnet: no progress, no pay, also for the owner. What the owner takes on mainnet has to be
+decided and written here before the move.
+
+### A place on the line is a patent, not a pension
+
+*Can somebody who did good work once live on it for ever without working?* No. The pay for a step halves every 30 days. After three
+months an eighth is left, after a year less than a thousandth. To go on earning, a miner has to bring the next step.
+
+*Then why does the file stay on the line at all?* Because it is the bar. If old files left the line, the same step could be sold twice.
+An earlier version of our rule let steps run out, and a miner who damaged and then repaired the own file earned up to four times the
+honest sum. Now the bar never falls and only the pay fades.
+
+*Does the maker of a step lose it when somebody overtakes?* No. The next file is paid for what it adds, and the older step keeps its own pay
+until that has faded. So publishing good work never hurts its maker, and everybody can build on it.
+
+*And if the sea changes?* A step is measured every day anew. One that no longer saves any sea earns nothing on that day.
+
+In the first hundred days a step earns about as much as it did under our old rule without fading. After that the old rule would have gone on
+for ever: for a step of 12% it would have paid 133 days of the whole pool within two years. Now it ends at 19.5.
+
+### What follows for an honest miner
 
 - **Everybody starts from the best file.** Files are public after the lock. Building on a champion is allowed and wanted: the step
   that is added belongs to whoever adds it, the steps below stay with their makers.
-- **A step pays as long as it is still worth something.** If the sea changes and a file stops helping, its pay fades by itself.
 - **No progress, no spending.** The subnet never pays for being present.
+- **What is burned today is the prize of tomorrow.** At the end of our [rehearsal](evidence.md#the-rehearsal) 49% of the pool had not been earned by
+  anybody. Whoever brings the next step gets it from there, not from the others.
 
 ## What a cheat would try
 
-| Attempt | What happens |
-|---|---|
-| Copy the champion | Zero step, zero pay. Tested in the rehearsal and on a private chain |
-| Copy somebody's lock and be first | The lock holds `sha256(hotkey : sha256(file))`. It is worthless under any other hotkey |
-| Many accounts, hoping for luck | We trained the same recipe with 8 different random numbers and let every file challenge every other one: 0 of 1,344 exams passed. The luckiest file was 1.6% smaller, 2% is needed. Had they all been let in, luck would have earned them 0.16% of the pool on average, because every champion is measured again every day |
-| Cut one improvement into slices, or hold it back | The steps add up to the same sum. Whoever waits earns later or loses the step to somebody else |
-| Damage the own old file and repair it for a new reward | The new file is compared with the best of all earlier files, the undamaged one included. An earlier version of our rule let steps expire, and this trick then paid up to four times the honest sum. That is why steps do not expire |
-| Bet on broken GPS that never moves | Frozen buoys are not asked about, a position identical to the last one is no truth, and nothing under 1 km counts |
-| Hide something harmful in the file | It runs as an unprivileged process that cannot open a single file or connection, with 5 seconds and 1 GB. Only standard ONNX operators are accepted |
-| Look up the answer | The truth lies in the future when files are locked and when they answer |
-| Own a buoy and know where it will be | One perfectly known buoy makes the area of a night at most 0.5% smaller, so it takes four of them on every exam night. Buoys belong to weather services and institutes, their numbers are public, and the record shows what every file answered for each of them |
-| The validator cheats | Question, answers, truth, scores and payments are public, and the fingerprint of all answers is on the chain before the truth exists. `lastping verify` recomputes them |
+| Attempt | What stops it | Tried |
+|---|---|---|
+| Copy the champion | The step is zero | Rehearsal: +0.0%, unpaid. Also on a private chain |
+| Change every number by 1%, so that it looks like a new file | The step is zero | Rehearsal: +0.3%, unpaid |
+| Train the published recipe again and hope | 2% over five nights | Rehearsal: +0.3%, unpaid. In the [luck race](evidence.md#luck) none of 23 got in |
+| Join several published files into one | 2% is asked, and joining gives 1.4% | Rehearsal: -1.4%, unpaid |
+| Draw smaller areas than the file believes | The score | Rehearsal: +2.1%, unpaid |
+| Copy somebody's lock and be first | The lock holds `sha256(hotkey : sha256(file))`. It is worthless under any other hotkey | [tests/test_locks.py](../tests/test_locks.py) |
+| Many accounts | Sixty more copies of the best file change no payment at all. Under the usual rule, "pay everybody for how good the file is", they would take 97% | [table](evidence.md#which-rule-stops-what) |
+| Cut one step into slices, or hold it back | The slices add up to the same sum. Whoever waits earns later or loses the step to somebody else | [tests/test_line.py](../tests/test_line.py) |
+| Damage the own old file and repair it for a new reward | The new file is compared with the best of all earlier files, the undamaged one included | tests |
+| Bet on broken GPS that never moves | Frozen buoys are not asked about, a position identical to the last one is no truth, and nothing under 1 km counts | tests |
+| Hide something harmful in the file | It runs as an unprivileged process that cannot open a single file or connection, with 5 seconds and 1 GB. Only standard ONNX operators are accepted | tests |
+| Look up the answer | The truth lies in the future when files are locked and when they answer | |
+| Own a buoy and steer it | See below | |
+| A validator that lies | Question, answers, truth, scores and payments are public, and the fingerprint of all answers is on the chain before the truth exists. `lastping verify` recomputes them. And validators who agree with nobody are not heard | [Three validators, one lies](evidence.md#three-validators-one-of-them-lies): trust in its vote 0.00 |
 
-The rules are pure arithmetic in one file without network or disk: [src/lastping/line.py](../src/lastping/line.py). Every row above
-that concerns pay has a test in [tests/test_line.py](../tests/test_line.py).
+**The trick with an own buoy is the one we take most seriously.** Somebody could put a buoy to sea, tow it to a place that only the own file
+knows, and win on that question. One such buoy makes the area of a night 0.5% smaller on average and up to 1.4% if it is towed far, so two
+towed buoys could be enough to pass an exam. What stands against it: the buoys belong to weather services and institutes and their
+numbers are public, the file must recognise its buoy without being told a number or a date, and the pay is measured again every
+night, so the boat has to stay out there. It ends on the day the towing ends. The record shows what every file answered for each buoy, so
+such a file stands out: nearly all of its gain comes from two questions.
+
+**Where the rules have a gap that we know.** Only a step larger than a quarter would gain by being cut in two, because no day pays more than the
+whole pool. We would be glad to have that problem.
+
+The rules are pure arithmetic in one file without network or disk: [src/lastping/line.py](../src/lastping/line.py).
 
 ## Why a subnet
 
 - **The commodity is scarce and clear.** An honest map of where something is now. It either holds the object or it does not.
-- **Hard to make, easy to check.** Better maps come from data, physics and patience. Checking a night takes about a minute on a
-  laptop.
+- **Hard to make, easy to check.** Better maps come from data, physics and patience. Checking a night takes half a minute, even inside a
+  browser.
 - **The truth comes from outside.** No validator has an opinion about a buoy. Two validators with the same reports get the same
   scores.
 - **It cannot be finished.** Every night brings new weather, new water and new questions, at no cost. A single contest ends, as
@@ -114,11 +158,11 @@ that concerns pay has a test in [tests/test_line.py](../tests/test_line.py).
 | Payment | `SetWeights`, four times a day |
 | Entry | `BurnedRegister` |
 
-Everything else follows the chain's defaults, except two settings. New miners are protected for 65,535 blocks, about nine days,
-because an exam takes eight. And weights are set openly: anybody can work them out from the public record within minutes, so
-hiding them for an hour would protect nothing.
+Everything else follows the chain's defaults, except three settings. New miners are protected for 65,535 blocks, about nine days,
+because an exam takes eight. The owner's part is burned. And weights are set openly: anybody can work them out from the public record
+within minutes, so hiding them for an hour would protect nothing.
 
-A validator that only copies weights saves twenty seconds of computing a night. We do not try to hide the weights from it. The
+A validator that only copies weights saves half a minute of computing a night. We do not try to hide the weights from it. The
 protection is that every single weight can be recomputed by anybody.
 
 ## When something breaks
@@ -126,8 +170,9 @@ protection is that every single weight can be recomputed by anybody.
 - **A public source is late.** The steps that need it wait for the next start of the job, up to eight days. The rest goes on.
 - **A report is corrected later.** We built the same question twice, 34 minutes apart. NOAA had changed the positions of 2 of 1,173 buoys
   in between. So a question is frozen once, and the reports it was made from stay in the record.
-- **A file crashes or takes too long.** In its exam that is a fail. Once it is a champion, it is given the starter's answer for that
-  night.
+- **A file crashes or takes too long.** While it is in the race, its row starts again. Once it is a champion, it is given the starter's
+  answer for that night. The first version of this rule threw a file out for one slow night. In our own rehearsal it hit a file on a
+  night when the machine was busy, so we changed it and ran the rehearsal again.
 - **The job is killed.** Every step looks at what is already in the record and does only what is missing. Files are never half
   written.
 - **The server sleeps.** Weights stay valid for about 16 hours. The job runs every six.
@@ -135,29 +180,30 @@ protection is that every single weight can be recomputed by anybody.
 
 ## Costs
 
-We measured a full night, started from an empty folder: 20 seconds of one processor core, 170 MB of memory, 110 MB of downloads,
-three minutes on the clock. Each further file adds one to two seconds. There is no graphics card anywhere: the files of the
-rehearsal were trained on four ordinary cores within minutes.
+We measured a full night, started from an empty folder: COST. Each further file adds one to two seconds. There is no graphics card anywhere:
+the files of the rehearsal were trained on four ordinary cores within minutes.
 
 The data is free and public: buoys from NOAA OSMC, wind from NOAA GFS, satellite currents from NOAA AOML, ocean currents from HYCOM.
 
-**If many miners come.** A file that has failed is not asked again, and a miner has one file in the exam at a time. So 256 miners, all
-with the slowest file that the rules allow, keep one core busy for less than an hour a night.
+**If many miners come.** Computing is not the limit. 256 miners with three files each, all of them as slow as the rules allow, keep one core
+busy for 64 minutes a night. Storage is.
 
-**What grows is the record**, by 12 MB a night plus the locked files. Three quarters of it are copies of the ocean currents, which their
-owner deletes after nine days, and a map of the world's winds and currents for the page. After 16 days both leave the folder and stay
-in its history, so the page never outgrows its host. A public git repository carries that history for about a year. Then old nights
-move to plain file storage.
+**What grows is the record**, by 12 MB a night. Three quarters of it are copies of the ocean currents, which their owner deletes after nine
+days, and a map of the world's winds and currents for the page. After 16 days both leave the folder and stay in its history. What remains of a
+night is 2.4 MB, and 60 to 280 kB for the answers of each file. The free host of the page holds 1 GB. With ten files in the race that is enough for
+about half a year, with forty for about three months. Then old nights move to plain file storage, which costs cents a month, and the record keeps
+their fingerprints.
 
 ## What we know to be weak
 
 - **Buoys are not boats.** Nothing here proves that the maps hold for a boat, a raft or a person. A network that had learned only from
-  buoys on a sea anchor still worked on free-floating ones, with [28% less sea than the plain formula](evidence.md#four-doubts). That is
+  buoys on a sea anchor still worked on free-floating ones, with [30% less sea than the plain formula](evidence.md#four-doubts). That is
   a hint, no more.
+- **Trackers that report rarely.** The buoys of the exam report every hour. For a tracker that reports every six or twelve hours the map is
+  [8 to 14% larger](evidence.md#a-tracker-that-reports-rarely), and the exam does not reward a miner for doing better there.
 - **Our maps ignore the coast.** They may colour a piece of land, and the exam does not correct that. The page leaves the land out. The
   input says where the land is (`current_ok`), so a miner can do better and be paid for it.
-- **A step can be small.** Past the first champion we needed five networks together for 2.8%. Bigger steps need more seasons of data
-  and better ideas. That is the job of the miners.
-- **The first champions are ours.** Nobody else knows the task yet. They are labelled as ours everywhere.
+- **The first champions are ours.** Nobody else knows the task yet. They are labelled as ours everywhere, and the files that anybody can
+  make with our own kit stand on the line unpaid.
 - **One validator.** A second one can start from the public code and the public sources today, but none does so far.
 - **Three days.** The map ends after 72 hours. Longer times are the first extension.

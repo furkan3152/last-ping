@@ -6,7 +6,7 @@ import json
 
 import numpy as np
 
-from . import watch
+from . import adrift, watch
 from .config import CURRENT_LEADS, HORIZONS, KEEP_DAYS, WIND_HOURS
 from .line import in_order
 from .package import OK
@@ -56,12 +56,17 @@ def publish(record, sources=None, network=None, netuid=None, now=None, log=print
     except Exception as e:
         log(f"silent buoys: {type(e).__name__}: {e}")
         silent = watch.summary(record)
+    try:
+        loose = adrift.look(record, sources, line["best"] or BASES[-1], log) if hasattr(sources, "loose") else adrift.summary(record)
+    except Exception as e:
+        log(f"buoys adrift: {type(e).__name__}: {e}")
+        loose = adrift.summary(record)
     start = record.read("start.json", {})
     payments = record.lines("payments.jsonl")
     record.write("index.json", {
         "updated_at": f"{now:%Y-%m-%dT%H:%M:%SZ}", "replay": bool(start.get("replay")),
         "network": network, "netuid": netuid, "nights": nights, "line": rows, "best": line["best"], "window": line["window"],
-        "burned": line["burned"], "scores": scores, "last_payment": payments[-1] if payments else None, "silent": silent})
+        "burned": line["burned"], "scores": scores, "last_payment": payments[-1] if payments else None, "silent": silent, "adrift": loose})
 
 
 def _night(record, night, note, show):

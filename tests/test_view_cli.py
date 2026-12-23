@@ -230,6 +230,30 @@ def test_an_exam_on_rehearsal_nights_uses_the_file_that_has_to_be_beaten_today(p
     assert "using the rehearsal nights" in said and "against the file to beat (plain): -" in said
 
 
+def test_an_exam_leaves_out_nights_that_the_file_to_beat_has_not_seen(published, monkeypatch, capsys):
+    record, folder = published
+    good, real = simple(folder / "mine.onnx", (1, 12, 0, 24, 24, 0)), record.read
+
+    def without_strong(name, default=None):
+        s = real(name, default)
+        return {k: v for k, v in s.items() if k != "strong"} if name == f"nights/{FIRST}/scores.json" else s
+
+    monkeypatch.setattr(type(record), "read", lambda self, name, default=None: without_strong(name, default))
+    assert main(["exam", str(good), "--record", str(record.root)]) == 1
+    assert capsys.readouterr().err == "error: no finished night yet with an answer of the file to beat (strong)\n"
+
+
+def test_a_young_record_is_measured_with_the_best_file_we_give_away(monkeypatch):
+    from lastping.cli import _to_beat
+
+    monkeypatch.setattr(validator, "BASES", ("starter", "five-networks"))
+    line = [{"key": k, "hotkey": k.split("-")[0]} for k in ("starter", "five-networks", "currents-around-8")]
+    old = types.SimpleNamespace(read=lambda name: {"best": "currents-around-8", "line": [{**e, "hotkey": e["key"].removesuffix("-8")} for e in line]})
+    young = types.SimpleNamespace(read=lambda name: {"best": None})
+    assert _to_beat(young, old) == "five-networks"
+    assert _to_beat(old, old) == "currents-around-8"
+
+
 def test_files_that_left_the_race_leave_the_folder(published, tmp_path):
     other = Record(shutil.copytree(published[0].root, tmp_path / "copy"))
     entries = other.entries()

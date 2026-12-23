@@ -317,6 +317,17 @@ class Sources:
         return Reports.join([self.reports(night - dt.timedelta(days=k)) for k in range(days)])
 
 
+    # anchored buoys that broke loose: the list of the US buoy centre and the places it publishes. Always read anew
+    def loose(self):
+        from . import adrift
+
+        for buoy in adrift.listed(_get(adrift.LIST, timeout=60).decode("utf-8", "replace")):
+            try:
+                yield buoy, adrift.places(_get(adrift.PLACES.format(buoy["page"]), timeout=30, tries=2).decode("utf-8", "replace"))
+            except (SourceNotReady, urllib.error.URLError, ValueError):
+                continue                                                   # its page is gone or broken, the others are not
+
+
 def _past_current(c, valid):
     """The archive of first hours, read in the plain binary form of the server."""
     base = HYCOM_PAST.format(c=c, year=valid.year) + ".dods?"

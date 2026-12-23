@@ -58,14 +58,14 @@ class Products(nn.Module):
 class Head(nn.Module):
     """Standardise, a small network (or none: then it is a formula), and four numbers per horizon."""
 
-    def __init__(self, kind):
+    def __init__(self, kind, vectors=None, numbers=None):
         super().__init__()
         self.kind = kind
         wind, hidden, products = KINDS[kind]
         self.products = Products() if products else None
-        with torch.no_grad():
-            f = {"vectors": torch.zeros(1, 83 if wind else 62, 2), "numbers": torch.zeros(1, NUMBERS + 2 if wind else NUMBERS - 5)}
-            n = self.view(f).shape[1]
+        f = {"vectors": torch.zeros(1, vectors or (83 if wind else 62), 2),
+             "numbers": torch.zeros(1, numbers or (NUMBERS + 2 if wind else NUMBERS - 5))}
+        n = self.view(f).shape[1]
         self.register_buffer("mean", torch.zeros(n))
         self.register_buffer("scale", torch.ones(n))
         layers = []
@@ -96,10 +96,10 @@ class Head(nn.Module):
 
 
 class Model(nn.Module):
-    def __init__(self, kind):
+    def __init__(self, kind, head=None, idea=None):
         super().__init__()
-        self.features = Features(KINDS[kind][0])
-        self.head = Head(kind)
+        self.features = Features(KINDS[kind][0], idea)
+        self.head = head or Head(kind)
 
     def forward(self, **x):
         f = self.features(**x)
@@ -142,7 +142,7 @@ class Average(nn.Module):
         x = dict(zip(INPUTS, (track, track_ok, wind, current, current_ok, satellite, satellite_ok, place)))
         shared, maps = {}, []
         for m in self.models:
-            key = m.features.wind
+            key = m.features.wind, id(m.features.idea)
             if key not in shared:
                 shared[key] = m.features(**x)
             maps.append(to_map(m.head(shared[key]), shared[key]))

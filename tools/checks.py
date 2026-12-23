@@ -64,7 +64,7 @@ def main():
     if a.only in (None, 4):
         ageing(losses, show, d)
     if a.only in (None, 5):
-        maps_only(d, old, new)
+        maps_only(d, old, new, pull)
 
 
 def never_seen_buoys(losses, show, old, new, half):
@@ -99,19 +99,25 @@ def ageing(losses, show, d):
          losses("wind", d.night <= day("2026-11-21"), late))
 
 
-def maps_only(d, old, new):
-    """The best formula that knows no track: current and wind, each turned and stretched as fits all buoys best."""
+def maps_only(d, old, new, pull):
+    """The best formula that knows no track: current and wind, each turned and stretched as fits best, for all buoys or for each kind."""
     print("\n5. What a drift calculator does: only the maps of current and wind, with the best possible settings. Typical miss")
     south = d.inputs["place"][:, 0] < 0
     number = lambda v: np.where(south, v[..., 0] - 1j * v[..., 1], v[..., 0] + 1j * v[..., 1])     # the south turns the other way
-    wind = d.inputs["wind"]
+    wind, every = d.inputs["wind"], np.ones(len(pull), bool)
+    kinds = [pull >= 20, pull < 10, ~(pull >= 20) & ~(pull < 10)]                                 # on a sea anchor, free, unknown
     for i, h in enumerate(HORIZONS):
         ahead = wind[:, [k for k, x in enumerate(WIND_HOURS) if 0 <= x <= h]].mean(1)
         x = np.stack([number(v) for v in (d.inputs["current"][:, 0, 2, 2], d.inputs["satellite"][:, 2, 2], ahead)], 1)
         y = number(d.xy[:, i])
-        known = np.isfinite(y)
-        fit_ = np.linalg.lstsq(x[known & old], y[known & old], rcond=None)[0]
-        print(f"   after {h} hours: {np.median(np.abs(y - x @ fit_)[known & new]):.1f} km", flush=True)
+        known, miss = np.isfinite(y), []
+        for groups in ([every], kinds):
+            far = np.full(len(y), np.nan)
+            for g in groups:
+                best = np.linalg.lstsq(x[known & old & g], y[known & old & g], rcond=None)[0]
+                far[g] = np.abs(y - x @ best)[g]
+            miss.append(np.median(far[known & new]))
+        print(f"   after {h} hours: {miss[0]:.1f} km with one setting for all, {miss[1]:.1f} km with one for each kind of buoy", flush=True)
 
 
 if __name__ == "__main__":

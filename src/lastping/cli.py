@@ -5,6 +5,7 @@ import datetime as dt
 import hashlib
 import math
 import pathlib
+import runpy
 import sys
 import tempfile
 import time
@@ -43,6 +44,7 @@ def main(argv=None):
         (["--data"], {"nargs": "+", "default": TRAINING, "help": "training set files or addresses, by default the published set"}),
         (["--kind"], {"default": "starter", "choices": ["starter", "wind", "plain", "strong"]}),
         (["--networks"], {"type": int, "default": 1, "help": "average so many networks, each from another random start"}),
+        (["--idea"], {"type": pathlib.Path, "help": "Python file with a class Idea: what your network should know as well (examples/where.py)"}),
         (["--seed"], {"type": int, "default": 0}), (["--until"], {"help": "last night to learn from, for example 2026-12-05"}))
     add("dataset", dataset, "make a training set from the public sources, or from the finished nights of a record",
         (["first"], {"help": "first night, 2026-12-01"}), (["last"], {"help": "last night"}), (["out"], {}),
@@ -131,11 +133,14 @@ def _finished(record, count):
 
 def _to_beat(live, record):
     """The best file of the live line. On rehearsal nights that is the same recipe, trained without those nights."""
+    from .validator import BASES
+
     x = record.read("index.json") or record.read("line.json")
     if record is live:
         return x["best"]
     twins = {name: e["key"] for e in x["line"] for name in (e["key"], e["hotkey"]) if name}
-    return twins.get((live.read("index.json") or {}).get("best"), x["best"])
+    today = (live.read("index.json") or {}).get("best") or BASES[-1]        # before the first finished night: the best file we give away
+    return twins.get(today, x["best"])
 
 
 def exam(a):
@@ -148,6 +153,10 @@ def exam(a):
     if not nights:
         raise ValueError("this record has no finished night yet")
     best = _to_beat(live, record)
+    bars = {n: record.read(f"nights/{n}/scores.json").get(best) for n in nights}
+    nights = [n for n in nights if bars[n]]
+    if not nights:
+        raise ValueError(f"no finished night yet with an answer of the file to beat ({best})")
     print(f"{'night':12}{'yours':>9}{'best':>9}{'area':>9}   km2 to search after 24 / 48 / 72 h, seconds")
     mine, bar = [], []
     for n in nights:
@@ -156,9 +165,9 @@ def exam(a):
         except BadModel as why:
             print(f"{n}: this file would fail: {why}")
             return 1
-        g, theirs = grade(answer.maps, record.truth(n)), record.read(f"nights/{n}/scores.json")
+        g = grade(answer.maps, record.truth(n))
         mine.append(g["score"])
-        bar.append(theirs.get(best, theirs["starter"])["score"])
+        bar.append(bars[n]["score"])
         print(f"{n!s:12}{mine[-1]:9.4f}{bar[-1]:9.4f}{math.exp(mine[-1] - bar[-1]) - 1:+9.1%}   "
               + " / ".join(f"{v:.0f}" for v in g["swept_km2"]) + f", {answer.seconds:.1f}")
     ratio = [math.exp(sum(mine[i:i + EXAM_DAYS]) / EXAM_DAYS - sum(bar[i:i + EXAM_DAYS]) / EXAM_DAYS)
@@ -193,7 +202,8 @@ def train(a):
     if a.until:
         d = d.pick(d.night <= np.datetime64(a.until))
     print(f"{len(d)} questions from {len(np.unique(d.night))} nights, the last one {d.night.max()}")
-    export(learn(a.kind, d, range(a.seed, a.seed + a.networks), log=print), a.out)
+    idea = runpy.run_path(str(a.idea))["Idea"]() if a.idea else None
+    export(learn(a.kind, d, range(a.seed, a.seed + a.networks), log=print, idea=idea), a.out)
     print(f"written: {a.out}. Next: lastping exam {a.out}")
 
 
