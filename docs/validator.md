@@ -17,12 +17,18 @@ For every night this recomputes, from the public record:
 
 1. the hash of the question
 2. the answers of every published file, by running it again
-3. the fingerprint of all answers, which is on the chain since before the truth was known
+3. the fingerprint of the question and all answers
 4. the scores
 5. the payment that followed
 
-With `--rebuild` it also builds the question again from the buoy reports and the public maps, and compares it bit by bit. That needs
-`pip install "lastping[data] @ git+https://github.com/furkan3152/last-ping"` and downloads about 100 MB a night.
+Two more checks, if you want to be sure that we did not cheat with the date or the question:
+
+```bash
+pip install "lastping[data,chain] @ git+https://github.com/furkan3152/last-ping"
+
+lastping verify 2027-01-05 --chain       # looks up the block in which the fingerprint was written: before anybody knew the truth?
+lastping verify 2027-01-05 --rebuild     # builds the question again from the buoy reports and the public maps, 100 MB of downloads
+```
 
 Differences are printed line by line. If you find one, please open an issue: it is the most useful thing you can do for us.
 
@@ -36,9 +42,10 @@ lastping join --wallet validator
 lastping run --record ./record --wallet validator --every 6
 ```
 
-Leave out the wallet and add `--no-chain` to watch without paying anybody.
+`join` is signed by your coldkey. Do that step on your own computer and copy only the hotkey to the server. Leave out the wallet and add
+`--no-chain` to watch without paying anybody.
 
-For a server there is a ready set of files in [deploy](../deploy).
+For a server there is a ready image in [deploy](../deploy). It makes its own keys and costs about a dollar a month.
 
 ### What the job does
 
@@ -66,5 +73,5 @@ It can be stopped at any moment and started again at any time. Nothing is done t
 
 ## Keys
 
-The job needs the hotkey of the validator only. The owner's coldkey is needed once, to open the subnet with
-[tools/open_subnet.py](../tools/open_subnet.py), and does not belong on the server.
+The nightly job signs with the validator's hotkey only. No coldkey belongs on that machine. The owner's coldkey is needed once, to open
+the subnet with [tools/open_subnet.py](../tools/open_subnet.py).

@@ -123,10 +123,12 @@ class Chain:
     def join(self, wallet):
         return self.send("register", self.bt.BurnedRegister(netuid=self.netuid), wallet)
 
-    def open_subnet(self, wallet):
-        """Create a subnet and return its number. Costs TAO: see `subnet_price`."""
+    def open_subnet(self, wallet, validator=None):
+        """Create a subnet and return its number. Costs TAO: see `subnet_price`.
+
+        `validator` is the address of the hotkey that will do the nightly work, by default the one of the wallet."""
         before = {x.netuid for x in self.s.subnets.all()}
-        done = self.send("open subnet", self.bt.RegisterSubnet(), wallet, tries=1)
+        done = self.send("open subnet", self.bt.RegisterSubnet(hotkey_ss58=validator), wallet, tries=1)
         if not done["ok"]:
             raise ChainError(done["note"])
         self.netuid = max({x.netuid for x in self.s.subnets.all()} - before)

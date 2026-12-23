@@ -1,8 +1,9 @@
 """Open the subnet and give it its name and rules. The owner runs this once.
 
-    python tools/open_subnet.py --wallet owner --hotkey validator
+    python tools/open_subnet.py --wallet owner --validator 5...
 
-It shows the price first and asks. Afterwards write the number it prints into src/lastping/config.py.
+The address after --validator is the one that the validator's machine prints when it starts (see deploy/README.md).
+The tool shows the price first and asks. Afterwards write the number it prints into src/lastping/config.py.
 The rules can be sent again at any time with --netuid, for example after a network error.
 """
 
@@ -27,17 +28,19 @@ def main():
     a.add_argument("--network", default=NETWORK)
     a.add_argument("--netuid", type=int, help="the subnet is open already, only send the name and the rules")
     a.add_argument("--wallet", required=True)
-    a.add_argument("--hotkey", required=True)
+    a.add_argument("--validator", help="address of the validator's hotkey, needed to open")
     a.add_argument("--wallet-path")
     a.add_argument("--yes", action="store_true", help="do not ask")
     a = a.parse_args()
-    wallet = open_wallet(a.wallet, a.hotkey, a.wallet_path)
+    wallet = open_wallet(a.wallet, "default", a.wallet_path)
     chain = Chain(a.network, a.netuid, wallet)
     if a.netuid is None:
-        print(f"network {a.network}, owner {wallet.coldkeypub.ss58_address}, price {chain.subnet_price()}")
+        if not a.validator:
+            raise SystemExit("--validator is missing")
+        print(f"network {a.network}, owner {wallet.coldkeypub.ss58_address}, validator {a.validator}, price {chain.subnet_price()}")
         if not a.yes and input("Open the subnet for this price? Type yes: ") != "yes":
             return
-        print("opened subnet", chain.open_subnet(wallet))
+        print("opened subnet", chain.open_subnet(wallet, a.validator))
     for step, done in chain.setup_subnet(wallet, RULES, NAME).items():
         print(f"{step}: {'done' if done['ok'] else done['note']}")
 

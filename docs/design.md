@@ -109,7 +109,7 @@ that concerns pay has a test in [tests/test_line.py](../tests/test_line.py).
 | What | How |
 |---|---|
 | Lock of a file | `SetChannelCommitment`, channel 1: `lastping1:<seal>:<https address of the file>` |
-| Fingerprint of a night | `SetChannelCommitment`, channel 2, written by the validator before the first truth |
+| Fingerprint of a night | `Commitments.set_commitment`, signed by the validator's hotkey before the first truth. `lastping verify --chain` looks up when |
 | Payment | `SetWeights`, four times a day |
 | Entry | `BurnedRegister` |
 

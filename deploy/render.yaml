@@ -1,0 +1,20 @@
+# The nightly job on Render (https://render.com), about 1 dollar a month. See README.md in this folder.
+services:
+  - type: cron
+    name: last-ping-nightly
+    runtime: docker
+    plan: 1c-2g
+    schedule: "20 0,6,12,18 * * *"
+    dockerfilePath: ./deploy/Dockerfile
+    dockerContext: .
+    envVars:
+      - key: SECRET
+        generateValue: true
+      - key: RECORD_REPO
+        value: git@github.com:furkan3152/last-ping-record.git
+      - key: AUTHOR
+        value: Last Ping nightly job <70746444+furkan3152@users.noreply.github.com>
+      - key: NETWORK
+        value: test
+      # - key: NETUID        # add it when the subnet is open; until then the job only keeps the record
+      #   value: "0"

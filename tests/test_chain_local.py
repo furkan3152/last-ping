@@ -26,12 +26,10 @@ class Wallet:
         self.hotkey = self.hotkeypub = Keypair.create_from_uri(f"//{name}//hot")
 
 
-def server(bt, owner, path):
-    """A wallet as it lies on the validator's machine: the small key, and only the address of the main one."""
+def on_disk(bt, hotkey, path):
+    """A wallet as it lies on the validator's machine: the small key and nothing else."""
     wallet = bt.Wallet(name="validator", hotkey="default", path=str(path))
-    wallet.regenerate_coldkeypub(ss58_address=owner.coldkey.ss58_address)
-    wallet.hotkey_file.set_keypair(owner.hotkey, encrypt=False)
-    assert not (path / "validator" / "coldkey").exists()
+    wallet.hotkey_file.set_keypair(hotkey, encrypt=False)
     return wallet
 
 
@@ -43,14 +41,14 @@ def test_open_lock_pay_and_burn(tmp_path):
     RULES, NAME = tool["RULES"], tool["NAME"]
 
     tag = str(int(time.time()))
-    rich, owner, alice, copycat = Wallet("Alice"), *[Wallet(n + tag) for n in ("owner", "alice", "copycat")]
+    rich, owner, server, alice, copycat = Wallet("Alice"), *[Wallet(n + tag) for n in ("owner", "server", "alice", "copycat")]
     chain = Chain(URL, wallet=owner)
     calls = chain.bt.calls                                              # epochs are too short here to leave an owner window
     chain.s.submit_call(calls.Sudo.sudo(call=chain.s.compose(calls.AdminUtils.sudo_set_admin_freeze_window(0))), rich)
     price = float(getattr(chain.subnet_price(), "tao", 0) or 0)          # doubles with every new subnet
     for w, tao in ((owner, price + 100), (alice, 20), (copycat, 20)):
         assert chain.send("fund", chain.bt.Transfer(dest_ss58=w.coldkey.ss58_address, amount_tao=tao), rich)["ok"]
-    chain.open_subnet(owner)
+    chain.open_subnet(owner, server.hotkey.ss58_address)
     done = chain.setup_subnet(owner, RULES, NAME)
     assert all(d["ok"] for d in done.values()), done
     for w in (alice, copycat):
@@ -68,9 +66,9 @@ def test_open_lock_pay_and_burn(tmp_path):
     assert abs(lock["locked_at"] - time.time()) < 120 and 0 < lock["index"] < 50
     assert chain.locks({(lock["hotkey"], lock["block"])}) == []
 
-    chain.wallet = server(chain.bt, owner, tmp_path)
+    chain.wallet = on_disk(chain.bt, server.hotkey, tmp_path)
     sent = chain.publish_fingerprint("2027-01-01", "ab" * 32)
-    assert sent["ok"] and sent["hotkey"] == owner.hotkey.ss58_address
+    assert sent["ok"] and sent["hotkey"] == server.hotkey.ss58_address
     written = chain.witness("2027-01-01", "ab" * 32, sent["hotkey"], sent["extrinsic"])
     assert abs(written.timestamp() - time.time()) < 120
     assert chain.witness("2027-01-01", "cd" * 32, sent["hotkey"], sent["extrinsic"]) is None

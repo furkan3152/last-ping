@@ -1,3 +1,5 @@
+import sys
+
 import numpy as np
 import onnx
 import pytest
@@ -7,6 +9,7 @@ from lastping import runner
 from lastping.runner import BadModel, predict
 
 N = 40
+needs_limits = pytest.mark.skipif(sys.platform == "win32", reason="Windows has no such limits, a validator runs on Linux")
 
 
 def package(n=N):
@@ -110,18 +113,21 @@ def loop(path, turns, body):
                                ("start", np.ones((256, 256), "f4") / 256), ("base", base)])
 
 
+@needs_limits
 def test_an_endless_file_is_stopped(tmp_path):
     slow = loop(tmp_path / "m.onnx", 10 ** 12, [helper.make_node("MatMul", ["v_in", "v_in"], ["v_out"])])
     with pytest.raises(BadModel, match="second"):
         predict(slow, package(2))
 
 
+@needs_limits
 def test_a_greedy_file_is_stopped(tmp_path):
     grow = loop(tmp_path / "m.onnx", 14, [helper.make_node("Concat", ["v_in", "v_in"], ["v_out"], axis=0)])
     with pytest.raises(BadModel, match="memory"):
         predict(grow, package(2))
 
 
+@needs_limits
 def test_the_locked_child_cannot_open_anything(tmp_path):
     code = f"""
 import importlib.util, os, socket
