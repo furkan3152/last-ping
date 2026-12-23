@@ -31,6 +31,12 @@ def main(argv=None):
     keys = [(["--wallet"], {"default": "default", "help": "name of your wallet (coldkey)"}),
             (["--hotkey"], {"default": "default"}), (["--wallet-path"], {})]
     file = (["file"], {"type": pathlib.Path, "help": "your ONNX file"})
+    add("find", find, "map where silent trackers are now, from a table of their positions",
+        (["track"], {"type": pathlib.Path, "help": "CSV with the columns time (UTC), latitude, longitude, and id for more than one tracker"}), record,
+        (["--silent"], {"type": float, "default": 0, "metavar": "HOURS", "help": "only trackers that have sent nothing for so long"}),
+        (["--hours"], {"type": float, "help": "hours after the last ping, by default until now"}),
+        (["--file"], {"type": pathlib.Path, "help": "use this model file, not the best one of the record"}),
+        (["--out"], {"type": pathlib.Path, "help": "write the maps to this JSON file"}), (["--now"], {"help": "pretend that it is this time (UTC)"}))
     add("exam", exam, "examine a file on recorded nights, exactly as the subnet does", file, record,
         (["--nights"], {"type": int, "default": 14}))
     add("train", train, "train the starter network and write one ONNX file", (["out"], {"type": pathlib.Path}),
@@ -65,6 +71,45 @@ def main(argv=None):
     except (OSError, ValueError, RuntimeError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
+
+
+# --- for whoever has lost something -----------------------------------------------------------
+
+
+def find(a):
+    import json
+
+    import numpy as np
+
+    from . import watch
+    from .record import open_record
+
+    now = dt.datetime.fromisoformat(a.now) if a.now else dt.datetime.now(UTC)
+    now = now.replace(tzinfo=now.tzinfo or UTC).timestamp()
+    record, trackers, out, refused = open_record(a.record), watch.read_trackers(a.track), [], 0
+    for code in np.unique(trackers.code):
+        r = type(trackers)(*(v[trackers.code == code] for v in (trackers.code, trackers.time, trackers.lat, trackers.lon)))
+        silent = (now - r.time.max()) / 3600
+        if silent < a.silent:
+            print(f"{code} is not silent, its last ping came {silent:.0f} h ago")
+            continue
+        hour = a.hours or max(silent, 1)
+        try:
+            m = watch.find(record, str(code), r, min(hour, HORIZONS[-1]), a.file)
+        except ValueError as e:
+            refused += 1
+            print(f"{code}: no map, because {e}")
+            continue
+        out.append(m)
+        print(f"{code}: last ping {silent:.0f} h ago at {m['last_lat']}, {m['last_lon']}\n"
+              f"  {m['hours']:.0f} h after it, look here first: {m['lat']}, {m['lon']}\n"
+              f"  1 in 2 chance within {m['km2_half']:,} km2, 9 in 10 within {m['km2_90']:,} km2")
+        if hour > HORIZONS[-1]:
+            print(f"  the map ends {HORIZONS[-1]} hours after the last ping, so by now it is farther away and the area larger")
+    if a.out:
+        a.out.write_text(json.dumps(out, indent=1))
+        print(f"written: {a.out}")
+    return 1 if refused and not out else 0
 
 
 # --- for miners ----------------------------------------------------------------------------
@@ -292,8 +337,9 @@ def run(a):
         """1 if a person has to look at something. The host of the job reports that."""
         chain = None if a.no_chain else _chain(a)
         now = dt.datetime.now(UTC)
-        line = run_once(now, record, sources, chain, lambda text: print(f"{dt.datetime.now(UTC):%H:%M:%S} {text}", flush=True))
-        publish(record, sources, a.network if chain else None, chain and chain.netuid)
+        log = lambda text: print(f"{dt.datetime.now(UTC):%H:%M:%S} {text}", flush=True)
+        line = run_once(now, record, sources, chain, log)
+        publish(record, sources, a.network if chain else None, chain and chain.netuid, log=log)
         record.tidy(now)
         return 1 if line["trouble"] else 0
 

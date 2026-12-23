@@ -1,12 +1,15 @@
 """The line of champions: who enters, and who is paid what. Pure arithmetic, no chain, no files.
 
 Scores are mean losses per night (lower is better). A difference of ln(2) means half the search area.
+
+A place on the line is a patent, not a pension: a file is paid for what it added to the files before it, in full at first and less
+with time. The bar for the next file never falls.
 """
 
 import dataclasses
 import math
 
-from .config import EXAM_DAYS, FULL_PAY, HORIZONS, MARGIN, PAY_DAYS, RACE_FILES, TRUTH_DELAY_H
+from .config import EXAM_DAYS, FULL_PAY, HALF_LIFE_DAYS, HORIZONS, MARGIN, PAY_DAYS, RACE_FILES, TRUTH_DELAY_H
 from .sources import midnight
 
 KNOWN_AFTER = (HORIZONS[-1] + TRUTH_DELAY_H) * 3600          # seconds from the midnight of a night to its scores
@@ -103,6 +106,11 @@ def pay_window(entries, verdicts, days):
     return [d for d in sorted(days) if midnight(d).timestamp() > max(locks)][-PAY_DAYS:]
 
 
+def fading(verdict, today):
+    """What is left of the pay for a step, counted from the fifth night of its exam."""
+    return 0.5 ** ((today - verdict.days[-1]).days / HALF_LIFE_DAYS)
+
+
 def pay(entries, verdicts, scores, days):
     """Share of the miners' emission per entry. What is missing to 1 is burned."""
     window = pay_window(entries, verdicts, days)
@@ -110,12 +118,12 @@ def pay(entries, verdicts, scores, days):
         return {}
     shares, before = {}, []
     for e in in_order(entries):
-        status = verdicts[e.key].status
-        if status == "champion":
+        v = verdicts[e.key]
+        if v.status == "champion":
             step = _best(before, scores, window)[0] - _mean(scores, e.key, window, before[0])
             if step > 0:
-                shares[e.key] = step / FULL_PAY
-        if status in ("base", "champion"):
+                shares[e.key] = step / FULL_PAY * fading(v, window[-1])
+        if v.status in ("base", "champion"):
             before.append(e.key)
     total = math.fsum(shares.values())
     return {k: s / max(total, 1.0) for k, s in shares.items()}

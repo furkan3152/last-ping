@@ -1,20 +1,40 @@
-"""How often does a file pass the exam by luck alone?
+"""Can somebody win with many accounts and good luck alone?
 
-Trains one recipe again and again with other random numbers, on the same nights. Every file then challenges every other one
-in every window of five nights. None of them knows more than the others, so whoever passes was only lucky.
+Trains one recipe again and again with other random numbers. All these files know the same, so none of them deserves a coin. One is
+the file to beat, every other one is locked by an account of its own before the first night. Then the real scores of real nights
+decide, by our rules and by weaker ones.
 
-    python tools/luck.py --data training/*.npz --until 2026-11-21 --seeds 8
+    python tools/luck.py --data training/*.npz --until 2026-11-21 --seeds 24
 """
 
 import argparse
+import datetime as dt
 import itertools
 
 import numpy as np
 
-from lastping.config import EXAM_DAYS, FULL_PAY, MARGIN, PAY_DAYS
+from lastping import line
+from lastping.config import EXAM_DAYS, MARGIN
 from lastping.kit.dataset import Dataset
-from lastping.kit.train import KINDS, draw, features, fit
+from lastping.kit.train import KINDS, draw, features, fit, lessons
 from lastping.score import loss
+from lastping.sources import midnight
+
+
+def race(table, days, exam=EXAM_DAYS, margin=MARGIN):
+    """The first file is on the line, all others challenge it. Who gets in, and what does luck earn on an average day?"""
+    kept, line.EXAM_DAYS, line.MARGIN = (line.EXAM_DAYS, line.MARGIN), exam, margin
+    try:
+        start = midnight(days[0]).timestamp() - 3600
+        entries = [line.Entry(f"f{i}", f"account {i}", start, 0, i, base=i == 0) for i in range(len(table))]
+        scores = {d: {f"f{i}": float(v) for i, v in enumerate(table[:, k])} for k, d in enumerate(days)}
+        paid = []
+        for k in range(len(days)):
+            verdicts = line.decide(entries, scores, days[:k + 1])
+            paid.append(sum(line.pay(entries, verdicts, scores, days[:k + 1]).values()))
+        return sum(v.status == "champion" for v in verdicts.values()), np.mean(paid), np.max(paid)
+    finally:
+        line.EXAM_DAYS, line.MARGIN = kept
 
 
 def main():
@@ -23,29 +43,28 @@ def main():
     a.add_argument("--until", default="2026-11-21", help="learn from nights up to here")
     a.add_argument("--test", default="2026-11-25", help="examine nights from here on")
     a.add_argument("--kind", default="wind")
-    a.add_argument("--seeds", type=int, default=8)
+    a.add_argument("--seeds", type=int, default=24)
     a = a.parse_args()
     d = Dataset.load(*a.data)
-    old, new = d.pick(d.night <= np.datetime64(a.until)), d.pick((d.night >= np.datetime64(a.test)) & (d.hour == 0))
-    wind = KINDS[a.kind][0]
-    f, g, nights = features(wind, old.inputs), features(wind, new.inputs), np.unique(new.night)
+    old, new = d.pick((d.night <= np.datetime64(a.until)) & (d.hour == 0)), d.pick((d.night >= np.datetime64(a.test)) & (d.hour == 0))
+    nights = [n for n in np.unique(new.night) if np.isfinite(new.xy[new.night == n]).any((0, 2)).all()]       # all three truths are in
+    (f, xy), g = lessons(a.kind, old.inputs, old.xy), features(KINDS[a.kind][0], new.inputs)
     table = []
     for seed in range(a.seeds):
-        v = loss(draw([fit(a.kind, f, old.xy, seed)], [g]), new.xy)
+        v = loss(draw([fit(a.kind, f, xy, seed)], [g]), new.xy)
         table.append([np.nanmean(v[new.night == n]) for n in nights])
-        print(f"seed {seed}: mean score {np.nanmean(v):.4f}", flush=True)
-    table = np.array(table)
+        print(f"file {seed}: mean score {np.mean(table[-1]):.4f}", flush=True)
+    table, days = np.array(table), [dt.date.fromisoformat(str(n)) for n in nights]
 
-    def steps(days):
-        """How much better one file looks than another, over every window of so many nights."""
-        return np.array([(table[j, k:k + days] - table[i, k:k + days]).mean() for i, j in itertools.permutations(range(a.seeds), 2)
-                         for k in range(len(nights) - days + 1)])
-
-    exam = 1 - np.exp(-steps(EXAM_DAYS))
-    print(f"{len(exam)} exams of equal files: {(exam >= MARGIN).sum()} passed. The luckiest one was {exam.max():.2%} smaller, "
-          f"{MARGIN:.0%} is needed.")
-    share = np.maximum(steps(PAY_DAYS), 0) / FULL_PAY
-    print(f"If all of them had been let in, luck would have earned {share.mean():.2%} of the pool on average, {share.max():.2%} at best.")
+    exams = 1 - np.exp([table[j, k:k + EXAM_DAYS].mean() - table[i, k:k + EXAM_DAYS].mean()
+                        for i, j in itertools.permutations(range(len(table)), 2) for k in range(len(days) - EXAM_DAYS + 1)])
+    print(f"\n{len(days)} nights, {len(table)} equal files. If each one had to beat each other one: {(exams >= MARGIN).sum()} of {len(exams):,} "
+          f"exams passed. The luckiest file needed {exams.max():.2%} less sea, {MARGIN:.0%} is asked for.\n")
+    print(f"| {len(table) - 1} accounts, equal files | get in | of the pool, average day | luckiest day |\n|---|--:|--:|--:|")
+    for name, rules in (("**Our rules**: five nights in a row, 2% less sea", {}), ("One night is enough", {"exam": 1}),
+                        ("Any step counts", {"margin": 0.0}), ("One night is enough and any step counts", {"exam": 1, "margin": 0.0})):
+        n, mean, most = race(table, days, **rules)
+        print(f"| {name} | {n} | {mean:.2%} | {most:.2%} |")
 
 
 if __name__ == "__main__":

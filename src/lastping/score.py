@@ -78,13 +78,13 @@ def swept_km2(maps, xy):
     return _in_parts(part, np.asarray(maps), np.asarray(xy, float))
 
 
-def area90_km2(maps):
-    """Smallest area that holds 90% of the probability."""
+def area90_km2(maps, share=0.9):
+    """Smallest area that holds 90% (or another share) of the probability."""
     def part(m):
         p, mass = _samples(m)
         order = np.argsort(-p, axis=-1)
         p, mass = np.take_along_axis(p, order, -1), np.take_along_axis(mass, order, -1)
-        inside = np.cumsum(mass, -1) <= 0.9
+        inside = np.cumsum(mass, -1) <= share
         with np.errstate(invalid="ignore"):
-            return _whole_reach(m, (mass * inside / p).sum(-1), 0.9)
+            return _whole_reach(m, (mass * inside / p).sum(-1), share)
     return _in_parts(part, np.asarray(maps))

@@ -6,6 +6,7 @@ import json
 
 import numpy as np
 
+from . import watch
 from .config import CURRENT_LEADS, HORIZONS, KEEP_DAYS, WIND_HOURS
 from .line import in_order
 from .package import OK
@@ -18,7 +19,7 @@ CURRENT_UNIT = 0.025
 LAND = -128
 
 
-def publish(record, sources=None, network=None, netuid=None, now=None):
+def publish(record, sources=None, network=None, netuid=None, now=None, log=print):
     """Bring everything the site needs up to date. Nights that did not change are left alone."""
     now = now or dt.datetime.now(dt.timezone.utc)
     line, oldest = standing(record), (now - dt.timedelta(days=KEEP_DAYS)).date()
@@ -35,7 +36,7 @@ def publish(record, sources=None, network=None, netuid=None, now=None):
             row["shown"] = show
             row["known"] = _night(record, night, note, show)
             if sources is not None and night >= oldest and not (record.root / f"nights/{night}/world.bin").exists():
-                _world(record, night, sources)
+                record.save_bytes(f"nights/{night}/world.bin", world(night, sources))
             row["world"] = (record.root / f"nights/{night}/world.bin").exists()
         nights.append(row)
     labels = record.read("labels.json", {})
@@ -50,12 +51,17 @@ def publish(record, sources=None, network=None, netuid=None, now=None):
                        "days": v.get("days", []), "ratio": v.get("ratio"), "against": v.get("against"),
                        "why": v.get("note", ""), "share": line["shares"].get(e["key"], 0.0),
                        "label": labels.get(e["key"]) or labels.get(e["hotkey"]) or {}})
+    try:                                                       # this part is a service on top of the exam and must never stop it
+        silent = watch.look(record, sources, line["best"] or BASES[-1], log) if sources is not None else watch.summary(record)
+    except Exception as e:
+        log(f"silent buoys: {type(e).__name__}: {e}")
+        silent = watch.summary(record)
     start = record.read("start.json", {})
     payments = record.lines("payments.jsonl")
     record.write("index.json", {
         "updated_at": f"{now:%Y-%m-%dT%H:%M:%SZ}", "replay": bool(start.get("replay")),
         "network": network, "netuid": netuid, "nights": nights, "line": rows, "best": line["best"], "window": line["window"],
-        "burned": line["burned"], "scores": scores, "last_payment": payments[-1] if payments else None})
+        "burned": line["burned"], "scores": scores, "last_payment": payments[-1] if payments else None, "silent": silent})
 
 
 def _night(record, night, note, show):
@@ -91,7 +97,7 @@ def _night(record, night, note, show):
     return known
 
 
-def _world(record, night, sources):
+def world(night, sources, hours=(*WIND_HOURS, 78, 84, 90), max_age=2):    # a bit longer, for trackers that went silent during the day
     """The night's winds (every degree) and currents (as published) of the whole world in one small file.
 
     With it a browser can put the same questions to the same model, for any track, without sending the track anywhere.
@@ -104,12 +110,11 @@ def _world(record, night, sources):
                                "dlon": dlon, **more})
         parts.append(v.tobytes())
 
-    hours = [*WIND_HOURS, 78, 84, 90]                  # a bit longer, for trackers that went silent during the day
     places = np.meshgrid(np.arange(-90.0, 90.1, 1.0), np.arange(0.0, 360.0, 1.0), indexing="ij")
     wind = np.stack([np.moveaxis(sources.wind(night, h).at(*places), -1, 0) for h in hours])
-    add("wind", wind, WIND_UNIT, -90.0, 1.0, 0.0, 1.0, hours=hours)
-    for name, g in ("current", sources.current(night, CURRENT_LEADS[0])), ("satellite", sources.satellite(night)):
+    add("wind", wind, WIND_UNIT, -90.0, 1.0, 0.0, 1.0, hours=list(hours))
+    for name, g in ("current", sources.current(night, CURRENT_LEADS[0], max_age)), ("satellite", sources.satellite(night, max_age)):
         add(name, g.values, CURRENT_UNIT, g.lat0, g.dlat, g.lon0, g.dlon)
     body = json.dumps(head, separators=(",", ":")).encode()
     body = len(body).to_bytes(4, "little") + body + b"".join(parts)
-    record.save_bytes(f"nights/{night}/world.bin", gzip.compress(body, 9, mtime=0))
+    return gzip.compress(body, 9, mtime=0)

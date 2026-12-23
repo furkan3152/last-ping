@@ -5,6 +5,7 @@ import { density } from "./area.js";
 import { session } from "./model.js";
 
 const REACH = HOURS.map(h => 260 / 24 * (h + 3)), SPREAD = 0.01;                       // as in src/lastping/score.py
+const FULL_PAY = Math.log(4 / 3), HALF_LIFE_DAYS = 30;                                 // as in src/lastping/config.py
 const text = new TextEncoder(), node = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
 
 async function get(url) {
@@ -67,14 +68,17 @@ function score(maps, ellipses, truth) {
   return sum / known;
 }
 
-// Only the step below the best earlier file is paid, on the latest 14 nights after the newest champion's lock.
+// Only the step below the best earlier file is paid, on the latest 14 nights after the newest champion's lock, and less with time.
 export function shares({ line, scores }) {
   const on = line.filter(e => e.base || e.status === "champion"), newest = Math.max(...on.filter(e => !e.base).map(e => e.locked_at * 1000));
   const nights = Object.keys(scores).sort().filter(n => Date.parse(n) > newest).slice(-14), out = {};
   let best = Infinity, total = 0;
   if (nights.length) for (const e of on) {
     const mean = nights.reduce((s, n) => s + (scores[n][e.key] ?? scores[n][on[0].key])[0], 0) / nights.length;
-    if (!e.base && mean < best) total += out[e.key] = (best - mean) / Math.LN2;
+    if (!e.base && mean < best) {
+      const age = (Date.parse(nights.at(-1)) - Date.parse(e.days.at(-1))) / 864e5;
+      total += out[e.key] = (best - mean) / FULL_PAY * 0.5 ** (age / HALF_LIFE_DAYS);
+    }
     best = Math.min(best, mean);
   }
   for (const k in out) out[k] /= Math.max(1, total);

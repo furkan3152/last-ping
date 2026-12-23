@@ -54,6 +54,11 @@ class Record:
     def lines(self, name):
         return [json.loads(x) for x in (self.root / name).read_text().splitlines()] if self.has(name) else []
 
+    def body(self, name):
+        if not self.has(name):
+            raise FileNotFoundError(name)
+        return (self.root / name).read_bytes()
+
     def save_bytes(self, name, body):
         _replace(self.root / name, lambda f: f.write(body))
 

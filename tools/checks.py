@@ -13,7 +13,7 @@ import numpy as np
 
 from lastping.config import HORIZONS, WIND_HOURS
 from lastping.kit.dataset import Dataset
-from lastping.kit.train import KINDS, draw, features, fit
+from lastping.kit.train import KINDS, draw, features, fit, lessons
 from lastping.score import loss
 
 PAST = [i for i, h in enumerate(WIND_HOURS) if h < 0]
@@ -43,13 +43,12 @@ def main():
     ready = {}
 
     def losses(kind, learn, test, data=d, name="real"):
-        """Loss of a file that learned from some questions, on others."""
+        """Loss of a file that learned from some questions as `lastping train` does it, on others."""
         wind = KINDS[kind][0]
         if (name, wind) not in ready:
             ready[name, wind] = features(wind, data.inputs)
-        f = ready[name, wind]
-        head = fit(kind, {k: v[learn] for k, v in f.items()}, data.xy[learn])
-        return loss(draw([head], [{k: v[test] for k, v in f.items()}]), data.xy[test])
+        head = fit(kind, *lessons(kind, {k: v[learn] for k, v in data.inputs.items()}, data.xy[learn]))
+        return loss(draw([head], [{k: v[test] for k, v in ready[name, wind].items()}]), data.xy[test])
 
     def show(text, one, other):
         m = np.isfinite(one)

@@ -1,7 +1,8 @@
 """Rehearse the whole contest on past nights, with the very code that runs it live.
 
-Seven files are trained only on nights before 22 November 2026. Then the nightly job is started for every
-day from 25 November on, as if those days were today, and five of the files are "locked" on the way.
+All files are trained only on nights before 22 November 2026. Then the nightly job is started for every day from
+25 November on, as if those days were today. Three files stand on the line from the start. Three better ones and
+five cheats (tools/cheats.py) are "locked" on the way, each by a miner of its own.
 
     python tools/rehearsal.py --data nights.npz more.npz --cache cache --out rehearsal
 

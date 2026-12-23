@@ -4,10 +4,18 @@ import math
 import numpy as np
 import pytest
 
+from lastping import line
 from lastping.line import Entry, decide, pay
 
 DAYS = [dt.date(2027, 1, 1) + dt.timedelta(days=k) for k in range(40)]
-LN2 = math.log(2)
+FULL = math.log(4 / 3)          # a quarter less sea earns the whole pool
+
+
+@pytest.fixture(autouse=True)
+def without_fading(request, monkeypatch):
+    """Most tests look at the size of a step. Only those marked `fading` look at what time does to its pay."""
+    if "fading" not in request.keywords:
+        monkeypatch.setattr(line, "HALF_LIFE_DAYS", math.inf)
 
 
 def at(day, hour=0.0):
@@ -50,11 +58,11 @@ def test_five_good_nights_in_a_row_after_the_lock_open_the_line():
 def test_a_real_step_is_paid_and_the_rest_is_burned():
     v, p = run([START, entry("a")], flat(starter=8.0, a=8.0 - 0.1))
     assert v["a"].status == "champion"
-    assert p == {"a": pytest.approx(0.1 / LN2)}
+    assert p == {"a": pytest.approx(0.1 / FULL)}
 
 
-def test_half_the_area_earns_everything():
-    _, p = run([START, entry("a")], flat(starter=8.0, a=8.0 - LN2))
+def test_a_quarter_less_sea_earns_everything():
+    _, p = run([START, entry("a")], flat(starter=8.0, a=8.0 - FULL))
     assert p["a"] == pytest.approx(1.0)
 
 
@@ -112,14 +120,14 @@ def test_a_newer_file_does_not_undo_what_was_already_decided():
 def test_a_copy_earns_nothing_and_takes_nothing():
     v, p = run([START, entry("a"), entry("copy", 3)], flat(starter=8.0, a=7.8, copy=7.8))
     assert v["copy"].status == "waiting" and v["copy"].ratio == 1 and v["copy"].against == "a"
-    assert p == {"a": pytest.approx(0.2 / LN2)}
+    assert p == {"a": pytest.approx(0.2 / FULL)}
 
 
 def test_our_own_published_formula_earns_nothing():
     v, p = run([START, FORMULA, entry("a")], flat(starter=8.0, formula=7.9, a=7.9))
     assert v["a"].status == "waiting" and p == {}
     _, p = run([START, FORMULA, entry("a")], flat(starter=8.0, formula=7.9, a=7.8))
-    assert p == {"a": pytest.approx(0.1 / LN2)}
+    assert p == {"a": pytest.approx(0.1 / FULL)}
 
 
 def test_splitting_a_step_pays_the_same_in_total():
@@ -137,6 +145,29 @@ def test_breaking_your_own_old_file_earns_nothing_extra():
     assert sum(after.values()) <= sum(before.values()) + 1e-12
 
 
+@pytest.mark.fading
+def test_the_pay_for_a_step_halves_every_thirty_days_and_the_bar_stays():
+    """Nobody lives on old work, and nobody can wait until it is cheap to copy."""
+    s, twin = flat(starter=8.0, a=7.9, twin=7.9), entry("twin", 20)
+    first, later = [run([START, entry("a"), twin], s, today=k)[1] for k in (4, 34)]
+    assert first == {"a": pytest.approx(0.1 / FULL)} and later == {"a": pytest.approx(0.05 / FULL)}
+    assert run([START, entry("a"), twin], s)[0]["twin"].status == "waiting"
+
+
+@pytest.mark.fading
+def test_a_fresh_step_is_paid_in_full_beside_an_old_one():
+    _, p = run([START, entry("a"), entry("b", 29)], flat(starter=8.0, a=7.9, b=7.8), today=34)
+    assert p == {"a": pytest.approx(0.05 / FULL), "b": pytest.approx(0.1 / FULL)}
+
+
+@pytest.mark.fading
+def test_a_file_that_turns_bad_and_its_repaired_twin_never_get_more_than_the_first_day():
+    s = {d: {"starter": 8.0, "old": 7.9 if i < 12 else 8.3, "new": 7.9} for i, d in enumerate(DAYS)}
+    _, first = run([START, entry("old")], s, today=4)
+    for today in range(4, 40):
+        assert sum(run([START, entry("old"), entry("new", 12)], s, today)[1].values()) <= sum(first.values()) + 1e-12
+
+
 def test_a_step_that_no_longer_holds_is_not_paid():
     s = {d: {"starter": 8.0, "a": 7.6 if i < 10 else 8.1} for i, d in enumerate(DAYS)}
     assert run([START, entry("a")], s, today=9)[1]["a"] > 0.5
@@ -146,18 +177,18 @@ def test_a_step_that_no_longer_holds_is_not_paid():
 def test_earlier_block_goes_first_then_earlier_place_in_the_block():
     a, b = entry("a", 0, block=50, index=9), entry("b", 0, block=50, index=2)
     _, p = run([START, a, b], flat(starter=8.0, a=7.8, b=7.8))
-    assert p == {"b": pytest.approx(0.2 / LN2)}
+    assert p == {"b": pytest.approx(0.2 / FULL)}
 
 
 def test_all_are_measured_on_the_days_after_the_newest_lock():
-    s = {d: {"starter": 8.0, "a": 7.8 if i <= 20 else 7.9, "b": 7.7} for i, d in enumerate(DAYS)}
+    s = {d: {"starter": 8.0, "a": 7.8 if i <= 20 else 7.9, "b": 7.75} for i, d in enumerate(DAYS)}
     v, p = run([START, entry("a"), entry("b", 20)], s, today=25)
-    assert p["a"] == pytest.approx(0.1 / LN2) and p["b"] == pytest.approx(0.2 / LN2)
+    assert p["a"] == pytest.approx(0.1 / FULL) and p["b"] == pytest.approx(0.15 / FULL)
 
 
 def test_the_window_is_at_most_fourteen_days():
     s = {d: {"starter": 8.0, "a": 7.5 if i < 26 else 7.9} for i, d in enumerate(DAYS)}
-    assert run([START, entry("a")], s)[1]["a"] == pytest.approx(0.1 / LN2)
+    assert run([START, entry("a")], s)[1]["a"] == pytest.approx(0.1 / FULL)
 
 
 def test_more_than_everything_is_scaled_down():
@@ -194,7 +225,7 @@ def test_a_champion_that_breaks_one_night_gets_the_starters_answer():
     del s[DAYS[30]]["a"]
     v, p = run([START, entry("a")], s)
     assert v["a"].status == "champion"
-    assert p == {"a": pytest.approx(0.2 / LN2 * 13 / 14)}
+    assert p == {"a": pytest.approx(0.2 / FULL * 13 / 14)}
 
 
 def test_nobody_better_burns_everything():

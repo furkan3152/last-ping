@@ -43,8 +43,8 @@ class Ocean:
         t = np.tile(midnight(FIRST).timestamp() + self.h[k] * 3600.0, N)
         return Reports(code, t, self.lat[:, k].ravel(), self.lon[:, k].ravel())
 
-    def track_reports(self, night):
-        return Reports.join([self.reports(night - dt.timedelta(days=k)) for k in range(6)])
+    def track_reports(self, night, days=6):
+        return Reports.join([self.reports(night - dt.timedelta(days=k)) for k in range(days)])
 
     def grid(self, *a, **k):
         return Grid(np.zeros((2, 10, 10), "f4") + 1, -90, 20, 0, 36, "https://example.org/map", "00")

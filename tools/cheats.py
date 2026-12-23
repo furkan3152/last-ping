@@ -1,7 +1,6 @@
 """What would a cheat earn, and which rule stops it?
 
-The rehearsal holds the real scores of honest files and of the cheats below. This tool pays all of them again, each time with one
-rule switched off.
+The rehearsal holds the real scores of honest files and of the cheats below. This tool pays all of them again under other rules.
 
     python tools/cheats.py --record https://furkan3152.github.io/last-ping-record/rehearsal
 """
@@ -73,12 +72,12 @@ def _scaled(m, name, factors, k, path):
     onnx.save(m, path)
 
 
-# --- the same scores, paid with one rule less -------------------------------------------------------------------
+# --- the same scores, paid under other rules --------------------------------------------------------------------
 
 
-def shares(entries, scores, days, margin=line.MARGIN, exam=line.EXAM_DAYS, steps=True):
-    """Pay after the last night. Without `steps` everybody on the line is paid for what the file is worth, not for what it added."""
-    kept, line.MARGIN, line.EXAM_DAYS = (line.MARGIN, line.EXAM_DAYS), margin, exam
+def shares(entries, scores, days, margin=line.MARGIN, steps=True):
+    """Pay after the last night. Without `steps` every file is paid for how good it is, not for what it added to the ones before it."""
+    kept, line.MARGIN = line.MARGIN, margin
     try:
         verdicts = line.decide(entries, scores, days)
         if steps:
@@ -90,7 +89,7 @@ def shares(entries, scores, days, margin=line.MARGIN, exam=line.EXAM_DAYS, steps
                  for e in entries if verdicts[e.key].status == "champion"} if window else {}
         return {k: w / max(sum(worth.values()), 1) for k, w in worth.items()}
     finally:
-        line.MARGIN, line.EXAM_DAYS = kept
+        line.MARGIN = kept
 
 
 def crowd(entries, scores, name, count):
@@ -98,6 +97,10 @@ def crowd(entries, scores, name, count):
     e = next(x for x in entries if x.hotkey == name)
     more = [line.Entry(f"crowd-{i}", f"crowd-{i}", e.locked_at + 12, e.block, e.index + 1 + i) for i in range(count)]
     return entries + more, {d: {**s, **{x.key: s[e.key] for x in more if e.key in s}} for d, s in scores.items()}
+
+
+def is_cheat(e):
+    return e.hotkey in CHEATS or e.hotkey.startswith("crowd-")
 
 
 def main():
@@ -108,13 +111,22 @@ def main():
     record = open_record(a.record)
     index = record.read("index.json")
     entries = record.on_the_line()
+    names = {e["key"]: e["label"].get("name", e["key"]) for e in index["line"]}
     scores = {dt.date.fromisoformat(d): {k: v[0] for k, v in s.items()} for d, s in index["scores"].items()}
     days = sorted(scores)
     base = [e for e in entries if e.base]
-    cheat = lambda e: e.hotkey in CHEATS or e.hotkey.startswith("crowd-")
-    honest = [e for e in entries if not e.base and not cheat(e)]
-    best = min(honest, key=lambda e: line._mean(scores, e.key, days[-5:], base[0].key))
+    honest = [e for e in entries if not e.base and not is_cheat(e)]
+    last = days[-line.EXAM_DAYS:]
+    best = min(honest, key=lambda e: line._mean(scores, e.key, last, base[0].key))
     many, more = crowd(entries, scores, best.hotkey, a.crowd)
+    print(f"{len(days)} nights, {days[0]} to {days[-1]}\n")
+
+    print("| Cheat | search area against the best file before it, last five nights | paid |\n|---|--:|--:|")
+    verdicts, paid = line.decide(entries, scores, days), shares(entries, scores, days)
+    for e in entries:
+        if is_cheat(e):
+            v = verdicts[e.key]
+            print(f"| {names[e.key]} | {v.ratio - 1:+.1%} | {paid.get(e.key, 0):.0%} |" if v.ratio else f"| {names[e.key]} | {v.note} | 0% |")
 
     def row(text, entries, scores, burn=True, **rules):
         s = shares(entries, scores, days, **rules)
@@ -122,23 +134,18 @@ def main():
         if not burn and total:
             s, total = {k: v / total for k, v in s.items()}, 1.0
         who = {e.key: e for e in entries}
-        bad = sum(v for k, v in s.items() if cheat(who[k]))
-        inside = sum(cheat(who[k]) and v > 0 for k, v in s.items())
-        print(f"| {text} | {total - bad:.1%} | {bad:.1%} | {inside} | {1 - total:.1%} |")
+        bad = sum(v for k, v in s.items() if is_cheat(who[k]))
+        print(f"| {text} | {total - bad:.1%} | {bad:.1%} | {1 - total:.1%} |")
 
     first = [base[0]]                       # only the starter network is known before the race
-    rest = [e for e in entries if not e.base]
-    print(f"{len(days)} nights, {days[0]} to {days[-1]}. Honest files: {', '.join(e.hotkey for e in honest)}. Cheats: {', '.join(CHEATS)}\n")
-    print("| | honest files | cheats | cheats that are paid | burned |\n|---|--:|--:|--:|--:|")
-    row("All rules", entries, scores)
-    row(f"All rules, and {a.crowd} more accounts lock the best file again", many, more)
-    row("Without: only the step is paid", entries, scores, steps=False)
-    row(f"Without: only the step is paid, {a.crowd} more accounts", many, more, steps=False)
-    row("Without: 2% less sea is needed", entries, scores, margin=0.0)
-    row("Without: five nights in a row, one night is enough", entries, scores, exam=1)
-    row("Without both", entries, scores, margin=0.0, exam=1)
-    row("Without: our own better files stand on the line unpaid", first + rest, scores)
-    row("Without: what nobody earned is burned", entries, scores, burn=False)
+    print("\n| | to the honest files | to the cheats | burned |\n|---|--:|--:|--:|")
+    row("**Our rules**", entries, scores)
+    row(f"Our rules, and {a.crowd} more accounts lock the best file again", many, more)
+    row("Everybody is paid for how good the file is", entries, scores, steps=False, margin=0.0)
+    row(f"The same, and {a.crowd} more accounts", many, more, steps=False, margin=0.0)
+    row("Any step counts, not only 2% and more", entries, scores, margin=0.0)
+    row("Our own better files do not stand on the line", first + [e for e in entries if not e.base], scores)
+    row("What nobody has earned is handed out as well", entries, scores, burn=False)
 
 
 if __name__ == "__main__":

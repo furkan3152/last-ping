@@ -33,4 +33,5 @@ addopts = "-q -m 'not live and not localnet'"
 markers = [
   "live: talks to a public data server",
   "localnet: needs a private subtensor node on ws://127.0.0.1:9944",
+  "fading: looks at how the pay for a step fades with time",
 ]
