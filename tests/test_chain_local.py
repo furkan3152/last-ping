@@ -26,7 +26,16 @@ class Wallet:
         self.hotkey = self.hotkeypub = Keypair.create_from_uri(f"//{name}//hot")
 
 
-def test_open_lock_pay_and_burn():
+def server(bt, owner, path):
+    """A wallet as it lies on the validator's machine: the small key, and only the address of the main one."""
+    wallet = bt.Wallet(name="validator", hotkey="default", path=str(path))
+    wallet.regenerate_coldkeypub(ss58_address=owner.coldkey.ss58_address)
+    wallet.hotkey_file.set_keypair(owner.hotkey, encrypt=False)
+    assert not (path / "validator" / "coldkey").exists()
+    return wallet
+
+
+def test_open_lock_pay_and_burn(tmp_path):
     from lastping.chain import Chain
     from lastping.locks import fits, parse
 
@@ -58,7 +67,14 @@ def test_open_lock_pay_and_burn():
     assert lock["hotkey"] == alice.hotkey.ss58_address and fits(parse(lock["text"]), lock["hotkey"], body)
     assert abs(lock["locked_at"] - time.time()) < 120 and 0 < lock["index"] < 50
     assert chain.locks({(lock["hotkey"], lock["block"])}) == []
-    assert chain.publish_fingerprint("2027-01-01", "ab" * 32)["ok"]
+
+    chain.wallet = server(chain.bt, owner, tmp_path)
+    sent = chain.publish_fingerprint("2027-01-01", "ab" * 32)
+    assert sent["ok"] and sent["hotkey"] == owner.hotkey.ss58_address
+    written = chain.witness("2027-01-01", "ab" * 32, sent["hotkey"], sent["extrinsic"])
+    assert abs(written.timestamp() - time.time()) < 120
+    assert chain.witness("2027-01-01", "cd" * 32, sent["hotkey"], sent["extrinsic"]) is None
+    assert chain.witness("2027-01-01", "ab" * 32, alice.hotkey.ss58_address, sent["extrinsic"]) is None
 
     uids = chain.uids()
     a, c, o = uids[alice.hotkey.ss58_address], uids[copycat.hotkey.ss58_address], chain.owner_uid()

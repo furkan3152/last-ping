@@ -17,7 +17,7 @@ SANDBOX = pathlib.Path(__file__).with_name("sandbox.py")
 MAX_CENTRE_KM = 20000.0
 
 
-class BadModel(Exception):
+class BadModel(RuntimeError):
     """The file breaks a rule. The text says which one."""
 
 

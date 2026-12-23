@@ -10,9 +10,12 @@ Works on Windows, macOS and Linux with Python 3.11 or newer. No graphics card.
 ```bash
 pip install "lastping[train] @ git+https://github.com/furkan3152/last-ping"
 
-lastping train my.onnx --until 2026-12-05     # downloads the published training set (56 MB) once
+lastping train my.onnx --until 2026-12-05     # downloads the published training set (56 MB) once, then learns for a minute
 lastping exam my.onnx                         # the last 14 finished nights, scored exactly as the subnet does it
 ```
+
+On Linux add `--extra-index-url https://download.pytorch.org/whl/cpu` to the first line. Otherwise pip also downloads several gigabytes of
+graphics card software that nobody needs here.
 
 `--until` keeps the last nights out of the training, so that the exam is fair. `lastping exam` prints your score, the score of the best
 file so far, the difference in search area, and how many five-night exams you would have passed.

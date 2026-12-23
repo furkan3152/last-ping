@@ -34,7 +34,8 @@ def run_once(now, record, sources, chain=None, log=print):
     night = dt.date.fromisoformat(first["first_night"])
     while night <= newest_night(now):
         try:
-            ask(night, now, record, sources, chain, log)
+            ask(night, now, record, sources, log)
+            announce(night, now, record, chain)
             learn(night, now, record, sources, log)
         except SourceNotReady as e:
             log(f"{night}: waiting for a source: {e}")
@@ -105,7 +106,7 @@ def _close_late_files(night, record):
 # --- 2. the question and the answers ----------------------------------------------------------
 
 
-def ask(night, now, record, sources, chain=None, log=print):
+def ask(night, now, record, sources, log=print):
     """Freeze the package of one night and let every locked file answer it."""
     if record.night(night):
         return
@@ -129,9 +130,16 @@ def ask(night, now, record, sources, chain=None, log=print):
             if e["status"] == "ok" and e["locked_at"] < midnight(night).timestamp():
                 _answer(night, e, p, note, record, log)
         note["fingerprint"] = fingerprint(note["package"], note["answers"])
-        if chain is not None:
-            note["on_chain"] = chain.publish_fingerprint(night, note["fingerprint"])
     record.write(f"nights/{night}/night.json", note)
+
+
+def announce(night, now, record, chain):
+    """Write the fingerprint of the question and all answers to the chain, as long as nobody can know the truth."""
+    note = record.night(night)
+    if chain is None or not note or not note["valid"] or (note.get("on_chain") or {}).get("ok"):
+        return
+    if now < midnight(night) + dt.timedelta(hours=HORIZONS[0]):
+        record.write(f"nights/{night}/night.json", {**note, "on_chain": chain.publish_fingerprint(night, note["fingerprint"])})
 
 
 def _answer(night, e, p, note, record, log):
@@ -244,13 +252,16 @@ def to_weights(shares, hotkeys, uids, owner_uid):
 # --- anyone can check ------------------------------------------------------------------------------------
 
 
-def verify(record, night, sources=None, log=print):
-    """Recompute one night from the record. Returns the list of differences, empty if all is right."""
+def verify(record, night, sources=None, log=print, chain=None):
+    """Recompute one night from the record. Returns the list of differences, empty if all is right.
+
+    With `sources` the question and the truth are built again, with `chain` the date of the fingerprint is looked up."""
     bad = []
     say = lambda ok, what: (log(("ok    " if ok else "WRONG ") + what), ok or bad.append(what))
     note = record.night(night)
     if not note or not note["valid"]:
-        return [f"{night} is not a valid night"]
+        say(False, f"this record has no valid night {night}")
+        return bad
     p = record.package(night)
     say(p.sha256() == note["package"], "the package is the one that was announced")
     if sources is not None:
@@ -271,6 +282,14 @@ def verify(record, night, sources=None, log=print):
         if key not in note["broken"]:
             say(old is not None and content_hash({"maps": old}) == note["answers"].get(key), f"{key}: answers are the announced ones")
     say(fingerprint(note["package"], note["answers"]) == note["fingerprint"], "the fingerprint")
+    if chain is not None and not note.get("on_chain"):
+        log("-     this night is older than the subnet, there is nothing on the chain")
+    elif chain is not None:
+        sent = note["on_chain"]
+        at = chain.witness(night, note["fingerprint"], sent["hotkey"], sent["extrinsic"]) if sent["ok"] else None
+        say(at is not None, "the fingerprint is on the chain")
+        if at is not None:
+            say(at < midnight(night) + dt.timedelta(hours=HORIZONS[0]), "the fingerprint was on the chain before anybody knew the truth")
     xy = record.truth(night)
     scores = record.read(f"nights/{night}/scores.json")
     if xy is None or not scores:

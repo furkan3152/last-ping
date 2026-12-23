@@ -44,7 +44,8 @@ def main(argv=None):
         (["--url"], {"required": True, "help": "https address where everyone can download this very file"}), record, *net, *keys)
     add("status", status, "show the line of champions", record)
     add("verify", verify, "recompute one night, or all of them, from the record", (["night"], {"help": "2027-01-02, or all"}), record,
-        (["--rebuild"], {"action": "store_true", "help": "also rebuild the question from the public sources"}))
+        (["--rebuild"], {"action": "store_true", "help": "also rebuild the question from the public sources"}),
+        (["--chain"], {"action": "store_true", "help": "also look up on the chain when the fingerprint was written"}), *net)
     add("run", run, "do the validator's work: ask, answer, score, pay", (["--record"], {"required": True}), *net, *keys,
         (["--no-chain"], {"action": "store_true", "help": "keep the record only, send nothing"}),
         (["--every"], {"type": float, "help": "repeat after so many hours"}))
@@ -205,6 +206,9 @@ def status(a):
     print((f"subnet {x['netuid']} on {x['network']}" if x["netuid"] is not None else where) + f", updated {x['updated_at']}")
     for r in x["line"]:
         name = r["label"].get("name") or r["key"][:12]
+        if r["status"] == "base":
+            print(f"  {name:24}{r['note']}")
+            continue
         area = "" if r["ratio"] is None else f"{r['ratio'] - 1:+.1%} area"
         print(f"  {name:24}{r['status'] or '':10}{len(r['days'])} nights  {area:14}{r['share']:7.2%}  {r['why'] or r['note'] or ''}")
     print(f"  {'burned':49}{x['burned']:16.2%}")
@@ -224,10 +228,11 @@ def verify(a):
     if a.night != "all":
         nights = [dt.date.fromisoformat(a.night)]
     bad = 0
+    chain = _chain(a, sign=False) if a.chain else None
     for n in nights:
         print(n)
-        bad += len(validator.verify(record, n, sources))
-    print("everything matches" if not bad else f"{bad} differences")
+        bad += len(validator.verify(record, n, sources, chain=chain))
+    print("everything matches" if not bad else f"does not match in {bad} place{'s' * (bad > 1)}")
     return 1 if bad else 0
 
 

@@ -9,10 +9,8 @@ import time
 from .config import LOCK_CHANNEL
 from .locks import fetch, lock_text
 
-MARK_CHANNEL = 2                       # the validator writes the fingerprint of every night here
 
-
-class ChainError(Exception):
+class ChainError(RuntimeError):
     pass
 
 
@@ -67,8 +65,15 @@ class Chain:
                           "block_hash": str(info.hash), "locked_at": info.timestamp.timestamp()})
         return found
 
-    def fingerprints(self):
-        return {hotkey: text for hotkey, text, _ in self._channel(MARK_CHANNEL)}
+    def witness(self, night, value, hotkey, extrinsic):
+        """When a validator wrote the fingerprint of a night. None if that transaction says something else."""
+        block, place = map(int, extrinsic.split("-"))
+        info = self.s.block_info(block)
+        if info is None or place >= len(info.extrinsics):
+            return None
+        x = json.dumps(info.extrinsics[place], default=str)
+        text = f"lastping1:{night}:{value}"
+        return info.timestamp if hotkey in x and (text in x or text.encode().hex() in x) else None
 
     def uids(self):
         return {str(h): i for i, h in enumerate(self.s.subnets.metagraph(self.netuid).hotkeys)}
@@ -85,11 +90,11 @@ class Chain:
         return out
 
     # --- writing ------------------------------------------------------------------------
-    def send(self, what, intent, wallet=None, tries=3):
+    def send(self, what, intent, wallet=None, tries=3, how=None):
         """Sign and send. Tries again when the network drops a transaction."""
         for attempt in range(tries):
             try:
-                r = self.s.execute(intent, wallet or self.wallet)
+                r = (how or self.s.execute)(intent, wallet or self.wallet)
             except Exception as e:
                 r, why = None, f"{type(e).__name__}: {e}"
             else:
@@ -106,8 +111,11 @@ class Chain:
         return self.send("lock", self.bt.SetChannelCommitment(netuid=self.netuid, mechid=0, channel=LOCK_CHANNEL, data=text), wallet)
 
     def publish_fingerprint(self, night, value):
-        text = f"lastping1:{night}:{value}"
-        return self.send("fingerprint", self.bt.SetChannelCommitment(netuid=self.netuid, mechid=0, channel=MARK_CHANNEL, data=text))
+        """Signed by the hotkey and free, so the validator's machine never needs the coldkey."""
+        text = f"lastping1:{night}:{value}".encode()
+        call = self.bt.calls.Commitments.set_commitment(netuid=self.netuid, info={"fields": [[{f"Raw{len(text)}": text}]]})
+        sent = self.send("fingerprint", call, how=lambda c, w: self.s.submit_call(c, w, signer="hotkey"))
+        return {**sent, "hotkey": self.wallet.hotkey.ss58_address}
 
     def set_weights(self, weights):
         return self.send("weights", self.bt.SetWeights(netuid=self.netuid, weights={int(k): float(v) for k, v in weights.items()}))

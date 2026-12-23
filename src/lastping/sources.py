@@ -31,7 +31,7 @@ HYCOM_RUN = "https://ncss.hycom.org/thredds/ncss/FMRC_ESPC-D-V02_{c}3z/runs/FMRC
 HYCOM_PAST = "https://tds.hycom.org/thredds/dodsC/ESPC-D-V02/{c}3z/{year}"
 
 
-class SourceNotReady(Exception):
+class SourceNotReady(RuntimeError):
     """The server does not have this data (yet). Try again later."""
 
 

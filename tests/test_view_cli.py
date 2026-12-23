@@ -113,3 +113,8 @@ def test_mistakes_get_one_sentence(published, tmp_path, capsys):
     assert "no record there" in capsys.readouterr().err
     assert main(["exam", str(tmp_path / "missing.onnx"), "--record", str(published[0].root)]) == 1
     assert "missing.onnx" in capsys.readouterr().err + capsys.readouterr().out
+    (tmp_path / "my.onnx").write_bytes(b"no model")
+    assert main(["lock", str(tmp_path / "my.onnx"), "--url", "http://example.org/my.onnx", "--record", str(published[0].root)]) == 1
+    assert capsys.readouterr().err == "error: only plain https addresses are allowed\n"
+    assert main(["verify", "2020-01-01", "--record", str(published[0].root)]) == 1
+    assert "this record has no valid night 2020-01-01" in capsys.readouterr().out

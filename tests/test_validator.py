@@ -73,9 +73,18 @@ class FakeChain:
         self.sent.append(w)
         return {"ok": True}
 
+    down = False
+
     def publish_fingerprint(self, night, text):
+        if self.down:
+            return {"ok": False, "note": "no connection", "hotkey": "owner"}
         self.marks.append((night, text))
-        return {"block": 1}
+        return {"ok": True, "extrinsic": f"{len(self.marks)}-1", "hotkey": "owner"}
+
+    def witness(self, night, text, hotkey, extrinsic):
+        """When this fingerprint was written to the chain, None if it was not."""
+        place = int(extrinsic.split("-")[0]) - 1
+        return self.written_at if self.marks[place] == (night, text) and hotkey == "owner" else None
 
 
 @pytest.fixture
@@ -168,6 +177,32 @@ def test_a_killed_job_goes_on_where_it_stopped(world, tmp_path, monkeypatch):
     other = Record(tmp_path / "other")
     run_once(when(0, 6.5), other, ocean, chain, quiet)
     assert other.night(FIRST)["fingerprint"] == record.night(FIRST)["fingerprint"]
+
+
+def test_the_fingerprint_reaches_the_chain_before_the_truth(world):
+    record, ocean, chain, _ = world
+    chain.down = True
+    run_once(when(0, 6.5), record, ocean, chain, quiet)
+    assert record.night(FIRST)["on_chain"]["ok"] is False
+    chain.down = False
+    run_once(when(0, 12.5), record, ocean, chain, quiet)                     # tried again as long as nobody knows the truth
+    assert record.night(FIRST)["on_chain"]["ok"] and len(chain.marks) == 1
+    run_once(when(0, 18.5), record, ocean, chain, quiet)
+    assert len(chain.marks) == 1
+    chain.down = True
+    run_once(when(1, 6.5), record, ocean, chain, quiet)
+    chain.down = False
+    run_once(when(2, 6.5), record, ocean, chain, quiet)                      # too late for the second night: no proof is no proof
+    assert record.night(FIRST + dt.timedelta(days=1))["on_chain"]["ok"] is False
+    run_once(when(5, 6.5), record, ocean, chain, quiet)
+    chain.written_at = when(0, 12.5)
+    assert verify(record, FIRST, None, quiet, chain) == []
+    chain.written_at = when(1, 0.5)
+    assert verify(record, FIRST, None, quiet, chain) == ["the fingerprint was on the chain before anybody knew the truth"]
+    note = record.night(FIRST)
+    record.write(f"nights/{FIRST}/night.json", {**note, "on_chain": {**note["on_chain"], "extrinsic": "2-1"}})
+    assert verify(record, FIRST, None, quiet, chain) == ["the fingerprint is on the chain"]
+    assert verify(record, FIRST + dt.timedelta(days=1), None, quiet, chain) == ["the fingerprint is on the chain"]
 
 
 def test_verify_finds_what_was_changed(world):

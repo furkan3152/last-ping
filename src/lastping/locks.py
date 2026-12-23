@@ -13,7 +13,7 @@ import urllib.request
 from .config import DOWNLOAD_SECONDS, LOCK_PREFIX, MAX_FILE_BYTES, MAX_LOCK_BYTES
 
 
-class BadLock(Exception):
+class BadLock(RuntimeError):
     """The text or the file behind it breaks a rule."""
 
 
