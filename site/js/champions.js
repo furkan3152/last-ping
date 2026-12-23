@@ -25,9 +25,9 @@ function line(source) {
   const names = Object.fromEntries(x.line.map(e => [e.key, e.base || e.label.name ? source.name(e.key) : short(e.hotkey)]));
   box.append(node("h3", {}, x.replay ? `Rehearsal, ${date(x.nights[0].night)} to ${date(nights.at(-1))}` : x.netuid ? `Live on testnet, subnet ${x.netuid}` : "Live"));
   if (x.replay) box.append(node("p", { className: "wide" }, "Before going live we ran the same code over past nights. These files had learned only from nights before 22 November. Everything in this part is a replay: real buoys, real maps, no real chain."));
-  let h = 0;
+  let h = 1;
   const figure = node("figure", { className: "sizes" }), pick = node("div", { className: "choice" });
-  HOURS.forEach((v, j) => pick.append(node("button", { type: "button", textContent: `${v} h`, ariaPressed: String(j === 0), onclick: e => {
+  HOURS.forEach((v, j) => pick.append(node("button", { type: "button", textContent: `${v} h`, ariaPressed: String(j === h), onclick: e => {
     h = j; for (const b of pick.children) b.ariaPressed = String(b === e.target); draw();
   } })));
   const draw = () => figure.replaceChildren(...sizes(x, nights, names, h), pick);
@@ -51,31 +51,31 @@ function sizes(x, nights, names, h) {
       el("path", { d: `M${cx} ${top}L${cx + R + 6} ${y}H${cx + R + 22}`, class: "leader" }),
       el("text", { x: cx + R + 28, y: y + 5, class: best ? "best" : "" }, `${names[r.k]}, ${Math.round(r.area).toLocaleString("en-US")} km²`));
   });
-  return [svg, node("figcaption", {}, `Typical area to search until the buoy is found, ${HOURS[h]} hours after its last ping, drawn to scale. Average of ${window.length} nights, ${date(window[0])} to ${date(window.at(-1))}. For comparison, Manhattan is 59 km².`)];
+  return [svg, node("figcaption", {}, `Typical area to search until the buoy is found, ${HOURS[h]} hours after its last ping, drawn to scale. Average of ${window.length} nights, ${date(window[0])} to ${date(window.at(-1))}. The exam counts every buoy and all three maps, not only the typical one. For comparison, Manhattan is 59 km².`)];
 }
 
 function pay(x, names) {
   const figure = node("figure", { className: "pay" }), bar = node("div", { className: "bar" }), list = node("ul");
-  const parts = [...x.line.filter(e => e.share > 0).map(e => [names[e.key], e.share, "earned"]), ["Burned, nobody made that progress", x.burned, "burned"]];
+  const parts = [...x.line.filter(e => e.share > 0).map(e => [names[e.key], e.share, "earned"]), ["Still open, burned until somebody makes that progress", x.burned, "burned"]];
   parts.forEach(([name, share, kind], i) => {
     bar.append(node("i", { className: `${kind} n${i}`, style: `flex-grow:${share}`, title: `${name}: ${percent(share)}` }));
     list.append(node("li", {}, node("i", { className: `${kind} n${i}` }), `${name} `, node("b", {}, percent(share))));
   });
   figure.append(node("h4", {}, x.replay ? "What that would have earned" : "What that earns"), bar, list, node("figcaption", {}, x.replay
-    ? "The miners' reward on the last day of the rehearsal. Whatever nobody has earned is burned, so there is always more to win."
-    : "The miners' reward today. Whatever nobody has earned is burned, so there is always more to win."));
+    ? "The miners' reward on the last day of the rehearsal. What nobody has earned is burned. It is the prize that is still open."
+    : "The miners' reward today. What nobody has earned is burned. It is the prize that is still open."));
   return figure;
 }
 
 function table(x, names, nights) {
   const body = x.line.map(e => {
     const how = e.status === "base" ? "Published before the start, never paid"
-      : e.status === "champion" ? `Champion. ${percent(1 - e.ratio)} less sea than ${names[e.against]}`
+      : e.status === "champion" ? `Champion. ${percent(1 - e.ratio)} less sea than ${names[e.against]}. Its pay halves every 30 days from ${date(e.days.at(-1))} on`
       : e.status === "waiting" ? (e.ratio ? `In the race. Last five nights: ${e.ratio > 0.9995 ? "no" : percent(1 - e.ratio)} less sea than ${names[e.against]}, 2% needed` : `In the race, ${e.days.length} of 5 nights in a row${e.why ? `. ${e.why[0].toUpperCase()}${e.why.slice(1)}` : ""}`)
       : e.status === "failed" ? `Out: ${e.why}`
       : e.status === "new" ? `Waiting for its file. ${e.note ?? ""}` : `Void: ${e.note}`;
     const who = e.base ? "Last Ping" : e.label.ours ? "Last Ping, labelled" : short(e.hotkey);
-    return node("tr", {}, node("th", { scope: "row" }, names[e.key], ...(e.label.about ? [node("small", {}, e.label.about)] : [])), node("td", { className: "by" }, who), node("td", {}, how),
+    return node("tr", {}, node("th", { scope: "row" }, names[e.key], ...(e.label.about ? [node("small", {}, `${e.label.cheat ? "A cheat we built: " : ""}${e.label.about}`)] : [])), node("td", { className: "by" }, who), node("td", {}, how),
       node("td", { className: "n" }, e.base ? "–" : percent(e.share)));
   });
   return node("div", { className: "scroll" }, node("table", {}, node("thead", {}, node("tr", {}, ...["File", "Made by", "Exam", "Earns"].map(t => node("th", { scope: "col" }, t)))), node("tbody", {}, ...body)));

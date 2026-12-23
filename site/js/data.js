@@ -34,6 +34,7 @@ export class Source {
   night(date) { return this.keep("n" + date, async () => new Night(this, await (await get(`${this.base}nights/${date}/view.json`)).json())); }
   tracks(date) { return this.keep("t" + date, async () => new Int16Array(await unzip(await get(`${this.base}nights/${date}/tracks.bin`)))); }
   world(date) { return this.keep("w" + date, async () => new World(await unzip(await get(`${this.base}nights/${date}/world.bin`)))); }
+  silent(date) { return this.keep("s" + date, async () => (await get(`${this.base}nights/${date}/silent.json`)).json()); }
   file(sha) { return this.keep("f" + sha, async () => (await get(`${this.base}files/${sha}.onnx`)).arrayBuffer()); }
 }
 

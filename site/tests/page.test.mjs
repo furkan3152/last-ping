@@ -104,6 +104,49 @@ for (const phone of [false, true]) {
   });
 }
 
+test("a buoy that really went silent is shown with its map and, if it came back, with the place", async () => {
+  const { page, problems, close } = await open(false);
+  const rows = await page.evaluate(async () => {
+    const { RECORD, Source } = await import("./js/data.js");
+    return (await Promise.all([RECORD, RECORD + "rehearsal/"].map(b => Source.open(b)))).flatMap(s => [...(s?.index.silent?.now ?? []), ...(s?.index.silent?.back ?? [])]);
+  });
+  const buttons = await page.locator("#gone-list button").all();
+  assert.equal(buttons.length, Math.min(rows.length, 24));
+  assert.equal(await page.locator("#gone").isVisible(), rows.length > 0);
+  for (const b of buttons.slice(0, 6)) {
+    const back = (await b.textContent()).includes("back after");
+    await b.click();
+    await page.waitForFunction(code => document.querySelector("#tool-text").textContent.includes(code), (await b.locator("b").textContent()).replace("Buoy ", ""));
+    assert.match(await page.textContent("#tool-text"), back ? /It was heard again \d+ hours later, [\d.]+ km from the middle/ : /nobody knows yet|not been heard again/);
+    assert.equal(await page.locator("#tool-chart .found").count(), back ? 1 : 0);
+    assert.equal(await page.locator("#tool-chart .tint").count(), 4);
+  }
+  assert.deepEqual(problems, []);
+  await close();
+});
+
+test("a tracker that seldom reports is given to a file that knows such tracks", async () => {
+  const { page, problems, close } = await open(false);
+  const [csv, ours] = await page.evaluate(async () => {
+    const [{ RECORD, Source }, { moveKm }] = await Promise.all(["data", "geo"].map(m => import(`./js/${m}.js`)));
+    const source = (await Promise.all([RECORD, RECORD + "rehearsal/"].map(b => Source.open(b)))).find(s => s?.nights(n => n.world).length);
+    const night = await source.night(source.nights(n => n.world).at(-1).night);
+    for (let i = 0; i < night.count; i++) {
+      const track = await night.track(i), rare = track.filter(([h]) => h % 6 === 0);
+      if (rare.length < 21) continue;
+      const lines = rare.reverse().map(([h, e, n]) => `${new Date((night.start[i] + h * 3600) * 1000).toISOString()},${moveKm(night.lat[i], night.lon[i], e, n).join(",")}`);
+      return [["time,latitude,longitude", ...lines].join("\n"), source.name(source.index.line.filter(e => e.base).at(-1).key)];
+    }
+  });
+  await page.setInputFiles("#file", { name: "track.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+  await page.waitForSelector("#tool-out:not([hidden]), #tool-text.bad", { timeout: 60000 });
+  const said = await page.textContent("#tool-text");
+  assert.ok(said.startsWith(`${ours}, answered in`), said);
+  assert.match(said, /This tracker reports about every 6 hours, so the area is larger/);
+  assert.deepEqual(problems, []);
+  await close();
+});
+
 test("the browser gives the answers of the record", async () => {
   const { page, close } = await open(false);
   const result = await page.evaluate(async () => {

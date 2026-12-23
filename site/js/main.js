@@ -180,6 +180,7 @@ async function silent() {
     if (type === "drop" && e.dataTransfer.files[0]) read(e.dataTransfer.files[0]);
   });
   const read = async file => run(() => file.text(), file.name);
+  gone();
   $("example").onclick = () => run(async () => {
     const night = await from.night(from.nights(n => n.world).at(-1).night), i = Math.floor(Math.random() * night.count);
     const track = await night.track(i), lines = track.map(([h, e, n]) => {
@@ -193,6 +194,7 @@ async function silent() {
     try {
       if (!from) throw new TrackProblem("No wind and current maps have been published yet.");
       say(`Reading ${name}…`);
+      for (const o of $("gone-list").children) o.setAttribute("aria-pressed", false);
       c = toCase(parseTrack(await text()));
       const nights = from.nights(n => n.world).map(n => [n.night, Date.parse(n.night + "T00:00:00Z") / 1000]).reverse();
       const [newest] = nights, first = nights.at(-1);
@@ -225,13 +227,53 @@ async function silent() {
     }
   }
 
+  // Buoys of the public list that really stopped: src/lastping/watch.py finds them every night and marks its own maps when they are back.
+  function gone() {
+    const rows = sources.flatMap(s => [...(s.index.silent?.now ?? []).map(b => ({ ...b, source: s })), ...(s.index.silent?.back ?? []).slice().reverse().map(b => ({ ...b, source: s }))]);
+    if (!rows.length) return;
+    const said = s => `${s.index.silent.asked} fell silent${s.index.replay ? " in our rehearsal on past nights" : ` since ${date(s.index.silent.since)}`}, ${s.index.silent.returned || "none"} of them ${s.index.silent.returned === 1 ? "was" : "were"} heard again within three days`
+      + (s.index.silent.returned ? `, and ${s.index.silent.inside} of those ${s.index.silent.inside === 1 ? "was" : "were"} inside the 90% area` : "");
+    $("gone-text").textContent = "In the nightly exam the buoys never really stop. These did. Every night the public list is searched for buoys that have sent nothing for a whole day, and the best file maps them. "
+      + sources.filter(s => s.index.silent?.asked).map(said).join(". ") + ". A buoy can also fall silent because it was picked up, sank or washed ashore. Then there is nothing to find.";
+    $("gone-list").replaceChildren(...rows.slice(0, 24).map(b => {
+      const button = document.createElement("button"), old = (Date.now() / 1000 - b.last) / 3600;
+      button.type = "button"; button.innerHTML = "<b></b><span></span>"; button.setAttribute("aria-pressed", false);
+      button.firstChild.textContent = `Buoy ${b.code}`;
+      button.lastChild.textContent = b.after ? `back after ${Math.round(b.after)} h, ${b.inside ? "inside" : "outside"}` : `silent for ${Math.round(old)} h`;
+      button.onclick = () => {
+        for (const o of $("gone-list").children) o.setAttribute("aria-pressed", o === button);
+        real(b);
+      };
+      return button;
+    }));
+    $("gone").hidden = false;
+  }
+
+  async function real(b) {
+    const row = (await b.source.silent(b.night))[b.i], hours = Array.from({ length: 121 }, () => [0, 0]), ok = Array(121).fill(0);
+    for (const [h, e, n] of row.track) { hours[-h] = [e, n]; ok[-h] = 1; }
+    c = { time: row.last, lat: row.lat, lon: row.lon, track: hours, ok, found: row.heard ?? null };
+    answer = { maps: row.maps };
+    ground = new Path2D(coastline(land50, c.lat, c.lon));
+    const since = (Date.now() / 1000 - c.time) / 3600;
+    $("elapsed").value = Math.max(1, Math.min(72, Math.round(c.found ? c.found.after : since)));
+    $("tool-out").hidden = false;
+    say(`Buoy ${row.code} sent its last ping on ${date(new Date(c.time * 1000).toISOString().slice(0, 10))} at ${clock(c.time)} UTC and then nothing for more than a day. The map is from ${b.source.name(row.file)}, ${b.source.index.replay ? "made later in our rehearsal, but only from what was known at that moment" : "drawn before anyone knew where it was"}. `
+      + (c.found ? `It was heard again ${Math.round(c.found.after)} hours later, ${dist(c.found.miss)} km from the middle of the map of that hour, ${c.found.inside ? "inside" : "outside"} the 90% area.`
+        : since > 72 ? "It has not been heard again." : "Where it is now, nobody knows yet."));
+    draw();
+    $("tool-chart").scrollIntoView({ block: "nearest" });
+  }
+
   function draw() {
     const h = +$("elapsed").value, map = between(answer.maps, HOURS, h), all = field(map), f = atSea(all, onLand(ground, all));
     const track = c.track.map((p, k) => [-k, ...p]).filter((_, k) => c.ok[k]), [e, n] = best(f, map), [lat, lon] = moveKm(c.lat, c.lon, e, n);
     if (!chart) { $("tool-chart").replaceChildren(); chart = new SeaChart($("tool-chart"), { land: land50 }); }
     const wide = answer.maps[2], reach = Math.max(reachOf(track, 1), 1.1 * Math.hypot(...middle(wide)) + 2 * Math.max(wide[0][3], wide[0][4]));
     const likely = [[0, 0], ...HOURS.filter(v => v < h).map((v, k) => middle(answer.maps[k])), [e, n]];
-    chart.show({ lat: c.lat, lon: c.lon, time: c.time, track, map, field: f, reach, likely, wind: c.wind, label: `Search area ${h} hours after the last ping` });
+    const truth = c.found && h === Math.round(c.found.after) ? c.found.xy : null;
+    chart.show({ lat: c.lat, lon: c.lon, time: c.time, track, map, field: f, reach: truth ? Math.max(reach, 1.2 * Math.hypot(...truth)) : reach, likely, wind: c.wind, truth,
+      label: `Search area ${h} hours after the last ping` });
     $("elapsed-label").textContent = `${h} hours after the last ping, ${clock(c.time + h * 3600)} UTC on ${date(new Date((c.time + h * 3600) * 1000).toISOString().slice(0, 10))}`;
     const water = f.land ? " of water" : "";
     $("facts").innerHTML = "";

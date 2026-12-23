@@ -166,9 +166,9 @@ def newly_silent(reports, night):
             yield code, last[code]
 
 
-def draw_silent(night, reports, worlds, file, name):
+def draw_silent(night, reports, worlds, file, name, since=0):
     """A map for every buoy that has gone silent, from its last ping on."""
-    cases = [c for c in (one_case(code, reports, t) for code, t in newly_silent(reports, night)) if c]
+    cases = [c for c in (one_case(code, reports, t) for code, t in newly_silent(reports, night) if t >= since) if c]
     if not cases:
         return []
     return [{"code": c["code"], "last": round(c["time"]), "lat": round(c["lat"], 4), "lon": round(c["lon"], 4), "file": name,
@@ -208,7 +208,8 @@ def look(record, sources, best, log=print):
     if nights and not record.has(f"nights/{nights[-1]}/silent.json"):
         night = nights[-1]
         sha = next(e["sha256"] for e in record.entries() if e["key"] == best)
-        rows = draw_silent(night, sources.track_reports(night, days=7), lambda t: worlds_for(record, t), record.file(sha), best)
+        rows = draw_silent(night, sources.track_reports(night, days=7), lambda t: worlds_for(record, t), record.file(sha), best,
+                           since=midnight(nights_with_maps(record)[0]).timestamp() - 24 * HOUR)      # older winds are not in the record
         record.write(f"nights/{night}/silent.json", rows)
         log(f"{night}: {len(rows)} buoys have really gone silent")
     for night in record.nights():

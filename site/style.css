@@ -118,7 +118,8 @@ figure { margin: 0; }
 #tool-out { display: grid; gap: .8rem; } #tool-out[hidden] { display: none; }
 #elapsed { width: 100%; accent-color: var(--note); height: 1.6rem; margin: 0; } #elapsed-label { font-weight: 600; }
 dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: .25rem 1.2rem; } dt { color: var(--soft); } dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
-.bad { color: #8c1130; font-weight: 550; }
+.bad { color: #8c1130; font-weight: 550; } .good { font-weight: 600; } .good::before { content: ""; display: inline-block; width: .42em; height: .8em; border: solid var(--t0); border-width: 0 .2em .2em 0; transform: rotate(42deg); margin: 0 .7em .05em .2em; }
+.gone { display: grid; gap: .7rem; } .gone[hidden] { display: none; } .gone .nights { margin-top: .3rem; } .gone .nights b { font-variant-numeric: tabular-nums; }
 #save { justify-self: start; }
 
 /* champions */
@@ -137,7 +138,8 @@ i.burned { background: repeating-linear-gradient(135deg, var(--line) 0 2px, tran
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; } th, td { text-align: left; vertical-align: top; padding: .65rem 1.2rem .65rem 0; border-bottom: 1px solid var(--line); }
 thead th { font-weight: 500; color: var(--soft); border-bottom: 1.5px solid var(--ink); } tbody th { font-weight: 620; } th small { display: block; font-weight: 400; color: var(--soft); font-size: .92rem; }
-.n { text-align: right; padding-right: 0; font-variant-numeric: tabular-nums; } thead th:last-child { text-align: right; padding-right: 0; }
+.n { text-align: right; font-variant-numeric: tabular-nums; } .n:last-child, thead th:last-child { text-align: right; padding-right: 0; }
+#check-out { display: grid; gap: 1rem; max-width: 62rem; } #check-out:empty { display: none; }
 
 /* who, and the story */
 .who dl { grid-template-columns: repeat(3, 1fr); gap: 1.6rem 2.6rem; margin-top: .6rem; } .who dt { color: var(--ink); font-weight: 650; font-size: 1.2rem; margin-bottom: .3rem; } .who dd { font-weight: 400; }
@@ -164,6 +166,6 @@ footer { max-width: 88rem; margin: clamp(4rem, 9vw, 7rem) auto 0; padding: 1.6re
 @media (max-width: 560px) {
   .how ol { grid-template-columns: 1fr; }
   thead { position: absolute; left: -999px; } table, tbody, tr, th, td { display: block; }
-  tr { border-bottom: 1px solid var(--line); padding: .8rem 0; } tbody th, td { border: 0; padding: .1rem 0; } td { display: inline; } td.by::after { content: ". "; } td.n { display: block; } td.n { text-align: left; font-weight: 650; } td.n::before { content: "Earns "; font-weight: 400; }
+  tr { border-bottom: 1px solid var(--line); padding: .8rem 0; } tbody th, td { border: 0; padding: .1rem 0; } td { display: inline; } td.by::after { content: ". "; } td.n, td.n:last-child { display: block; text-align: left; font-weight: 650; } td.n::before { content: "Earns "; font-weight: 400; } td.n[title]::before { content: attr(title) " "; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .ping .ring { animation: none; opacity: 0; } }

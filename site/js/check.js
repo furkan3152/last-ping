@@ -140,15 +140,15 @@ export async function check(source, night, tell) {
 export function checker(button, box, source, night) {
   button.onclick = async () => {
     const state = node("p", { role: "status" }, "Fetching the questions…"), body = node("tbody"), number = v => v.toLocaleString("en-US");
-    const head = ["File", "Answers on your device", "Score here", "In the record"].map(t => node("th", { scope: "col" }, t));
+    const head = ["File", "Answers on your device", "Score here", "In the record"].map((t, i) => node("th", { scope: "col", className: i > 1 ? "n" : "" }, t));
     button.disabled = true;
     box.replaceChildren(state, node("div", { className: "scroll" }, node("table", {}, node("thead", {}, node("tr", {}, ...head)), body)));
     try {
       const r = await check(source, night, ({ key, done, of, row }) => {
         if (!row) { state.textContent = `${source.name(key)}: ${number(done)} of ${number(of)} buoys`; return; }
         body.append(node("tr", { className: row.right ? "" : "bad" }, node("th", { scope: "row" }, source.name(row.key)),
-          node("td", {}, row.ran ? (row.same ? "the same" : `different, up to ${row.far.toFixed(1)} km`) : "file not shown yet, its answers are"),
-          node("td", {}, row.score.toFixed(4)), node("td", {}, row.recorded.toFixed(4))));
+          node("td", {}, row.ran ? (row.same ? "the same" : `different, up to ${row.far.toFixed(1)} km`) : "its owner has not shown the file yet, so its published answers were marked"),
+          node("td", { className: "n", title: "Score here" }, row.score.toFixed(4)), node("td", { className: "n", title: "In the record" }, row.recorded.toFixed(4))));
       });
       const ran = r.rows.filter(x => x.ran).length;
       state.textContent = `${number(r.questions)} questions, ${ran} files, ${number(r.questions * ran * HOURS.length)} maps in ${Math.round(r.seconds)} seconds on this device. `
