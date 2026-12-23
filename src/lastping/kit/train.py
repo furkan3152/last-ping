@@ -1,0 +1,96 @@
+"""Train a map network on past nights. A laptop is enough."""
+
+import math
+
+import numpy as np
+import torch
+
+from ..score import area90_km2, loss, swept_km2
+from .net import KINDS, Head, Model, aim, surprise, to_map
+
+DEFAULTS = {                 # learning rate, weight decay, passes over the data
+    "plain": (5e-3, 0.1, 30),
+    "strong": (2e-3, 10.0, 30),
+    "starter": (2e-3, 1e-2, 40),
+    "wind": (2e-3, 1e-2, 40),
+}
+
+
+def features(wind, inputs, size=2048):
+    """Features of many cases, worked out once because nothing in them is learned."""
+    from .features import Features
+
+    net, parts = Features(wind).eval(), []
+    with torch.no_grad():
+        for i in range(0, len(inputs["place"]), size):
+            parts.append(net(**{k: torch.from_numpy(v[i:i + size]) for k, v in inputs.items()}))
+    return {k: torch.cat([p[k] for p in parts]) for k in parts[0]}
+
+
+def rows(f, i):
+    return {k: v[i] for k, v in f.items()}
+
+
+def fit(kind, f, xy, seed=0, lr=None, decay=None, epochs=None, batch=512, log=None):
+    """Fit one network or formula on features `f` and true places `xy` [N, 3, 2]."""
+    d = DEFAULTS[kind]
+    lr, decay, epochs = lr or d[0], d[1] if decay is None else decay, epochs or d[2]
+    torch.manual_seed(seed)
+    order = torch.Generator().manual_seed(seed)
+    head = Head(kind)
+    y = aim(torch.from_numpy(np.asarray(xy, "f4")), f)
+    few = torch.randperm(len(y), generator=order)[:40000]
+    head.fit_scale(rows(f, few))
+    groups = [{"params": [p for p in head.parameters() if p.ndim > 1], "weight_decay": decay},
+              {"params": [p for p in head.parameters() if p.ndim == 1], "weight_decay": 0.0}]
+    opt = torch.optim.AdamW(groups, lr=lr)
+    steps = epochs * (len(y) // batch)
+    plan = torch.optim.lr_scheduler.LambdaLR(opt, lambda k: 0.5 * (1 + math.cos(math.pi * min(k / steps, 1))) + 1e-3)
+    head.train()
+    for epoch in range(epochs):
+        total = 0.0
+        for i in torch.randperm(len(y), generator=order).split(batch):
+            if len(i) < batch:
+                continue
+            part = rows(f, i)
+            v, known = surprise(head(part), y[i], part["days"])
+            cost = v.sum() / known.sum()
+            opt.zero_grad(set_to_none=True)
+            cost.backward()
+            opt.step()
+            plan.step()
+            total += float(cost.detach())
+        if log:
+            log(f"pass {epoch + 1}/{epochs}: loss {total / (len(y) // batch):.3f}")
+    return head.eval()
+
+
+def draw(heads, fs):
+    """Maps of an average of heads. `fs` holds the features for each head."""
+    with torch.no_grad():
+        maps = torch.cat([torch.cat([to_map(h(p), p) for p in (rows(f, slice(i, i + 4096)) for i in range(0, len(f["u"]), 4096))])
+                          for h, f in zip(heads, fs)], 2).numpy()
+    maps = maps.astype(float)
+    maps[..., 0] /= len(heads)
+    return maps
+
+
+def report(maps, xy):
+    """The numbers of an exam: loss, middle error, middle swept area, share of truths inside the 90% area."""
+    v = loss(maps, xy)
+    centre = (maps[..., :1] * maps[..., 1:3]).sum(-2)
+    miss = np.hypot(*np.moveaxis(centre - xy, -1, 0))
+    swept, area = swept_km2(maps, xy), area90_km2(maps)
+    known = np.isfinite(v)
+    return {"score": float(np.nanmean(v)), "loss": np.nanmean(v, 0), "miss_km": np.nanmedian(miss, 0),
+            "swept_km2": np.nanmedian(swept, 0), "area90_km2": np.median(area, 0),
+            "inside90": [float((swept <= area)[known[:, i], i].mean()) for i in range(3)], "cases": known.sum(0)}
+
+
+def assemble(kind, head):
+    m = Model(kind)
+    m.head = head
+    return m.eval()
+
+
+__all__ = ["KINDS", "assemble", "draw", "features", "fit", "report"]

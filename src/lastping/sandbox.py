@@ -91,6 +91,13 @@ def answer_all(blob, inputs, limits):
     return maps, time.process_time() - start
 
 
+def peak_memory(status):
+    if status:
+        status.seek(0)
+        return next(int(x.split()[1]) * 1024 for x in status if x.startswith("VmHWM"))
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss if resource else 0
+
+
 def main(model_path, input_path, output_path, limits):
     limits = json.loads(limits)
     with open(model_path, "rb") as f:
@@ -98,13 +105,12 @@ def main(model_path, input_path, output_path, limits):
     with np.load(input_path) as z:
         inputs = {k: z[k] for k in z.files}
     ort.set_default_logger_severity(4)
+    status = open("/proc/self/status") if sys.platform == "linux" else None      # read again at the end
     with open(output_path, "wb", buffering=0) as answer:
         lock(limits)
         try:
             maps, seconds = answer_all(blob, inputs, limits)
-            used = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss if resource else 0
-            head = {"seconds": round(seconds, 3), "memory": used * (1 if sys.platform == "darwin" else 1024),
-                    "onnxruntime": ort.__version__}
+            head = {"seconds": round(seconds, 3), "memory": peak_memory(status), "onnxruntime": ort.__version__}
             body = maps.astype("<f4").tobytes()
         except BaseException as e:
             text = str(e) if isinstance(e, Refused) else f"{type(e).__name__}: {e}"

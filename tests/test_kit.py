@@ -1,0 +1,158 @@
+import math
+
+import numpy as np
+import pytest
+
+torch = pytest.importorskip("torch")
+
+from lastping.config import WIND_HOURS
+from lastping.kit.features import RECIPES, WINDY, Extend, Features, Scene, lag_drift, solve
+from lastping.kit.net import Model, export
+from lastping.runner import predict
+
+HOURS = -np.arange(121.0)
+
+
+def scene(way, wind=(3.0, 1.0), lat=35.0, n=4, age=0.0, ok=None):
+    """Inputs for n equal cases whose position (km) at hour t is way(t)."""
+    at = way(HOURS)
+    track = np.repeat((at - at[:1])[None], n, 0).astype("f4")
+    ok = np.ones((n, 121), "f4") if ok is None else np.repeat(ok[None].astype("f4"), n, 0)
+    return {k: torch.from_numpy(np.ascontiguousarray(v, "f4")) for k, v in {
+        "track": track * ok[..., None], "track_ok": ok, "wind": np.tile(np.array(wind), (n, 33, 1)),
+        "current": np.full((n, 4, 5, 5, 2), 0.1), "current_ok": np.ones((n, 4, 5, 5)), "satellite": np.full((n, 5, 5, 2), 0.05),
+        "satellite_ok": np.ones((n, 5, 5)), "place": np.tile([lat, 10.0, age], (n, 1))}.items()}
+
+
+def straight(t, east=12.0, north=5.0):
+    return np.stack([east * t / 24, north * t / 24], 1)
+
+
+def test_solve_is_a_linear_solver():
+    r = np.random.default_rng(0)
+    a = r.normal(size=(5, 3, 8, 8))
+    a = a @ a.swapaxes(-1, -2) + np.eye(8)
+    b = r.normal(size=(5, 3, 8))
+    got = solve(torch.from_numpy(a), torch.from_numpy(b)).numpy()
+    assert np.allclose(got, np.linalg.solve(a, b[..., None])[..., 0], atol=1e-9)
+
+
+def test_a_straight_drift_goes_on_straight():
+    s = Scene()(**scene(straight))
+    future, rough, _ = Extend(RECIPES + WINDY)(s)
+    assert torch.allclose(s["track"][:, 24], torch.tensor([-13.0, 0.0]), atol=1e-4)      # turned along +x
+    assert torch.allclose(future[:, :8], torch.tensor([13.0, 0.0]).expand(4, 8, 3, 2), atol=0.15)
+    assert rough.max() < 0.3
+
+
+def test_inertial_circles_are_continued():
+    lat, day = 50.0, 24.0
+    rate = 4 * math.pi / 23.9345 * math.sin(math.radians(lat))
+
+    def way(t):
+        return straight(t) + 3 * np.stack([np.cos(-rate * t), np.sin(-rate * t)], 1)      # clockwise in the north
+
+    x = scene(way, lat=lat)
+    s = Scene()(**x)
+    future, _, _ = Extend()(s)
+    want = torch.tensor((way(np.array([day])) - way(np.array([0.0])))[0], dtype=torch.float32)
+    from lastping.kit.features import turn
+    got = turn(future[:, 5, 0], s["u"], back=True)
+    assert torch.allclose(got, want.expand(4, 2), atol=0.35)
+    plain = turn(future[:, 1, 0], s["u"], back=True)
+    assert (plain - want).norm(dim=1).min() > 1.0                    # the plain line misses it
+
+
+def test_wind_push_is_learned_from_the_track():
+    hours = np.array(WIND_HOURS)
+    blow = np.where(hours < -48, 12.0, np.where(hours < 0, -4.0, 14.0))
+    w = np.stack([blow, 0 * blow], 1)
+    fine = np.interp(np.arange(-120, 73), hours, blow) * 86.4 / 24
+    way_e = np.r_[0, np.cumsum((fine[1:] + fine[:-1]) / 2)]
+    way_e -= way_e[120]
+
+    def way(t):
+        i = np.round(t).astype(int) + 120
+        return np.stack([0.02 * way_e[i] + 6 * t / 24, 4 * t / 24], 1)
+
+    x = scene(way)
+    x["wind"] = torch.from_numpy(np.repeat(w[None], 4, 0).astype("f4"))
+    s = Scene()(**x)
+    future, _, _ = Extend(RECIPES + WINDY)(s)
+    from lastping.kit.features import turn
+    want = torch.tensor(way(np.array([24.0]))[0], dtype=torch.float32)
+    got = turn(future[:, :, 0], s["u"][:, None], back=True)
+    miss = (got - want).norm(dim=-1)[0]
+    assert miss[12] < 3 < miss[1]                                       # with wind close, without far
+
+
+def test_missing_hours_repeat_the_shorter_drift():
+    ok = np.ones(121)
+    ok[[1, 6, 60]] = 0
+    x = scene(straight, ok=ok)
+    v = lag_drift(x["track"], x["track_ok"])
+    assert torch.allclose(v, torch.tensor([12.0, 5.0]).expand(4, 24, 2), atol=1e-3)
+
+
+def model(kind):
+    torch.manual_seed(1)
+    m = Model(kind)
+    r = np.random.default_rng(5)
+    many = scene(lambda t: straight(t) + np.cumsum(r.normal(0, .3, (121, 2)), 0), n=1)
+    many = {k: torch.cat([v] * 64) + 0.05 * torch.randn(64, *v.shape[1:]) * (0 if "ok" in k or k == "place" else 1)
+            for k, v in many.items()}
+    m.head.fit_scale(m.features(**many))
+    for p in m.head.parameters():
+        torch.nn.init.normal_(p, 0, 0.05)
+    return m.eval()
+
+
+def turned(x, angle):
+    c, s = math.cos(angle), math.sin(angle)
+    r = torch.tensor([[c, s], [-s, c]])
+    y = dict(x)
+    for k in ("track", "wind", "current", "satellite"):
+        y[k] = x[k] @ r
+    return y
+
+
+@pytest.mark.parametrize("kind", ["plain", "strong", "starter", "wind"])
+def test_turning_the_sea_turns_the_map(kind):
+    m, x = model(kind), scene(lambda t: straight(t) + np.stack([np.sin(t / 5), np.cos(t / 7)], 1), n=2)
+    with torch.no_grad():
+        a, b = m(**x), m(**turned(x, 1.1))
+    w = a[..., 1:3] @ torch.tensor([[math.cos(1.1), math.sin(1.1)], [-math.sin(1.1), math.cos(1.1)]])
+    assert torch.allclose(b[..., 1:3], w, atol=2e-3, rtol=1e-3)
+    assert torch.allclose(b[..., 3:5], a[..., 3:5], rtol=2e-3)
+    assert torch.allclose(torch.cos(2 * (b[..., 5] - a[..., 5] - 1.1)), torch.ones(()), atol=1e-4)
+
+
+def test_the_south_is_the_mirror_of_the_north():
+    m, x = model("wind"), scene(lambda t: straight(t) + np.stack([np.sin(t / 5), np.cos(t / 7)], 1), n=2)
+    y = {k: v * torch.tensor([1.0, -1.0]) if v.shape[-1] == 2 else v for k, v in x.items()}
+    y["place"] = x["place"] * torch.tensor([-1.0, 1.0, 1.0])
+    with torch.no_grad():
+        a, b = m(**x), m(**y)
+    assert torch.allclose(b[..., 1:3], a[..., 1:3] * torch.tensor([1.0, -1.0]), atol=2e-3, rtol=1e-3)
+    assert torch.allclose(b[..., 3:5], a[..., 3:5], rtol=2e-3)
+
+
+@pytest.mark.parametrize("kind", ["plain", "strong", "starter", "wind"])
+def test_the_file_answers_like_the_network(kind, tmp_path):
+    m = model(kind)
+    r = np.random.default_rng(2)
+    x = scene(lambda t: straight(t) + np.cumsum(r.normal(0, .3, (121, 2)), 0), n=6, age=0.5)
+    x["track"] = x["track"] + torch.from_numpy(r.normal(0, .2, (6, 121, 2)).astype("f4"))
+    export([m], tmp_path / "m.onnx")
+    run = predict(tmp_path / "m.onnx", {k: v.numpy() for k, v in x.items()})
+    with torch.no_grad():
+        want = m(**x).numpy()
+    assert np.allclose(run.maps[:, :, 0, :5], want[:, :, 0, :5], atol=2e-3, rtol=1e-4)
+
+
+def test_an_average_is_one_map_with_one_ellipse_per_network(tmp_path):
+    a, b = model("starter"), model("wind")
+    export([a, b], tmp_path / "m.onnx")
+    x = scene(straight, n=2)
+    maps = predict(tmp_path / "m.onnx", {k: v.numpy() for k, v in x.items()}).maps
+    assert np.allclose(maps[..., 0], [0.5, 0.5, 0, 0, 0])
