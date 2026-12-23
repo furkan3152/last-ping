@@ -2,17 +2,27 @@
 let runtime;
 
 async function start() {
-  const ort = await import("../vendor/ort.wasm.min.mjs");
-  ort.env.wasm.wasmPaths = new URL("../vendor/", import.meta.url).href;
+  const at = name => new URL("../vendor/" + name, import.meta.url).href;
+  const [ort, packed] = await Promise.all([import("../vendor/ort.wasm.min.mjs"), fetch(at("ort-wasm-simd-threaded.wasm.gz"))]);
+  if (!packed.ok) throw new Error("The model program could not be loaded. Check the connection and try again.");
+  ort.env.wasm.wasmBinary = await unpack(await packed.arrayBuffer());
+  ort.env.wasm.wasmPaths = at("");
   ort.env.wasm.numThreads = 1;
   ort.env.logLevel = "error";
   return ort;
 }
 
+// 4 MB on the way instead of 15, on any server. Some servers unpack it themselves.
+async function unpack(bytes) {
+  const [a, b] = new Uint8Array(bytes, 0, 2);
+  if (a !== 0x1f || b !== 0x8b) return bytes;
+  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+}
+
 const sessions = new Map();
 
 export async function ask(source, sha, inputs) {
-  runtime ??= start();
+  runtime ??= start().catch(e => { runtime = undefined; throw e; });
   const ort = await runtime;
   if (!sessions.has(sha)) {
     const body = await source.file(sha);

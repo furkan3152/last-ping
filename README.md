@@ -23,7 +23,7 @@ score and payment with the record. Python 3.11 or newer, no account, no key, no 
 
 In 2021 DARPA, the research agency of the US Department of Defense, showed 32 teams the last 20 days of 90 drifting buoys and
 asked where they would be ten days later. [A team of one won](https://www.darpa.mil/news/2021/turbulence-challenge-winners),
-ahead of an oceanographic institute and a university centre. Then the challenge ended.
+ahead of a water research institute and a university centre. Then the challenge ended.
 
 The sea did not. More than a thousand buoys report their place all the time, so the same kind of question can be asked every
 night, with fresh answers that nobody can know in advance. Last Ping does that, and never stops. What stays behind is one open
@@ -49,6 +49,7 @@ older nights. 1,229 buoys, 55,309 checked places:
 | | miss after 24 h | sea to search, 24 h | 48 h | 72 h | would have earned |
 |---|--:|--:|--:|--:|--:|
 | It stayed where it was | 16.4 km | | | | |
+| Current and wind maps alone, best settings | 11.6 km | | | | |
 | It kept yesterday's speed | 9.9 km | | | | |
 | Plain formula | 7.7 km | 184 km² | 794 km² | 1,859 km² | unpaid |
 | Starter network, given to every miner | 6.8 km | 146 km² | 625 km² | 1,502 km² | unpaid |
@@ -69,7 +70,7 @@ replay without a chain. How it was done, and how to repeat it: [docs/evidence.md
 | Technical implementation | A nightly job that can be stopped and started at any moment, model files in a process that can open nothing, and one command that recomputes every payment. | [src/lastping/validator.py](src/lastping/validator.py), [src/lastping/runner.py](src/lastping/runner.py), [tests](tests) |
 | Market | Whoever loses contact with something at sea searches a circle around the last known place today. | [docs/business.md](docs/business.md) |
 | Fit with Bittensor | One scarce thing, an honest map, made by open competition, with a truth no validator can invent. | [docs/design.md](docs/design.md#why-a-subnet) |
-| Scale and staying power | The questions renew themselves for free, a night costs about two minutes of one processor, and if progress stops, so does the spending. | [docs/design.md](docs/design.md#costs) |
+| Scale and staying power | The questions renew themselves for free, a night costs twenty seconds of one processor core, and if progress stops, so does the spending. | [docs/design.md](docs/design.md#costs) |
 | Go to market | First the makers and users of drifting trackers, with a free map and a paid alarm service. | [docs/business.md](docs/business.md) |
 
 ## Take part

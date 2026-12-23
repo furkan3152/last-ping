@@ -8,11 +8,10 @@ in every window of five nights. None of them knows more than the others, so whoe
 
 import argparse
 import itertools
-import math
 
 import numpy as np
 
-from lastping.config import EXAM_DAYS, MARGIN
+from lastping.config import EXAM_DAYS, FULL_PAY, MARGIN, PAY_DAYS
 from lastping.kit.dataset import Dataset
 from lastping.kit.train import KINDS, draw, features, fit
 from lastping.score import loss
@@ -35,12 +34,18 @@ def main():
         v = loss(draw([fit(a.kind, f, old.xy, seed)], [g]), new.xy)
         table.append([np.nanmean(v[new.night == n]) for n in nights])
         print(f"seed {seed}: mean score {np.nanmean(v):.4f}", flush=True)
-    table, best, tries, passed = np.array(table), 0.0, 0, 0
-    for i, j in itertools.permutations(range(a.seeds), 2):
-        for k in range(len(nights) - EXAM_DAYS + 1):
-            gain = 1 - math.exp((table[i, k:k + EXAM_DAYS] - table[j, k:k + EXAM_DAYS]).mean())
-            tries, passed, best = tries + 1, passed + (gain >= MARGIN), max(best, gain)
-    print(f"{tries} exams of equal files: {passed} passed. The luckiest one was {best:.2%} smaller, {MARGIN:.0%} is needed.")
+    table = np.array(table)
+
+    def steps(days):
+        """How much better one file looks than another, over every window of so many nights."""
+        return np.array([(table[j, k:k + days] - table[i, k:k + days]).mean() for i, j in itertools.permutations(range(a.seeds), 2)
+                         for k in range(len(nights) - days + 1)])
+
+    exam = 1 - np.exp(-steps(EXAM_DAYS))
+    print(f"{len(exam)} exams of equal files: {(exam >= MARGIN).sum()} passed. The luckiest one was {exam.max():.2%} smaller, "
+          f"{MARGIN:.0%} is needed.")
+    share = np.maximum(steps(PAY_DAYS), 0) / FULL_PAY
+    print(f"If all of them had been let in, luck would have earned {share.mean():.2%} of the pool on average, {share.max():.2%} at best.")
 
 
 if __name__ == "__main__":
