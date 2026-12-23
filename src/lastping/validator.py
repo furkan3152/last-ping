@@ -311,6 +311,6 @@ def verify(record, night, sources=None, log=print, chain=None):
     for row in record.lines("payments.jsonl"):
         if row["nights"] and row["nights"][-1] == str(night):
             again = standing(record, night)["shares"]
-            say(set(again) == set(row["shares"]) and all(abs(again[k] - row["shares"][k]) < 1e-4 for k in again),
-                f"the payment sent at {row['at']}")
+            what = "the payment sent" if row.get("ok") and not row.get("rehearsal") else "the shares worked out"
+            say(set(again) == set(row["shares"]) and all(abs(again[k] - row["shares"][k]) < 1e-4 for k in again), f"{what} at {row['at']}")
     return bad

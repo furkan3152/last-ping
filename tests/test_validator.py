@@ -223,6 +223,18 @@ def test_the_fingerprint_reaches_the_chain_before_the_truth(world):
     assert verify(record, FIRST + dt.timedelta(days=1), None, quiet, chain) == ["the fingerprint is on the chain"]
 
 
+@pytest.mark.parametrize("answer, words", [({"ok": True}, "the payment sent at"), ({"ok": True, "rehearsal": True}, "the shares worked out at"),
+                                           ({"ok": False, "note": "no connection"}, "the shares worked out at")])
+def test_only_what_was_sent_is_called_a_payment(world, answer, words):
+    record, ocean, chain, _ = world
+    chain.set_weights = lambda w: answer
+    for day in (0, 4):
+        run_once(when(day, 6.5), record, ocean, chain, quiet)
+    said = []
+    assert verify(record, FIRST + dt.timedelta(days=1), None, said.append) == []
+    assert [x for x in said if words in x] and sum("sent at" in x or "worked out at" in x for x in said) == 1
+
+
 def test_verify_finds_what_was_changed(world):
     record, ocean, chain, _ = world
     for day in (0, 4):
