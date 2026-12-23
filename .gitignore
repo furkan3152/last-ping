@@ -1,0 +1,13 @@
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.venv/
+build/
+dist/
+node_modules/
+# local state: downloads, records under construction, keys
+/cache/
+/record/
+/wallets/
+*.key
+.env

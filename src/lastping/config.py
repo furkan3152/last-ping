@@ -1,0 +1,51 @@
+"""Every rule of the subnet that is a number lives here."""
+
+import math
+
+# --- the question ---------------------------------------------------------
+HORIZONS = (24, 48, 72)        # hours after the last night's midnight
+TRACK_HOURS = 120              # hours of track a model is shown
+WIND_HOURS = tuple(range(-120, 73, 6))     # valid hours of the wind series
+CURRENT_LEADS = (-36, 12, 36, 60)          # noon of day -2, then forecast noons
+PATCH = (-0.6, -0.3, 0.0, 0.3, 0.6)        # degrees around the last position
+
+# --- which buoys are asked about --------------------------------------------
+LAST_REPORT_H = 2              # last report at most this long before midnight
+MIN_TRACK_H = 24               # shortest track
+MIN_MOVE_KM_48H = 3.0          # slower than this is stranded or moored
+FROZEN_H = 6                   # same position for this long: broken GPS
+TWIN_KM = 2.0                  # two codes this close for 48 h are one object
+MAX_STEP_KM_H = 20.0           # faster than this between two hours is a glitch
+MIN_CASES = 500                # a night with fewer questions is skipped
+
+# --- the truth ----------------------------------------------------------------
+TRUTH_WINDOW_H = 1             # a report within one hour of the horizon counts
+MAX_KM_PER_DAY = 260.0         # nothing drifts faster
+
+# --- the clock ------------------------------------------------------------------
+BUILD_DELAY_H = 6              # the package is frozen six hours after midnight
+TRUTH_DELAY_H = 6              # the truth is frozen six hours after the horizon
+
+# --- the answer: a map made of up to five ellipses ------------------------------
+COMPONENTS = 5
+FIELDS = 6                     # weight, east, north, size 1, size 2, angle
+NU = 4.0                       # heavy tails (Student t)
+MIN_SIZE_KM = 1.0
+UNIFORM = 0.01                 # 1% spread over every reachable place
+
+# --- the file --------------------------------------------------------------------
+MAX_FILE_BYTES = 10 * 1024 * 1024
+MAX_SECONDS = 5.0
+MAX_MEMORY_BYTES = 1024 ** 3
+DOWNLOAD_SECONDS = 60
+
+# --- the line of champions ---------------------------------------------------------
+EXAM_DAYS = 5
+MARGIN = 0.02                  # a new champion needs a 2% smaller search area
+PAY_DAYS = 14
+FULL_PAY = math.log(2.0)       # halving the area earns the whole pool
+
+# --- the lock -------------------------------------------------------------------------
+LOCK_PREFIX = "lastping1"
+LOCK_CHANNEL = 1
+MAX_LOCK_BYTES = 512
