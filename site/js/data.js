@@ -1,0 +1,99 @@
+// Everything the page shows comes from the public record. Nothing is typed in by hand.
+const asked = new URLSearchParams(location.search).get("record");
+export const RECORD = new URL(asked || document.documentElement.dataset.record, location.href).href.replace(/\/?$/, "/");
+export const HOURS = [24, 48, 72];
+const TRACK_HOURS = 121, LAND = -128;
+
+async function get(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${r.status} ${url}`);
+  return r;
+}
+
+async function unzip(response) {
+  return new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+}
+
+export class Source {
+  constructor(base, index) { this.base = base; this.index = index; this.kept = new Map(); }
+
+  static async open(base) {
+    try { return new Source(base, await (await get(base + "index.json")).json()); } catch { return null; }
+  }
+
+  keep(key, make) {
+    if (!this.kept.has(key)) this.kept.set(key, make().catch(e => { this.kept.delete(key); throw e; }));
+    return this.kept.get(key);
+  }
+
+  nights(test = () => true) { return this.index.nights.filter(n => n.valid && test(n)); }
+  row(date) { return this.index.nights.find(n => n.night === date); }
+  entry(key) { return this.index.line.find(e => e.key === key); }
+  night(date) { return this.keep("n" + date, async () => new Night(this, await (await get(`${this.base}nights/${date}/view.json`)).json())); }
+  tracks(date) { return this.keep("t" + date, async () => new Int16Array(await unzip(await get(`${this.base}nights/${date}/tracks.bin`)))); }
+  world(date) { return this.keep("w" + date, async () => new World(await unzip(await get(`${this.base}nights/${date}/world.bin`)))); }
+  file(sha) { return this.keep("f" + sha, async () => (await get(`${this.base}files/${sha}.onnx`)).arrayBuffer()); }
+}
+
+export class Night {
+  constructor(source, view) { Object.assign(this, view, { source, count: view.code.length }); }
+
+  map(i, h) {
+    const k = this.ellipses, a = (i * HOURS.length + h) * k * 6;
+    return Array.from({ length: k }, (_, j) => this.maps.slice(a + j * 6, a + j * 6 + 6)).filter(m => m[0] > 0);
+  }
+
+  truthAt(i, h) { return this.truth[h] ? this.truth[h][i] : null; }
+  windAt(i, h) { return this.wind.slice((i * 3 + h) * 2, (i * 3 + h) * 2 + 2); }
+
+  async track(i) {
+    const all = await this.source.tracks(this.night), out = [];
+    for (let h = 0; h < TRACK_HOURS; h++) {
+      const at = (i * TRACK_HOURS + h) * 2;
+      if (all[at] !== LAND * 256) out.push([-h, all[at] * 0.05, all[at + 1] * 0.05]);
+    }
+    return out;                                  // [hours before the last ping (negative), east km, north km]
+  }
+}
+
+// Winds and currents of the whole world around one night, small enough for a phone.
+export class World {
+  constructor(buffer) {
+    const n = new DataView(buffer).getUint32(0, true);
+    const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, n)));
+    this.midnight = Date.parse(head.night + "T00:00:00Z") / 1000;
+    let at = 4 + n;
+    for (const l of head.layers) {
+      l.values = new Int8Array(buffer, at, l.shape.reduce((a, b) => a * b));
+      at += l.values.length;
+      this[l.name] = l;
+    }
+  }
+
+  at(layer, step, lat, lon) {
+    const [ny, nx] = layer.shape.slice(-2), base = step * 2 * ny * nx;
+    const y = (lat - layer.lat0) / layer.dlat, x = (((lon - layer.lon0) % 360 + 360) % 360) / layer.dlon;
+    const y0 = Math.floor(y), x0 = Math.floor(x);
+    let u = 0, v = 0, total = 0;
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
+      const yy = y0 + j, xx = (x0 + i) % nx;
+      if (yy < 0 || yy >= ny) continue;
+      const k = base + yy * nx + xx, a = layer.values[k], b = layer.values[k + ny * nx];
+      if (a === LAND || b === LAND) continue;
+      const w = (1 - Math.abs(y - yy)) * (1 - Math.abs(x - (x0 + i)));
+      u += a * w; v += b * w; total += w;
+    }
+    return total > 0.3 ? [u / total * layer.unit, v / total * layer.unit] : null;
+  }
+
+  covers(time) { const h = this.wind.hours; return time >= this.midnight + h[0] * 3600 && time <= this.midnight + h.at(-1) * 3600; }
+
+  windAt(time, lat, lon) {
+    const h = this.wind.hours, t = Math.max(h[0], Math.min(h.at(-1), (time - this.midnight) / 3600));
+    let k = 0;
+    while (k < h.length - 2 && t > h[k + 1]) k++;
+    const f = (t - h[k]) / (h[k + 1] - h[k]);
+    const a = this.at(this.wind, k, lat, lon), b = this.at(this.wind, k + 1, lat, lon);
+    return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+  }
+}

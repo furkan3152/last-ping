@@ -1,0 +1,249 @@
+// A local chart around one last ping, drawn the way nautical charts are: graduated frame, buff land,
+// slanted lettering for the sea, and blue tints that get deeper where the object most likely is.
+import { moveKm } from "./geo.js";
+import { field, answered } from "./area.js";
+
+const NS = "http://www.w3.org/2000/svg";
+const KM_PER_DEGREE = 111.195, FRAME = 13;
+const STEPS = [0.5, 1, 2, 5, 10, 20, 30, 60, 120, 300, 600];           // minutes of arc
+
+export function el(name, attrs = {}, ...children) {
+  const e = document.createElementNS(NS, name);
+  for (const [k, v] of Object.entries(attrs)) if (v !== null && v !== undefined) e.setAttribute(k, v);
+  e.append(...children);
+  return e;
+}
+
+const wrap = v => ((v + 180) % 360 + 360) % 360 - 180;
+const day = t => new Date(t * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+export const clock = t => new Date(t * 1000).toISOString().slice(11, 16);
+
+export function seaName(lat, lon) {
+  if (lat < -60) return "Southern Ocean";
+  if (lat > 66) return "Arctic Ocean";
+  if (lat > 30 && lat < 46 && lon > -5.5 && lon < 36.5) return lat > 40.8 && lon > 27.5 ? "Black Sea" : "Mediterranean Sea";
+  if (lat > 18 && lat < 31 && lon > -98 && lon < -81.5) return "Gulf of Mexico";
+  if (lat > 9 && lat < 19 && lon > -84 && lon < -61) return "Caribbean Sea";
+  if (lat < 30 && lon > 20 && (lon < 100 || (lon < 147 && lat < -10))) return "Indian Ocean";
+  const west = lat > 31 ? -90 : lat > 18 ? -98 : lat > 8 ? -84 : -70;
+  return `${lat < 0 ? "South" : "North"} ${lon > west && lon < 20 ? "Atlantic" : "Pacific"} Ocean`;
+}
+
+export class SeaChart {
+  constructor(box, { land = null, focus = [0.5, 0.5], onTap = null } = {}) {
+    Object.assign(this, { box, land, focus, onTap });
+    this.svg = el("svg", { class: "seachart", role: "img" });
+    box.append(this.svg);
+    this.svg.addEventListener("click", e => {
+      if (!this.onTap || !this.k) return;
+      const r = this.svg.getBoundingClientRect();
+      this.onTap([this.ex(e.clientX - r.left), this.ny(e.clientY - r.top)]);
+    });
+    new ResizeObserver(() => this.scene && this.draw()).observe(box);
+  }
+
+  // scene: { lat, lon, time, track, reach, map, truth, truthTime, guess, wind, ping, label }
+  show(scene) {
+    if (!this.scene || scene.lat !== this.scene.lat || scene.lon !== this.scene.lon) this.coast = null;
+    this.scene = scene;
+    this.draw();
+  }
+
+  x(e) { return this.cx + e * this.k; }
+  y(n) { return this.cy - n * this.k; }
+  ex(x) { return (x - this.cx) / this.k; }
+  ny(y) { return (this.cy - y) / this.k; }
+
+  draw() {
+    const { scene: s, svg } = this;
+    const W = this.box.clientWidth, H = this.box.clientHeight;
+    if (!W || !H) return;
+    const [fx, fy] = typeof this.focus === "function" ? this.focus(W, H) : this.focus;
+    const room = Math.min(W * Math.min(fx, 1 - fx), H * Math.min(fy, 1 - fy)) - FRAME - 6;
+    this.k = room / s.reach;
+    [this.cx, this.cy] = [W * fx, H * fy];
+    this.degree = [KM_PER_DEGREE * Math.cos(s.lat * Math.PI / 180), KM_PER_DEGREE];       // km per degree east, north
+    const id = this.id ??= "c" + Math.random().toString(36).slice(2, 8);
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.setAttribute("aria-label", s.label ?? "Chart of the last known track");
+    const inner = el("clipPath", { id }, el("rect", { x: FRAME, y: FRAME, width: W - 2 * FRAME, height: H - 2 * FRAME }));
+    const sea = el("g", { "clip-path": `url(#${id})` });
+    svg.replaceChildren(el("defs", {}, inner), sea, this.frame(W, H));
+    sea.append(this.grid(W, H), this.shore(), this.name(W, H));
+    if (s.map && answered(s.map)) sea.append(this.tints(s.map));
+    sea.append(this.way(), this.pings());
+    if (s.truth) sea.append(this.found());
+    if (s.guess) sea.append(this.guessed());
+    sea.append(this.scale(W, H));
+    if (s.wind) sea.append(this.rose(W));
+  }
+
+  // --- the paper ---------------------------------------------------------------------------
+
+  ticks(axis, from, to) {                                    // minutes of arc between two km values
+    const deg = this.degree[axis], zero = axis ? this.scene.lat : this.scene.lon, px = deg / 60 * this.k;
+    const step = STEPS.find(m => m * px >= 11) ?? 600, label = STEPS.find(m => m >= step && m % step === 0 && m * px >= 120) ?? step * 2;
+    const out = [];
+    for (let m = Math.ceil((zero + from / deg) * 60 / step) * step; m <= (zero + to / deg) * 60; m += step) {
+      out.push({ m, km: (m / 60 - zero) * deg, dark: Math.round(m / step) % 2 === 0, label: Math.round(m) % label === 0 });
+    }
+    return { out, step: step / 60 * deg };
+  }
+
+  frame(W, H) {
+    const g = el("g", { class: "frame" });
+    const a = FRAME - 5, b = 5;
+    const text = (m, pos, neg) => {
+      const v = Math.abs(m) + 1e-6, d = Math.floor(v / 60), r = Math.floor(v % 60);
+      return `${d}°${String(r).padStart(2, "0")}′${m < 0 ? neg : pos}`;
+    };
+    for (const top of [true, false]) {
+      const { out, step } = this.ticks(0, this.ex(FRAME), this.ex(W - FRAME));
+      const y = top ? a : H - FRAME;
+      for (const t of out) {
+        const x = this.x(t.km), end = Math.min(this.x(t.km + step), W - FRAME);
+        if (t.dark && end > x) g.append(el("rect", { x, y, width: end - x, height: b, class: "bar" }));
+        if (t.label && !top && x > 60 && x < W - 60) {
+          g.append(el("text", { x, y: H - FRAME - 6, class: "degree", "text-anchor": "middle" }, text(wrap(t.m / 60) * 60, "E", "W")));
+        }
+      }
+    }
+    for (const left of [true, false]) {
+      const { out, step } = this.ticks(1, this.ny(H - FRAME), this.ny(FRAME));
+      const x = left ? a : W - FRAME;
+      for (const t of out) {
+        const y = this.y(t.km), end = Math.max(this.y(t.km + step), FRAME);
+        if (t.dark && y > end) g.append(el("rect", { x, y: end, width: b, height: y - end, class: "bar" }));
+        if (t.label && !left && y > 60 && y < H - 40) {
+          g.append(el("text", { x: W - FRAME - 6, y: y + 4, class: "degree", "text-anchor": "end" }, text(t.m, "N", "S")));
+        }
+      }
+    }
+    g.append(el("rect", { x: a, y: a, width: W - 2 * a, height: H - 2 * a, class: "line" }),
+      el("rect", { x: FRAME, y: FRAME, width: W - 2 * FRAME, height: H - 2 * FRAME, class: "line" }));
+    return g;
+  }
+
+  grid(W, H) {
+    const g = el("g", { class: "grid" });
+    for (const t of this.ticks(0, this.ex(0), this.ex(W)).out) if (t.label) g.append(el("line", { x1: this.x(t.km), x2: this.x(t.km), y1: 0, y2: H }));
+    for (const t of this.ticks(1, this.ny(H), this.ny(0)).out) if (t.label) g.append(el("line", { y1: this.y(t.km), y2: this.y(t.km), x1: 0, x2: W }));
+    return g;
+  }
+
+  shore() {
+    if (!this.land) return el("g");
+    const { lat, lon } = this.scene, [de, dn] = this.degree;
+    if (!this.coast) {
+      const parts = [], span = 25;
+      for (const poly of this.land) {
+        const [w, s, e, n] = poly.box;
+        if (n < lat - span || s > lat + span) continue;
+        if (e - w < 300 && Math.min(Math.abs(wrap(w - lon)), Math.abs(wrap(e - lon))) > span && !(wrap(w - lon) < 0 && wrap(e - lon) > 0)) continue;
+        for (const ring of poly.rings) {
+          let x = wrap(ring[0][0] - lon), before = ring[0][0];
+          parts.push(ring.map(([a, b], i) => {
+            x += wrap(a - before); before = a;
+            return `${i ? "L" : "M"}${(x * de).toFixed(1)} ${(-(b - lat) * dn).toFixed(1)}`;
+          }).join("") + "Z");
+        }
+      }
+      this.coast = parts.join("");
+    }
+    return el("g", { transform: `translate(${this.cx} ${this.cy}) scale(${this.k})` }, el("path", { d: this.coast, class: "land" }));
+  }
+
+  name(W, H) {
+    return el("text", { x: W * (W > 700 ? 0.72 : 0.5), y: H - FRAME - 40, class: "sea-name", "text-anchor": "middle" }, seaName(this.scene.lat, this.scene.lon));
+  }
+
+  scale(W, H) {
+    const room = Math.min(W * 0.3, 150) / this.k, unit = [1, 2, 5, 10, 20, 50, 100, 200, 500].filter(v => v <= room).at(-1) ?? 1;
+    const g = el("g", { class: "scale", transform: `translate(${FRAME + 14} ${H - FRAME - 30})` });
+    for (let i = 0; i < 4; i++) g.append(el("rect", { x: i * unit / 4 * this.k, y: 0, width: unit / 4 * this.k, height: 4, class: i % 2 ? "bar" : "gap" }));
+    g.append(el("text", { x: 0, y: -6 }, `${unit} km`));
+    return g;
+  }
+
+  rose(W) {
+    const [u, v] = this.scene.wind, speed = Math.hypot(u, v), r = 24;
+    const turn = Math.atan2(u, v) * 180 / Math.PI;
+    const g = el("g", { class: "rose", transform: `translate(${W - FRAME - 46} ${FRAME + 48})` });
+    for (let a = 0; a < 360; a += 30) g.append(el("line", { x1: 0, y1: -r, x2: 0, y2: -r - (a % 90 ? 3 : 6), transform: `rotate(${a})` }));
+    g.append(el("circle", { r }), el("path", { d: "M0 15V-15M-5 -8L0 -16L5 -8", class: "arrow", transform: `rotate(${turn})` }),
+      el("text", { y: r + 20, "text-anchor": "middle" }, `wind ${speed.toFixed(0)} m/s`));
+    return g;
+  }
+
+  // --- what happened --------------------------------------------------------------------------
+
+  way() {
+    const g = el("g", { class: "way" }), { track, time } = this.scene;
+    let old = "", fresh = "", gap = "";
+    for (let i = track.length - 1; i > 0; i--) {
+      const [a, b] = [track[i], track[i - 1]];
+      const line = `M${this.x(a[1]).toFixed(1)} ${this.y(a[2]).toFixed(1)}L${this.x(b[1]).toFixed(1)} ${this.y(b[2]).toFixed(1)}`;
+      if (b[0] - a[0] > 1) gap += line; else if (a[0] < -72) old += line; else fresh += line;
+    }
+    g.append(el("path", { d: old, class: "old" }), el("path", { d: gap, class: "hole" }), el("path", { d: fresh }));
+    for (const [h, e, n] of track) {
+      if (h === 0 || h % 24) continue;
+      const x = this.x(e), y = this.y(n), side = e <= 0 ? -1 : 1;
+      g.append(el("circle", { cx: x, cy: y, r: 2.6 }), el("text", { x: x + side * 8, y: y + 4, "text-anchor": side < 0 ? "end" : "start" }, day(time + h * 3600)));
+    }
+    return g;
+  }
+
+  pings() {
+    const x = this.x(0), y = this.y(0), g = el("g", { class: "ping" });
+    if (this.scene.ping) g.append(el("circle", { cx: x, cy: y, r: 9, class: "ring" }), el("circle", { cx: x, cy: y, r: 9, class: "ring second" }));
+    const left = (this.scene.track.find(p => p[0] === -12)?.[1] ?? -1) > 0;
+    g.append(el("circle", { cx: x, cy: y, r: 9 }), el("circle", { cx: x, cy: y, r: 4, class: "dot" }));
+    if (!this.scene.map) g.append(el("text", { x: x + (left ? -16 : 16), y: y + 5, "text-anchor": left ? "end" : "start" }, `last ping ${clock(this.scene.time)}`));
+    return g;
+  }
+
+  tints(map) {
+    const f = field(map), g = el("g", { class: "tints" });
+    const make = d3.contours().size([f.size, f.size]).smooth(true), top = [Infinity, 0];
+    const px = v => (this.x(f.west) + v * f.cell * this.k), py = v => (this.y(f.north) + v * f.cell * this.k);
+    f.levels.map((level, i) => [level, i]).reverse().forEach(([level, i]) => {
+      const shape = make.contour(f.values, level).coordinates;
+      const d = shape.map(poly => poly.map(ring => "M" + ring.map(([a, b]) => `${px(a).toFixed(1)} ${py(b).toFixed(1)}`).join("L") + "Z").join("")).join("");
+      g.append(el("path", { d, class: `tint t${i}` }));
+      if (i === f.levels.length - 1) for (const [a, b] of shape[0]?.[0] ?? []) if (py(b) < top[0]) { top[0] = py(b); top[1] = px(a); }
+    });
+    if (Number.isFinite(top[0])) g.append(el("text", { x: top[1], y: top[0] - 6, "text-anchor": "middle" }, "90%"));
+    this.lastField = f;
+    return g;
+  }
+
+  found() {
+    const [e, n] = this.scene.truth, x = this.x(e), y = this.y(n), [me] = this.scene.map ? this.scene.map[0].slice(1, 2) : [0];
+    const right = e >= me;
+    return el("g", { class: "found" }, el("circle", { cx: x, cy: y, r: 8 }), el("circle", { cx: x, cy: y, r: 2.5, class: "dot" }),
+      el("text", { x: x + (right ? 14 : -14), y: y + 5, "text-anchor": right ? "start" : "end" }, "it was here"));
+  }
+
+  guessed() {
+    const [e, n] = this.scene.guess, x = this.x(e), y = this.y(n), g = el("g", { class: "guess" });
+    if (this.scene.truth) g.append(el("line", { x1: x, y1: y, x2: this.x(this.scene.truth[0]), y2: this.y(this.scene.truth[1]) }));
+    const right = !this.scene.truth || e >= this.scene.truth[0];
+    g.append(el("path", { d: `M${x - 7} ${y - 7}L${x + 7} ${y + 7}M${x + 7} ${y - 7}L${x - 7} ${y + 7}` }),
+      el("text", { x: x + (right ? 13 : -13), y: y + 5, "text-anchor": right ? "start" : "end" }, "your guess"));
+    return g;
+  }
+}
+
+export async function loadLand(url) {
+  const topo = await (await fetch(url)).json();
+  const shapes = topojson.feature(topo, topo.objects.land);
+  const polys = (shapes.features ?? [shapes]).flatMap(f => f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates);
+  return polys.map(rings => {
+    const xs = rings[0].map(p => p[0]), ys = rings[0].map(p => p[1]);
+    const min = a => a.reduce((p, v) => Math.min(p, v)), max = a => a.reduce((p, v) => Math.max(p, v));
+    return { rings, box: [min(xs), min(ys), max(xs), max(ys)] };
+  });
+}
+
+export { moveKm };
