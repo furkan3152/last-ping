@@ -56,8 +56,9 @@ button.link { border: 0; background: none; padding: 0; text-decoration: underlin
 .chart.small, .tool .chart { height: 26rem; }
 .tool .chart { height: 34rem; }
 .empty { position: absolute; inset: 0; display: grid; place-content: center; gap: 1rem; padding: 1.5rem; border: 1.5px dashed var(--line); background: var(--paper); }
-.empty p { max-width: 34ch; } .empty ul { list-style: none; margin: 0; padding: 0; } .empty li { display: flex; align-items: center; gap: .9rem; }
-.empty i { width: 4.2rem; height: 1.7rem; flex: none; } .s0 { background: var(--t0); } .s1 { background: var(--t1); } .s2 { background: var(--t2); } .s3 { background: var(--t3); box-shadow: inset 0 -1.5px var(--t0); }
+.empty p { max-width: 34ch; }
+.depths { list-style: none; margin: .8rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem 1.5rem; font-size: .96rem; } .depths li { display: flex; align-items: center; gap: .6rem; }
+.depths i { width: 1.7rem; height: 1rem; flex: none; } .s0 { background: var(--t0); } .s1 { background: var(--t1); } .s2 { background: var(--t2); } .s3 { background: var(--t3); box-shadow: inset 0 -1.5px var(--t0); }
 .seachart { display: block; width: 100%; height: 100%; background: var(--paper); font-family: Archivo, sans-serif; }
 .seachart text { font-size: 12.5px; fill: var(--ink); paint-order: stroke; stroke: var(--paper); stroke-width: 3.5px; stroke-linejoin: round; }
 .frame .line { fill: none; stroke: var(--ink); stroke-width: 1; }

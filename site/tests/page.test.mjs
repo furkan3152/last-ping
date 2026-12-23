@@ -87,7 +87,7 @@ for (const phone of [false, true]) {
   test(`${where}: the model runs in the browser`, async () => {
     const { page, problems, close } = await open(phone);
     await page.locator("#example").click();
-    await page.waitForSelector("#tool-out:not([hidden]), #tool-text.bad", { timeout: 60000 });
+    await page.waitForFunction(() => document.querySelector("#tool-text.bad") || / on your device/.test(document.querySelector("#tool-text").textContent), null, { timeout: 60000 });
     assert.match(await page.textContent("#tool-text"), /answered in \d+ ms on your device/);
     const area = async h => {
       await page.locator("#elapsed").fill(String(h));
@@ -131,10 +131,14 @@ test("weather buoys that are adrift are shown with tonight's map and, a day late
     const { RECORD, Source } = await import("./js/data.js");
     return (await Source.open(RECORD)).index.adrift ?? { now: [] };
   });
-  const drawn = now.filter(b => b.i !== null), buttons = await page.locator("#loose-list button").all();
+  const drawn = now.filter(b => b.i !== null).sort((a, b) => (b.since ?? "").localeCompare(a.since ?? "")), buttons = await page.locator("#loose-list button").all();
   assert.equal(buttons.length, drawn.length);
   assert.equal(await page.locator("#loose").isVisible(), drawn.length > 0);
-  if (drawn.length) assert.match(await page.textContent("#loose-text"), marks[24].n ? /marked by the buoys so far/ : /have not marked them yet/);
+  if (drawn.length) {
+    assert.match(await page.textContent("#loose-text"), marks[24].n ? /marked by the buoys so far/ : /have not marked them yet/);
+    await page.waitForSelector("#tool-chart .tint");                         // the first one is there before anybody asks
+    assert.equal(await page.evaluate(() => scrollY), 0);
+  }
   for (const [k, b] of drawn.entries()) {
     await buttons[k].click();
     await page.waitForFunction(code => document.querySelector("#tool-text").textContent.startsWith(`Buoy ${code}`), b.code);
@@ -162,7 +166,7 @@ test("a tracker that seldom reports is given to a file that knows such tracks", 
     }
   });
   await page.setInputFiles("#file", { name: "track.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
-  await page.waitForSelector("#tool-out:not([hidden]), #tool-text.bad", { timeout: 60000 });
+  await page.waitForFunction(() => document.querySelector("#tool-text.bad") || / on your device/.test(document.querySelector("#tool-text").textContent), null, { timeout: 60000 });
   const said = await page.textContent("#tool-text");
   assert.ok(said.startsWith(`${ours}, answered in`), said);
   assert.match(said, /This tracker reports about every 6 hours, so the area is larger/);
@@ -213,7 +217,7 @@ test("land is left out of the search area", async () => {
 
   const track = Array.from({ length: 61 }, (_, k) => `2026-12-${20 + Math.floor(k / 24)}T${String(k % 24).padStart(2, "0")}:00:00Z,${(33.6 + k * 0.008).toFixed(3)},${(138.2 + k * 0.001).toFixed(3)}`);
   await page.locator("#file").setInputFiles({ name: "japan.csv", mimeType: "text/csv", buffer: Buffer.from("time,lat,lon\n" + track.join("\n")) });
-  await page.waitForSelector("#tool-out:not([hidden]), #tool-text.bad", { timeout: 60000 });
+  await page.waitForFunction(() => document.querySelector("#tool-text.bad") || / on your device/.test(document.querySelector("#tool-text").textContent), null, { timeout: 60000 });
   await page.locator("#elapsed").fill("72");
   const order = await page.evaluate(() => document.querySelector("#tool-chart .tints").compareDocumentPosition(document.querySelector("#tool-chart .land")));
   assert.ok(order & 4, "the land must be drawn over the search area");

@@ -243,20 +243,25 @@ async function silent() {
   function loose() {
     const s = sources.find(v => v.index.adrift?.now.length);
     if (!s) return;
-    const { now, marks } = s.index.adrift, drawn = now.filter(b => b.i !== null), day = marks[24], one = now.length === 1;
+    const { now, marks } = s.index.adrift, day = marks[24], one = now.length === 1;
+    const drawn = now.filter(b => b.i !== null).sort((a, b) => (b.since ?? "").localeCompare(a.since ?? ""));           // the latest loss first
     $("loose-text").textContent = `${now.length} anchored ${one ? "buoy" : "buoys"} of the US National Data Buoy Center tore loose and ${one ? "is" : "are"} adrift today. They still report, so that somebody can go and get them. But a ship needs a day or two, and by then they are somewhere else. Every night the best file draws where. `
       + (day.n ? `${day.n} of these maps have been marked by the buoys so far. After a day a buoy had typically drifted ${dist(day.stayed)} km, and the middle of the map was ${dist(day.miss)} km off. ${day.inside} of ${day.n} were inside the 90% area.` : "The first maps are drawn, the buoys have not marked them yet.");
     $("loose-list").replaceChildren(...drawn.map(b => choice(`Buoy ${b.code}`, `${number(b.far)} km from its anchor${loosened(b)}`, () => adrift(s, b))));
     $("loose").hidden = !drawn.length;
+    if (drawn.length) { pressed($("loose-list").firstChild); adrift(s, drawn[0], false); }                                // so that the chart shows a real case at once
   }
 
   function loosened(b) { return b.since ? `, adrift since ${date(b.since, +b.since.slice(0, 4) === new Date().getUTCFullYear() ? {} : { year: "numeric" })}` : ""; }
 
-  async function adrift(source, b) {
-    const row = (await source.adrift(b.night))[b.i], later = Object.values(row.later ?? {}).filter(Boolean), last = later.at(-1);
+  async function adrift(source, b, asked = true) {
+    const row = (await source.adrift(b.night))[b.i];
+    if (!asked && $("loose-list").firstChild.getAttribute("aria-pressed") !== "true") return;                             // the visitor was faster
+    const later = Object.values(row.later ?? {}).filter(Boolean), last = later.at(-1);
     say(`Buoy ${row.code}${b.name.startsWith("Adrift") ? "" : ` was anchored ${b.name}. It`} is ${number(b.far)} km from its anchor now${loosened(b)}. The map starts at its report of ${when(row.last)} and was drawn by ${source.name(row.file)} before anyone knew the rest. `
       + (last ? `${Math.round(last.after)} hours later the buoy was ${dist(last.miss)} km from the middle of the map, ${last.inside ? "inside" : "outside"} the 90% area.` : "Tomorrow the buoy itself will tell how good it is."));
     show(row, later, last ? last.after : 24);
+    if (asked) $("tool-chart").scrollIntoView({ block: "nearest" });
   }
 
   // Buoys of the public list that really stopped: src/lastping/watch.py finds them every night and marks its own maps when they are back.
@@ -278,6 +283,7 @@ async function silent() {
       + (back ? `It was heard again ${Math.round(back.after)} hours later, ${dist(back.miss)} km from the middle of the map of that hour, ${back.inside ? "inside" : "outside"} the 90% area.`
         : since > 72 ? "It has not been heard again." : "Where it is now, nobody knows yet."));
     show(row, back ? [back] : [], back ? back.after : since);
+    $("tool-chart").scrollIntoView({ block: "nearest" });
   }
 
   // A map that the nightly job has drawn: no model runs here.
@@ -290,7 +296,6 @@ async function silent() {
     $("elapsed").value = Math.max(1, Math.min(72, Math.round(hour)));
     $("tool-out").hidden = false;
     draw();
-    $("tool-chart").scrollIntoView({ block: "nearest" });
   }
 
   function draw() {

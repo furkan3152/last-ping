@@ -4,7 +4,7 @@ A validator asks, runs the files, looks up the truth, scores and pays. All of th
 
 ## You do not believe us? Check
 
-No wallet, no account.
+No wallet, no account, no graphics card. The first line needs a minute, the second about twenty seconds.
 
 ```bash
 pip install git+https://github.com/furkan3152/last-ping
@@ -12,6 +12,8 @@ pip install git+https://github.com/furkan3152/last-ping
 lastping verify 2026-12-10 --record https://furkan3152.github.io/last-ping-record/rehearsal
 lastping verify all                                                      # all live nights
 ```
+
+If everything is in order, the last line says `everything matches`. Change one digit in your copy of a night, and it says where.
 
 For every night this recomputes, from the public record:
 
@@ -26,9 +28,15 @@ Two more checks, if you want to be sure that we did not cheat with the date or t
 ```bash
 pip install "lastping[data,chain] @ git+https://github.com/furkan3152/last-ping"
 
-lastping verify 2027-01-05 --chain       # looks up the block in which the fingerprint was written: before anybody knew the truth?
-lastping verify 2027-01-05 --rebuild     # builds the question again from the buoy reports and the public maps, 100 MB of downloads
+lastping verify all --chain              # looks up the block in which each fingerprint was written: before anybody knew the truth?
+lastping verify 2026-12-23 --rebuild     # makes the question again from the buoy reports and the public maps, 100 MB of downloads
 ```
+
+`--rebuild` also fetches the buoy reports again from NOAA and compares every single buoy, so that we cannot have invented one. NOAA lists the last 30
+days. Take a night that is not older than three weeks.
+
+GitHub does the first check for us [once a day](https://github.com/furkan3152/last-ping/actions/workflows/check.yml), on a machine that is not ours. You can also press
+[one button on the page](https://furkan3152.github.io/last-ping/#check), and your own browser recomputes a night.
 
 Differences are printed line by line. If you find one, please open an issue: it is the most useful thing you can do for us.
 
@@ -59,6 +67,7 @@ Each start is one pass over everything that is still missing:
 | learn | 30, 54 and 78 hours after midnight | `truth-24.npz`, `truth-48.npz`, `truth-72.npz` |
 | score | after the last truth | `scores.json` |
 | pay | every start | weights on the chain, `line.json`, `payments.jsonl` |
+| serve | once a night | maps for buoys that really went silent (`silent.json`) and for weather buoys that are adrift (`adrift.json`). Nobody is paid for these, and trouble here never stops the exam |
 
 It can be stopped at any moment and started again at any time. Nothing is done twice, nothing is left half written.
 
@@ -70,6 +79,8 @@ It can be stopped at any moment and started again at any time. Nothing is done t
   seconds or at 1 GB. This works on Linux. Do not run a validator on another system.
 - A second validator that starts later needs the locks of the past. Copy the public record first and continue from there. A lock
   disappears from the chain when its owner writes a new one, the record keeps them all.
+- Two honest validators send the same weights, because every number comes from public data. One that lies is outvoted and loses its trust:
+  [we tried it with three](evidence.md#three-validators-one-of-them-lies). `python tools/private_chain.py --record record/rehearsal` repeats that on your own computer.
 
 ## Keys
 

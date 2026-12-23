@@ -1,10 +1,10 @@
 # Last Ping
 
-**When something drifting at sea goes silent, Last Ping draws where to look. It is a Bittensor subnet, and the sea itself marks it every night.**
+**When something drifting at sea goes silent, Last Ping draws where to look. It is a Bittensor subnet, and every night the sea itself says which miner was right.**
 
 ![A real buoy: its last five days, a guess, the model's search area and the place where it really was](docs/media/guess.gif)
 
-- **Live page:** https://furkan3152.github.io/last-ping/ (guess where a buoy went, or load a track of your own)
+- **Live page:** https://furkan3152.github.io/last-ping/ (guess where a buoy went, see where the weather buoys that are adrift tonight will be tomorrow, or load a track of your own)
 - **Public record:** https://github.com/furkan3152/last-ping-record (every question, answer, truth and payment)
 
 Built for Track 1 of the 2026 Bittensor Global Hackathon.
@@ -17,7 +17,16 @@ lastping verify 2026-12-10 --record https://furkan3152.github.io/last-ping-recor
 ```
 
 This downloads one night, lets the published model files answer it again on your computer, and compares every answer,
-score and payment with the record. Python 3.11 or newer, no account, no key, no graphics card.
+score and payment with the record. The last line should say `everything matches`. Python 3.11 or newer, no account, no key, no graphics card.
+
+## Who needs this
+
+A storm tears a weather buoy off its anchor. A fishing raft drifts on with a satellite buoy that has stopped answering. A diving robot loses its
+link. Somebody has to sail out and get it, and needs a day or two to be there. Where will it be by then?
+
+This is not a rare case. On 23 December 2026 the US National Data Buoy Center listed seven of its anchored buoys as adrift, with
+their transmitters still working. Its list says where they were in the last hours. Last Ping draws every night where they will be in one, two and three days,
+and then lets the buoys mark the map. **[Look at them](https://furkan3152.github.io/last-ping/#silent).**
 
 ## The story
 
@@ -36,69 +45,100 @@ model file that anybody can download and use when something of theirs goes silen
    last five days of its track and the public maps of wind and current.
 3. **Answer.** Every locked file draws a probability map for 24, 48 and 72 hours later. The fingerprint of all answers goes to
    the chain before anybody can know the truth.
-4. **Pay.** The buoys never really stopped. Where they turn up gives the score. A file earns only if it needs less sea than every
-   file before it, and only as much as it still saves today. What nobody has earned is burned.
+4. **Score.** The buoys never really stopped. Where they turn up says how much sea each file would have needed.
+5. **Pay.** A file is paid for its step: how much less sea it needs than every file before it. It takes 2% to get in, over five
+   nights, and a quarter less earns the whole pool. The pay for a step halves every 30 days, so nobody lives on old work. What nobody has earned is burned.
 
 There is no server to keep online and no graphics card to rent. A miner is a file. A copy of it earns nothing.
 
 ## What we have measured
 
 Before the start we ran the nightly job over 29 past nights as if each one were today, with files that had learned only from
-older nights. 1,229 buoys, 55,309 checked places:
+older nights. These are the 11 nights that all files have answered, 1,221 buoys and 38,154 checked places:
 
-| | miss after 24 h | sea to search, 24 h | 48 h | 72 h | would have earned |
+| | miss after 24 h | sea to search, 24 h | 48 h | 72 h | part of the pool at the end |
 |---|--:|--:|--:|--:|--:|
-| It stayed where it was | 16.4 km | | | | |
-| Current and wind maps alone, best settings | 11.6 km | | | | |
-| It kept yesterday's speed | 9.9 km | | | | |
-| Plain formula | 7.7 km | 184 km² | 794 km² | 1,859 km² | unpaid |
-| Starter network, given to every miner | 6.8 km | 146 km² | 625 km² | 1,502 km² | unpaid |
-| Strongest formula we could build | 6.3 km | 124 km² | 561 km² | 1,351 km² | unpaid |
-| First champion: learns how much this object catches the wind | 6.1 km | 119 km² | 520 km² | 1,296 km² | 15.9% |
-| Second champion: more examples, five networks together | 6.0 km | 114 km² | 508 km² | 1,260 km² | 4.8% |
-| An exact copy of the first champion | | | | | 0 |
-| The same recipe with other random numbers | | | | | 0 |
+| It stayed where it was | 16.5 km | | | | |
+| Maps of current and wind alone, best settings | 10.9 km | | | | |
+| It kept yesterday's speed | 10.1 km | | | | |
+| Plain formula | 7.7 km | 188 km² | 819 km² | 1,926 km² | unpaid |
+| Starter network, given to every miner | 6.9 km | 151 km² | 628 km² | 1,537 km² | unpaid |
+| Strongest formula we could build | 6.2 km | 119 km² | 546 km² | 1,363 km² | unpaid |
+| Past winds: learns how much this object catches the wind | 6.2 km | 121 km² | 535 km² | 1,338 km² | 8.2% |
+| Five networks, four times the examples | 6.0 km | 115 km² | 510 km² | 1,258 km² | 12.6% |
+| Currents around: also asks how the current changes nearby | 5.9 km | 108 km² | 461 km² | 1,115 km² | 29.8% |
+| Five cheats, from an exact copy to an average of published files | | | | | 0 |
 
-The other 79.3% would have been burned. Each file beat the one above it on every single night. All files are ours, and this was a
+The other 49.4% would have been burned. Each of the three paid files beat the one before it on every single night. All files are ours, and this was a
 replay without a chain. How it was done, and how to repeat it: [docs/evidence.md](docs/evidence.md).
 
 ## For the judges
 
 | Criterion | In one sentence | Look at |
 |---|---|---|
-| Incentive mechanism | Pays for the part of the search area that a file removes and nobody removed before; copies, splits and lucky seeds get nothing. | [docs/design.md](docs/design.md), [tests/test_line.py](tests/test_line.py), `tools/luck.py` |
-| Technical implementation | A nightly job that can be stopped and started at any moment, model files in a process that can open nothing, and one command that recomputes every payment. | [src/lastping/validator.py](src/lastping/validator.py), [src/lastping/runner.py](src/lastping/runner.py), [tests](tests) |
-| Market | Rafts whose buoy is off, ocean robots that lost their link, search and rescue: people already pay for boats and aircraft that go looking. | [docs/business.md](docs/business.md) |
-| Fit with Bittensor | One scarce thing, an honest map, made by open competition, with a truth no validator can invent. | [docs/design.md](docs/design.md#why-a-subnet) |
-| Scale and staying power | The questions renew themselves for free, a night costs twenty seconds of one processor core, and if progress stops, so does the spending. | [docs/design.md](docs/design.md#costs) |
-| Go to market | First the teams that recover lost rafts, then the makers of trackers: the map is free, watching around the clock is paid. | [docs/business.md](docs/business.md) |
+| Incentive mechanism | Pays for the part of the search area that a file removes and nobody removed before, and less from month to month. Copies, crowds and lucky files get nothing. | [design](docs/design.md), [which rule stops what](docs/evidence.md#which-rule-stops-what), [luck](docs/evidence.md#luck) |
+| Technical implementation | A nightly job that can be stopped and started at any moment, model files in a process that can open nothing, and one command that recomputes every payment. | [validator.py](src/lastping/validator.py), [runner.py](src/lastping/runner.py), [tests](tests) |
+| Market | Weather services, tuna fleets and robot teams lose things that are worth a ship. The first market is small, and we say how small. | [business](docs/business.md), [weather buoys that tore loose](docs/evidence.md#weather-buoys-that-tore-loose) |
+| Fit with Bittensor | One scarce thing, an honest map, made by open competition, with a truth that no validator can invent. | [why a subnet](docs/design.md#why-a-subnet) |
+| Scale and staying power | The questions renew themselves for free, a night costs less than half a minute of one processor core, and if progress stops, so does the spending. | [costs](docs/design.md#costs) |
+| Go to market | The owner of a lost buoy gets a map of that very buoy as our first letter. | [business](docs/business.md#channels) |
+
+### Check it yourself
+
+| We say | You do | You should see |
+|---|---|---|
+| Every answer, score and payment can be recomputed | the two lines above | `everything matches` |
+| It works without installing anything | press [the button on the page](https://furkan3152.github.io/last-ping/#check) | your browser runs all files over a night with more than a thousand questions, in under a minute |
+| We did not make up the questions | `lastping verify 2026-12-23 --rebuild` ([how](docs/validator.md)) | every buoy and every map compared with NOAA and HYCOM |
+| Cheats earn nothing | `python tools/cheats.py --record ../record/rehearsal` | 0.0% to the cheats under our rules, and what they would get under others |
+| A validator that lies moves nothing | `python tools/private_chain.py --record ../record/rehearsal` | its trust falls to 0.00 |
+| A newcomer can start tonight | `lastping train my.onnx --kind wind` and `lastping exam my.onnx` | a file of your own, and how far it is from getting in |
+
+## What people use today
+
+| | Uses the object's own track | Says how sure it is | Shows every day how good it was |
+|---|---|---|---|
+| Last speed and heading, carried on by hand | yes | no | no |
+| Drift calculators, for example SAROPS and OpenDrift | no, only the last place and a table of object types | yes | no |
+| Forecasts in the software of buoy makers | we could not find out | we could not find out | no |
+| **Last Ping** | yes | yes | yes, in public |
+
+Sources, customers, prices and what could prove us wrong: [docs/business.md](docs/business.md).
 
 ## Take part
 
-- **Beat the champion:** [docs/miner.md](docs/miner.md). Three commands to a trained and examined file, on a laptop.
+- **Beat the best file:** [docs/miner.md](docs/miner.md). Three commands to a trained and examined file, on a laptop.
 - **Check us, or validate beside us:** [docs/validator.md](docs/validator.md).
-- **Use the map:** open the [page](https://furkan3152.github.io/last-ping/#silent), drop a CSV or GPX file. The model runs in your
-  browser and the track stays with you.
+- **Find something of yours:** open the [page](https://furkan3152.github.io/last-ping/#silent) and drop a CSV or GPX file, or type
+  `lastping find track.csv`. The model runs on your side and the track stays with you.
 
 ## What is not there yet
 
 - The subnet is not open on the testnet yet, so nobody is paid so far. The nightly exam has been running since 23 December 2026
   without a chain. The number of the subnet will stand here.
+- No miner from outside yet, and one validator, ours. The record is made so that anybody can check it or run a second one.
 - No customer yet. [docs/business.md](docs/business.md) is a plan.
-- Tested on drifting buoys only. Boats and people drift differently, and there is no proof here that it works for them. This is a
-  research tool, not a rescue order.
-- One validator, ours. The record is made so that anybody can check it or run a second one.
+- Tested on drifting buoys and on [four large weather buoys](docs/evidence.md#weather-buoys-that-tore-loose). Boats and people drift differently, and there is
+  no proof here that it works for them. This is a research tool, not a rescue order.
+
+## Disclosure
+
+Everything in this repository was written for this hackathon, the first commit is from 23 December 2026. No older project of ours is in it.
+We use other people's work in two ways. Public data: buoys from NOAA OSMC and the US National Data Buoy Center, winds from NOAA GFS, satellite currents
+from NOAA AOML, ocean currents from HYCOM ESPC-D-V02, coastlines from Natural Earth. Open libraries: NumPy, PyTorch, ONNX Runtime, the Bittensor SDK, and on the page D3 and
+TopoJSON ([licences](site/vendor/LICENSES.txt)).
 
 ## What is where
 
 ```
 src/lastping/        the rules, the nightly job, the chain, the command line
 src/lastping/kit/    what a miner needs: training set, features, network, export
-src/lastping/files/  the three unpaid files every miner has to beat
+src/lastping/files/  the five unpaid files every miner starts from
+examples/            an idea of your own for the network, in one small class
 site/                the page, plain JavaScript without a build step
 tests/  tools/       tests, and the scripts behind every number above
 docs/                design, evidence, miner, validator, business
 deploy/              how the nightly job runs on a small server
 ```
 
-Code: MIT licence. Buoys: NOAA OSMC. Winds: NOAA GFS. Satellite currents: NOAA AOML. Ocean currents: HYCOM ESPC-D-V02.
+Code: MIT licence.
