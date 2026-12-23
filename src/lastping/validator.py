@@ -283,7 +283,10 @@ def verify(record, night, sources=None, log=print, chain=None):
             except BadModel as why:
                 say(key in note["broken"], f"{key}: breaks a rule ({why})")
                 continue
-            say(old is not None and np.allclose(maps[:, :, :old.shape[2]], old, atol=1e-2, rtol=1e-3), f"{key}: answers")
+            same = old is not None and np.allclose(maps[:, :, :old.shape[2]], old, atol=1e-2, rtol=1e-3)
+            say(same, f"{key}: answers")
+            if old is not None and not same:
+                log(f"      here they are up to {np.abs(maps[:, :, :old.shape[2], 1:5] - old[..., 1:5]).max():.1f} km away from the record")
         else:
             log(f"-     {key}: the file is not published yet")
         if key not in note["broken"]:

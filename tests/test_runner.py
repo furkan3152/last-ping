@@ -75,6 +75,16 @@ def test_only_standard_operators(tmp_path):
         predict(simple(tmp_path / "m.onnx", extra=[odd], domains=[helper.make_opsetid("com.microsoft", 1)]), package())
 
 
+@pytest.mark.parametrize("dice", [
+    helper.make_node("RandomNormal", [], ["unused"], shape=[2]), helper.make_node("RandomUniformLike", ["place"], ["unused"]),
+    helper.make_node("Multinomial", ["place"], ["unused"]), helper.make_node("Bernoulli", ["place"], ["unused"]),
+    helper.make_node("Dropout", ["place", "", "yes"], ["unused"])], ids=lambda n: n.op_type)
+def test_no_random_numbers(tmp_path, dice):
+    """The same question must always get the same answer. Otherwise nobody can check the record."""
+    with pytest.raises(BadModel, match="random"):
+        predict(simple(tmp_path / "m.onnx", extra=[dice]), package())
+
+
 def test_no_outside_files(tmp_path):
     path = simple(tmp_path / "m.onnx")
     m = onnx.load(path)

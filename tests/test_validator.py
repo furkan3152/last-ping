@@ -249,7 +249,9 @@ def test_verify_finds_what_was_changed(world):
     (folder / "scores.json").write_text(scores)
     m = record.maps(FIRST, "plain")
     record.save_arrays(f"nights/{FIRST}/maps/plain.npz", maps=m + np.float32(0.5))
-    assert "plain: answers" in verify(record, FIRST, ocean, quiet)
+    said = []
+    assert "plain: answers" in verify(record, FIRST, ocean, said.append)
+    assert any("up to 0.5 km" in x for x in said)
     record.save_arrays(f"nights/{FIRST}/maps/plain.npz", maps=m)
     t = record.arrays(f"nights/{FIRST}/truth-24.npz")
     record.save_arrays(f"nights/{FIRST}/truth-24.npz", xy=t["xy"] + np.float32(1), reason=t["reason"])

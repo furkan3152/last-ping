@@ -43,6 +43,9 @@ class Refused(Exception):
     pass
 
 
+RANDOM = {"RandomNormal", "RandomNormalLike", "RandomUniform", "RandomUniformLike", "Multinomial", "Bernoulli"}
+
+
 def check(model, known):
     """Names of the inputs the file wants. Raises Refused if it is not plain, self-contained ONNX."""
     def inside(*tensors):
@@ -54,6 +57,8 @@ def check(model, known):
         for node in graph.node:
             if node.domain not in ("", "ai.onnx"):
                 raise Refused(f"operator {node.domain}.{node.op_type} is not a standard operator")
+            if node.op_type in RANDOM or (node.op_type == "Dropout" and any(node.input[2:])):
+                raise Refused(f"operator {node.op_type} draws random numbers, but a file must always give the same answer")
             for a in node.attribute:
                 inside(a.t, *a.tensors)
                 for g in [a.g, *a.graphs]:
