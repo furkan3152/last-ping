@@ -4,6 +4,7 @@ docker run --rm -p 127.0.0.1:9944:9944 ghcr.io/raofoundation/subtensor-localnet:
 pytest -m localnet
 """
 
+import datetime as dt
 import hashlib
 import pathlib
 import runpy
@@ -58,29 +59,37 @@ def test_open_lock_pay_and_burn(tmp_path):
     body = b"a model"
     sha = hashlib.sha256(body).hexdigest()
     assert chain.lock(alice, sha, "https://example.org/alice.onnx")["ok"]
-    for _ in range(40):
-        locks = chain.locks()
-        if locks:
-            break
-        time.sleep(1)
-    lock = locks[0]
+
+    def now():
+        """A moment that the chain has reached."""
+        moment = dt.datetime.now(dt.timezone.utc)
+        while chain.s.timestamp(block=chain.s.finalized_block) < moment:
+            time.sleep(0.5)
+        return moment
+
+    lock, = chain.locks(now())
     assert lock["hotkey"] == alice.hotkey.ss58_address and fits(parse(lock["text"]), lock["hotkey"], body)
     assert abs(lock["locked_at"] - time.time()) < 120 and 0 < lock["index"] < 50
-    assert chain.locks({(lock["hotkey"], lock["block"])}) == []
+    assert chain.locks(now(), {(lock["hotkey"], lock["block"])}) == []
+    midnight = now()                                                    # what stands there at midnight counts, whenever one looks
+    assert chain.lock(alice, "ef" * 32, "https://example.org/second.onnx")["ok"]
+    assert chain.locks(now())[0]["text"].endswith("second.onnx")
+    assert chain.locks(midnight) == [lock]
 
     chain.wallet = on_disk(chain.bt, server.hotkey, tmp_path)
     sent = chain.publish_fingerprint("2027-01-01", "ab" * 32)
     assert sent["ok"] and sent["hotkey"] == server.hotkey.ss58_address
-    written = chain.witness("2027-01-01", "ab" * 32, sent["hotkey"], sent["extrinsic"])
-    assert abs(written.timestamp() - time.time()) < 120
-    assert chain.witness("2027-01-01", "cd" * 32, sent["hotkey"], sent["extrinsic"]) is None
-    assert chain.witness("2027-01-01", "ab" * 32, alice.hotkey.ss58_address, sent["extrinsic"]) is None
+    assert chain.fingerprint(sent["hotkey"], now()) == f"lastping1:2027-01-01:{'ab' * 32}"
+    assert chain.fingerprint(sent["hotkey"], midnight) is None and chain.fingerprint(alice.hotkey.ss58_address, now()) is None
 
     uids = chain.uids()
     a, c, o = uids[alice.hotkey.ss58_address], uids[copycat.hotkey.ss58_address], chain.owner_uid()
-    assert chain.set_weights({a: 0.25, o: 0.75})["ok"]
+    paid = chain.set_weights({a: 0.25, o: 0.75})
+    assert paid["ok"]
     seen = chain.weights()[o]
     assert seen[a] == pytest.approx(0.25, abs=0.001) and seen[o] == pytest.approx(0.75, abs=0.001) and c not in seen
+    vote = chain.vote(server.hotkey.ss58_address, int(paid["extrinsic"].split("-")[0]))      # as `lastping verify --chain` reads it
+    assert vote == pytest.approx({alice.hotkey.ss58_address: 0.25, server.hotkey.ss58_address: 0.75}, abs=0.001)
     alpha = lambda w: chain.alpha(w.hotkey.ss58_address)
     before = alpha(alice), alpha(copycat)
     for _ in range(50):

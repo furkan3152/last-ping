@@ -1,0 +1,229 @@
+"""What anybody can check: the record against itself, against the public list, against the chain, against a second validator."""
+
+import dataclasses
+import datetime as dt
+import json
+
+import numpy as np
+import pytest
+from test_validator import FIRST, FakeChain, Ocean, lock, quiet, run_once, when, world  # noqa: F401
+
+from lastping import check, validator
+from lastping.check import compare, verify
+from lastping.geo import move_km
+from lastping.record import Record
+from lastping.sources import Reports, SourceNotReady
+
+
+def test_too_slow_has_to_be_true(world, monkeypatch):
+    """The five seconds are a rule for the validator's machine, and whoever checks may have an old laptop. So the pace of the other files tells."""
+    record, ocean, chain, good = world
+    real, said, asked = validator.predict, [], []
+    chain.now = [lock("alice", good, -1, 20, 100)]
+    monkeypatch.setattr(validator, "predict", lambda path, x, **k: real(path, x) if path.read_bytes() != good
+                        else (_ for _ in ()).throw(validator.TooSlow("needs more than 5 seconds")))
+    run_once(when(0, 6.5), record, ocean, chain, quiet)
+    monkeypatch.setattr(check, "predict", lambda path, x, seconds=5.0: asked.append(seconds) or real(path, x, seconds=seconds))
+    assert verify(record, FIRST, None, said.append) == ["alice-100: too slow, as the validator says"] and min(asked) >= 30
+    assert any("at the pace of the other files" in x for x in said)
+    monkeypatch.setattr(check, "predict", lambda path, x, seconds=5.0: (r := real(path, x)) and dataclasses.replace(r, seconds=r.seconds * (1 if path.read_bytes() != good else 1e4)))
+    assert verify(record, FIRST, None, quiet) == []                              # a file that really is slow
+    note = record.night(FIRST)
+    record.write(f"nights/{FIRST}/night.json", {**note, "broken": {"alice-100": "a map holds a value that is not a number"}})
+    assert verify(record, FIRST, None, quiet) == ["alice-100: the validator says it gave no valid answer, here it gives one"]
+
+
+def test_the_fingerprint_reaches_the_chain_before_the_truth(world):
+    record, ocean, chain, _ = world
+    chain.down = True
+    run_once(when(0, 6.5), record, ocean, chain, quiet)
+    assert record.night(FIRST)["on_chain"]["ok"] is False
+    chain.down = False
+    run_once(when(0, 12.5), record, ocean, chain, quiet)                     # tried again as long as nobody knows the truth
+    assert record.night(FIRST)["on_chain"]["ok"] and len(chain.marks) == 1
+    run_once(when(0, 18.5), record, ocean, chain, quiet)
+    assert len(chain.marks) == 1
+    for day in range(1, 6):
+        run_once(when(day, 6.5), record, ocean, chain, quiet)
+    assert verify(record, FIRST, None, quiet, chain) == []
+    marks, note = list(chain.marks), record.night(FIRST)
+    chain.marks[0] = when(1, 0.5), marks[0][1]
+    assert verify(record, FIRST, None, quiet, chain) == ["the fingerprint was on the chain before anybody knew the truth"]
+    chain.marks[0] = when(0, 12.5), marks[1][1]
+    assert verify(record, FIRST, None, quiet, chain) == ["the fingerprint was on the chain before anybody knew the truth"]
+    chain.marks[0] = marks[0]
+    record.write(f"nights/{FIRST}/night.json", {k: v for k, v in note.items() if k != "on_chain"})
+    assert verify(record, FIRST, None, quiet, chain) == []                       # what the record says about it does not matter
+
+
+@pytest.mark.parametrize("answer, words", [({"ok": True}, "the payment sent at"), ({"ok": True, "rehearsal": True}, "the shares worked out at"),
+                                           ({"ok": False, "note": "no connection"}, "the shares worked out at")])
+def test_only_what_was_sent_is_called_a_payment(world, answer, words):
+    record, ocean, chain, _ = world
+    chain.set_weights = lambda w: answer
+    for day in (0, 4):
+        run_once(when(day, 6.5), record, ocean, chain, quiet)
+    said, last = [], record.lines("payments.jsonl")[-1]["nights"][-1]
+    assert verify(record, dt.date.fromisoformat(last), None, said.append) == []
+    assert [x for x in said if words in x] and sum("sent at" in x or "worked out at" in x for x in said) == 1
+
+
+def test_verify_finds_what_was_changed(world):
+    record, ocean, chain, _ = world
+    for day in (0, 4):
+        run_once(when(day, 6.5), record, ocean, chain, quiet)
+    folder = record.root / "nights" / str(FIRST)
+    assert verify(record, FIRST, ocean, quiet) == []
+    scores = (folder / "scores.json").read_text()
+    s = json.loads(scores)
+    s["starter"]["score"] -= 0.01
+    record.write(f"nights/{FIRST}/scores.json", s)
+    assert verify(record, FIRST, ocean, quiet) == ["starter: score"]
+    for changed, words in (({**s, "ghost": s["plain"]}, "scores for the files that answered, and for no others"),
+                           ({**json.loads(scores), "plain": {**s["plain"], "swept_km2": [1.0, 2.0, 3.0]}}, "plain: score")):
+        record.write(f"nights/{FIRST}/scores.json", {**changed, "starter": json.loads(scores)["starter"]})
+        assert verify(record, FIRST, ocean, quiet) == [words]
+    (folder / "scores.json").write_text(scores)
+    rows = record.lines("payments.jsonl")
+    record.append("payments.jsonl", {**rows[-1], "weights": {"99": 1.0}, "to": {"99": "friend"}})
+    assert verify(record, FIRST, ocean, quiet) == [f"the weights of the payment at {rows[-1]['at']}"]
+    (record.root / "payments.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    m = record.maps(FIRST, "plain")
+    record.save_arrays(f"nights/{FIRST}/maps/plain.npz", maps=m + np.float32(0.5))
+    said = []
+    assert "plain: answers" in verify(record, FIRST, ocean, said.append)
+    assert any("up to 0.5 km" in x for x in said)
+    record.save_arrays(f"nights/{FIRST}/maps/plain.npz", maps=m)
+    t = record.arrays(f"nights/{FIRST}/truth-24.npz")
+    record.save_arrays(f"nights/{FIRST}/truth-24.npz", xy=t["xy"] + np.float32(1), reason=t["reason"])
+    assert "the places after 24 hours" in verify(record, FIRST, ocean, quiet)
+
+
+class Corrected(Ocean):
+    """What the public list says later: some buoys were somewhere else."""
+
+    def __init__(self, moved, km=7.6, until=10 ** 9):
+        super().__init__()
+        self.lat[:moved] = np.where(self.h < until, self.lat[:moved] + km / 111.2, self.lat[:moved])
+
+
+@pytest.mark.parametrize("fresh, wrong, words", [
+    (Corrected(0), [], ["80 of 80 buoys were on this way", "80 of 80 places after 72 hours"]),
+    (Corrected(2), [], ["78 of 80 buoys", "0000 (8 km", "0001 (8 km"]),                        # NOAA corrects a few positions later
+    (Corrected(5), ["the last pings and tracks are the ones NOAA lists", *[f"the places after {h} hours are the ones NOAA lists" for h in (24, 48, 72)]],
+     ["75 of 80 buoys"])])
+def test_the_public_list_is_compared_buoy_by_buoy(world, fresh, wrong, words):
+    """Without this a dishonest validator could shift buoys in its own copy of the reports, and every other check would stay green."""
+    record, ocean, chain, _ = world
+    for day in (0, 4):
+        run_once(when(day, 6.5), record, ocean, chain, quiet)
+    said = []
+    assert verify(record, FIRST, ocean, said.append, fresh=fresh) == wrong
+    assert all(any(w in x for x in said) for w in words), said
+
+
+def test_a_list_that_ended_is_said_not_judged(world):
+    record, ocean, chain, _ = world
+    run_once(when(0, 6.5), record, ocean, chain, quiet)
+    gone, said = Ocean(), []
+    gone.late = [FIRST - dt.timedelta(days=k) for k in range(9)]
+    assert verify(record, FIRST, ocean, said.append, fresh=gone) == []
+    assert any("cannot be compared" in x for x in said)
+
+
+def test_verify_compares_locks_and_payments_with_the_chain(world):
+    record, ocean, chain, good = world
+    chain.now = [lock("alice", good, -1, 20, 100), lock("copycat", good, -1, 21, 200, "https://example.org/gone")]
+    for day in range(9):
+        run_once(when(day, 6.5), record, ocean, chain, quiet)
+    said, last = [], FIRST + dt.timedelta(days=5)
+    check = lambda night: verify(record, night, None, said.append, chain)
+    assert check(FIRST) == [] and check(last) == []
+    assert any("copycat-200: void, because the server answered 404" in x for x in said)
+    entries, sent = record.entries(), dict(chain.sent[-1])
+    record.write("entries.json", [e for e in entries if e["key"] != "copycat-200"])
+    assert check(FIRST) == check(last) == ["the lock of copycat in block 200 is in the record"]
+    record.write("entries.json", [{**e, "locked_at": e["locked_at"] - 3600} if e["key"] == "alice-100" else e for e in entries])
+    assert check(FIRST) == ["the lock of alice in block 100 is in the record as it is on the chain"]
+    record.write("entries.json", [*entries, {**entries[-1], "key": "friend-9", "hotkey": "friend", "block": 9}])
+    assert check(FIRST) == ["friend-9 stood on the chain at midnight"]
+    record.write("entries.json", entries)
+    assert sent[3] > 0
+    chain.sent[-1] = {3: sent[3] / 2, 0: 1 - sent[3] / 2}
+    assert check(last) == [f"the chain holds these weights since {when(8, 6.5):%Y-%m-%dT%H:%M:%SZ}"]
+
+
+class Hidden(Ocean):
+    """The public list. The record was made from a copy without some of the buoys, or without some of the places."""
+
+    def __init__(self, before=0, after=0):
+        super().__init__()
+        self.before, self.after = before, after
+
+    def reports(self, night):
+        r, cut = super().reports(night), self.before if night <= FIRST else self.after
+        return Reports(*(v[r.code >= f"{cut:04d}"] for v in (r.code, r.time, r.lat, r.lon)))
+
+
+@pytest.mark.parametrize("ours, wrong, words", [
+    (Hidden(15), ["the last pings and tracks are the ones NOAA lists"], "15 more are on its list"),
+    (Hidden(0, 15), [f"the places after {h} hours are the ones NOAA lists" for h in (24, 48, 72)], "15 more are on its list")])
+def test_what_was_left_out_is_noticed(world, ours, wrong, words):
+    """Whoever can leave buoys away can choose who wins."""
+    record, _, chain, _ = world
+    for day in (0, 4):
+        run_once(when(day, 6.5), record, ours, chain, quiet)
+    said = []
+    found = verify(record, FIRST, None, said.append, fresh=Ocean())
+    assert [x for x in found if "NOAA lists" in x] == wrong and any(words in x for x in said), said
+
+
+def test_places_that_change_a_result_are_noticed(world):
+    """A few corrected places are normal. They must not move any file against the others."""
+    record, ocean, chain, _ = world
+    for day in (0, 4):
+        run_once(when(day, 6.5), record, ocean, chain, quiet)
+    assert verify(record, FIRST, None, quiet, fresh=Corrected(1, 0.4)) == []
+    assert "the scores that NOAA's places give today" in verify(record, FIRST, None, quiet, fresh=Corrected(1, 60, 30))
+
+
+def test_a_check_of_an_old_night_goes_on_without_its_sources(world):
+    record, ocean, chain, _ = world
+    for day in (0, 4):
+        run_once(when(day, 6.5), record, ocean, chain, quiet)
+    gone, said = Ocean(), []
+    gone.late = [FIRST - dt.timedelta(days=k) for k in range(-9, 9)]
+    assert verify(record, FIRST, gone, said.append) == [] and any("cannot be built again now" in x for x in said)
+    assert any("starter: score" in x for x in said)
+
+
+def test_a_truth_that_never_comes_is_noticed(world):
+    """Whoever does not like a night could leave it open for ever."""
+    record, ocean, chain, _ = world
+    run_once(when(0, 6.5), record, ocean, chain, quiet)
+    run_once(when(2, 6.5), record, ocean, chain, quiet)
+    assert verify(record, FIRST, None, quiet, now=when(4, 12)) == []
+    assert verify(record, FIRST, None, quiet, now=when(6, 12)) == ["the truth of this night is not overdue"]
+
+
+def test_two_validators_with_their_own_downloads_are_compared(world, tmp_path):
+    """Each one downloads for itself, so one of them misses some buoys and reads others half a kilometre away."""
+    record, ocean, chain, good = world
+    other, theirs = Record(tmp_path / "second"), FakeChain(chain.web)
+    chain.now = theirs.now = [lock("alice", good, 0, 20, 100)]
+    for day in range(11):
+        run_once(when(day, 6.5), record, ocean, chain, quiet)
+        run_once(when(day, 6.7), other, Hidden(0, 2) if day % 2 else Corrected(3, 0.5), theirs, quiet)
+    said = []
+    r = compare(record, other, said.append)
+    assert r["nights"] == 8 and 0 < r["lead"] < 0.02 and r["share"] < 0.03 and r["same_line"]
+    assert any("80 and 80 buoys, 80 of them the same" in x for x in said) and any("alice-100" in x and "%" in x for x in said)
+    assert compare(record, Record(tmp_path / "nothing"), quiet)["nights"] == 0
+
+
+def test_a_number_that_no_browser_can_read_is_never_written(tmp_path):
+    record = Record(tmp_path)
+    for write in record.write, record.append:
+        with pytest.raises(ValueError):
+            write("x.json", {"score": float("nan")})
+    assert not record.has("x.json")

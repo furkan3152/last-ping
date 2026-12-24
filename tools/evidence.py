@@ -22,6 +22,12 @@ def middle(maps):
     return (w * maps[..., 1:3]).sum(2) / np.maximum(w.sum(2), 1e-9)
 
 
+def same_nights(index):
+    """The files on the line, best last, and the nights that all of them have answered."""
+    names = {e["key"]: e["label"].get("name", e["key"]) for e in index["line"] if e["status"] in ("base", "champion")}
+    return names, [n["night"] for n in index["nights"] if all(k in index["scores"].get(n["night"], {}) for k in names)]
+
+
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--record", default=RECORD_URL + "/rehearsal", help="folder or web address")
@@ -29,8 +35,7 @@ def main():
     a = a.parse_args()
     record = open_record(a.record)
     index = record.read("index.json")
-    names = {e["key"]: e["label"].get("name", e["key"]) for e in index["line"] if e["status"] in ("base", "champion")}
-    nights = [n["night"] for n in index["nights"] if all(k in index["scores"].get(n["night"], {}) for k in names)]
+    names, nights = same_nights(index)
     miss, swept, inside, score, codes, still, going = {}, {}, {}, {}, set(), [], []
     for n in nights:
         p, xy = record.package(n), record.truth(n)
@@ -44,7 +49,7 @@ def main():
             miss.setdefault(k, []).append(np.hypot(*np.moveaxis(xy - middle(m), -1, 0)))
             swept.setdefault(k, []).append(s)
             inside.setdefault(k, []).append(np.where(np.isfinite(s), s <= area90_km2(m), np.nan))
-            score.setdefault(k, []).append(np.nanmean(loss(m, xy)))
+            score.setdefault(k, []).append(index["scores"][n][k][0])
     asked = int(np.isfinite(np.concatenate(still)).sum())
     print(f"{len(nights)} nights, {nights[0]} to {nights[-1]}, {len(codes):,} buoys, {asked:,} places known\n")
     show = lambda v, d=1: " | ".join(f"{x:,.{d}f}" for x in v)

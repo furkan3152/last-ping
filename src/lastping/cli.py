@@ -14,6 +14,7 @@ from . import config
 from .config import BUILD_DELAY_H, EXAM_DAYS, HORIZONS, MARGIN, NETWORK, RECORD_URL, TRAINING, TRUTH_DELAY_H
 
 UTC = dt.timezone.utc
+_now = lambda: dt.datetime.now(UTC)
 EXTRAS = {"eccodes": "data", "netCDF4": "data", "torch": "train", "onnxscript": "train", "bittensor": "chain"}
 
 
@@ -56,9 +57,10 @@ def main(argv=None):
         (["--url"], {"required": True, "help": "https address where you will put this very file afterwards"}),
         (["--check"], {"action": "store_true", "help": "send nothing, only check that the address serves the file"}), record, *net, *keys)
     add("status", status, "show the line of champions", record)
-    add("verify", verify, "recompute one night, or all of them, from the record", (["night"], {"help": "2027-01-02, or all"}), record,
+    add("verify", verify, "recompute nights from the record", (["night"], {"help": "2027-01-02, or all, or a number: so many of the newest nights"}), record,
         (["--rebuild"], {"action": "store_true", "help": "also rebuild the question from the public sources and compare every buoy with NOAA's list"}),
-        (["--chain"], {"action": "store_true", "help": "also look up on the chain when the fingerprint was written"}), *net)
+        (["--chain"], {"action": "store_true", "help": "also compare the locks, the fingerprints and the weights with the chain"}), *net)
+    add("compare", compare, "compare the records of two validators: do they pay the same?", (["record"], {}), (["other"], {}))
     add("run", run, "do the validator's work: ask, answer, score, pay", (["--record"], {"required": True}), *net, *keys,
         (["--no-chain"], {"action": "store_true", "help": "keep the record only, send nothing"}),
         (["--every"], {"type": float, "help": "repeat after so many hours"}))
@@ -326,7 +328,7 @@ LISTED_DAYS = 23               # NOAA lists 30 days, and a track looks back over
 
 
 def verify(a):
-    from . import validator
+    from . import check
     from .record import open_record
     from .sources import Sources
 
@@ -334,23 +336,38 @@ def verify(a):
     there = record.nights()
     if not there:
         raise ValueError(f"there is no record at {a.record}")
-    nights = [n for n in there if (record.night(n) or {}).get("valid")]
-    if a.night != "all":
+    if a.night == "all":
+        nights = there
+    elif a.night.isdigit():
+        nights = there[-int(a.night):]
+    else:
         nights = [dt.date.fromisoformat(a.night)]
         if nights[0] not in there:
             raise ValueError(f"this record has no night {nights[0]}, only {there[0]} to {there[-1]}")
     sources = Sources(record.root / "raw", have=lambda name: record.has("raw/" + name)) if a.rebuild else None
-    bad, today = 0, dt.datetime.now(UTC).date()
-    chain = _chain(a, sign=False) if a.chain else None
+    bad, now, chain = 0, _now(), None
+    if a.chain and a.netuid is None and (record.read("index.json") or {}).get("netuid") is None:
+        print("-     this record is not on a chain yet, so there is nothing to compare")
+    elif a.chain:
+        chain = _chain(a, sign=False)
+    over = (record.read("start.json") or {}).get("replay")                # a rehearsal has ended, its last truths do not come
     with tempfile.TemporaryDirectory() as empty:                       # nothing of ours is in there
         for n in nights:
             print(n)
-            fresh = Sources(empty) if a.rebuild and (today - n).days <= LISTED_DAYS else None
+            fresh = Sources(empty) if a.rebuild and (now.date() - n).days <= LISTED_DAYS else None
             if a.rebuild and not fresh:
                 print("-     NOAA lists reports for 30 days. This night is older, so only the copies in the record are left to check")
-            bad += len(validator.verify(record, n, sources, chain=chain, fresh=fresh))
+            bad += len(check.verify(record, n, sources, chain=chain, fresh=fresh, now=None if over else now))
     print("everything matches" if not bad else f"does not match in {bad} place{'s' * (bad > 1)}")
     return 1 if bad else 0
+
+
+def compare(a):
+    from .check import compare as both
+    from .record import open_record
+
+    answer = both(open_record(a.record), open_record(a.other))
+    return 0 if answer["nights"] and answer["same_line"] else 1
 
 
 # --- for the validator ------------------------------------------------------------------------------

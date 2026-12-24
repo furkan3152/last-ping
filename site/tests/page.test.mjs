@@ -322,7 +322,9 @@ test("the browser recomputes a whole night and notices a changed score", { skip:
     };
     const out = await check(source, night, () => {});
     window.fetch = real;
-    return [out.right === false && out.sealed && !out.rows[0].right && out.rows[0].same ? "noticed" : JSON.stringify(out)];
+    source.index.scores[night][key][0] += 0.01;                                    // the number from which the page works out the shares
+    const other = await check(source, night, () => {});
+    return [[out, other].every(o => o.right === false && o.sealed && !o.rows[0].right && o.rows[0].same) ? "noticed" : JSON.stringify([out, other])];
   });
   assert.equal(key, "noticed");
   assert.deepEqual(problems, []);

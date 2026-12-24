@@ -118,7 +118,7 @@ export async function check(source, night, tell) {
       if (j % 6 > 0 && j % 6 < 5) row.far = Math.max(row.far, d);
     }
     row.score = score(losses(maps, own, truth), ours);
-    row.right = row.same && Math.abs(row.score - row.recorded) < 1e-3;
+    row.right = row.same && [row.recorded, source.index.scores[night]?.[e.key]?.[0]].every(s => Math.abs(row.score - s) < 1e-3);      // the shares follow from the second one
     rows.push(row);
     tell({ row });
   }

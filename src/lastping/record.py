@@ -44,12 +44,13 @@ class Record:
         return json.loads((self.root / name).read_text()) if self.has(name) else default
 
     def write(self, name, value):
-        body = json.dumps(value, indent=1, sort_keys=True, default=str).encode() + b"\n"
+        body = json.dumps(value, indent=1, sort_keys=True, default=str, allow_nan=False).encode() + b"\n"      # no browser reads NaN
         _replace(self.root / name, lambda f: f.write(body))
 
     def append(self, name, value):
+        line = json.dumps(value, sort_keys=True, default=str, allow_nan=False) + "\n"
         with open(self.root / name, "a") as f:
-            f.write(json.dumps(value, sort_keys=True, default=str) + "\n")
+            f.write(line)
 
     def lines(self, name):
         return [json.loads(x) for x in (self.root / name).read_text().splitlines()] if self.has(name) else []

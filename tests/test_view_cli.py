@@ -30,6 +30,7 @@ def published(tmp_path_factory):
     patch.setattr(validator, "BASE_FILES", folder / "files")
     patch.setattr(validator, "BASES", ("starter", "plain", "strong"))
     patch.setattr(validator, "MIN_CASES", 60)
+    patch.setattr(cli, "_now", lambda: when(3, 7))
     record, ocean = Record(folder / "record"), Ocean()
     for day in range(4):
         run_once(when(day, 6.5), record, ocean, None, quiet)
@@ -103,7 +104,10 @@ def test_status_exam_and_verify(published, capsys):
     said = capsys.readouterr().out
     assert str(FIRST) in said and "against the file to beat (strong): -" in said
     assert main(["verify", str(FIRST), *here]) == 0
-    assert main(["verify", "all", *here]) == 0
+    capsys.readouterr()
+    nights = lambda: [x for x in capsys.readouterr().out.splitlines() if x.startswith("20")]
+    assert main(["verify", "all", *here]) == 0 and nights() == [str(FIRST + dt.timedelta(days=k)) for k in range(4)]
+    assert main(["verify", "2", *here]) == 0 and nights() == [str(FIRST + dt.timedelta(days=k)) for k in (2, 3)]
 
 
 def test_verify_says_when_a_file_is_not_there(published, capsys):
@@ -357,3 +361,20 @@ def test_a_kill_while_writing_never_leaves_half_a_file(published, tmp_path, monk
     monkeypatch.setattr(module.os, "replace", real)
     publish(other, Ocean(), "test", 7, now=when(3, 6.5))
     assert path.exists()
+
+
+def test_verify_names_the_nights_that_do_not_count(published, tmp_path, capsys):
+    """And before there is a subnet, the daily check says that there is nothing on a chain to compare."""
+    other = Record(shutil.copytree(published[0].root, tmp_path / "copy"))
+    other.write(f"nights/{FIRST}/night.json", {"night": str(FIRST), "valid": False, "note": "it could not be asked in time"})
+    other.write("index.json", {**other.read("index.json"), "netuid": None})
+    assert main(["verify", "all", "--chain", "--record", str(other.root)]) == 0
+    said = capsys.readouterr().out
+    assert "this night does not count: it could not be asked in time" in said and "not on a chain yet" in said
+
+
+def test_compare_two_records(published, tmp_path, capsys):
+    other = shutil.copytree(published[0].root, tmp_path / "copy")
+    assert main(["compare", str(published[0].root), str(other)]) == 0
+    assert "1 night" in capsys.readouterr().out
+

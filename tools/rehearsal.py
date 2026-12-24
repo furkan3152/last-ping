@@ -8,12 +8,18 @@ five cheats (tools/cheats.py) are "locked" on the way, each by a miner of its ow
 
 What differs from a live night: buoy reports are read today, so reports that came in late are there, and
 forecasts of currents are marked as missing, because nobody keeps them.
+
+A second validator joins on 2 December. It copies the record as it stood that morning, and from then on it downloads everything itself:
+
+    python tools/rehearsal.py --cache cache-of-its-own --out second --joins rehearsal
+    lastping compare rehearsal/record second/record
 """
 
 import argparse
 import datetime as dt
 import hashlib
 import pathlib
+import shutil
 
 import numpy as np
 
@@ -27,6 +33,7 @@ import cheats
 
 # name of the file: (kind of network, seeds, also with the questions of 06, 12 and 18 o'clock)
 TRAIN_UNTIL, FIRST, LAST = np.datetime64("2026-11-21"), dt.date(2026, 11, 25), dt.date(2026, 12, 23)
+JOINS = dt.date(2026, 12, 2)         # NOAA lists reports for 30 days, and a track looks back over six of them
 BASES = {"starter": ("starter", [0], False), "plain": ("plain", [0], False), "strong": ("strong", [0], False)}
 RECIPES = {"wind": ("wind", [0], False), "wind-seed": ("wind", [1], False), "wind-five": ("wind", [0, 1, 2, 3, 4], True),
            "around": None}           # joins the kit once our own file is locked on the chain. Until then: put the file there, or do without
@@ -80,14 +87,32 @@ class PaperChain:
         return None
 
 
+def as_it_stood(first, day, second):
+    """What a second validator finds in the public record on the morning on which it joins."""
+    entries = [e for e in first.entries() if e["locked_at"] < midnight(day).timestamp()]
+    second.write("entries.json", entries)
+    for name in "start.json", "labels.json":
+        second.write(name, first.read(name))
+    for e in entries:
+        second.keep_file(e["sha256"], first.file(e["sha256"]).read_bytes())
+    for n in (n for n in first.nights() if n < day):
+        finished = (day - n).days >= 4
+        for path in (first.root / f"nights/{n}").rglob("*"):
+            name = path.relative_to(first.root)
+            if path.name in ("package.npz", "night.json") or path.parent.name == "maps" or finished and path.name.startswith(("truth-", "scores")):
+                (second.root / name).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(path, second.root / name)
+
+
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("--data", nargs=2, required=True)
+    a.add_argument("--data", nargs=2, help="two training sets: midnight only, and all four start hours")
     a.add_argument("--cache", required=True)
     a.add_argument("--out", required=True)
+    a.add_argument("--joins", metavar="FOLDER", help="be a second validator beside this rehearsal")
     a = a.parse_args()
     out = pathlib.Path(a.out)
-    files = out / "trained"
+    files = pathlib.Path(a.joins or a.out) / "trained"
     files.mkdir(parents=True, exist_ok=True)
     for name, recipe in {**BASES, **RECIPES}.items():
         if recipe and not (files / f"{name}.onnx").exists():
@@ -101,12 +126,14 @@ def main():
     from lastping import validator
 
     validator.BASE_FILES, validator.BASES = files, tuple(BASES)
-    record, chain, sources = Record(out / "record"), PaperChain(files), Sources(a.cache, offline=True)
+    record, chain, sources, day = Record(out / "record"), PaperChain(files), Sources(a.cache, offline=not a.joins), FIRST
+    if a.joins:
+        day = JOINS
+        as_it_stood(Record(pathlib.Path(a.joins) / "record"), day, record)
     record.write("start.json", {"first_night": str(FIRST), "replay": True, "trained_until": str(TRAIN_UNTIL)})
     record.write("labels.json", {"starter": {"name": "Starter network"}, "plain": {"name": "Plain formula"},
                                  "strong": {"name": "Strong formula"},
                                  **{n: {"name": t, "about": w, "ours": True, "cheat": n in cheats.CHEATS} for n, _, _, t, w in LOCKS}})
-    day = FIRST
     while day <= LAST:
         now = midnight(day) + dt.timedelta(hours=6.5)
         line = run_once(now, record, sources, chain)

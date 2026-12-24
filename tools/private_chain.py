@@ -3,8 +3,9 @@
     docker run --rm -p 127.0.0.1:9944:9944 ghcr.io/raofoundation/subtensor-localnet:testnet
     python tools/private_chain.py
 
-Every validator reads the public record and works out the shares for itself. Two of them are honest. The third one lies: it gives all
-its weight to one of the cheats. The table shows what the chain made of the three votes. The keys are made for this run and are worth
+Every validator works out the shares for itself. Two of them are honest: the first reads the public record, the second may have one of
+its own (--second, see tools/rehearsal.py --joins), with its own questions, truths and scores. The third one lies: it gives all its
+weight to one of the cheats. The table shows what the chain made of the three votes. The keys are made for this run and are worth
 nothing, the code that joins, votes and burns is the code of the live subnet.
 
     python tools/private_chain.py --show 7 --network test        # the same table for a subnet that is live
@@ -51,6 +52,7 @@ def table(chain, names):
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--record", default=RECORD_URL + "/rehearsal", help="folder or web address")
+    a.add_argument("--second", metavar="RECORD", help="what the second validator worked out from its own downloads")
     a.add_argument("--network", default=URL)
     a.add_argument("--show", type=int, metavar="NETUID", help="only print the table of this subnet")
     a = a.parse_args()
@@ -60,6 +62,7 @@ def main():
     if not a.network.startswith("ws://127.0.0.1"):
         raise SystemExit("this tool spends test coins of a private chain, it never writes to another one")
     record = open_record(a.record)
+    records = record, open_record(a.second) if a.second else record
     tool, tag = runpy.run_path(str(pathlib.Path(__file__).with_name("open_subnet.py"))), str(int(time.time()))
     rich, owner, second, liar = Wallet("Alice"), *[Wallet(n + tag) for n in ("owner", "second", "liar")]
     files = [e for e in record.entries() if e.get("url")]
@@ -88,8 +91,8 @@ def main():
     labels = record.read("labels.json", {})
     names |= {w.hotkey.ss58_address: f"miner, {labels.get(k, {}).get('name', k)}{' (cheat)' if labels.get(k, {}).get('cheat') else ''}" for k, w in miners.items()}
     hotkeys = {e["key"]: miners[e["hotkey"]].hotkey.ss58_address for e in files}
-    for w in (owner, second):
-        weights, lost = to_weights(standing(record)["shares"], hotkeys, uids, chain.owner_uid())      # each one on its own, from the scores
+    for w, own in zip((owner, second), records):
+        weights, lost = to_weights(standing(own)["shares"], hotkeys, uids, chain.owner_uid())      # each one on its own, from its scores
         assert not lost and Chain(a.network, netuid, w).set_weights(weights)["ok"]
     assert Chain(a.network, netuid, liar).set_weights({uids[miners[LIE].hotkey.ss58_address]: 1.0})["ok"]
     start = chain.s.subnets.metagraph(netuid)
