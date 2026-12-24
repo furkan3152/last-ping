@@ -1,6 +1,8 @@
 // Everything the page shows comes from the public record. Nothing is typed in by hand.
 const asked = new URLSearchParams(location.search).get("record");
-export const RECORD = new URL(asked || document.documentElement.dataset.record, location.href).href.replace(/\/?$/, "/");
+const at = where => new URL(where, location.href).href.replace(/\/?$/, "/"), ours = at(document.documentElement.dataset.record);
+export const RECORD = asked ? at(asked) : ours;
+export const FOREIGN = RECORD !== ours;
 export const HOURS = [24, 48, 72];
 const OURS = { starter: "Starter network", plain: "Plain formula", strong: "Strong formula", "past-winds": "Past winds", "five-networks": "Five networks" };
 const TRACK_HOURS = 121, LAND = -128;

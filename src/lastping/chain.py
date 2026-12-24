@@ -89,6 +89,11 @@ class Chain:
                           "block_hash": str(info.hash), "locked_at": info.timestamp.timestamp()})
         return found
 
+    def newest_lock(self, hotkey):
+        """(block, time) of the one lock that the chain holds for a hotkey now, or None."""
+        block = next((b for name, text, b in self._channel(LOCK_CHANNEL, None) if name == hotkey and text.startswith(LOCK_PREFIX + ":")), None)
+        return block and (block, self.s.timestamp(block=block))
+
     def fingerprint(self, hotkey, before=None):
         """What a validator had written about its latest night: now, or at the end of the last block before a moment."""
         at = self.last_block_before(before) if before else None

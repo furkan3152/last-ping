@@ -1,4 +1,4 @@
-import { RECORD, HOURS, Source } from "./data.js";
+import { RECORD, FOREIGN, HOURS, Source } from "./data.js";
 import { SeaChart, loadLand, coastline, onLand, clock } from "./seachart.js";
 import { WorldChart } from "./world.js";
 import { field, atSea, best, swept, between, middle, density, answered, extent, km2 } from "./area.js";
@@ -30,6 +30,9 @@ function reachOf(track, days) {
   const day = Math.hypot(at(24)[1], at(24)[2]), past = Math.max(...track.filter(p => p[0] >= -72).map(p => Math.hypot(p[1], p[2])));
   return Math.max(18, 1.6 * day * days, Math.min(past * 1.08, 2.4 * day * Math.max(days, 1.6)));
 }
+
+$("foreign").hidden = !FOREIGN;
+$("foreign").textContent = `This page now shows the record at ${RECORD}. What it says is the word of whoever publishes it there, not ours.`;
 
 const [live, rehearsal, land50, land110] = await Promise.all([
   Source.open(RECORD), Source.open(RECORD + "rehearsal/"), loadLand("data/land-50m.json"), fetch("data/land-110m.json").then(r => r.json())]);
@@ -339,17 +342,18 @@ async function silent() {
 // --- ninety buoys once, more than a thousand every night ----------------------------------------------------
 
 function story() {
-  const night = (live ?? rehearsal).nights().at(-1), canvas = $("dots"), per = 46, rows = Math.ceil(night.cases / per), step = 22;
+  const night = (live ?? rehearsal).nights().at(-1), cases = Number(night.cases) || 0, canvas = $("dots"), per = 46, rows = Math.ceil(cases / per), step = 22;
   canvas.width = per * step; canvas.height = rows * step;
   const g = canvas.getContext("2d");
-  for (let k = 0; k < night.cases; k++) {
+  for (let k = 0; k < cases; k++) {
     g.beginPath();
     g.arc((k % per + 0.5) * step, (Math.floor(k / per) + 0.5) * step, 6.5, 0, 7);
     g.fillStyle = k < 90 ? "#b3186d" : "#7db1d4";
     g.fill();
   }
-  $("dots-text").innerHTML = `<span class="key then">90 buoys, asked about once in 2021</span><span class="key now">${number(night.cases)} buoys, asked about on ${date(night.night)}</span>`;
-  canvas.setAttribute("aria-label", `90 dots of ${number(night.cases)} are coloured`);
+  const key = (kind, text) => Object.assign(document.createElement("span"), { className: `key ${kind}`, textContent: text });
+  $("dots-text").replaceChildren(key("then", "90 buoys, asked about once in 2021"), key("now", `${number(cases)} buoys, asked about on ${date(night.night)}`));
+  canvas.setAttribute("aria-label", `90 dots of ${number(cases)} are coloured`);
 }
 
 function foot() {

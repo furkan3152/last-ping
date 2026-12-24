@@ -121,6 +121,22 @@ def test_a_list_that_does_not_cover_the_night_yet_is_not_ready(tmp_path, monkeyp
     assert len(s.reports(NIGHT).code) == 5 * 600
 
 
+def test_a_hole_in_the_list_does_not_cost_the_night(tmp_path, monkeypatch):
+    """On 15 January 2026 NOAA's list holds only 66 buoys for the hour before midnight and 1,138 for the hour after it. The last pass
+    that can still ask the question takes such a list. A list with nearly nothing on both sides of midnight is not there yet."""
+    rows = listed(1).decode().splitlines()
+    page = ["\n".join(x for x in rows if "T23:00" not in x and "-20T00:00" not in x or x.startswith("7,")).encode()]
+    monkeypatch.setattr(sources, "_get", lambda url, **kw: page[0])
+    read = lambda hours: Sources(tmp_path, clock=hours_later(hours)).reports(NIGHT)
+    with pytest.raises(SourceNotReady, match="only 1 buoys"):
+        read(12.85)
+    page[0], hole = listed(-1, 0.1), page[0]
+    with pytest.raises(SourceNotReady, match="only 60 buoys"):
+        read(18.85)
+    page[0] = hole
+    assert len(set(read(18.85).code)) == 600
+
+
 def test_a_poor_day_does_not_block_the_nights_that_look_back_at_it(tmp_path, monkeypatch):
     monkeypatch.setattr(sources, "_get", lambda url, **kw: CSV.encode())
     assert len(Sources(tmp_path, clock=hours_later(30)).reports(NIGHT).code) == 4

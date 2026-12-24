@@ -130,7 +130,7 @@ def corrected(off, wrong, p, night, fade):
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--record", default=RECORD_URL + "/rehearsal", help="folder or web address")
-    a.add_argument("--cache", required=True, help="folder for the winds and currents")
+    a.add_argument("--cache", default="cache", help="folder for the winds and currents")
     a.add_argument("--nights", type=int, default=99, help="only so many of the last nights")
     a = a.parse_args()
     logging.disable(logging.WARNING)

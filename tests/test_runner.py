@@ -10,6 +10,7 @@ from lastping.runner import BadModel, predict
 
 N = 40
 needs_limits = pytest.mark.skipif(sys.platform == "win32", reason="Windows has no such limits, a validator runs on Linux")
+only_linux = pytest.mark.skipif(sys.platform != "linux", reason="only Linux limits the memory beforehand, a validator runs on Linux")
 
 
 def package(n=N):
@@ -49,7 +50,7 @@ def test_a_good_file_answers_every_case(tmp_path):
     assert run.maps.shape == (N, 3, 5, 6) and run.maps.dtype == np.float32
     assert np.allclose(run.maps[:, 1, 0, 1], x["place"][:, 0], atol=1e-6)
     assert np.allclose(run.maps[:, :, 0, 0], 1) and (run.maps[:, :, 1:, 0] == 0).all()
-    assert 0 < run.seconds < 5 and run.memory_mb < 1024
+    assert 0 <= run.seconds < 5 and run.memory_mb < 1024                      # Windows counts the time of a process in steps of 16 ms
 
 
 @pytest.mark.parametrize("row", [(0.9, 0, 0, 5, 5, 0), (1, 0, 0, -5, 5, 0), (1, 0, 0, 5, float("nan"), 0),
@@ -107,7 +108,7 @@ def test_garbage_is_refused(tmp_path):
         predict(tmp_path / "m.onnx", package())
 
 
-@needs_limits
+@only_linux
 def test_a_file_that_wants_much_memory_is_stopped_before_it_has_it(tmp_path):
     """The job runs on a machine with 2 GB. A file of a few hundred bytes must not fill it."""
     base = np.tile(np.array([1, 0, 0, 5, 5, 0], "f4"), (1, 3, 1, 1))
@@ -145,7 +146,7 @@ def test_an_endless_file_is_stopped(tmp_path):
         predict(slow, package(2))
 
 
-@needs_limits
+@only_linux
 def test_a_greedy_file_is_stopped(tmp_path):
     grow = loop(tmp_path / "m.onnx", 14, [helper.make_node("Concat", ["v_in", "v_in"], ["v_out"], axis=0)])
     with pytest.raises(BadModel, match="memory"):

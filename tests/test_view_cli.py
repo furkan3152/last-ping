@@ -160,6 +160,65 @@ def test_exam_and_lock_say_how_long_a_file_takes_beside_ours(published, monkeypa
     assert "takes 4.5 times as long as our strong formula" in capsys.readouterr().err
 
 
+@pytest.fixture
+def miner(published, monkeypatch, capsys):
+    """Lock files as one miner: a call that takes the earlier locks of this hotkey, and the newest one on the chain."""
+    record, folder = published
+    entries, line = record.entries(), record.read("line.json")
+    good = [str(simple(folder / "mine.onnx", (1, 12, 0, 24, 24, 0))), "--url", "https://example.org/mine.onnx", "--record", str(record.root)]
+
+    def locked(days, states=(), chain=None, *more):
+        """`days` are those of the earlier locks, `states` what became of them. Returns the exit code, the words, and how many locks were sent."""
+        rows = [{"key": f"me-{k}", "hotkey": "me", "text": "", "block": 10 + k, "index": 0, "locked_at": when(d, 20).timestamp(), "sha256": "a" * 64,
+                 "url": "", "status": "ok", "note": ""} for k, d in enumerate(days)]
+        record.write("entries.json", [*entries, *rows])
+        record.write("line.json", {**line, "verdicts": {**line["verdicts"], **{f"me-{k}": {"status": s} for k, s in enumerate(states)}}})
+        sent, me = [], types.SimpleNamespace(hotkey=types.SimpleNamespace(ss58_address="me"))
+        monkeypatch.setattr(cli, "_chain", lambda a: types.SimpleNamespace(
+            wallet=me, uids=lambda: {"me": 5}, newest_lock=lambda hotkey: chain, lock=lambda *x: sent.append(x) or {"ok": True}))
+        capsys.readouterr()
+        code, said = main(["lock", *good, *more]), capsys.readouterr()
+        return code, said.out + said.err, len(sent)
+
+    yield locked
+    record.write("entries.json", entries)
+    record.write("line.json", line)
+
+
+def test_a_miner_does_not_throw_out_his_own_file_by_accident(miner):
+    """Only the three newest locks of a hotkey are in the race. With a fourth one the oldest loses its place, and a copy of it could get its step."""
+    code, said, sent = miner([-1, 0], ["waiting", "waiting"])
+    assert (code, sent) == (0, 1) and "stays in the race until it does, or until you have locked three newer files" in said
+    assert "can get in from 2027-01-13 06:00 UTC on" in said
+    code, said, sent = miner([-1, 0, 1], ["waiting"] * 3)
+    assert (code, sent) == (1, 0) and "throws out the one of 2027-01-01" in said and "a copy" in said and "--force" in said
+    assert miner([-1, 0, 1], ["waiting"] * 3, None, "--force")[::2] == (0, 1)
+    assert miner([-2, -1, 0, 1], ["waiting", "champion", "waiting", "waiting"])[::2] == (0, 1)              # the one of the third newest lock is decided
+    assert miner([-1, 0], ["waiting"] * 2, (99, when(2, 20)))[::2] == (1, 0)                                # the record does not hold the newest lock yet
+    assert miner([-1, 0, 2], ["waiting"] * 3, (12, when(2, 20)))[::2] == (1, 0)
+
+
+def test_of_two_locks_on_one_day_only_the_last_one_counts(miner):
+    """The chain keeps one lock for each hotkey, and the validators read it at midnight."""
+    code, said, sent = miner([], [], (99, when(3, 2)))
+    assert (code, sent) == (1, 0) and "at 02:00 UTC today" in said and "--force" in said
+    assert miner([], [], (99, when(3, 2)), "--force")[::2] == (0, 1)
+    assert miner([2], ["waiting"], (10, when(2, 20)))[::2] == (0, 1)
+
+
+def test_a_subnet_that_is_not_open_yet(tmp_path, capsys):
+    Record(tmp_path).write("index.json", {"netuid": None})
+    call = types.SimpleNamespace(netuid=None, record=str(tmp_path), network="test")
+    with pytest.raises(ValueError, match="not open yet"):
+        cli._chain(call)
+
+
+def test_an_idea_that_is_not_there_is_noticed_before_the_download(tmp_path, monkeypatch, capsys):
+    pytest.importorskip("torch")
+    monkeypatch.setattr(cli, "_local", lambda where: pytest.fail("downloaded for nothing"))
+    assert main(["train", str(tmp_path / "x.onnx"), "--idea", str(tmp_path / "where.py")]) == 1 and "where.py" in capsys.readouterr().err
+
+
 def test_verify_says_when_a_file_is_not_there(published, capsys):
     record, _ = published
     sha = record.read(f"nights/{FIRST}/night.json")["files"]["plain"]
@@ -269,6 +328,9 @@ class OneMiner:
 
     def uids(self):
         return {"alice": 3} if self.member else {}
+
+    def newest_lock(self, hotkey):
+        return None
 
     def lock(self, wallet, sha, url):
         self.done.append(url)

@@ -77,6 +77,7 @@ for (const phone of [false, true]) {
       await page.waitForFunction(() => document.querySelector("#nights [aria-pressed=true]") && document.querySelector("#one-chart .way"));
     }
     assert.match(await page.textContent("#tonight-text"), /buoys/);
+    assert.equal(await page.locator("#foreign").isVisible(), online);
     assert.ok(await page.locator("#lines h3").count() >= 0);
     const [wide, screen] = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
     assert.ok(wide <= screen, `${wide} > ${screen}`);
@@ -103,6 +104,30 @@ for (const phone of [false, true]) {
     await close();
   });
 }
+
+test("somebody else's record is named on the page, and nothing in it can run here", async () => {
+  const real = online ? record : new URL("/last-ping-record/", address).href, foreign = `${new URL(real).protocol}//record.example/`;
+  const trap = `<img src=x onerror="window.ran = true">`, context = await browser.newContext(), page = await context.newPage();
+  await page.route(foreign + "**", async route => {
+    const url = route.request().url(), response = await route.fetch({ url: url.replace(foreign, real) });
+    const answer = { response, headers: { ...response.headers(), "access-control-allow-origin": "*" } };
+    if (url.endsWith("index.json") && response.ok()) {
+      answer.json = await response.json();
+      answer.json.nights.forEach(n => n.cases = trap);
+      answer.json.line.forEach(e => Object.assign(e, { label: { name: trap, about: trap }, note: trap, why: trap }));
+    }
+    await route.fulfill(answer);
+  });
+  await page.goto(`${address.split("?")[0]}?record=${encodeURIComponent(foreign)}`);
+  await page.waitForSelector("#lines h3", { timeout: 30000 });
+  await page.waitForFunction(() => document.querySelector("#updated").textContent);
+  assert.equal(await page.locator("#foreign").isVisible(), true);
+  assert.ok((await page.textContent("#foreign")).includes(foreign));
+  assert.ok((await page.textContent("#lines")).includes(trap), "the words of the record are shown as words");
+  assert.equal(await page.locator("img[src=x]").count(), 0);
+  assert.equal(await page.evaluate(() => window.ran), undefined);
+  await context.close();
+});
 
 test("the whole search area lies inside the chart, and the first buoy is a typical one", async () => {
   const { page, problems, close } = await open(false);

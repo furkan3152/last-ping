@@ -28,6 +28,7 @@ AGENT = {"User-Agent": "lastping"}
 OSMC = "https://osmc.noaa.gov/erddap/tabledap/OSMC_30day.csv"                 # the last weeks: what every exam reads
 OSMC_YEARS = "https://osmc.noaa.gov/erddap/tabledap/OSMC_flattened.csv"       # the same rows, years back: for lessons and late checks
 SHORT_LIST = dt.timedelta(days=25)
+LAST_CALL = dt.timedelta(hours=18)                                            # after midnight: the last pass of the job that can still ask the question
 COVERED = 0.8                  # so many of the buoys heard just before midnight must be there just after it as well. On normal nights it is 0.94 to 1.0
 AOML = "https://cwcgom.aoml.noaa.gov/erddap/griddap/miamicurrents.nc"
 GFS = "https://noaa-gfs-bdp-pds.s3.amazonaws.com"
@@ -329,14 +330,14 @@ class Sources:
         url = (f"{OSMC if self.clock() - midnight(night) < SHORT_LIST else OSMC_YEARS}?platform_code,time,latitude,longitude"
                f"&platform_type=~%22DRIFTING.*%22&time%3E{start:{stamp}}&time%3C={end:{stamp}}")
         r = _read(lambda: parse_reports(_get(url, timeout=120), night))
-        t0 = midnight(night).timestamp()
-        fresh = len(set(r.code[(r.time >= t0 - 3600) & (r.time <= t0)]))
-        old = self.clock() - midnight(night) > dt.timedelta(days=1)     # what is missing after a day never comes
-        if fresh < (1 if old else MIN_CASES):
-            raise SourceNotReady(f"only {fresh} buoys have reported the last hour before {night}")
-        after = len(set(r.code[r.time > t0]))
-        if after < COVERED * fresh and not old:                         # the list grows in large steps, read too early it holds places that are hours old
-            raise SourceNotReady(f"NOAA's list does not cover the night yet: {fresh} buoys before midnight, {after} after it")
+        t0, age = midnight(night).timestamp(), self.clock() - midnight(night)
+        before, after = (len(set(r.code[k])) for k in ((r.time >= t0 - 3600) & (r.time <= t0), r.time > t0))
+        last_call = age > LAST_CALL                                     # many buoys on one side of midnight: by now that is a hole in the list, not a late list
+        enough = before >= 1 if age > dt.timedelta(days=1) else max(before, after * last_call) >= MIN_CASES         # what is missing after a day never comes
+        if not enough:
+            raise SourceNotReady(f"only {before} buoys have reported the last hour before {night}")
+        if after < COVERED * before and not last_call:                  # the list grows in large steps, read too early it holds places that are hours old
+            raise SourceNotReady(f"NOAA's list does not cover the night yet: {before} buoys before midnight, {after} after it")
         body = dump_reports(r)
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(".part")

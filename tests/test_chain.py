@@ -77,10 +77,18 @@ def test_only_what_stood_there_at_midnight_is_a_lock():
     assert c.locks(NOW) == []
 
 
+def test_a_miner_sees_the_lock_that_the_chain_holds_for_him_now():
+    lock = {"BigRaw": "0x" + ("lastping1:" + "a" * 64 + ":https://example.org/x.onnx").encode().hex()}
+    c = chain_with([row("me", lock, block=40), row("other", lock, block=50), row("wordy", {"Raw3": "abc"}, block=60)])
+    assert c.newest_lock("me") == (40, NOW + dt.timedelta(seconds=480)) and c.newest_lock("wordy") is None and c.newest_lock("nobody") is None
+
+
 def test_the_vote_of_a_validator_is_read_as_it_was_after_its_block():
     keys = {10: [(0, "val"), (1, "old")], 20: [(0, "val"), (1, "new")]}
     c = chain_with(lambda item, at: keys[at] if item == "keys" else [(0, [(0, 65535), (1, 21845)])])
     assert c.vote("val", 10) == {"val": 0.75, "old": 0.25} and c.vote("val", 20) == {"val": 0.75, "new": 0.25} and c.vote("new", 20) == {}
+    c.bt.storage.SubtensorModule.LastUpdate, c.s.query = "last", lambda item, key, block: [7, 0]
+    assert c.last_vote("val", 10) == (7, NOW + dt.timedelta(seconds=84)) and c.last_vote("old", 10) == c.last_vote("nobody", 10) == (0, None)
 
 
 def test_the_fingerprint_that_stood_there_in_time_is_read():

@@ -11,7 +11,10 @@ import tempfile
 import time
 
 from . import config
-from .config import AUTUMN, BUILD_DELAY_H, DOWNLOAD_SECONDS, EXAM_DAYS, HORIZONS, MARGIN, MAX_PACE, NETWORK, RECORD_URL, TRAINING, TRUTH_DELAY_H
+from .config import (AUTUMN, BUILD_DELAY_H, DOWNLOAD_SECONDS, EXAM_DAYS, HORIZONS, MARGIN, MAX_PACE, NETWORK, RACE_FILES, RECORD_URL, TRAINING,
+                     TRUTH_DELAY_H)
+from .line import in_order
+from .sources import midnight
 
 UTC = dt.timezone.utc
 _now = lambda: dt.datetime.now(UTC)
@@ -59,7 +62,8 @@ def main(argv=None):
     add("join", join, "register your hotkey in the subnet", *net, *keys)
     add("lock", lock, "write the fingerprint of your file to the chain, before anybody can see the file", file,
         (["--url"], {"required": True, "help": "https address where you will put this very file afterwards"}),
-        (["--check"], {"action": "store_true", "help": "send nothing, only check that the address serves the file"}), record, *net, *keys)
+        (["--check"], {"action": "store_true", "help": "send nothing, only check that the address serves the file"}),
+        (["--force"], {"action": "store_true", "help": "lock even if that takes the place of an earlier file of yours"}), record, *net, *keys)
     add("status", status, "show the line of champions", record)
     add("verify", verify, "recompute nights from the record", (["night"], {"help": "2027-01-02, or all, or a number: so many of the newest nights"}), record,
         (["--rebuild"], {"action": "store_true", "help": "also rebuild the question from the public sources and compare every buoy with NOAA's list"}),
@@ -253,12 +257,12 @@ def train(a):
     from .kit.net import export
     from .kit.train import train as learn
 
+    idea = runpy.run_path(str(a.idea))["Idea"]() if a.idea else None   # first, for a wrong name costs a long download otherwise
     d = Dataset.load(*[_local(x) for x in ([*a.data, AUTUMN] if a.autumn else a.data)])
     if a.until:
         until = _may_know(*_home_exam(RECORD_URL, EXAM_NIGHTS)[:2]) if a.until == "exam" else a.until
         d = d.pick(d.night <= np.datetime64(until))
     print(f"{len(d)} questions from {len(np.unique(d.night))} nights, the last one {d.night.max()}")
-    idea = runpy.run_path(str(a.idea))["Idea"]() if a.idea else None
     export(learn(a.kind, d, range(a.seed, a.seed + a.networks), log=print, idea=idea, size=a.size), a.out, d.night.max())
     print(f"written: {a.out}. Next: lastping exam {a.out}")
 
@@ -290,7 +294,7 @@ def _chain(a, sign=True):
     if netuid is None:
         netuid = (open_record(getattr(a, "record", None) or RECORD_URL).read("index.json") or {}).get("netuid")
     if netuid is None:
-        raise ValueError("no subnet number: give it with --netuid")
+        raise ValueError("the subnet of this record is not open yet. If you know its number, give it with --netuid")
     return Chain(a.network, netuid, open_wallet(a.wallet, a.hotkey, a.wallet_path) if sign else None)
 
 
@@ -304,10 +308,22 @@ def join(a):
     return 0 if done["ok"] else 1
 
 
+def _keep_own_files(record, chain, me):
+    """A new lock replaces the one of the same day, and throws the fourth newest file of its miner out of the race. Nobody should do that by accident."""
+    today, newest, mine = midnight(_now().date()), chain.newest_lock(me), [e for e in in_order(record.locks()) if e.hotkey == me]
+    if newest and newest[1] >= today:
+        raise ValueError(f"this hotkey has written a lock at {newest[1]:%H:%M} UTC today. The chain keeps only its newest lock, and the validators read it at midnight, "
+                         "so a second one replaces the first. If you want that: --force")
+    unread = bool(newest) and newest[0] not in [e.block for e in mine]                        # from yesterday, and the record has not been written since
+    verdicts, oldest = (record.read("line.json") or {}).get("verdicts", {}), mine[unread - RACE_FILES:][0] if len(mine) >= RACE_FILES - unread else None
+    if oldest and oldest.here and verdicts.get(oldest.key, {"status": "waiting"})["status"] == "waiting":
+        raise ValueError(f"only the {RACE_FILES} newest files of a hotkey are in the race, so this lock throws out the one of {dt.datetime.fromtimestamp(oldest.locked_at, UTC):%Y-%m-%d} "
+                         f"({oldest.key[-12:]}). It is still waiting, and whoever has locked a copy of it could get in with that. If you want that: --force")
+
+
 def lock(a):
     from . import locks
     from .record import open_record
-    from .sources import midnight
 
     body = a.file.read_bytes()
     sha = hashlib.sha256(body).hexdigest()
@@ -324,15 +340,18 @@ def lock(a):
     chain = _chain(a)
     if chain.wallet.hotkey.ss58_address not in chain.uids():
         raise ValueError("this hotkey is not in the subnet yet. First: lastping join")
+    if not a.force:
+        _keep_own_files(open_record(a.record), chain, chain.wallet.hotkey.ss58_address)
     done = chain.lock(chain.wallet, sha, a.url)
     if not done["ok"]:
         print(f"failed: {done['note']}")
         return 1
-    night = dt.datetime.now(UTC).date() + dt.timedelta(days=1)
+    night = _now().date() + dt.timedelta(days=1)
     result = midnight(night) + dt.timedelta(days=EXAM_DAYS - 1, hours=HORIZONS[-1] + TRUTH_DELAY_H)
     print(f"locked {sha[:16]}...\n\nNow put the file at {a.url}\nIt has to be there before {night} {BUILD_DELAY_H:02d}:00 UTC and may go when "
           f"`lastping status` lists it. Look with: lastping lock {a.file} --url {a.url} --check\n\n"
-          f"Its first night is {night}. It can get in from {result:%Y-%m-%d %H:%M} UTC on, and stays in the race until it does.")
+          f"Its first night is {night}. It can get in from {result:%Y-%m-%d %H:%M} UTC on, and stays in the race until it does, or until you have locked "
+          "three newer files. That takes eight days: whoever locks more often than every third day throws out their own files before they can get in.")
 
 
 def status(a):

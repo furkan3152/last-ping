@@ -163,7 +163,7 @@ def table(rows, files):
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--files", nargs="+", required=True, metavar="NAME=FILE")
-    a.add_argument("--cache", type=pathlib.Path, required=True, help="folder for downloads")
+    a.add_argument("--cache", type=pathlib.Path, default="cache", help="folder for downloads")
     a.add_argument("--only", help="number of one buoy")
     a.add_argument("--out", type=pathlib.Path, help="write every single result to this JSON file")
     a = a.parse_args()
