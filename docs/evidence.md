@@ -9,6 +9,8 @@ Every number here comes from a script in this repository and from public data. T
 | [Luck](#luck) | 24 equal files try to get in by chance |
 | [Three validators, one of them lies](#three-validators-one-of-them-lies) | what the chain makes of it |
 | [Buoys that really went silent](#buoys-that-really-went-silent) | the service itself, not the exam |
+| [Weather buoys that tore loose](#weather-buoys-that-tore-loose) | objects of several tonnes that no file has ever seen |
+| [Can a newcomer get in?](#can-a-newcomer-get-in) | what two small ideas and a few minutes of training reach |
 | [A tracker that reports rarely](#a-tracker-that-reports-rarely) | every 3, 6, 12 or 24 hours instead of every hour |
 | [Four doubts](#four-doubts) | what a scientist would ask |
 | [Repeat it](#repeat-it) | the commands |
@@ -170,6 +172,54 @@ not, and the maps are a little too sure about it.
 
 On the live page the list of silent buoys renews itself every night. `tools/silences.py` made this table.
 
+## Weather buoys that tore loose
+
+A weather buoy hangs on an anchor and weighs up to several tonnes. Now and then one tears itself loose and drifts away while its transmitter
+goes on. The US keeps a [public list](https://www.ndbc.noaa.gov/data/stations/station_table.txt) of its own that are adrift right now. Every
+night the service draws a map for each of them and marks it when the next days are known. They stand on the
+[page](https://furkan3152.github.io/last-ping/#silent), good or bad.
+
+Four older cases show what to expect. We went through two years of NOAA's archive for anchored buoys that moved on day after day, and picked four
+with long tracks in the open sea before we had drawn a single map for them. Every six hours of a drift was a question. Our files had learned
+from small drifting buoys only and had never seen an object like these.
+
+Typical miss after 24, 48 and 72 hours, in kilometres:
+
+| Adrift since | Questions | It stayed where it was | It kept its speed | Five networks | Inside its 90% area |
+|---|--:|--:|--:|--:|--:|
+| 24 Nov 2024, UK Met Office, 4.5 tonnes, North Atlantic | 47 | 34, 56, 81 | 31, 65, 100 | 17, 28, 48 | 82, 88, 100% |
+| 25 Dec 2025, PIRATA, Atlantic, on the equator | 138 | 35, 66, 97 | 18, 44, 75 | 15, 29, 51 | 84, 88, 86% |
+| 14 Sep 2025, RAMA, Arabian Sea | 116 | 26, 51, 73 | 11, 26, 39 | 14, 24, 34 | 86, 87, 96% |
+| 5 Nov 2024, RAMA, Indian Ocean, on the equator | 179 | 28, 65, 106 | **6, 14, 22** | 10, 19, 30 | 91, 93, 91% |
+| All four, each with the same weight | 480 | 31, 60, 89 | 17, 37, 59 | 14, 25, 41 | 86, 89, 93% |
+
+- After two days the map is half as far off as the last known place in all four cases.
+- In the last case a simple guess was better than we were: it goes on as it went before. That buoy drifted more steadily than a small one does, and
+  our files do not know such objects.
+- The areas hold 86 to 93% instead of 90%. On the first day they are a little too small.
+- For these heavy objects our strongest formula is as good as the networks: 14, 25 and 40 km. What the networks know beyond it they have learned
+  from small buoys. That is why a [private exam](business.md#monetization) on a customer's own kind of object is worth paying for.
+
+Four buoys are few. `tools/adrift.py` repeats the table.
+
+## Can a newcomer get in?
+
+The best file that we give away stands on the line unpaid. Whoever wants to be paid has to need 2% less sea than that file. Is there room? We
+played a newcomer who has only what the [miner guide](miner.md) offers: the training set, the kit and one small class for own ideas. All of it was
+trained without the last 18 nights and examined on the last 14 finished ones.
+
+| What the newcomer does | Training on four cores | Search area against the file to beat | Gets in |
+|---|--:|--:|--:|
+| `lastping train --kind wind`, no idea | a minute | +2.7% | no |
+| the same with [examples/where.py](../examples/where.py), eight lines | a minute | +1.6% | no |
+| the same with a second idea of that size, about the last hours and the days ahead | a minute | +1.0% | no |
+| both ideas | 82 seconds | +0.1% | no |
+| both ideas, five networks | 5½ minutes | **-3.0%** | in every one of the 10 windows that we could check |
+| an idea that brought nothing: where the coast is | a minute | +3.0% | no |
+
+So there is room, without a graphics card and without special knowledge. Two honest remarks. We thought of these ideas ourselves and tried them on
+the same 14 nights; a stranger has to find them. And as soon as one miner stands on the line, the next one has to be better than that one.
+
 ## A tracker that reports rarely
 
 The buoys of the exam report every hour. Many trackers report every few hours to save power and money. So we threw away most of the reports and
@@ -195,7 +245,7 @@ needed 33% less sea than the plain formula trained in the same way. Knowing the 
 **2. Does it work on a kind of object it has never seen?** Partly. A network that had learned only from buoys hanging on a sea anchor was
 examined on buoys that float freely. It needed 30% less sea than the plain formula. A network that had also learned from free buoys needed
 25% less again. So a file made for a kind of object is worth a lot, and this is the reason for the
-[private exam](business.md#what-is-free-and-what-is-paid).
+[private exam](business.md#monetization).
 
 **3. Does it really learn how this object follows the wind?** Yes. The network with past winds needs 15% less sea than the starter
 network, which sees none. When every buoy was given the past winds of another buoy from the same night, the advantage was gone (+1.0%).
@@ -232,6 +282,7 @@ python tools/evidence.py --record ../record/rehearsal --rare five-networks      
 python tools/cheats.py --record ../record/rehearsal                               # other rules, some seconds
 python tools/luck.py --data ../record/training/*.npz                              # luck, over an hour on four cores
 python tools/checks.py --data ../record/training/*.npz --anchor ../record/training/anchor.csv     # the doubts, ten minutes
+python tools/adrift.py --files five-networks=src/lastping/files/five-networks.onnx     # lost weather buoys, an hour, mostly downloads
 python tools/private_chain.py --record ../record/rehearsal                        # three validators, needs Docker
 ```
 
@@ -240,7 +291,7 @@ locked there, anybody could lock it first. Its hash and all its answers are in t
 
 ## What we could not show
 
-- Nothing about boats, rafts or people.
+- Nothing about boats, rafts or people, and little about heavy buoys: four cases.
 - Nothing about spring and summer. All nights lie between 14 October and 23 December.
 - Little about closed seas. In the Mediterranean there are only about twenty buoys.
 - We chose our ideas while looking at some of the same nights. The real proof is the live exam, where files are locked before the

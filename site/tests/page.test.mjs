@@ -104,6 +104,28 @@ for (const phone of [false, true]) {
   });
 }
 
+test("the whole search area lies inside the chart, and the first buoy is a typical one", async () => {
+  const { page, problems, close } = await open(false);
+  await page.locator("#hero-show").click();
+  assert.doesNotMatch(await page.textContent("#hero-text"), /outside the 90% area/);
+  const inside = id => page.evaluate(id => {
+    const box = document.querySelector(id), a = box.querySelector(".tint.t3").getBBox();
+    return a.x >= 0 && a.y >= 0 && a.x + a.width <= box.clientWidth && a.y + a.height <= box.clientHeight;
+  }, id);
+  assert.ok(await inside("#hero-chart"));
+  const degrees = await page.locator("#hero-chart .degree").allTextContents();
+  assert.deepEqual(degrees, [...new Set(degrees)], "a degree is written twice");
+  for (const luck of [0.1, 0.5, 0.77, 0.9]) {
+    await page.evaluate(v => { Math.random = () => v; document.querySelector("#tool-text").textContent = ""; }, luck);
+    await page.locator("#example").click();
+    await page.waitForFunction(() => document.querySelector("#tool-text.bad") || / on your device/.test(document.querySelector("#tool-text").textContent), null, { timeout: 60000 });
+    await page.locator("#elapsed").fill("72");
+    assert.ok(await inside("#tool-chart"), `example ${luck}`);
+  }
+  assert.deepEqual(problems, []);
+  await close();
+});
+
 test("a buoy that really went silent is shown with its map and, if it came back, with the place", async () => {
   const { page, problems, close } = await open(false);
   const rows = await page.evaluate(async () => {

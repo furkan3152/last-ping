@@ -1,7 +1,7 @@
 import { RECORD, HOURS, Source } from "./data.js";
 import { SeaChart, loadLand, coastline, onLand, clock } from "./seachart.js";
 import { WorldChart } from "./world.js";
-import { field, atSea, best, swept, between, middle, density, answered, km2 } from "./area.js";
+import { field, atSea, best, swept, between, middle, density, answered, extent, km2 } from "./area.js";
 import { cutAtDateLine, km, moveKm, place } from "./geo.js";
 import { parseTrack, toCase, toInputs, TrackProblem } from "./track.js";
 import { ask } from "./model.js";
@@ -47,7 +47,9 @@ async function hero() {
   const chart = new SeaChart($("hero-chart"), { land: land50, focus: (W, H) => W > 900 ? [0.64, 0.5] : [0.5, 0.5], onTap: tap });
   let i, h = 0, guess = null, open = false, track, tries = [];
   const good = [...Array(night.count).keys()].filter(k => HOURS.every((_, j) => night.truthAt(k, j)));
-  const seed = [...row.night].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const far = k => Math.hypot(...night.truthAt(k, 0)), usual = [night.swept[0], good.map(far)].map(a => median(a));
+  const odd = k => Math.abs(Math.log((night.swept[0][k] + 1) / (usual[0] + 1))) + Math.abs(Math.log((far(k) + 1) / (usual[1] + 1)));
+  const typical = good.reduce((a, k) => odd(k) < odd(a) ? k : a);        // the first buoy is neither our best map nor our worst
 
   async function pick(k) {
     i = k; guess = null; open = false;
@@ -67,7 +69,7 @@ async function hero() {
     const map = night.map(i, h), truth = night.truthAt(i, h), start = night.start[i], wind = [0, 0];
     for (let j = 0; j <= h; j++) night.windAt(i, j).forEach((v, c) => { wind[c] += v / (h + 1); });
     let reach = reachOf(track, HOURS[h] / 24);
-    if (open) reach = Math.max(reach, 1.25 * Math.hypot(...truth), 1.15 * Math.hypot(...middle(map)) + 1.5 * Math.max(map[0][3], map[0][4]));
+    if (open) reach = Math.max(reach, 1.25 * Math.hypot(...truth), extent(map));
     chart.show({ lat: night.lat[i], lon: night.lon[i], time: start, track, reach, wind, guess, ping,
       map: open ? map : null, truth: open ? truth : null, label: `Track of buoy ${night.code[i]} before its last ping` });
     const when = `${clock(start)} UTC on ${date(new Date(start * 1000).toISOString().slice(0, 10))}`;
@@ -82,14 +84,15 @@ async function hero() {
     $("hero-show").hidden = open;
     $("hero-next").classList.toggle("main", open);
     const mine = tries.map(t => t[0]), its = tries.map(t => t[1]);
-    $("hero-score").textContent = tries.length > 1 ? `After ${tries.length} tries: you ${dist(median(mine))} km off in the middle case, the model ${dist(median(its))} km.`
-      : from.index.replay ? "From our rehearsal on past nights. The model had learned only from nights before 22 November." : "";
+    $("hero-score").textContent = (tries.length > 1 ? `After ${tries.length} tries: you ${dist(median(mine))} km off in the middle case, the model ${dist(median(its))} km.`
+      : from.index.replay ? "From our rehearsal on past nights. The model had learned only from nights before 22 November. " : "")
+      + (i === typical && tries.length < 2 ? "This is a typical case of that night, neither the best nor the worst. The next ones are drawn at random." : "");
   }
 
   choice($("hero-hours"), HOURS.map((v, j) => [j, `${v} hours`]), 0, v => { h = v; guess = null; open = false; draw(); });
   $("hero-show").onclick = () => { open = true; draw(); };
   $("hero-next").onclick = () => pick(good[Math.floor(Math.random() * good.length)]);
-  await pick(good[seed % good.length]);
+  await pick(typical);
 }
 
 // --- tonight ---------------------------------------------------------------------------------
@@ -152,7 +155,7 @@ async function tonight() {
     if (busy !== night) return;
     world.mark(chosen);
     const map = night.map(chosen, h), truth = night.truthAt(chosen, h), [lat, lon] = [night.lat[chosen], night.lon[chosen]];
-    const far = Math.max(reachOf(track, HOURS[h] / 24), truth ? 1.2 * Math.hypot(...truth) : 0, 1.1 * Math.hypot(...middle(map)) + 1.6 * Math.max(map[0][3], map[0][4]));
+    const far = Math.max(reachOf(track, HOURS[h] / 24), truth ? 1.2 * Math.hypot(...truth) : 0, answered(map) ? extent(map) : 0);
     chart.show({ lat, lon, time: night.start[chosen], track, map, truth, reach: far, label: `Buoy ${night.code[chosen]}, search area after ${HOURS[h]} hours` });
     $("one-text").textContent = `Buoy ${night.code[chosen]}, last ping at ${place(lat, lon)}. ${HOURS[h]} hours later, 90% of the probability lies within ${km2(night.area90[h][chosen])} km².`
       + (truth ? ` It was ${dist(km(truth, middle(map)))} km from the middle of the map.` : " Where it really is, nobody knows yet.");
@@ -302,7 +305,7 @@ async function silent() {
     const h = +$("elapsed").value, map = between(answer.maps, HOURS, h), all = field(map), f = atSea(all, onLand(ground, all));
     const track = c.track.map((p, k) => [-k, ...p]).filter((_, k) => c.ok[k]), [e, n] = best(f, map), [lat, lon] = moveKm(c.lat, c.lon, e, n);
     if (!chart) { $("tool-chart").replaceChildren(); chart = new SeaChart($("tool-chart"), { land: land50 }); }
-    const wide = answer.maps[2], reach = Math.max(reachOf(track, 1), 1.1 * Math.hypot(...middle(wide)) + 2 * Math.max(wide[0][3], wide[0][4]));
+    const reach = Math.max(reachOf(track, 1), extent(answer.maps[2]));
     const likely = [[0, 0], ...HOURS.filter(v => v < h).map((v, k) => middle(answer.maps[k])), [e, n]];
     const truth = c.seen?.find(p => Math.round(p.after) === h)?.xy ?? null;
     chart.show({ lat: c.lat, lon: c.lon, time: c.time, track, map, field: f, reach: truth ? Math.max(reach, 1.2 * Math.hypot(...truth)) : reach, likely, wind: c.wind, truth,

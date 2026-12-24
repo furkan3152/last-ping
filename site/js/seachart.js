@@ -126,7 +126,7 @@ export class SeaChart {
     const step = STEPS.find(m => m * px >= 11) ?? 600, label = STEPS.find(m => m >= step && m % step === 0 && m * px >= 120) ?? step * 2;
     const out = [];
     for (let m = Math.ceil((zero + from / deg) * 60 / step) * step; m <= (zero + to / deg) * 60; m += step) {
-      out.push({ m, km: (m / 60 - zero) * deg, dark: Math.round(m / step) % 2 === 0, label: Math.round(m) % label === 0 });
+      out.push({ m, km: (m / 60 - zero) * deg, dark: Math.round(m / step) % 2 === 0, label: Math.abs(m / label - Math.round(m / label)) < 1e-6 });
     }
     return { out, step: step / 60 * deg };
   }

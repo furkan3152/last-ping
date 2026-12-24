@@ -1,6 +1,7 @@
 import datetime as dt
 import gzip
 import json
+import pathlib
 import shutil
 import sys
 import types
@@ -130,6 +131,23 @@ def test_one_command_trains_a_file(tmp_path, capsys):
     assert "300 questions from 1 nights, the last one 2026-12-01" in capsys.readouterr().out
     maps = validator.predict(out, {k: v[:3] for k, v in x.items()}).maps
     assert np.allclose(maps[..., 0], [0.5, 0.5, 0, 0, 0]) and np.abs(maps[:, 2, 0, 1:3] - [36, 15]).max() < 25
+
+
+def test_an_own_idea_ends_up_in_the_file(tmp_path):
+    pytest.importorskip("torch")
+    from test_kit import scene, straight
+
+    x = {k: np.repeat(v.numpy(), 150, 0) for k, v in scene(straight, n=2).items()}
+    x["place"][:, 1] = np.random.default_rng(0).uniform(-180, 180, 300)
+    Dataset(x, np.tile(np.array([[12, 5], [24, 10], [36, 15]], "f4"), (300, 1, 1)), np.arange(300).astype(str),
+            np.repeat(np.datetime64("2026-12-01"), 300), np.zeros(300, "i1")).save(tmp_path / "set.npz")
+    moved = {}
+    for name, more in (("without", []), ("with", ["--idea", str(pathlib.Path(__file__).parents[1] / "examples" / "where.py")])):
+        assert main(["train", str(tmp_path / name), "--data", str(tmp_path / "set.npz"), "--kind", "starter", *more]) == 0
+        here = {k: v[:3] for k, v in x.items()}
+        there = {**here, "place": here["place"] + np.array([0, 90, 0], "f4")}
+        moved[name] = np.abs(validator.predict(tmp_path / name, here).maps - validator.predict(tmp_path / name, there).maps).max()
+    assert moved["without"] == 0 and moved["with"] > 1e-3               # only the idea looks at the longitude
 
 
 def test_finished_nights_become_a_training_set(published, capsys):

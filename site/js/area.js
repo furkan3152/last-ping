@@ -21,6 +21,9 @@ export function middle(map) {
   return [e / w, n / w];
 }
 
+// How far the map reaches from the last ping. 2.94 sizes hold 90% of an ellipse with 4 degrees of freedom.
+export const extent = map => Math.max(...map.filter(m => m[0] > 0.05).map(m => Math.hypot(m[1], m[2]) + 3 * Math.max(m[3], m[4], MIN_KM)));
+
 // Probability on a square grid around the map, with the density that encloses each share of it.
 export function field(map, shares = [0.25, 0.5, 0.75, 0.9], size = 180) {
   const [e, n] = middle(map);
