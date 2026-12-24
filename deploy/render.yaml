@@ -7,6 +7,9 @@ services:
     schedule: "50 0,6,12,18 * * *"      # a list that was hours behind at 06:01 UTC was complete at 06:42
     dockerfilePath: ./deploy/Dockerfile
     dockerContext: .
+    autoDeployTrigger: checksPass       # a change that breaks a test never reaches the server
+    buildFilter:
+      paths: [src/**, deploy/**, pyproject.toml]
     envVars:
       - key: SECRET
         generateValue: true
