@@ -16,6 +16,9 @@ to the record's repository and nowhere else. The owner's coldkey is never on the
 
 The job runs four times a day for about three minutes. It asks for 2 GB of memory because a locked file may use up to one.
 
+Each run asks, scores and sends the record to GitHub first. Only then does it sign the fingerprint and the weights, and sends the record once more. So if the server dies in the middle, everything that stands on the chain
+can already be looked up.
+
 ## Your own Linux machine with Docker
 
 ```bash

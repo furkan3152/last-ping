@@ -41,11 +41,11 @@ lastping verify all --chain              # all nights against the Bittensor chai
 
 | With | What is compared |
 |---|---|
-| `--rebuild` | The question is built again from the reports and the maps. The reports are fetched again from NOAA, and every buoy is compared, in both directions: was one invented, left out or moved? The same for the places after 24, 48 and 72 hours, and what a difference would do to the lead of each file. The winds are always downloaded again, and the maps of the currents are compared with the ones that HYCOM and NOAA publish. |
+| `--rebuild` | The question is built again from the reports and the maps. The reports are fetched again from NOAA, and every buoy is compared, in both directions: was one invented, left out or moved? The same for the places after 24, 48 and 72 hours. Then the whole night is asked once more with the public data of today, to see whether every file keeps its lead. The winds are always downloaded again, and the maps of the currents are compared with the ones that HYCOM and NOAA publish. |
 | `--chain` | Every lock of the record, whatever nights you ask for, and every lock that stood on the chain at the midnights of these nights. Who was registered on that morning. The fingerprint, as it stood there before anybody could know the truth. The weights, as the chain held them after the very block of the payment, and that no others were sent before, between or afterwards. |
 
 Old nights can be compared too: NOAA has an archive of these reports that goes back for years. It corrects a few positions later on. The command
-names every buoy that has moved. It lets up to 3% of them pass, as long as they move no file by more than 0.2% against the others, a tenth of what it takes to get in.
+says how many buoys are others now, and lets up to 3% of them pass, as long as they move no file by 1% against another, half of what it takes to get in. From half a percent on it names the file.
 
 **The maps of the currents can be compared for some days only.** HYCOM deletes its forecasts after about nine days and keeps only the first hour of each. NOAA replaces each satellite map after about four, and the new one may differ from our copy by
 30%: so far it was up to 10%, and the map of the next day differs by a third. So run it on the newest nights. After that the copies in the record have to be believed.
@@ -76,17 +76,16 @@ A small Linux machine is enough: one processor core, 2 GB of memory, 10 GB of di
 ```bash
 pip install "lastping[data,chain] @ https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip"
 lastping join --wallet validator
+git clone --depth 1 https://github.com/furkan3152/last-ping-record record          # right before the first run
 lastping run --record ./record --wallet validator --every 6
 ```
 
-A new validator needs the locks and the nights of the past. So take the public record along when you start, and go on from there:
+Do not leave out the third line. A new validator needs the locks and the nights of the past, so it takes the public record along and goes on from there. From then on your job downloads everything for itself.
 
-```bash
-git clone --depth 1 https://github.com/furkan3152/last-ping-record record
-```
+`join` is signed by your coldkey. Do that step on your own computer and copy only the hotkey to the server. Leave out the wallet and add `--no-chain` to watch without paying anybody.
 
-From then on your job downloads everything for itself. `join` is signed by your coldkey. Do that step on your own computer and copy only the hotkey to the server. Leave out the wallet and add
-`--no-chain` to watch without paying anybody.
+Do you publish your record? Then let the job run twice: first with `--unsigned`, which asks, answers and scores but signs nothing, and once more without it after you have published. So nothing stands on the chain that nobody can look
+up, even if your machine dies in between. Our [server job](../deploy) does it this way.
 
 For a server there is a ready image in [deploy](../deploy). It makes its own keys and costs about a dollar a month.
 

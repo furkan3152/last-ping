@@ -60,6 +60,10 @@ least 2% less sea than the best file before it on the line, measured over the la
 stays in the race and is compared again every night. The order is the order on the chain: block, then place inside the block. What stands on
 the chain at the last block before midnight UTC counts for the coming night, so every validator sees the same locks, whenever it looks.
 
+**No file is a wall.** Our own files ask for the whole 2%. A miner's file on the line asks the next one for as much as it brings itself on the same five nights, and for 2% at most. So a copy that slipped in while its
+original was silent holds up nobody who brings more, and neither does a lucky file. A file that answered on fewer than three of the five nights asks for nothing at all. Until 24 December every file on the
+line asked for 2%, and [two attacks](evidence.md#attacks-that-got-through) made use of it.
+
 **Three files at most.** A miner can have three files in the race, the newest three. A file needs about eight days until its five nights are known. So whoever
 locks more often than every third day throws out their own files before they can get in. A newer lock counts from the next midnight on here too, and it never touches a race
 that is already decided.
@@ -69,12 +73,12 @@ in a row, and the file is out.
 
 **A missed night lets no copy past.** A file that has missed a night waits for five good ones in a row, and keeps its place while it waits. A file that was locked later has to beat it as well.
 The two are compared on the nights that both have answered, and a missed night counts as if the waiting file had done as well there as the one that wants to pass. For an exact copy that is
-the truth, so it never passes its original. Whoever misses three nights of five holds no place, or it would do so without working. Until 24 December this rule was missing: an exact copy that did
+the truth, so it does not pass its original. Whoever misses three nights of five holds no place, or it would do so without working. Until 24 December this rule was missing: an exact copy that did
 answer on that night would have got in first, and would have been [paid for the work of the original](evidence.md#attacks-that-got-through).
 
 The place has a limit, or a file that is not good enough could hold up a better one by staying silent now and then. If the waiting file has its 2% only thanks to the nights that were filled in,
-it stops nobody who needs half a percent less sea than it on the nights that both have answered. That one is no copy. For some hours on 24 December this limit was missing too, and [a weak file could stand
-guard against a better one](evidence.md#attacks-that-got-through).
+it stops nobody who needs 0.2% less sea than it on the nights that both have answered. That one is no copy. For some hours on 24 December this limit was missing too, and then it was too wide:
+[a weak file could stand guard against a better one](evidence.md#attacks-that-got-through).
 
 **Getting paid.** Every day all champions are measured again on the same nights, at most the latest 14, all of them after the newest
 champion's lock. The step of a file is how much better it is than the best file before it. A quarter less sea earns the whole pool:
@@ -90,6 +94,9 @@ pay  = step / ln(4/3) × 0.5 ^ (days for which this very progress has been paid 
 | All in all, in days of the whole pool | 3 | 8 | 16 | 25 | 34 | 44 |
 
 What nobody has earned is sent to the owner's key, where the chain burns it.
+
+On a night without a valid answer a file adds nothing: it counts there like the best file before it. So one silent night costs one night of pay, and if another miner stands behind it on the line, that one gets it.
+Until 24 December such a night was filled in with the answer of our starter, which is far behind. That could take most of the pay of a small step away for two weeks.
 
 The pool is 41% of what the subnet pays out, as the chain sets it for a new subnet. Another 41% goes to validators and the people who stake
 with them. The owner's 18% is burned on the testnet: no progress, no pay, also for the owner. What the owner takes on mainnet has to be
@@ -148,7 +155,9 @@ at home says it plainly: below 2%, do not lock.
 |---|---|---|
 | Copy the champion | The step is zero | Rehearsal: +0.0%, unpaid. Also on a private chain |
 | Copy a file that is about to get in, and hope that it misses a night | It keeps its place, so the step is zero again | [table](evidence.md#attacks-that-got-through): 0. Before 24 December the copy would have been paid |
-| Keep a weak file waiting that stays silent now and then, so that a better one of somebody else does not get past it | A waiting file that has its 2% only thanks to the nights that were filled in stops nobody but its own copies | [table](evidence.md#attacks-that-got-through): 0. For some hours on 24 December a cheat got the whole pay of an honest file this way |
+| Keep a weak file waiting that stays silent now and then, so that a better one of somebody else does not get past it | A waiting file that has its 2% only thanks to the nights that were filled in stops nobody but its own copies | [two tables](evidence.md#attacks-that-got-through): 0. For some hours on 24 December a cheat got the whole pay of an honest file this way |
+| Let the best file miss five nights, and bring a weak one onto the line meanwhile, as a wall against better ones | A file on the line asks for no more than it brings itself | [table](evidence.md#attacks-that-got-through): 0. Before 24 December the cheat would have got the pay of an honest file |
+| Bring twenty copies onto the line that answer on one night of five each, so that a newcomer has to beat twenty lucky nights | Whoever answered on fewer than three of the five nights holds up nobody | [table](evidence.md#attacks-that-got-through): an honest file gets in after 5 nights instead of 7 |
 | Change every number by 1%, so that it looks like a new file | The step is zero | Rehearsal: +0.3%, unpaid |
 | Train the published recipe again and hope | 2% over five nights | Rehearsal: +0.3%, unpaid. In the [luck race](evidence.md#luck) none of 23 got in |
 | Join several published files into one | 2% is asked, and joining gives 1.4% | Rehearsal: -1.4%, unpaid |
@@ -166,7 +175,7 @@ at home says it plainly: below 2%, do not lock.
 | Own a buoy and steer it | See below | |
 | A validator that lies to the others | Validators who agree with nobody are not heard | [Four validators](evidence.md#four-validators-one-copies-one-lies): trust in its vote 0.00 |
 | A validator that copies the votes of others | Nothing, it is free. [Why we live with it](#on-the-chain) | the same table: the chain trusts the copier like the original |
-| A validator that favours a friend, or cheats a rival | What it writes can be compared with something that it does not control, see below | [53 lies](../tests/test_lies.py), all noticed. On 24 December [48 of them had got through](evidence.md#a-validator-that-lies) |
+| A validator that favours a friend, or cheats a rival | What it writes can be compared with something that it does not control, see below | [66 lies](../tests/test_lies.py), all noticed. On 24 December [61 of them had got through](evidence.md#a-validator-that-lies) |
 
 **The trick with a buoy of your own.** Somebody could put a buoy to sea, tow it to a place that only their own file knows, and win on that question. What stands
 against it is the limit per question. A night has about 3,400 known places. Two towed buoys are six of them, and even if their file hits all six and everybody else misses
@@ -175,8 +184,8 @@ enough, four boats that have to stay out there every day for as long as the pay 
 out: all of its gain comes from the same few questions.
 
 **The validator is the one who could cheat best**, because it asks, marks and pays. So what it does can be checked against something that it does not
-control. On 24 December we played a validator that lies, three times in a row, each time against the check that we had just repaired. Of 53 lies 48 got through at first. The simplest one was the worst: write "too slow" beside
-the file of a rival. Now all 53 are noticed, and [a test](../tests/test_lies.py) tells every one of them again after every change: 47 are called `WRONG`, and six are named as what nobody can prove afterwards. This is what
+control. On 24 December we played a validator that lies, four times in a row, each time against the check that we had just repaired. Of 66 lies 61 got through at first. The simplest one was the worst: write "too slow" beside
+the file of a rival. Now all 66 are noticed, and [a test](../tests/test_lies.py) tells every one of them again after every change: 58 are called `WRONG`, and eight are named as what nobody can prove afterwards. This is what
 `lastping verify all --rebuild --chain` compares. With a number instead of `all` it looks at every lock and at the order of the whole record, but at the questions, answers and payments of so many of the newest nights only:
 
 | A validator could | It is noticed because |
@@ -184,15 +193,17 @@ the file of a rival. Now all 53 are noticed, and [a test](../tests/test_lies.py)
 | change an answer or a score afterwards | the fingerprint of all answers stands on the chain before anybody knows the truth, in a block with a time |
 | invent, move or leave out a buoy | every buoy of the night is fetched again from NOAA's list, in both directions |
 | write down a wrong place, a little is enough to help a friend | the places are compared one by one, and what the differences do to every file's lead is worked out |
-| ask with other winds or currents than the public ones, and tell a friend | the winds are always downloaded again. The currents are compared with HYCOM for as long as HYCOM keeps them, and the satellite map with NOAA's |
-| call a rival's file too slow or broken | the file is run again, on your computer, right after our strong formula. What counts as slow is a number of times as long as that formula, so it doesn't matter whose computer is faster. Between two and four times the check cannot be sure, because computers differ, and says so below its result |
+| ask with other winds or currents than the public ones, and tell a friend | the winds are always downloaded again. The currents are compared with HYCOM for as long as HYCOM keeps them, and the satellite map with NOAA's, the numbers as well as the place where the map begins |
+| hide a message for a friend's file in the question, in the last digits of a place or in the hours at which a buoy was not heard | every track is compared with NOAA's list to the last digit, gaps included |
+| leave out just the two buoys that speak against a friend | the whole night is asked again with the public data of today, and every file has to keep its lead |
+| call a rival's file too slow or broken, or a friend's slow file fast enough | the file is run again, on your computer, right after our strong formula. What counts as slow is a number of times as long as that formula, so it doesn't matter whose computer is faster. Between two and four times the check cannot be sure, because computers differ, and says so below its result |
 | run another file than the one that was locked | the file must have the hash that is sealed in its lock |
 | take away a file that would prove it wrong | every file that was asked has to stay in the record, and may leave it only 16 days after it is out |
-| not ask a file at all, or say that its miner has left | everybody whose lock was there in time has to be asked, and the chain knows who was registered on that morning |
+| not ask a file at all, or say that its miner has left, or go on asking one that has left | everybody whose lock was there in time has to be asked, and nobody else. The chain knows who was registered on that morning |
 | leave out a lock, invent one or date it back | the locks of that midnight are read from the chain again, one by one, in both directions |
 | write one payment into the record and send another | the weights are read from the chain, as they stood after that very block. What they had to be follows from the scores, and from the members and the owner that the chain names for that block |
-| send other weights an hour later and keep quiet about it | the chain knows the block of the last weights, and it has to be the one in the record |
-| throw away a night that went badly | a night counts or not by fixed rules, a payment has to count every finished night, and a night that was thrown away left its fingerprint on the chain |
+| send other weights an hour later, or old ones once more, or say that the chain took nothing | the chain knows the block of the last weights, and it has to be the one in the record |
+| throw away a night that went badly, or count one that has too few places | a night counts or not by fixed rules, a payment has to count every finished night, and a night that was thrown away left its fingerprint on the chain |
 | ask nothing any more as soon as it likes the result, and pay on | every night since the start has to be in the record, for as long as the chain shows weights of this validator |
 | leave out the first nights, so that every step is new and is paid in full again | the chain must hold no weights that are older than the first payment in the record |
 | do the same under a new name, or let a second name write the record | the check names every other validator that had paid miners of this subnet before, and one that pays on without a line in the record |
@@ -203,11 +214,12 @@ the file of a rival. Now all 53 are noticed, and [a test](../tests/test_lies.py)
 - A file was *not at its address in time*.
 - A source did not answer, and a night was *never asked*.
 - The places of a night came *too late to be counted* on a certain day.
-- *A few buoys or places were not in NOAA's list yet.* Up to 3% may be missing, more is called wrong. The check says how many. On our two live nights it was none. We tried what a liar could do with it: whoever knows where the
-  buoys have gone and leaves out just the right ones moves the lead of a file by half a percent with 1% of the buoys, and by 1.4% with 3%. An exam asks for 2%.
-- A file takes *between two and four times* as long as our strong formula.
+- *A few buoys or places were not in NOAA's list yet, or NOAA has corrected them since.* That happens to honest validators too: on our second live night it was 5 buoys of 1,164. So up to 3% may be others. We tried what a liar
+  could do with it: whoever knows where the buoys have gone and leaves out just the right ones moves the lead of a file by half a percent with 1% of the buoys, and by 1.4% with 3%. An exam asks for 2%. So the check asks the
+  whole night again, with the public data as it is today. If that moves a file by 1% against another, it is called wrong. From half a percent on it is named.
+- A file takes *between two and four times* as long as our strong formula, or it is too slow only on another kind of machine.
 - A file gives *other answers on another kind of machine*, because processors round differently. The record says which kind it was. On the same kind the difference is a lie.
-- Another name has paid miners before, or a payment was sent without a line in the record.
+- Another name has paid miners before, or gives its weights beside this record to somebody else, or a payment was sent without a line in the record.
 
 Two things can be looked up only for some days. HYCOM deletes its forecasts after about nine days and keeps the first hour of each for years. NOAA replaces each satellite map
 after about four. The new map may differ from our copy by 30%. So far it was up to 10%, and the map of the next day differs by a third.
@@ -274,14 +286,16 @@ The chain does not punish a copier by itself. It repeats the truth, so its vote 
   A night that waits for the rest would wait for ever. So from 18:00 UTC on it is asked with what is there, if one side of midnight has at least 500 buoys.
 - **A report is corrected later.** We built the same question twice, 34 minutes apart. NOAA had changed the positions of 2 of 1,173 buoys
   in between. So a question is frozen once, and the reports it was made from stay in the record.
-- **A file crashes or takes too long.** While it is in the race, its row starts again. Once it is a champion, it is given the starter's
-  answer for that night. The first version of this rule threw a file out for one slow night. In our own rehearsal it hit a file on a
+- **A file crashes or takes too long.** While it is in the race, its row starts again. Once it is a champion, it adds nothing on that
+  night, and loses one night of pay. The first version of this rule threw a file out for one slow night. In our own rehearsal it hit a file on a
   night when the machine was busy, so we changed it and ran the rehearsal again.
 - **What is too long?** More than four times as long as our strong formula needs for the same questions, measured on the same machine in the same night: about five seconds on a
   small server. A file that fails gets two more tries, each time with the formula running right before it. Until 24 December the limit was a fixed number of seconds, and
   nobody could tell from outside whether a file had really been too slow.
 - **The job is killed.** Every step looks at what is already in the record and does only what is missing. Files are never half
-  written.
+  written. The server publishes each night and its scores before it signs anything for the chain. So if it is gone a moment later, the next machine finds the same night, and can explain every fingerprint and every payment.
+- **The address of a file does not answer for a moment.** The job tries four times within a quarter of a minute, and once more on the pass that asks the first night of that file. If the server says that there is no such file, it does not
+  insist, and only that later pass tries again.
 - **The server sleeps.** Weights stay valid for about 16 hours. The job runs every six.
 - **A buoy never reports again.** Its question is dropped for everybody, with the reason in the record.
 - **Too few buoys are heard again.** With fewer than 500 known places after 24, 48 or 72 hours a night does not count.

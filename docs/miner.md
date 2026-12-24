@@ -138,7 +138,7 @@ And `lastping lock` refuses a file that breaks a rule or takes too long.
 |---|---|
 | 0 | you lock |
 | 1 | your file answers its first night |
-| 8 | five nights are finished. If your file needed at least 2% less sea than the best file before it, it is on the line and paid |
+| 8 | five nights are finished. If your file needed at least 2% less sea than the best file before it, it is on the line and paid ([the exact rule](design.md#the-line-of-champions)) |
 | later | not yet? It stays in the race. Every new night the last five count again |
 
 What stands on the chain at midnight UTC counts for the coming night. If you write two locks on one day, only the later one takes part.
@@ -147,7 +147,9 @@ What stands on the chain at midnight UTC counts for the coming night. If you wri
 each file before it can get in. One every three days is the fastest that works. `lastping lock` stops you before you make this mistake, and `--force` does it all the same.
 
 A night on which your file gives no valid answer starts your row again, and after five of those in a row the file is out. If your file would have been
-in without that night, or without two of them, it keeps its place while you wait, and a copy cannot overtake it. A better file can: if yours has not needed 2% less sea on the nights that it did answer, half a percent is enough to pass it.
+in without that night, or without two of them, it keeps its place while you wait, and a copy cannot overtake it. A better file can: if yours has not needed 2% less sea on the nights that it did answer, 0.2% is enough to pass it.
+
+Once your file is on the line it stays there. On a night without a valid answer it adds nothing, so that costs you one night of pay.
 
 `lastping status` shows how everybody stands. The same is on the [page](https://furkan3152.github.io/last-ping/#champions).
 
