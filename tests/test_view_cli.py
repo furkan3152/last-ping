@@ -251,6 +251,12 @@ def test_an_exam_on_rehearsal_nights_uses_the_file_that_has_to_be_beaten_today(p
     assert "using the rehearsal nights" in said and "against the file to beat (plain): -" in said
 
 
+def test_more_networks_than_a_map_has_room_for_are_refused_before_the_training(tmp_path, capsys):
+    with pytest.raises(SystemExit):
+        main(["train", str(tmp_path / "x.onnx"), "--networks", "8", "--data", "nothing.npz"])
+    assert "--networks" in capsys.readouterr().err
+
+
 def test_a_downloaded_record_has_its_rehearsal_beside_it_too(published, tmp_path, capsys):
     record, folder = published
     live = Record(tmp_path / "copy")

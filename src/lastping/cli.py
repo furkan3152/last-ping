@@ -43,7 +43,8 @@ def main(argv=None):
     add("train", train, "train the starter network and write one ONNX file", (["out"], {"type": pathlib.Path}),
         (["--data"], {"nargs": "+", "default": TRAINING, "help": "training set files or addresses, by default the published set"}),
         (["--kind"], {"default": "starter", "choices": ["starter", "wind", "plain", "strong"]}),
-        (["--networks"], {"type": int, "default": 1, "help": "average so many networks, each from another random start"}),
+        (["--networks"], {"type": int, "default": 1, "choices": range(1, config.COMPONENTS + 1), "metavar": "N",
+                           "help": "average so many networks, each from another random start. A map has room for five"}),
         (["--idea"], {"type": pathlib.Path, "help": "Python file with a class Idea: what your network should know as well (examples/where.py)"}),
         (["--seed"], {"type": int, "default": 0}), (["--until"], {"help": "last night to learn from, for example 2026-11-21"}))
     add("dataset", dataset, "make a training set from the public sources, or from the finished nights of a record",
