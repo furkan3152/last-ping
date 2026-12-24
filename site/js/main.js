@@ -278,7 +278,8 @@ async function silent() {
     if (drawn.length) { pressed($("loose-list").firstChild); adrift(s, drawn[0], false); }                                // so that the chart shows a real case at once
     const none = await Promise.all(now.filter(b => b.i === null).map(async b => noMap(b, b.why ? [] : await s.places(b.code), Date.parse(s.row(b.night).built_at) / 1000)));
     $("loose-text").append(none.map(v => " " + v).join(""));
-    const nights = marks[24].n < FEW ? s.nights(n => n.night >= since) : [], rows = (await Promise.all(nights.map(n => s.adrift(n.night)))).flat();
+    const drew = n => s.adrift(n.night).catch(e => { if (!/^404/.test(e.message)) throw e; return []; });                 // the list could not be read that night, so nothing was drawn
+    const nights = marks[24].n < FEW ? s.nights(n => n.night >= since) : [], rows = (await Promise.all(nights.map(drew))).flat();
     $("loose-marks").textContent = marked(marks[24], rows.filter(r => r.later?.[24]).map(r => ({ code: r.code, ...r.later[24] })));
   }
 

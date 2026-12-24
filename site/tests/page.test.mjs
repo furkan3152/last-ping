@@ -345,6 +345,19 @@ test("the newest map of a buoy adrift and the feed of all maps are linked as soo
   }
 });
 
+test("the marked maps are told even if one night could not read the list of the buoys adrift", async () => {
+  const { page, problems, close } = await open(false, page => page.route(/record\/index\.json/, async route => {
+    const response = await route.fetch(), json = await response.json(), before = new Date(Date.parse(json.nights[0].night) - 864e5).toISOString().slice(0, 10);
+    json.nights.unshift({ ...json.nights[0], night: before });                          // made up: the record has no files of this night
+    json.adrift.since = before;
+    json.adrift.marks[24].n = Math.min(json.adrift.marks[24].n, 4);
+    await route.fulfill({ response, json });
+  }));
+  await page.waitForFunction(() => document.querySelector("#loose-marks").textContent, null, { timeout: 5000 });
+  assert.deepEqual(problems, []);
+  await close();
+});
+
 test("what has happened so far stands near the top, worked out from the record", async () => {
   const { page, problems, close } = await open(true);
   const [line, right, top, first] = await page.evaluate(async () => {
@@ -354,6 +367,7 @@ test("what has happened so far stands near the top, worked out from the record",
   assert.equal(line, right);
   assert.match(line, /^The nightly exam has run since \d+ \w+ 20\d\d.* asked, /);
   assert.ok(top < first);
+  assert.doesNotMatch(await page.textContent("#lines"), /been asked so far/);           // the nights are counted in one place only, without the missing ones
   assert.match(await page.textContent("#gone-text"), /found silent since|fell silent in our rehearsal/);
   assert.doesNotMatch(await page.textContent("#gone-text"), /fallen silent since/);
   assert.deepEqual(problems, []);

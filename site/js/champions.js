@@ -13,8 +13,8 @@ export function champions(box, live, rehearsal) {
   const parts = [];
   if (done(live)) parts.push(line(live));
   else if (live) {
-    const n = live.index.nights.length, first = live.index.nights[0]?.night;
-    parts.push(node("p", { className: "wide" }, `${live.index.netuid === null ? "The subnet itself is not open yet, so the nightly exam runs without a chain and nobody is paid. " : ""}The live record began on ${date(first)}. ${n === 1 ? "One night has" : `${n} nights have`} been asked so far. A night is finished when we know where its buoys were 72 hours later, so the first live scores come after three days.`));
+    const first = live.index.nights[0]?.night;
+    parts.push(node("p", { className: "wide" }, `${live.index.netuid === null ? "The subnet itself is not open yet, so the nightly exam runs without a chain and nobody is paid. " : ""}The live record began on ${date(first)}. A night is finished when we know where its buoys were 72 hours later, so the first live scores come after three days.`));
   }
   if (done(rehearsal)) parts.push(done(live) ? node("details", {}, node("summary", {}, "Our rehearsal on past nights"), line(rehearsal)) : line(rehearsal));
   box.replaceChildren(...parts);
