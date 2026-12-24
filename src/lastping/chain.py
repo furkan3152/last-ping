@@ -89,10 +89,10 @@ class Chain:
                           "block_hash": str(info.hash), "locked_at": info.timestamp.timestamp()})
         return found
 
-    def fingerprint(self, hotkey, before):
-        """What a validator had written about its latest night at the end of the last block before a moment."""
-        at = self.last_block_before(before)
-        v = at and self.s.query(self.bt.storage.Commitments.CommitmentOf, [self.netuid, hotkey], block=at)
+    def fingerprint(self, hotkey, before=None):
+        """What a validator had written about its latest night: now, or at the end of the last block before a moment."""
+        at = self.last_block_before(before) if before else None
+        v = at != 0 and self.s.query(self.bt.storage.Commitments.CommitmentOf, [self.netuid, hotkey], block=at)
         return _text(v["info"]["fields"]) if v else None
 
     def uids(self, block=None):

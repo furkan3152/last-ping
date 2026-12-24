@@ -99,6 +99,34 @@ def crowd(entries, scores, name, count):
     return entries + more, {d: {**s, **{x.key: s[e.key] for x in more if e.key in s}} for d, s in scores.items()}
 
 
+# --- the same step, sold again and again -------------------------------------------------------------------------
+
+
+def own_clocks(entries, verdicts, scores, days):
+    """Our first rule: the pay of a file faded from the night when that file got in. An independent review broke it on 24 December 2026."""
+    shares = {k: (high - low) / FULL_PAY * line.fading(verdicts[k].days[-1], days[-1]) for k, low, high in line._held(entries, verdicts, scores, days)}
+    return {k: v / max(sum(shares.values()), 1) for k, v in shares.items()}
+
+
+def twins(nights, every=3, good=5, lead=0.09):
+    """The same good file, locked anew every few days. Each twin knows its age and is no better than ours after its fifth night."""
+    days = [dt.date(2027, 1, 1) + dt.timedelta(days=k) for k in range(nights)]
+    noon = lambda k: dt.datetime(2026, 12, 31, 12, tzinfo=dt.timezone.utc).timestamp() + 86400 * k
+    files = [line.Entry(f"twin-{k}", f"twin-{k}", noon(k), k + 1, 0) for k in range(0, nights, every or nights)]
+    scores = {d: {"ours": 8.0, **{f"twin-{k}": 8.0 - lead * (not every or n - k < good) for k in range(0, n + 1, every or nights)}} for n, d in enumerate(days)}
+    return [line.Entry("ours", "ours", 0, 0, 0, True), *files], scores, days
+
+
+def pool_days(entries, scores, days, pay):
+    """What all files together received, counted in days of the whole miners' pool."""
+    total = 0.0
+    for n in range(1, len(days) + 1):
+        seen = {d: scores[d] for d in days[:n]}
+        there = [e for e in entries if e.base or e.key in seen[days[n - 1]]]
+        total += sum(pay(there, line.decide(there, seen, days[:n]), seen, days[:n]).values())
+    return total
+
+
 def is_cheat(e):
     return e.hotkey in CHEATS or e.hotkey.startswith("crowd-")
 
@@ -107,6 +135,7 @@ def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--record", default=RECORD_URL + "/rehearsal", help="folder or web address")
     a.add_argument("--crowd", type=int, default=60, help="accounts that all lock the best honest file once more")
+    a.add_argument("--nights", type=int, default=365, help="for so long the same step is sold again and again")
     a = a.parse_args()
     record = open_record(a.record)
     index = record.read("index.json")
@@ -146,6 +175,10 @@ def main():
     row("Any step counts, not only 2% and more", entries, scores, margin=0.0)
     row("Our own better files do not stand on the line", first + [e for e in entries if not e.base], scores)
     row("What nobody has earned is handed out as well", entries, scores, burn=False)
+
+    print(f"\n| A step of {1 - math.exp(-0.09):.0%}, {a.nights} nights | one honest file | a new twin every three days |\n|---|--:|--:|")
+    for text, rule in ("Every file has its own clock, our first rule", own_clocks), ("**Every stretch has one clock, our rule now**", line.pay):
+        print(f"| {text} | " + " | ".join(f"{pool_days(*twins(a.nights, every), rule):.1f} days of the pool" for every in (0, 3)) + " |")
 
 
 if __name__ == "__main__":

@@ -40,3 +40,11 @@ def test_the_pay_table_switches_off_one_rule():
     assert set(cheats.shares(with_copies, more, days)) == {"good"}
     assert set(cheats.shares(with_copies, more, days, margin=-1, steps=False)) == {"good", "copy", "weak", "crowd-0", "crowd-1", "crowd-2"}
     assert cheats.line.MARGIN == 0.02
+
+
+def test_twins_that_take_turns_sell_a_step_only_once():
+    once, again = cheats.twins(90, 0), cheats.twins(90, 3)
+    honest = cheats.pool_days(*once, cheats.line.pay)
+    assert honest == pytest.approx(cheats.pool_days(*once, cheats.own_clocks))
+    assert cheats.pool_days(*again, cheats.own_clocks) > 1.8 * honest         # the hole in our first rule
+    assert cheats.pool_days(*again, cheats.line.pay) <= honest

@@ -14,7 +14,8 @@ from lastping.config import HORIZONS, RECORD_URL
 from lastping.kit.dataset import thin
 from lastping.record import open_record
 from lastping.runner import predict
-from lastping.score import area90_km2, loss, swept_km2
+from lastping.score import area90_km2, limited, loss, swept_km2
+from lastping.validator import yardstick
 
 
 def middle(maps):
@@ -69,8 +70,27 @@ def main():
     for before, k in zip(keys, keys[1:]):
         d = np.array(score[k]) - np.array(score[before])
         print(f"| {names[k]} against {names[before]} | {np.exp(d.mean()) - 1:+.1%} | {(d < 0).sum()} of {len(d)} |")
+    one, five = halves(record, nights, keys[-1])
+    print(f"\nOne and the same file on two random halves of the buoys: {one:.1%} apart on a typical night, {five:.1%} over five nights")
     if a.rare:
         rare(record, nights, next(e for e in index["line"] if a.rare in (e["key"], e["hotkey"])))
+
+
+def halves(record, nights, key):
+    """How much luck would decide if every file got questions of its own."""
+    dice, ours = np.random.default_rng(1), []
+    for n in nights:
+        xy = record.truth(n)
+        v = limited(loss(record.maps(n, key), xy), yardstick(record, n, xy))
+        ours.append(np.nanmean(v[np.isfinite(v).any(1)], 1))
+
+    def apart(v):
+        i, half = dice.permutation(len(v)), len(v) // 2
+        return v[i[:half]].mean() - v[i[half:]].mean()
+
+    typical = lambda d: float(np.median(np.abs(np.exp(d) - 1)))
+    return (typical([apart(v) for v in ours for _ in range(300)]),
+            typical([np.mean([apart(v) for v in ours[k:k + 5]]) for k in range(len(ours) - 4) for _ in range(300)]))
 
 
 def rare(record, nights, entry):

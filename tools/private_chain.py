@@ -1,12 +1,12 @@
-"""Three validators and eight miners on a private Bittensor chain, paid from the scores of the rehearsal.
+"""Four validators and eight miners on a private Bittensor chain, paid from the scores of the rehearsal.
 
     docker run --rm -p 127.0.0.1:9944:9944 ghcr.io/raofoundation/subtensor-localnet:testnet
     python tools/private_chain.py
 
-Every validator works out the shares for itself. Two of them are honest: the first reads the public record, the second may have one of
-its own (--second, see tools/rehearsal.py --joins), with its own questions, truths and scores. The third one lies: it gives all its
-weight to one of the cheats. The table shows what the chain made of the three votes. The keys are made for this run and are worth
-nothing, the code that joins, votes and burns is the code of the live subnet.
+Two validators are honest and work out the shares for themselves: the first from the public record, the second from one of its own if it
+has one (--second, see tools/rehearsal.py --joins), with its own questions, truths and scores. The third is lazy: it copies the vote and
+the fingerprint of the first. The fourth lies: it gives all its weight to one of the cheats. The table shows what the chain made of the
+votes. The keys are made for this run and are worth nothing, the code that joins, votes and burns is the code of the live subnet.
 
     python tools/private_chain.py --show 7 --network test        # the same table for a subnet that is live
 """
@@ -17,7 +17,7 @@ import runpy
 import time
 
 from lastping.chain import Chain
-from lastping.config import RECORD_URL
+from lastping.config import LOCK_PREFIX, RECORD_URL
 from lastping.record import open_record
 from lastping.validator import standing, to_weights
 
@@ -40,12 +40,20 @@ def table(chain, names):
     m = chain.s.subnets.metagraph(chain.netuid)
     owner, held, voters = chain.owner_uid(), [n.total_stake.rao for n in m.neurons], chain.weights()
     lines = [f"Block {m.block}, one epoch every {m.tempo} blocks. UID {owner} is the owner: the miners' part it receives is burned.\n",
-             "| UID | who | stake | trust in its vote | miners' part |", "|--:|---|--:|--:|--:|"]
-    trust = chain._state("ValidatorTrust")
+             "| UID | who | stake | trust in its vote | fingerprint of a night | miners' part |", "|--:|---|--:|--:|---|--:|"]
+    trust, marks = chain._state("ValidatorTrust"), {n.uid: chain.fingerprint(n.hotkey) or "" for n in m.neurons if n.uid in voters}
+
+    def work(uid):
+        """Whoever downloads for itself has other questions than anybody else, if only by a few buoys, and so a fingerprint of its own."""
+        if not marks[uid].startswith(LOCK_PREFIX + ":"):
+            return "none"
+        first = min(u for u, x in marks.items() if x == marks[uid])
+        return f"{marks[uid].split(':')[1]}, {'its own' if first == uid else f'the same as UID {first}'}"
+
     for n in m.neurons:
         votes = n.uid in voters
         lines.append(f"| {n.uid} | {names.get(n.hotkey, n.hotkey)} | {f'{held[n.uid] / sum(held):.0%}' if votes else ''} | "
-                     f"{f'{int(trust[n.uid]) / 65535:.2f}' if votes else ''} | {n.incentive:.1%} |")
+                     f"{f'{int(trust[n.uid]) / 65535:.2f}' if votes else ''} | {work(n.uid) if votes else ''} | {n.incentive:.1%} |")
     return "\n".join(lines)
 
 
@@ -64,36 +72,40 @@ def main():
     record = open_record(a.record)
     records = record, open_record(a.second) if a.second else record
     tool, tag = runpy.run_path(str(pathlib.Path(__file__).with_name("open_subnet.py"))), str(int(time.time()))
-    rich, owner, second, liar = Wallet("Alice"), *[Wallet(n + tag) for n in ("owner", "second", "liar")]
+    rich, owner, second, lazy, liar = Wallet("Alice"), *[Wallet(n + tag) for n in ("owner", "second", "lazy", "liar")]
     files = [e for e in record.entries() if e.get("url")]
     miners = {e["hotkey"]: Wallet(f"{e['hotkey']}{tag}") for e in files}
     chain = Chain(a.network, wallet=owner)
     calls = chain.bt.calls                                              # epochs are too short here to leave an owner window
     chain.s.submit_call(calls.Sudo.sudo(call=chain.s.compose(calls.AdminUtils.sudo_set_admin_freeze_window(0))), rich)
     price = float(getattr(chain.subnet_price(), "tao", 0) or 0)
-    for w, tao in ((owner, price + 100), (second, 20), (liar, 20), *((w, 20) for w in miners.values())):
+    for w, tao in ((owner, price + 100), *((w, 20) for w in (second, lazy, liar, *miners.values()))):
         assert chain.send("fund", chain.bt.Transfer(dest_ss58=w.coldkey.ss58_address, amount_tao=tao), rich)["ok"]
     netuid = chain.open_subnet(owner, owner.hotkey.ss58_address)
     done = chain.setup_subnet(owner, tool["RULES"], tool["NAME"], tool["SPLIT"])
     assert all(d["ok"] for d in done.values()), done
-    for w in (second, liar, *miners.values()):
+    for w in (second, lazy, liar, *miners.values()):
         assert chain.join(w)["ok"]
-    alpha, third = lambda w: chain.alpha(w.hotkey.ss58_address), chain.alpha(owner.hotkey.ss58_address) / 3
-    for w in (second, liar):                                             # the owner starts with all the stake, now each holds a third
+    alpha, part = lambda w: chain.alpha(w.hotkey.ss58_address), chain.alpha(owner.hotkey.ss58_address) / 4
+    for w in (second, lazy, liar):                                       # the owner starts with all the stake, now each holds a quarter
         move = chain.bt.MoveStake(origin_hotkey_ss58=owner.hotkey.ss58_address, dest_hotkey_ss58=w.hotkey.ss58_address, origin_netuid=netuid,
-                                  dest_netuid=netuid, amount_alpha=third)
+                                  dest_netuid=netuid, amount_alpha=part)
         assert chain.send("share the stake", move, owner)["ok"]
-    print({w.name: round(alpha(w), 1) for w in (owner, second, liar)})
-    print(f"subnet {netuid}: 3 validators and {len(miners)} miners", flush=True)
+    print({w.name: round(alpha(w), 1) for w in (owner, second, lazy, liar)})
+    print(f"subnet {netuid}: 4 validators and {len(miners)} miners", flush=True)
 
-    uids, names = chain.uids(), {owner.hotkey.ss58_address: "validator 1, owner", second.hotkey.ss58_address: "validator 2",
-                                 liar.hotkey.ss58_address: f"validator 3, lies for \"{LIE}\""}
     labels = record.read("labels.json", {})
+    uids, names = chain.uids(), {owner.hotkey.ss58_address: "validator 1, owner", second.hotkey.ss58_address: "validator 2" + ", own downloads" * bool(a.second),
+                                 lazy.hotkey.ss58_address: "validator 3, copies validator 1",
+                                 liar.hotkey.ss58_address: f"validator 4, lies for \"{labels.get(LIE, {}).get('name', LIE)}\""}
     names |= {w.hotkey.ss58_address: f"miner, {labels.get(k, {}).get('name', k)}{' (cheat)' if labels.get(k, {}).get('cheat') else ''}" for k, w in miners.items()}
     hotkeys = {e["key"]: miners[e["hotkey"]].hotkey.ss58_address for e in files}
     for w, own in zip((owner, second), records):
         weights, lost = to_weights(standing(own)["shares"], hotkeys, uids, chain.owner_uid())      # each one on its own, from its scores
-        assert not lost and Chain(a.network, netuid, w).set_weights(weights)["ok"]
+        night, me = own.nights()[-1], Chain(a.network, netuid, w)
+        assert not lost and me.publish_fingerprint(night, own.night(night)["fingerprint"])["ok"] and me.set_weights(weights)["ok"]
+    seen, me = chain.weights()[uids[owner.hotkey.ss58_address]], Chain(a.network, netuid, lazy)
+    assert me.publish_fingerprint(*chain.fingerprint(owner.hotkey.ss58_address).split(":")[1:])["ok"] and me.set_weights(seen)["ok"]
     assert Chain(a.network, netuid, liar).set_weights({uids[miners[LIE].hotkey.ss58_address]: 1.0})["ok"]
     start = chain.s.subnets.metagraph(netuid)
     for _ in range(120):

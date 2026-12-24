@@ -14,11 +14,13 @@ import itertools
 import numpy as np
 
 from lastping import line
-from lastping.config import EXAM_DAYS, MARGIN
+from lastping.config import EXAM_DAYS, MARGIN, YARDSTICK
 from lastping.kit.dataset import Dataset
 from lastping.kit.train import KINDS, draw, features, fit, lessons
-from lastping.score import loss
+from lastping.runner import predict
+from lastping.score import limited, loss
 from lastping.sources import midnight
+from lastping.validator import BASE_FILES
 
 
 def race(table, days, exam=EXAM_DAYS, margin=MARGIN):
@@ -49,9 +51,13 @@ def main():
     old, new = d.pick((d.night <= np.datetime64(a.until)) & (d.hour == 0)), d.pick((d.night >= np.datetime64(a.test)) & (d.hour == 0))
     nights = [n for n in np.unique(new.night) if np.isfinite(new.xy[new.night == n]).any((0, 2)).all()]       # all three truths are in
     (f, xy), g = lessons(a.kind, old.inputs, old.xy), features(KINDS[a.kind][0], new.inputs)
+    ours = np.full(new.xy.shape[:2], np.nan)                                       # what the limit per question is counted from
+    for n in nights:
+        k = new.night == n
+        ours[k] = loss(predict(BASE_FILES / f"{YARDSTICK}.onnx", {name: v[k] for name, v in new.inputs.items()}, seconds=60).maps, new.xy[k])
     table = []
     for seed in range(a.seeds):
-        v = loss(draw([fit(a.kind, f, xy, seed)], [g]), new.xy)
+        v = limited(loss(draw([fit(a.kind, f, xy, seed)], [g]), new.xy), ours)
         table.append([np.nanmean(v[new.night == n]) for n in nights])
         print(f"file {seed}: mean score {np.mean(table[-1]):.4f}", flush=True)
     table, days = np.array(table), [dt.date.fromisoformat(str(n)) for n in nights]
