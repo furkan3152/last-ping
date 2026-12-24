@@ -1,7 +1,7 @@
 """Three validators and eight miners on a private Bittensor chain, paid from the scores of the rehearsal.
 
     docker run --rm -p 127.0.0.1:9944:9944 ghcr.io/raofoundation/subtensor-localnet:testnet
-    python tools/private_chain.py --record ../last-ping-record/rehearsal
+    python tools/private_chain.py
 
 Every validator reads the public record and works out the shares for itself. Two of them are honest. The third one lies: it gives all
 its weight to one of the cheats. The table shows what the chain made of the three votes. The keys are made for this run and are worth
@@ -16,7 +16,8 @@ import runpy
 import time
 
 from lastping.chain import Chain
-from lastping.record import Record, open_record
+from lastping.config import RECORD_URL
+from lastping.record import open_record
 from lastping.validator import standing, to_weights
 
 URL, LIE = "ws://127.0.0.1:9944", "bluff"
@@ -49,7 +50,7 @@ def table(chain, names):
 
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("--record", help="folder with the record of the rehearsal")
+    a.add_argument("--record", default=RECORD_URL + "/rehearsal", help="folder or web address")
     a.add_argument("--network", default=URL)
     a.add_argument("--show", type=int, metavar="NETUID", help="only print the table of this subnet")
     a = a.parse_args()
@@ -59,8 +60,6 @@ def main():
     if not a.network.startswith("ws://127.0.0.1"):
         raise SystemExit("this tool spends test coins of a private chain, it never writes to another one")
     record = open_record(a.record)
-    if not isinstance(record, Record) or hasattr(record, "url"):
-        raise SystemExit("--record must be a folder")
     tool, tag = runpy.run_path(str(pathlib.Path(__file__).with_name("open_subnet.py"))), str(int(time.time()))
     rich, owner, second, liar = Wallet("Alice"), *[Wallet(n + tag) for n in ("owner", "second", "liar")]
     files = [e for e in record.entries() if e.get("url")]

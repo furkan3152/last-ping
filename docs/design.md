@@ -204,7 +204,8 @@ their fingerprints.
   [8 to 14% larger](evidence.md#a-tracker-that-reports-rarely), and the exam does not reward a miner for doing better there.
 - **Our maps ignore the coast.** They may colour a piece of land, and the exam does not correct that. The page leaves the land out. The
   input says where the land is (`current_ok`), so a miner can do better and be paid for it.
-- **The first champions are ours.** Nobody else knows the task yet. They are labelled as ours everywhere, and the files that anybody can
-  make with our own kit stand on the line unpaid.
+- **The first champions are ours.** Nobody else knows the task yet. On the testnet we enter files of our own, labelled as ours everywhere, so that
+  the whole way from a lock to a payment can be seen. The files that anybody can make with our own kit stand on the line unpaid. On mainnet the
+  owner enters nothing.
 - **One validator.** A second one can start from the public code and the public sources today, but none does so far.
 - **Three days.** The map ends after 72 hours. Longer times are the first extension.

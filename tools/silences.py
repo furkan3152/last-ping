@@ -4,7 +4,7 @@ In the nightly exam the buoys go on reporting. This tool looks for the real thin
 nothing for a whole day. It does with them what the live service does every night (src/lastping/watch.py): a map from the last ping on,
 and a look at the first place where the buoy was heard again within three days.
 
-    python tools/silences.py --record ../record/rehearsal --files strong five-networks --cache cache
+    python tools/silences.py --files strong five-networks --cache cache
 
 With --write the maps and marks are kept in the record for the page, each night with the file that led the line on that night.
 """
@@ -16,7 +16,7 @@ import functools
 import numpy as np
 
 from lastping import watch
-from lastping.config import WIND_HOURS
+from lastping.config import RECORD_URL, WIND_HOURS
 from lastping.record import open_record
 from lastping.sources import Reports, Sources, midnight
 from lastping.view import world
@@ -24,7 +24,7 @@ from lastping.view import world
 
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("--record", required=True)
+    a.add_argument("--record", default=RECORD_URL + "/rehearsal", help="folder or web address")
     a.add_argument("--files", nargs="+", default=["strong", "five-networks"], help="names of files on the line")
     a.add_argument("--cache", default="cache", help="folder for the public reports and maps")
     a.add_argument("--first", type=dt.date.fromisoformat, default=dt.date(2026, 11, 25))

@@ -92,8 +92,8 @@ replay without a chain. How it was done, and how to repeat it: [docs/evidence.md
 | Every answer, score and payment can be recomputed | the two lines above | `everything matches` |
 | It works without installing anything | press [the button on the page](https://furkan3152.github.io/last-ping/#check) | your browser runs all files over a night with more than a thousand questions, in under a minute |
 | We did not make up the questions | `lastping verify 2026-12-23 --rebuild` ([how](docs/validator.md)) | every buoy and every map compared with NOAA and HYCOM |
-| Cheats earn nothing | `python tools/cheats.py --record ../record/rehearsal` | 0.0% to the cheats under our rules, and what they would get under others |
-| A validator that lies moves nothing | `python tools/private_chain.py --record ../record/rehearsal` | its trust falls to 0.00 |
+| Cheats earn nothing | `python tools/cheats.py` | 0.0% to the cheats under our rules, and what they would get under others |
+| A validator that lies moves nothing | `python tools/private_chain.py` ([needs Docker](docs/evidence.md#repeat-it)) | its trust falls to 0.00 |
 | A newcomer can start tonight | `lastping train my.onnx --kind wind --until 2026-11-21` and `lastping exam my.onnx` | a file of your own, and how far it is from getting in |
 
 ## What people use today

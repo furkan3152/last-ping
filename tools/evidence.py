@@ -1,6 +1,6 @@
 """The tables of docs/evidence.md, computed from a record.
 
-    python tools/evidence.py --record https://furkan3152.github.io/last-ping-record/rehearsal
+    python tools/evidence.py
 
 Only nights that every champion and every published file have answered are used, so all rows are about the same questions.
 With --rare, the last table asks one file again, as trackers that report only every few hours would ask it (some minutes).
@@ -10,7 +10,7 @@ import argparse
 
 import numpy as np
 
-from lastping.config import HORIZONS
+from lastping.config import HORIZONS, RECORD_URL
 from lastping.kit.dataset import thin
 from lastping.record import open_record
 from lastping.runner import predict
@@ -24,7 +24,7 @@ def middle(maps):
 
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("--record", required=True)
+    a.add_argument("--record", default=RECORD_URL + "/rehearsal", help="folder or web address")
     a.add_argument("--rare", metavar="FILE", help="also examine this file, for example five-networks, on rare reports")
     a = a.parse_args()
     record = open_record(a.record)

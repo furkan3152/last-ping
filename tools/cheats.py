@@ -2,7 +2,7 @@
 
 The rehearsal holds the real scores of honest files and of the cheats below. This tool pays all of them again under other rules.
 
-    python tools/cheats.py --record https://furkan3152.github.io/last-ping-record/rehearsal
+    python tools/cheats.py
 """
 
 import argparse
@@ -10,7 +10,7 @@ import datetime as dt
 import math
 
 from lastping import line
-from lastping.config import FULL_PAY
+from lastping.config import FULL_PAY, RECORD_URL
 from lastping.record import open_record
 
 CHEATS = ("exact-copy", "nearly-a-copy", "same-recipe", "average", "bluff")
@@ -105,7 +105,7 @@ def is_cheat(e):
 
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("--record", required=True)
+    a.add_argument("--record", default=RECORD_URL + "/rehearsal", help="folder or web address")
     a.add_argument("--crowd", type=int, default=60, help="accounts that all lock the best honest file once more")
     a = a.parse_args()
     record = open_record(a.record)

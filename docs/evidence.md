@@ -288,13 +288,14 @@ git clone https://github.com/furkan3152/last-ping && cd last-ping
 git clone https://github.com/furkan3152/last-ping-record ../record
 pip install -e ".[train]"
 
+python tools/cheats.py                                                            # what a cheat would get, some seconds
+python tools/evidence.py --rare five-networks                                     # the tables, five minutes
 lastping verify all --record ../record/rehearsal                                  # answers, scores and shares
-python tools/evidence.py --record ../record/rehearsal --rare five-networks        # the tables, five minutes
-python tools/cheats.py --record ../record/rehearsal                               # other rules, some seconds
 python tools/luck.py --data ../record/training/*.npz                              # luck, over an hour on four cores
 python tools/checks.py --data ../record/training/*.npz --anchor ../record/training/anchor.csv     # the doubts, ten minutes
 python tools/adrift.py --files five-networks=src/lastping/files/five-networks.onnx     # lost weather buoys, an hour, mostly downloads
-python tools/private_chain.py --record ../record/rehearsal                        # three validators, needs Docker
+docker run --rm -d -p 127.0.0.1:9944:9944 ghcr.io/raofoundation/subtensor-localnet:testnet
+python tools/private_chain.py                                                     # three validators, one lies
 ```
 
 `tools/rehearsal.py` made the rehearsal. The file "Currents around" is not public yet: it is our own entry for the live subnet, and until it is
