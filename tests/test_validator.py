@@ -9,6 +9,7 @@ import pytest
 from test_runner import simple
 
 from lastping import check, runner, validator
+from lastping.chain import TooEarly
 from lastping.check import verify
 from lastping.geo import move_km
 from lastping.line import in_order
@@ -103,9 +104,11 @@ class FakeChain:
         self.marks.append((self.clock, f"lastping1:{night}:{seal('owner', value)}"))
         return {"ok": True, "extrinsic": f"{len(self.marks)}-1", "hotkey": "owner", "at": self.clock.isoformat()}
 
-    def fingerprint(self, hotkey, before):
+    def fingerprint(self, hotkey, before=None):
         """The last thing this hotkey had written before a moment."""
-        return next((text for at, text in reversed(self.marks) if at < before), None) if hotkey == "owner" else None
+        if before and before > self.clock:
+            raise TooEarly(f"the chain has not reached {before:%Y-%m-%d %H:%M} UTC yet")
+        return next((text for at, text in reversed(self.marks) if not before or at < before), None) if hotkey == "owner" else None
 
 
 class Shared(FakeChain):
@@ -127,8 +130,8 @@ class Shared(FakeChain):
         self.marks.append((self.me, self.clock, f"lastping1:{night}:{seal(self.me, value)}"))
         return {"ok": True, "extrinsic": f"{len(self.marks)}-1", "hotkey": self.me, "at": self.clock.isoformat()}
 
-    def fingerprint(self, hotkey, before):
-        return next((text for who, at, text in reversed(self.marks) if who == hotkey and at < before), None)
+    def fingerprint(self, hotkey, before=None):
+        return next((text for who, at, text in reversed(self.marks) if who == hotkey and (not before or at < before)), None)
 
     def last_vote(self, hotkey, block=None):
         return next(((k, at) for k, (who, _, at) in reversed(list(enumerate(self.votes, 1))) if who == hotkey and (block is None or k <= block)), (0, None))

@@ -87,6 +87,19 @@ def test_only_what_was_sent_is_called_a_payment(world, answer, words):
     assert sum(words in x for x in said) == sum("sent at" in x or "worked out at" in x for x in said) == 2      # one of them before the first result
 
 
+def test_a_payment_that_the_chain_refused_is_not_called_sent(world):
+    """A new subnet takes no weights in its first 100 blocks. The record says so, and nobody has to call that a payment."""
+    record, ocean, chain, _ = world
+    chain.set_weights, real = (lambda w: {"ok": False, "note": "the rate limit is 100 blocks", "hotkey": "owner"}), chain.set_weights
+    run_once(when(0, 6.5), record, ocean, chain, quiet)
+    chain.set_weights = real
+    run_once(when(0, 12.5), record, ocean, chain, quiet)
+    said = []
+    assert verify(record, FIRST, None, said.append, chain) == []
+    assert [x for x in said if "rate limit" in x] == ["-     the chain did not take the payment at 2027-01-02T06:30:00Z, and the record says why: the rate limit is 100 blocks"]
+    assert [x for x in said if "was sent to the chain" in x] == ["ok    the payment at 2027-01-02T12:30:00Z was sent to the chain"]
+
+
 def test_verify_finds_what_was_changed(world):
     record, ocean, chain, _ = world
     for day in (0, 4):

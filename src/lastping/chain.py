@@ -14,6 +14,10 @@ class ChainError(RuntimeError):
     pass
 
 
+class TooEarly(ChainError):
+    """Somebody asks what will stand on the chain at a moment that is still to come."""
+
+
 def open_wallet(name, hotkey, path=None):
     import bittensor as bt
 
@@ -60,7 +64,7 @@ class Chain:
         when = lambda n: self.s.timestamp(block=n)
         high = low = self.s.finalized_block
         if when(high) < moment:
-            raise ChainError(f"the chain has not reached {moment:%Y-%m-%d %H:%M} UTC yet")
+            raise TooEarly(f"the chain has not reached {moment:%Y-%m-%d %H:%M} UTC yet")
         while low > 1 and (late := when(low)) >= moment:
             high, low = low, max(1, low - int((late - moment).total_seconds() / self.s.block_time()) - 1)
         if low == 1 and when(1) >= moment:

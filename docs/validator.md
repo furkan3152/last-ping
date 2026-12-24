@@ -109,6 +109,7 @@ It can be stopped at any moment and started again at any time. Nothing is done t
 ### What you should know
 
 - Start it every six hours. Weights lapse after 5,000 blocks, about 16 hours. And NOAA's list grows in steps: when it does not cover the night yet, the job waits for its next start.
+- The chain takes no weights from a new validator in its first 100 blocks, about 20 minutes. If your first pass comes earlier, it writes the refusal into the record and ends with 1. The next one pays.
 - HYCOM deletes its forecasts after about nine days, and NOAA replaces its satellite maps. The job keeps a small copy of what it used in `raw/`, for 16 days, so that others can check it. Leave it there.
 - A night has to be asked within 24 hours of its midnight, or its fingerprint comes after the first truth and the night does not count.
 - Files of strangers run in a separate process that gives up root, may not open any file or connection, and is stopped when it takes four times as long as our strong formula

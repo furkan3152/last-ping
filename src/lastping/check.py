@@ -15,6 +15,7 @@ import numpy as np
 
 from .config import BUILD_DELAY_H, COMPONENTS, CURRENT_LEADS, FIELDS, HORIZONS, KEEP_DAYS, LOCK_PREFIX, MAX_PACE, MIN_CASES, TRUTH_DELAY_H, YARDSTICK
 from . import validator, view
+from .chain import TooEarly
 from .geo import content_hash
 from .line import KNOWN_AFTER, decide, in_order
 from .locks import BadLock, parse, seal
@@ -615,8 +616,15 @@ class Check:
         A second validator goes on from a copy of the public record. So the older nights in it belong to another hotkey, and the day of its start to both."""
         start, known, text = midnight(night), midnight(night) + dt.timedelta(hours=HORIZONS[0]), f"{LOCK_PREFIX}:{night}:"
         rows = [r for r in reversed(self.paid) if r.get("hotkey") and _time(r["at"]) < known]
-        words = {me: self.chain.fingerprint(me, known) or "" for me in dict.fromkeys(r["hotkey"] for k, r in enumerate(rows) if not k or _time(r["at"]) >= start)}
+        words = {me: self._said(me, known) or "" for me in dict.fromkeys(r["hotkey"] for k, r in enumerate(rows) if not k or _time(r["at"]) >= start)}
         return [(me, said[len(text):] if said.startswith(text) else None) for me, said in words.items()]
+
+    def _said(self, me, known):
+        """The last fingerprint before the truth could be known. For the newest night that moment is still to come, so this is the last one so far."""
+        try:
+            return self.chain.fingerprint(me, known)
+        except TooEarly:
+            return self.chain.fingerprint(me)
 
     def _announced(self, night, note):
         self.say(fingerprint(note["package"], note["answers"]) == note["fingerprint"], "the fingerprint")
@@ -653,7 +661,9 @@ class Check:
             self.log(f"-     nothing was paid for {', '.join(lost)}: the record says that its miner had left the subnet")
         if self.chain is None:
             return
-        self.say(not row.get("rehearsal"), f"the payment at {what} was sent to the chain")
+        if not sent and not row.get("rehearsal"):
+            return self.log(f"-     the chain did not take the payment at {what}, and the record says why: {row.get('note', '')}")
+        self.say(sent, f"the payment at {what} was sent to the chain")
         if not sent:
             return
         block, me = _block(row), row["hotkey"]
