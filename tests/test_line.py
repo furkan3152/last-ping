@@ -168,6 +168,59 @@ def test_a_file_that_turns_bad_and_its_repaired_twin_never_get_more_than_the_fir
         assert sum(run([START, entry("old"), entry("new", 12)], s, today)[1].values()) <= sum(first.values()) + 1e-12
 
 
+LONG = [DAYS[0] + dt.timedelta(days=k) for k in range(120)]
+
+
+def total(entries, scores):
+    """Days of the whole pool that all of them together have been paid in 120 days."""
+    return sum(sum(pay(entries, decide(entries, scores, d), scores, d).values()) for d in (LONG[:k + 1] for k in range(len(LONG))))
+
+
+@pytest.mark.fading
+def test_twins_that_take_turns_cannot_sell_the_same_step_again():
+    """Each twin is good while it is young and turns bad on purpose after its exam, so that the next one finds a low bar."""
+    s = {d: {"starter": 8.0, "honest": 7.9} for d in LONG}
+    twins = [entry(f"twin{k:03d}", k - 1) for k in range(0, 120, 3)]
+    for t, e in enumerate(twins):
+        for i, d in enumerate(LONG):
+            if i >= 3 * t:
+                s[d][e.key] = 7.9 if i < 3 * t + 5 else 8.0
+    v = decide([START, *twins], s, LONG)
+    assert sum(v[e.key].status == "champion" for e in twins) > 30                 # they do get in, one after the other
+    assert total([START, *twins], s) <= total([START, entry("honest")], s) + 1e-9
+
+
+@pytest.mark.fading
+def test_who_brings_a_lost_step_back_gets_what_is_left_on_its_clock():
+    s = {d: {"starter": 8.0, "old": 7.9 if i < 12 else 8.0, "new": 7.9, "better": 7.85} for i, d in enumerate(DAYS)}
+    left = 0.5 ** (30 / 30)                                                       # the line first got there on the fifth night
+    v, p = run([START, entry("old"), entry("new", 20)], s, today=34)
+    assert v["new"].status == "champion" and p == {"new": pytest.approx(0.1 / FULL * left)}
+    v, p = run([START, entry("old"), entry("better", 29)], s, today=34)
+    assert v["better"].status == "champion" and p == {"better": pytest.approx(0.1 / FULL * left + 0.05 / FULL)}
+
+
+@pytest.mark.fading
+def test_nothing_is_gained_by_showing_only_a_part_of_a_step_in_the_exam():
+    """The clock of a stretch starts when it is paid, not when an exam has shown it."""
+    s = {d: {"starter": 8.0, "shy": 7.97 if i < 5 else 7.9 if i < 40 else 8.0, "twin": 7.97 if i < 45 else 7.9, "honest": 7.9}
+         for i, d in enumerate(LONG)}
+    assert total([START, entry("shy"), entry("twin", 39)], s) <= total([START, entry("honest")], s) + 1e-9
+
+
+@pytest.mark.fading
+def test_whatever_files_do_a_stretch_of_progress_is_paid_only_once():
+    """The most that all miners together can ever get depends on how far the line has got, and on nothing else."""
+    r = np.random.default_rng(3)
+    for _ in range(12):
+        names = [f"f{k}" for k in range(12)]
+        level, day = r.uniform(0, 0.4, (len(names), 40)), r.integers(-1, 90, len(names))
+        s = {d: {"starter": 8.0, **{n: 8.0 - level[k][i // 3] for k, n in enumerate(names)}} for i, d in enumerate(LONG)}
+        entries = [START, *[entry(n, int(day[k])) for k, n in enumerate(names)]]
+        far = line.reached(entries, decide(entries, s, LONG), s, LONG)
+        assert total(entries, s) <= (far[-1][0] if far else 0) / FULL / (1 - 0.5 ** (1 / 30)) + 1e-9
+
+
 def test_a_step_that_no_longer_holds_is_not_paid():
     s = {d: {"starter": 8.0, "a": 7.6 if i < 10 else 8.1} for i, d in enumerate(DAYS)}
     assert run([START, entry("a")], s, today=9)[1]["a"] > 0.5

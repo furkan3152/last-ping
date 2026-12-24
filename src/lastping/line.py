@@ -3,7 +3,7 @@
 Scores are mean losses per night (lower is better). A difference of ln(2) means half the search area.
 
 A place on the line is a patent, not a pension: a file is paid for what it added to the files before it, in full at first and less
-with time. The bar for the next file never falls.
+with time. And every stretch of progress is paid once: its clock starts on the night when the line first gets there, and never again.
 """
 
 import dataclasses
@@ -106,24 +106,50 @@ def pay_window(entries, verdicts, days):
     return [d for d in sorted(days) if midnight(d).timestamp() > max(locks)][-PAY_DAYS:]
 
 
-def fading(verdict, today):
-    """What is left of the pay for a step, counted from the fifth night of its exam."""
-    return 0.5 ** ((today - verdict.days[-1]).days / HALF_LIFE_DAYS)
+def fading(night, today):
+    """What is left of the pay for a stretch of progress that the line first reached on `night`."""
+    return 0.5 ** ((today - night).days / HALF_LIFE_DAYS)
+
+
+def _held(entries, verdicts, scores, days):
+    """(key, from, to) for every champion after the last of `days`: its stretch of the line, as a lead over the best file of ours."""
+    on = [e for e in in_order(entries) if verdicts[e.key].status == "base"
+          or verdicts[e.key].status == "champion" and verdicts[e.key].days[-1] <= days[-1]]
+    window = pay_window(on, verdicts, days)
+    if not window:
+        return []
+    mean = {e.key: _mean(scores, e.key, window, on[0].key) for e in on}
+    ours = best = min(mean[e.key] for e in on if verdicts[e.key].status == "base")
+    held = []
+    for e in on:
+        if mean[e.key] < best:
+            held.append((e.key, ours - best, ours - mean[e.key]))
+            best = mean[e.key]
+    return held
+
+
+def reached(entries, verdicts, scores, days):
+    """[(lead, night), ...], rising: how far ahead of our own files the line has been paid for, and the night it first got there.
+
+    Like the high water mark on a pier. It never falls, so a file that turns bad and comes back finds its old clock still running."""
+    marks, days = [], sorted(days)
+    for k, night in enumerate(days, 1):
+        far = max((to for _, _, to in _held(entries, verdicts, scores, days[max(0, k - PAY_DAYS):k])), default=0.0)
+        if far > (marks[-1][0] if marks else 0.0):
+            marks.append((far, night))
+    return marks
 
 
 def pay(entries, verdicts, scores, days):
     """Share of the miners' emission per entry. What is missing to 1 is burned."""
-    window = pay_window(entries, verdicts, days)
-    if not window:
+    days = sorted(days)
+    if not days:
         return {}
-    shares, before = {}, []
-    for e in in_order(entries):
-        v = verdicts[e.key]
-        if v.status == "champion":
-            step = _best(before, scores, window)[0] - _mean(scores, e.key, window, before[0])
-            if step > 0:
-                shares[e.key] = step / FULL_PAY * fading(v, window[-1])
-        if v.status in ("base", "champion"):
-            before.append(e.key)
+    marks, shares = reached(entries, verdicts, scores, days), {}
+    for key, low, high in _held(entries, verdicts, scores, days):
+        shares[key], under = 0.0, 0.0
+        for lead, night in marks:                                    # each part of the stretch has the clock of its own mark
+            shares[key] += max(0.0, min(high, lead) - max(low, under)) / FULL_PAY * fading(night, days[-1])
+            under = lead
     total = math.fsum(shares.values())
     return {k: s / max(total, 1.0) for k, s in shares.items()}

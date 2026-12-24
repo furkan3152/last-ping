@@ -212,6 +212,19 @@ def test_a_check_on_a_slower_computer_has_more_time(world, monkeypatch):
     assert verify(record, FIRST + dt.timedelta(days=1), None, quiet) == ["alice-100: the validator says it gave no valid answer, here it gives one"]
 
 
+def test_an_own_buoy_does_not_win_a_night(world):
+    """Somebody tows a buoy to a place that only the own file knows."""
+    record, ocean, chain, _ = world
+    for day in 0, 4:
+        run_once(when(day, 6.5), record, ocean, chain, quiet)
+    xy, maps = record.truth(FIRST).copy(), record.maps(FIRST, "strong").astype(float)
+    xy[0], sly = 90.0, maps.copy()
+    sly[0, :, 0] = [1, 90, 90, 1, 1, 0]
+    ours = validator.loss(maps, xy)
+    gain = validator.grade(maps, xy, ours)["score"] - validator.grade(sly, xy, ours)["score"]
+    assert gain == pytest.approx(3 / N, rel=0.05) and np.nanmean(ours - validator.loss(sly, xy)) > 2.5 * gain
+
+
 def test_whatever_breaks_in_a_night_the_payment_goes_out(world):
     record, ocean, chain, _ = world
     real, said = ocean.current, []

@@ -162,7 +162,7 @@ def _may_know(record, nights):
 def exam(a):
     from .record import open_record
     from .runner import BadModel, predict
-    from .validator import grade
+    from .validator import grade, yardstick
 
     live = open_record(a.record)
     record, nights = _finished(live, a.nights)
@@ -181,7 +181,8 @@ def exam(a):
         except BadModel as why:
             print(f"{n}: this file would fail: {why}")
             return 1
-        g = grade(answer.maps, record.truth(n))
+        xy = record.truth(n)
+        g = grade(answer.maps, xy, yardstick(record, n, xy))
         mine.append(g["score"])
         bar.append(bars[n]["score"])
         print(f"{n!s:12}{mine[-1]:9.4f}{bar[-1]:9.4f}{math.exp(mine[-1] - bar[-1]) - 1:+9.1%}   "

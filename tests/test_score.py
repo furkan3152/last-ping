@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from lastping.config import HORIZONS
-from lastping.score import area90_km2, day_score, loss, reach_km, swept_km2
+from lastping.score import area90_km2, day_score, limited, loss, reach_km, swept_km2
 
 rng = np.random.default_rng(3)
 
@@ -117,3 +117,17 @@ def test_the_worst_answer_is_bounded_and_missing_truth_is_skipped():
     assert (v[0] <= -np.log(0.01 / (np.pi * reach_km() ** 2)) + 1e-9).all()
     assert day_score(v) == pytest.approx(v[0].mean())
     assert len(reach_km()) == len(HORIZONS)
+
+
+def test_one_question_counts_only_so_much():
+    ours, theirs = np.array([[5.0, 5.0, 5.0], [5.0, 5.0, np.nan]]), np.array([[-4.0, 19.0, 4.2], [2.0, 8.0, np.nan]])
+    assert np.allclose(limited(theirs, ours), [[2.0, 8.0, 4.2], [2.0, 8.0, np.nan]], equal_nan=True)
+
+
+def test_the_limit_does_not_reward_a_map_that_is_too_sure():
+    """The yardstick is a map twice as wide. Even then the honest size of the ellipse stays the best one."""
+    m = one(20000)
+    xy, wide = draw(m), one(20000, 16, 8)
+    size = lambda f: np.where(np.arange(6) // 3 * (np.arange(6) < 5), f, 1) * m
+    marks = {f: day_score(limited(loss(size(f), xy), loss(wide, xy))) for f in (0.7, 0.85, 1.0, 1.2, 1.4)}
+    assert min(marks, key=marks.get) == 1.0

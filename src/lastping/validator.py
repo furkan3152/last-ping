@@ -13,14 +13,14 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
-from .config import BUILD_DELAY_H, HORIZONS, LOCK_PREFIX, MIN_CASES, PAY_DAYS, TRUTH_DELAY_H
+from .config import BUILD_DELAY_H, HORIZONS, LOCK_PREFIX, MIN_CASES, PAY_DAYS, TRUTH_DELAY_H, YARDSTICK
 from .geo import content_hash, offset_km
 from .line import decide, in_order, pay, pay_window
 from .locks import BadLock, fits, parse
 from .package import build, pick, truth
 from .record import fingerprint
 from .runner import BadModel, predict
-from .score import area90_km2, loss, swept_km2
+from .score import area90_km2, limited, loss, swept_km2
 from .sources import SourceNotReady, midnight
 
 GIVE_UP_DAYS = 8                       # after this the ocean forecast is gone for good
@@ -219,15 +219,20 @@ def judge(night, record, log=print):
     xy = record.truth(night) if record.night(night) else None
     if xy is None:
         return
-    scores = {}
+    scores, ours = {}, yardstick(record, night, xy)
     for key in record.night(night)["answers"]:
-        scores[key] = grade(record.maps(night, key), xy)
+        scores[key] = grade(record.maps(night, key), xy, ours)
     record.write(f"nights/{night}/scores.json", scores)
     log(f"{night}: scored {len(scores)} files")
 
 
-def grade(maps, xy):
-    v = loss(maps, xy)
+def yardstick(record, night, xy):
+    """The loss of our strong formula on every question of the night."""
+    return loss(record.maps(night, YARDSTICK), xy)
+
+
+def grade(maps, xy, ours):
+    v = limited(loss(maps, xy), ours)
     known = np.isfinite(v)
     swept, area = swept_km2(maps, xy), area90_km2(maps)
     r = lambda a: [round(float(x), 6) for x in a]
@@ -380,8 +385,9 @@ def verify(record, night, sources=None, log=print, chain=None, fresh=None):
         for i, h in enumerate(HORIZONS):
             again, _ = truth(p, h, sources.reports(night + dt.timedelta(hours=h)))
             say(np.array_equal(again, xy[:, i], equal_nan=True), f"the places after {h} hours")
+    ours = yardstick(record, night, xy)
     for key in note["answers"]:
-        say(abs(grade(record.maps(night, key), xy)["score"] - scores[key]["score"]) < 1e-4, f"{key}: score")
+        say(abs(grade(record.maps(night, key), xy, ours)["score"] - scores[key]["score"]) < 1e-4, f"{key}: score")
     for row in record.lines("payments.jsonl"):
         if row["nights"] and row["nights"][-1] == str(night):
             again = standing(record, night)["shares"]

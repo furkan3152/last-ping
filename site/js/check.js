@@ -3,9 +3,10 @@
 import { HOURS } from "./data.js";
 import { density } from "./area.js";
 import { session } from "./model.js";
+import { shares } from "./pay.js";
 
 const REACH = HOURS.map(h => 260 / 24 * (h + 3)), SPREAD = 0.01;                       // as in src/lastping/score.py
-const FULL_PAY = Math.log(4 / 3), HALF_LIFE_DAYS = 30;                                 // as in src/lastping/config.py
+const ONE_QUESTION = 3, YARDSTICK = "strong";                                           // as in src/lastping/config.py
 const text = new TextEncoder(), node = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
 
 async function get(url) {
@@ -53,36 +54,25 @@ const words = list => ({ kind: "text", shape: [list.length], values: list });
 
 // --- the rules -----------------------------------------------------------------------------------------------------
 
-function score(maps, ellipses, truth) {
-  let sum = 0, known = 0;
+// Loss of every question at every horizon, NaN where nobody knows the truth.
+function losses(maps, ellipses, truth) {
+  const out = new Float64Array(truth[0].xy.shape[0] * HOURS.length).fill(NaN);
   truth.forEach(({ xy }, h) => {
     const floor = SPREAD / (Math.PI * REACH[h] ** 2);
     for (let i = 0; i < xy.shape[0]; i++) {
       const [x, y] = xy.values.subarray(i * 2, i * 2 + 2);
       if (Number.isNaN(x)) continue;
       const at = (i * HOURS.length + h) * ellipses * 6, map = Array.from({ length: ellipses }, (_, k) => maps.subarray(at + k * 6, at + k * 6 + 6));
-      sum -= Math.log((1 - SPREAD) * density(map, x, y) + floor);
-      known++;
+      out[i * HOURS.length + h] = -Math.log((1 - SPREAD) * density(map, x, y) + floor);
     }
   });
-  return sum / known;
+  return out;
 }
 
-// Only the step below the best earlier file is paid, on the latest 14 nights after the newest champion's lock, and less with time.
-export function shares({ line, scores }) {
-  const on = line.filter(e => e.base || e.status === "champion"), newest = Math.max(...on.filter(e => !e.base).map(e => e.locked_at * 1000));
-  const nights = Object.keys(scores).sort().filter(n => Date.parse(n) > newest).slice(-14), out = {};
-  let best = Infinity, total = 0;
-  if (nights.length) for (const e of on) {
-    const mean = nights.reduce((s, n) => s + (scores[n][e.key] ?? scores[n][on[0].key])[0], 0) / nights.length;
-    if (!e.base && mean < best) {
-      const age = (Date.parse(nights.at(-1)) - Date.parse(e.days.at(-1))) / 864e5;
-      total += out[e.key] = (best - mean) / FULL_PAY * 0.5 ** (age / HALF_LIFE_DAYS);
-    }
-    best = Math.min(best, mean);
-  }
-  for (const k in out) out[k] /= Math.max(1, total);
-  return out;
+// On one question no file counts as more than so much better or worse than our strong formula.
+function score(all, ours) {
+  const known = all.map((v, i) => ours[i] + Math.max(-ONE_QUESTION, Math.min(ONE_QUESTION, v - ours[i]))).filter(v => !Number.isNaN(v));
+  return known.reduce((s, v) => s + v, 0) / known.length;
 }
 
 async function answer(source, sha, inputs, n, tell) {
@@ -106,6 +96,7 @@ export async function check(source, night, tell) {
   const at = `${source.base}nights/${night}/`, t0 = performance.now();
   const [note, old, { note: _, ...asked }, ...truth] = await Promise.all([get(at + "night.json").then(r => r.json()), get(at + "scores.json").then(r => r.json()),
     npz(at + "package.npz"), ...HOURS.map(h => npz(`${at}truth-${h}.npz`))]);
+  const strong = (await npz(`${at}maps/${YARDSTICK}.npz`)).maps, ours = losses(strong.values, strong.shape[2], truth);
   const n = asked.code.shape[0], files = source.index.line.filter(e => note.files[e.key] && note.answers[e.key]), rows = [];
   const sealed = await contentHash(asked) === note.package
     && await contentHash({ package: words([note.package]), keys: words(Object.keys(note.answers).sort()), answers: words(Object.keys(note.answers).sort().map(k => note.answers[k])) }) === note.fingerprint;
@@ -126,7 +117,7 @@ export async function check(source, night, tell) {
       if (d > 0.01 + 0.001 * Math.abs(b)) row.same = false;
       if (j % 6 > 0 && j % 6 < 5) row.far = Math.max(row.far, d);
     }
-    row.score = score(maps, own, truth);
+    row.score = score(losses(maps, own, truth), ours);
     row.right = row.same && Math.abs(row.score - row.recorded) < 1e-3;
     rows.push(row);
     tell({ row });

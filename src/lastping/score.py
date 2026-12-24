@@ -5,12 +5,13 @@ A map is up to five ellipses. Each row is
 and the shape of every ellipse is a Student t with 4 degrees of freedom.
 
 The loss is -ln(probability density at the true place). If one model's loss is lower
-by ln(2), it needs half the search area.
+by ln(2), it needs half the search area. On a single question no file counts as more than
+3 better or worse than our strong formula.
 """
 
 import numpy as np
 
-from .config import HORIZONS, LAST_REPORT_H, MAX_KM_PER_DAY, MIN_SIZE_KM, NU, TRUTH_WINDOW_H, UNIFORM
+from .config import HORIZONS, LAST_REPORT_H, MAX_KM_PER_DAY, MIN_SIZE_KM, NU, ONE_QUESTION, TRUTH_WINDOW_H, UNIFORM
 
 SAMPLES = 256
 
@@ -34,6 +35,11 @@ def loss(maps, xy):
     """[N, 3] losses, NaN where the truth is unknown."""
     floor = UNIFORM / (np.pi * reach_km() ** 2)
     return -np.log((1 - UNIFORM) * density(maps, np.asarray(xy, float)) + floor)
+
+
+def limited(losses, yardstick):
+    """One strange buoy, or one that its owner tows, must not decide a night."""
+    return yardstick + np.clip(losses - yardstick, -ONE_QUESTION, ONE_QUESTION)
 
 
 def _whole_reach(maps, area, share):
