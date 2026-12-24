@@ -13,13 +13,14 @@ export function soFar({ nights, scores, line, netuid, network, last_payment: las
   const rows = new Map(nights.map(n => [n.night, n])), due = [];
   for (let t = Date.parse(nights[0].night); t < now - DAY / 2; t += DAY) due.push(new Date(t).toISOString().slice(0, 10));      // by noon a night has been asked
   const asked = nights.filter(n => n.files).length, done = nights.filter(n => n.valid && scores[n.night]).length;
+  const young = now < Date.parse(nights.find(n => n.valid)?.night) + 3.5 * DAY;                                                // the last mark comes after 72 hours and six more
   const missing = due.filter(d => !rows.get(d)?.valid && !rows.get(d)?.cases), lost = nights.filter(n => !n.valid && n.cases);
   const others = line.filter(e => !e.base && !e.label?.ours && ["waiting", "champion"].includes(e.status)), earn = others.filter(e => e.share > 0);
   const paid = earn.filter(e => last?.ok && Object.values(last.to).includes(e.hotkey)), alone = others.length === 1;
   const some = (list, is, are) => alone ? `it ${is}` : `${list.length} of them ${list.length === 1 ? is : are}`;
   return [
     `The nightly exam has run since ${date(nights[0].night, { year: "numeric" })}${netuid === null ? "" : `, now as subnet ${netuid} on the Bittensor ${network === "test" ? "testnet" : network}`}: `
-      + `${asked} ${asked === 1 ? "night" : "nights"} asked, ${done ? `${done} finished` : "none finished yet, because each takes three days"}.`,
+      + `${asked} ${asked === 1 ? "night" : "nights"} asked, ${done ? `${done} finished` : `none finished yet${young ? ", because each takes three days" : ""}`}.`,
     missing.length && `${nightsOf(missing)} ${missing.length === 1 ? "is" : "are"} missing.`,
     lost.length && `${nightsOf(lost.map(n => n.night))} ${lost.length === 1 ? "does" : "do"} not count${lost.length === 1 && lost[0].note ? `: ${lost[0].note}` : ""}.`,
     netuid === null ? "The subnet is not open yet, so nobody else takes part and nobody is paid."

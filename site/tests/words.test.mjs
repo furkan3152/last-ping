@@ -14,6 +14,7 @@ test("the line about what has happened is true before the subnet opens", () => {
   assert.equal(soFar(record([]), at(1)), "The nightly exam has not begun yet.");
   assert.equal(soFar(record(days(1, 1)), at(1)), "The nightly exam has run since 1 January 2027: 1 night asked, none finished yet, because each takes three days. The subnet is not open yet, so nobody else takes part and nobody is paid.");
   assert.equal(soFar(record(days(1, 6)), at(6)), "The nightly exam has run since 1 January 2027: 6 nights asked, 3 finished. The subnet is not open yet, so nobody else takes part and nobody is paid.");
+  assert.equal(soFar({ ...record(days(1, 6)), scores: {} }, at(6)), "The nightly exam has run since 1 January 2027: 6 nights asked, none finished yet. The subnet is not open yet, so nobody else takes part and nobody is paid.");        // three days are over
 });
 
 test("the line about what has happened names the subnet, the files of others and who of them is paid", () => {
