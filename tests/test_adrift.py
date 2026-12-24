@@ -65,7 +65,7 @@ class Loose(Ocean):
                 raise RuntimeError("the list cannot be read")
             hours = np.arange(self.hour - 48, self.hour)
             lat, lon = move_km(17.0, -83.0, hours * (0.5 if code == "42057" else 0.001), 0.0 * hours)
-            yield ({"code": code, "name": "Western Caribbean", "since": "2026-12-12", "anchor": [17.0, -82.5]},
+            yield ({"code": code, "name": "195 sea miles WSW of Negril, Jamaica", "since": "2026-12-12", "anchor": [17.0, -82.5]},
                    [[t0 + h * 3600, float(a), float(b)] for h, a, b in zip(hours, lat, lon)])
 
 

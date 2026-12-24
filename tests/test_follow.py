@@ -94,8 +94,8 @@ def test_every_buoy_has_one_address_for_its_newest_map(sea):
     assert big["geometry"]["type"] == "MultiPolygon" and big["properties"]["probability"] == 0.9
     assert big["properties"]["km2_land_included"] == round(area(np.array(row["maps"][0]))) and big["properties"]["time_utc"] == f"{FIRST + dt.timedelta(days=1)}T05:00:00Z"
     assert last["geometry"] == {"type": "Point", "coordinates": [row["lon"], row["lat"]]}
-    assert {k: last["properties"][k] for k in ("buoy", "name", "adrift_since", "last_ping_utc", "time_utc", "drawn_by_file", "drawn_at_utc", "gets_new_maps")} == {
-        "buoy": "42057", "name": "Western Caribbean", "adrift_since": "2026-12-12", "last_ping_utc": f"{FIRST}T05:00:00Z", "time_utc": f"{FIRST}T05:00:00Z",
+    assert {k: last["properties"][k] for k in ("buoy", "was_anchored", "adrift_since", "last_ping_utc", "time_utc", "drawn_by_file", "drawn_at_utc", "gets_new_maps")} == {
+        "buoy": "42057", "was_anchored": "195 sea miles WSW of Negril, Jamaica", "adrift_since": "2026-12-12", "last_ping_utc": f"{FIRST}T05:00:00Z", "time_utc": f"{FIRST}T05:00:00Z",
         "drawn_by_file": row["file"], "drawn_at_utc": f"{FIRST}T06:30:00Z", "gets_new_maps": True}
     assert "not a rescue order" in last["properties"]["note"] and last["properties"]["page"].startswith("https://")
     assert not record.has("watch/44027.geojson")                                             # it hardly moves, so it never had a map
@@ -155,7 +155,7 @@ def test_the_feed_tells_each_map_and_each_mark_once(sea):
     (name, at, title, text), = first = entries(record)
     assert name.endswith(f"/nights/{FIRST}/adrift.json#42057") and at == f"{FIRST}T06:30:00Z" and title == "Buoy 42057, 51 km from its anchor: new map"
     tomorrow = FIRST + dt.timedelta(days=1)
-    assert f"sent its last report at {FIRST} 05:00 UTC from 17°00.0′N 82°58.6′W" in text and f"24 hours later, at {tomorrow} 05:00 UTC, look first near 17°" in text
+    assert text.startswith(f"Buoy 42057 was anchored 195 sea miles WSW of Negril, Jamaica. It sent its last report at {FIRST} 05:00 UTC from 17°00.0′N 82°58.6′W") and f"24 hours later, at {tomorrow} 05:00 UTC, look first near 17°" in text
     assert "/watch/42057.geojson" in text and "not a rescue order" in text
     before = [record.body(name) for name in ("watch/feed.xml", "watch/42057.geojson", "status.svg")]
     one_pass(record, ocean, 0, 12.5)
@@ -168,6 +168,18 @@ def test_the_feed_tells_each_map_and_each_mark_once(sea):
     ocean.there = ()                                                                         # and it stays so when the buoy is gone
     one_pass(record, ocean, 2)
     assert entries(record) == [new, mark, old]
+
+
+def test_the_place_in_the_list_is_where_the_buoy_was_anchored(sea):
+    """Never where it is now. Some names in the list are no place at all."""
+    record, ocean = sea
+    one_pass(record, ocean, 0)
+    row, = record.read(f"nights/{FIRST}/adrift.json")
+    for name, was in (("20 sea miles SE of Jonesport, ME",) * 2, ("Adrift hull from 41010", "at station 41010"),
+                      ("Adrift from 41001, 150nm E of Cape Hatteras", "at station 41001, 150nm E of Cape Hatteras"), ("TAO Buoy Adrift", None), ("", None)):
+        record.write(f"nights/{FIRST}/adrift.json", [{**row, "name": name}])
+        assert follow.write(record) and {f["properties"]["was_anchored"] for f in features(record)} == {was}
+        assert entries(record)[0][3].startswith(f"Buoy 42057 was anchored {was}. It sent its last report at " if was else "Buoy 42057 sent its last report at ")
 
 
 def test_the_feed_ends_somewhere(sea, monkeypatch):

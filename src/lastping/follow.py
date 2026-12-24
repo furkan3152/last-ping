@@ -61,7 +61,7 @@ def _nights(record):
 
 def geojson(row, now):
     """The map of one buoy as RFC 7946 wants it, areas first, so that the points lie on top of them."""
-    every = {"buoy": row["code"], "name": row["name"], "adrift_since": row["since"], "last_ping_utc": _utc(row["last"]), "drawn_by_file": row["file"],
+    every = {"buoy": row["code"], "was_anchored": anchored(row["name"]), "adrift_since": row["since"], "last_ping_utc": _utc(row["last"]), "drawn_by_file": row["file"],
              "drawn_at_utc": row.get("drawn"), **state(row["code"], now), "note": NOTE, "page": PAGE}
 
     def feature(what, h, kind, coordinates, **more):
@@ -87,6 +87,12 @@ def state(code, now):
         why = WHY.get(row["why"], "it does not fit the rules of the exam")
         return {"gets_new_maps": False, "state": f"It is still on {THE_LIST}, but it gets no new map, because {why}. This is its last map."}
     return {"gets_new_maps": True, "state": "It was adrift when it last reported. This is its newest map."}
+
+
+def anchored(name):
+    """Where the buoy was before it tore loose, in the words of the list. A loose hull can have a code of its own, then the list names only its station."""
+    name = re.sub("^adrift .*?from ", "at station ", name, flags=re.I)
+    return None if not name or re.search("adrift", name, re.I) else name
 
 
 def _place(row, xy):
@@ -135,12 +141,13 @@ def feed(record):
 def _new_map(record, row):
     """Title, text and link of a new map."""
     code, one, url, where = row["code"], np.array(row["maps"][0], float), f"{RECORD_URL}/watch/{row['code']}.geojson", "The file gave no map for 24 hours later."
+    was = anchored(row["name"])
     far = row["far"] if "far" in row else from_anchor(record.read(f"adrift/{code}.json"), row["lat"], row["lon"])
     if one[:, 0].any():
         where = (f"24 hours later, at {_words(row['last'] + 24 * HOUR)}, look first near {place(*_place(row, middle(one)))}. "
                  f"90% of the chance lies in an area of {round(area(one)):,} km².")
     return (f"Buoy {code}, {far:,} km from its anchor: new map",
-            f"Buoy {code} ({row['name']}) sent its last report at {_words(row['last'])} from {place(row['lon'], row['lat'])}. {where} "
+            f"Buoy {code}{f' was anchored {was}. It' if was else ''} sent its last report at {_words(row['last'])} from {place(row['lon'], row['lat'])}. {where} "
             f"The newest map of this buoy for your own software is always at {url}. {NOTE}",
             f'\n  <link rel="related" type="application/geo+json" title="the newest map of this buoy" href="{_xml(url)}"/>')
 
