@@ -79,7 +79,7 @@ def never_seen_kind(losses, show, old, new, pull):
     fixed, free = pull >= 20, pull < 10
     never = losses("wind", old & fixed, new & free)
     show("   network against plain formula", never, losses("plain", old & fixed, new & free))
-    show("   network that also learned from free buoys against one that did not", losses("wind", old, new & free), never)
+    show("   network that learned from all old buoys, free ones among them, against one that learned from sea anchors only", losses("wind", old, new & free), never)
 
 
 def borrowed(losses, show, old, new, d):
