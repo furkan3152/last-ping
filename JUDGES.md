@@ -1,0 +1,86 @@
+# For the judges
+
+**When something drifting at sea goes silent, Last Ping draws where to look. Miners compete for the best map, and every night the sea itself says who was right.**
+
+Track 1, Build a Subnet. State of 24 December 2026.
+
+| The five deliverables | Where |
+|---|---|
+| Project overview and track | this page |
+| Repository and working prototype | [README](README.md), and the [live page](https://furkan3152.github.io/last-ping/) that shows every night |
+| Demo video | [film](https://furkan3152.github.io/last-ping/video.html), 2 minutes 57 |
+| Testnet deployment | subnet **775**, with [our first weights](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732872) and the [fingerprint of all answers of a night](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732869) in a public explorer |
+| Short pitch | [ten slides](docs/pitch.pdf), and [who needs it and who would pay](docs/business.md) |
+
+Please do not take our word for it. If something does not match what you find, that is a mistake of ours: open an issue, and we correct it.
+
+## In one minute
+
+A weather buoy tears loose, or the buoy on a fishing raft stops answering, and somebody has to sail out and get it. Where is it now? **Miners** hand in one model file each. **Validators** ask every file about more than 1,100 real buoys a night, as if each had
+just gone silent, and seal the answers on the chain. One to three days later NOAA's public list says where the buoys were. A file is **paid** only for sea that no file before it has saved. What nobody has earned is burned.
+
+![One night: lock, ask, answer, score, pay, and who does each step](docs/media/one-night.png)
+
+## Your six criteria
+
+| | What is there | What is missing |
+|---|---|---|
+| **Market relevance and commercial potential,** 15% | In 2025 the tuna fleets of the eastern Pacific reported 8,136 lost signals of raft buoys, and on 23 December seven US weather buoys were adrift. On the same questions our free file leaves [115 km² to search](docs/evidence.md#against-opendrift), and OpenDrift, the free standard, 673. [Who needs it, and what they use today](docs/business.md) | A customer. The near market is small: 140,000 dollars a year if one raft in ten paid 5 dollars a month. Rescue, where the money is proven, needs tests with boats and people |
+| **Incentive mechanism design,** 30% | A file is paid for its step, not for its quality: at least 2% less sea than the best file before it, over five nights or more. No stretch is ever paid twice, and the pay for it halves with every 30 days of pay. [The rule](docs/design.md#the-line-of-champions), and [its code](src/lastping/line.py), 200 lines without network or disk | One small hole is open, and [we know four more limits](docs/design.md#what-a-cheat-would-try). Nobody from outside has attacked it yet |
+| **Suitability for Bittensor,** 10% | Hard to make, easy to check, and the truth comes from outside, so no validator needs an opinion. The questions are new every night, so nobody can learn the test by heart. [Two validators with their own downloads](docs/evidence.md#a-second-validator-with-its-own-downloads) would have paid the same, to within 0.03% of the pool | Strangers who push the file further. One command is enough for a step of 3.8%, but so far [only we have played the newcomer](docs/evidence.md#can-a-newcomer-get-in) |
+| **Technical execution,** 25% | The whole way runs on subnet 775: questions, answers, fingerprints, scores, weights, public record. The same code decides in the nightly job, in the check and in our attacks. [One command](README.md#check-it-yourself) recomputes a night, and a check on GitHub is set up to do it every morning | The first live night is finished on 26 December, and the first file can be paid on 1 January 2027. No validator but ours |
+| **Scalability and economic sustainability,** 10% | Questions and truths are free and never run out. A validator costs [about a dollar a month](docs/design.md#costs), and 256 miners with three slow files each would keep one processor core busy for an hour a night. A miner needs a laptop and no server | Income. By [our own sum](docs/business.md#if-the-file-is-free-why-would-the-token-be-worth-anything) the first customers cannot carry the token. A bigger question might, ships that have switched off their transmitters, but that is only a plan |
+| **Go-to-market strategy,** 10% | The first letter to an owner is a map of their own lost buoy, for free. Then come recovery teams and makers of trackers. [Channels](docs/business.md#channels), [prices](docs/business.md#monetization) and [what has to be true before the main network](docs/business.md#roadmap) | No letter has been sent, and nobody has confirmed a price |
+
+## In five minutes
+
+| Minute | Do this | You should see |
+|--:|---|---|
+| 1 | [Guess where a real buoy went](https://furkan3152.github.io/last-ping/) | your guess, the map of the best file, and where the buoy was |
+| 2 | Press [Recompute a night here](https://furkan3152.github.io/last-ping/#check) | your own browser runs the published files over a whole night and gets the published scores |
+| 3 | Press "Ask the chain" beside it | our vote and our fingerprint, read from a public node and compared with the record |
+| 4 | [What we have measured](README.md#what-we-have-measured) | on the left the sea that is left to search, on the right who would be paid under three rules |
+
+## How it could be cheated
+
+On 24 December, before anybody was paid, twelve attacks of our own got through. Against eleven we changed the rules. [All twelve](docs/evidence.md#attacks-that-got-through)
+
+| Somebody could | What stops it | How we know |
+|---|---|---|
+| copy the best file, once or for sixty accounts | a copy adds no step | in a replay of 26 nights five cheats got 0, with or without sixty more accounts. If every good file were paid, they would have got 97.3% |
+| sell the same step again and again | every bit of the way has a meter that is never set back | a year of twins earns 13.5 days of the pool, one honest file 13.7. Under our first rule it was 91.5 |
+| wait for five lucky nights | all nights since the lock count | a file that is too small gets in in 4 tries of 40. Before, it was 40 |
+| improve somebody's file a little, and get in first when that one misses two nights | **nothing yet** | the original still gets in, and loses a tenth of its pay |
+| validate and lie | whatever the validator writes can be compared with public data | [66 lies](docs/evidence.md#a-validator-that-lies): 58 are called wrong, eight are named as what nobody can prove afterwards |
+| validate and copy the votes of others | nothing, and it saves about a dollar a month | the page shows [whose sealed answers stand behind each vote](docs/design.md#on-the-chain) |
+
+## What has run where
+
+| Where | What |
+|---|---|
+| **On subnet 775,** since 24 December | the exam, the fingerprints and the weights. All pay is burned until a file has passed five nights |
+| **In a replay of 29 past nights,** without a chain | the comparison with OpenDrift, the five cheats, the second validator. All files are ours |
+| **On a private Bittensor chain,** on our computer | [four validators and eight miners](docs/evidence.md#four-validators-one-copies-one-lies). The one that lied had a trust of 0.00 and moved nothing |
+| **Nowhere yet** | customers, private exams, other kinds of objects, maps for more than three days |
+
+## Check it
+
+Nothing here needs a key or signs anything. The first check is the [three lines](README.md#check-it-yourself) of the README.
+
+| We say | You type | You should see | Time |
+|---|---|---|--:|
+| Every answer, score and share can be recomputed | `lastping verify 2026-12-09 --record https://furkan3152.github.io/last-ping-record/rehearsal` | many lines with `ok`, then `everything matches` | ½&nbsp;min |
+| We did not make up the questions | `lastping verify 1 --rebuild` ([one more line](docs/validator.md#you-do-not-believe-us-check) before it) | the newest night compared with NOAA's own list, buoy by buoy. If NOAA has replaced a map since, it says so | 3&nbsp;min |
+| The chain says the same as the record | `lastping verify all --chain` | every lock, fingerprint and payment compared | 1&nbsp;min |
+| Cheats earn nothing | `python tools/cheats.py` * | what every cheat gets, under our rules and under others | 3&nbsp;min |
+| A validator that lies is noticed | `pytest tests/test_lies.py` * | every lie told, and noticed | 6&nbsp;min |
+
+\* First `git clone https://github.com/furkan3152/last-ping && cd last-ping && pip install -e ".[data,dev]"`. [All other numbers](docs/evidence.md#repeat-it), from the comparison with OpenDrift to a second validator, take longer.
+
+## Where to look in the code
+
+1. [config.py](src/lastping/config.py): every number of the rules.
+2. [line.py](src/lastping/line.py): who gets in, and who is paid what. [Its tests](tests/test_line.py) say in their names what must not happen.
+3. [sandbox.py](src/lastping/sandbox.py): where a stranger's file runs and can open nothing.
+4. [validator.py](src/lastping/validator.py): one night, step by step. Start at `run_once`.
+5. [test_lies.py](tests/test_lies.py): the lies that a validator could tell.

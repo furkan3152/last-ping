@@ -55,35 +55,25 @@ three times.
 
 ## The line of champions
 
-**Getting in.** A miner locks a file. From the next midnight on it answers every night. It is on the line as soon as it has five nights behind it and needs at
-least 2% less sea than the best file before it, over all nights since its lock, the newest thirty when there are more. Until then it stays in the race and is compared again every night.
-The order is the order on the chain: block, then place inside the block. What stands on the chain at the last block before midnight UTC counts for the
-coming night, so every validator sees the same locks, whenever it looks.
+Three words first. **Less sea** means that the area which a ship has to search until the object is found is smaller. **The line** is the row of files that got in, in the order in which they were locked.
+**The pool** is the miners' part of what the subnet pays out. The chain sets it to 41% for a new subnet. Another 41% goes to validators and the people who stake with them, and 18% to the owner.
 
-**Waiting brings no luck.** Why all nights, and not the latest five? Those are new ones every night. A file that is a little too small would only have to be locked early and to wait for five lucky nights.
-Then it would stand in front of everybody who came after it, and take a part of their pay. That was our rule until the evening of 24 December, and it was
-[the ninth attack](evidence.md#attacks-that-got-through). Over all nights, luck wears off.
+### The rule in force
 
-**A spoiled start is forgotten.** And why not more than thirty? A file could answer badly on purpose on its first nights. It would never get in, and for years it would stand in front of everybody who comes later and is no better.
-That was [the tenth attack](evidence.md#attacks-that-got-through). Now it can do that for thirty nights at most, and for fifty-five if it answers only every other night.
+1. **Order.** A lock counts from the next midnight UTC on. The order is the order on the chain: block, then place inside the block.
+2. **Score.** Every night each file gets [one number](#the-score), the mean over all questions. A difference of 0.69 is half the sea.
+3. **Getting in.** As soon as a file has given a valid answer on five nights since its lock, it is measured on all of these nights, the newest thirty when there are more, and again after every new night.
+   It gets in when it needs
+   - at least 2% less sea than each of our own free files,
+   - as much less than each miner's file on the line as that file brings itself, but never more than 2%,
+   - 0.2% less than each file that is still waiting before it.
 
-**No file is a wall.** Our own files ask for the whole 2%. A miner's file on the line asks the next one for as much as it brings itself on the same nights, and for 2% at most. So a copy that slipped in while its
-original was silent holds up nobody who brings more, and neither does a lucky file. A file that has answered on fewer than half of these nights asks for nothing at all, or it would hold up others without working.
-
-**No copy gets in before its original.** Whoever wants to be on the line also has to need 0.2% less sea than every file that is still waiting before it, on the nights that both have answered. A copy cannot do that.
-Without this rule it would have a chance: a copy that was locked a day later has a day less behind it, and if that day was a bad one, it has its 2% sooner than the original. A better file is no copy, so it passes.
-So a file that waits stops only those who are no better than it. One small hole is still open: when the original has no valid answer on two of its first five nights, somebody else's
-slightly improved copy can get in before it ([attack 12](evidence.md#attacks-that-got-through)).
-
-**Three files at most.** A miner can have three files in the race, the newest three. A file needs about eight days until its five nights are known. So whoever
-locks more often than every third day throws out their own files before they can get in. A newer lock counts from the next midnight on here too, and it never touches a race
-that is already decided.
-
-A night without a valid answer does not count, because even a good file can be too slow once on a busy machine. So a missed night costs a file that is waiting one day, and no more. Five such nights
-in a row, and the file is out.
-
-**Getting paid.** Every day all champions are measured again on the same nights, at most the latest 14, all of them after the newest
-champion's lock. The step of a file is how much better it is than the best file before it. A quarter less sea earns the whole pool:
+   A miner's file that has answered on fewer than half of these nights is left out of the comparison.
+4. **Dropping out.** Who is on the line stays there. A file that waits is out after five nights in a row without a valid answer, or when its miner has locked three newer ones.
+5. **Pay.** Every day the whole line is measured again on the same nights: the latest 14 at most, and all of them after the newest lock on the line.
+   The step of a file is how much better it is than the best file before it. A quarter less sea earns the whole pool, and the pay halves with every 30 days for which this very progress has been paid already.
+6. **The rest is burned.** What nobody has earned is sent to the owner's key, where the chain burns it. The owner's own 18% is burned too on the testnet: no progress, no pay, also for the owner. What the owner takes on
+   the main network has to be decided and written here before the move.
 
 ```
 step = best loss before it - its own loss
@@ -95,14 +85,31 @@ pay  = step / ln(4/3) × 0.5 ^ (days for which this very progress has been paid 
 | Pay on the first day, part of the pool | 7% | 18% | 37% | 56% | 78% | 100% |
 | All in all, in days of the whole pool | 3 | 8 | 16 | 25 | 34 | 44 |
 
-What nobody has earned is sent to the owner's key, where the chain burns it.
+What a step is worth in TAO: [miner guide](miner.md#5-what-you-earn). All of it is [one file of code](../src/lastping/line.py), pure arithmetic without network or disk. Nearly every line of the rule is there because
+[an attack of our own](evidence.md#attacks-that-got-through) got through without it. The numbers in brackets below name the attacks.
 
-On a night without a valid answer a file adds nothing: it counts there like the best file before it. So one silent night costs one night of pay, and if another miner stands behind it on the line, that one gets it.
-Until 24 December such a night was filled in with the answer of our starter, which is far behind. That could take most of the pay of a small step away for two weeks.
+### Why it is like this
 
-The pool is 41% of what the subnet pays out, as the chain sets it for a new subnet. Another 41% goes to validators and the people who stake
-with them. The owner's 18% is burned on the testnet: no progress, no pay, also for the owner. What the owner takes on mainnet has to be
-decided and written here before the move. What a step is worth in TAO: [miner guide](miner.md#5-what-you-earn).
+**Why the next midnight?** Everybody can compute the same order from the chain, whenever they look. And nobody can lock something at three in the morning that changes the payment of six o'clock (4).
+
+**Why all nights since the lock, and not the latest five?** Those are new ones every night. A file that is a little too small would only have to be locked early and to wait for five lucky nights. Then it would stand in front of everybody
+who came after it, and take a part of their pay (9). Over all nights, luck wears off.
+
+**Why not more than thirty?** A file could answer badly on purpose on its first nights. It would never get in, and for years it would stand in front of everybody who comes later and is no better (10). Now it can do that for thirty nights at
+most, and for fifty-five if it answers only every other night.
+
+**Why does a file on the line ask only for what it brings itself?** So that no file is a wall. A copy that slipped in while its original was silent holds up nobody who brings more, and neither does a lucky file (7, 8). Whoever
+was silent on most nights asks for nothing at all, or it would hold up others without working.
+
+**Why 0.2% less than the files that wait?** So that no copy gets in before its original. A copy that was locked a day later has a day less behind it, and if that day was a bad one, it has its 2% sooner (2). A better file is no copy, so it
+passes, and a file that waits stops only those who are no better than it (5, 6). One small hole is still open: when the original has no valid answer on two of its first five nights, somebody else's slightly improved copy
+can get in before it (12).
+
+**Why three files, and why eight days?** A file needs about eight days until its five nights are known. So whoever locks more often than every third day throws out their own files before they can get in.
+A newer lock never touches a race that is already decided.
+
+**What does a silent night cost?** It does not count in the race, because even a good file can be too slow once on a busy machine. So a file that waits loses one day by it, and no more. A file on the line adds nothing on such a night: it counts
+there like the best file before it. So it loses one night of pay, and if another miner stands behind it on the line, that one gets it.
 
 ### A place on the line is a patent, not a pension
 
@@ -127,7 +134,8 @@ nearly in full. Our second rule got this wrong for a few hours: its clock ran on
 threw the older file of that miner out of a race that it had already won. The payment was forgotten, and the meters with it. Now what is decided stays decided: nothing that happens later can change it.
 
 From this follows a promise that can be checked with a pencil: **all miners together never receive more for progress than its size.** The size is the furthest that the line has ever been ahead of our own
-free files. If that was a quarter less sea, all payments to everybody, for all time, add up to 44 days of the pool at most.
+free files. If that was a quarter less sea, all payments to everybody, for all time, add up to 44 days of the pool at most. (With one exception, for the time in which [no night gets
+finished](#when-something-breaks).)
 
 *Does the maker of a step lose it when somebody overtakes?* No. The next file is paid for what it adds, and the older step keeps its own pay
 until that has faded.
@@ -193,7 +201,7 @@ them completely, the files are at most 6 apart on each: 1% of sea, half of what 
 enough, four boats that have to stay out there every day for as long as the pay is to last. And the record shows what every file answered for each buoy, so such a file stands
 out: all of its gain comes from the same few questions.
 
-**The validator is the one who could cheat best**, because it asks, marks and pays. So what it does can be checked against something that it does not
+**The validator is the one who could cheat best**, because it asks, scores and pays. So what it does can be checked against something that it does not
 control. On 24 December we played a validator that lies, four times in a row, each time against the check that we had just repaired. Of 66 lies 61 got through at first. The simplest one was the worst: write "too slow" beside
 the file of a rival. Now all 66 are noticed, and [a test](../tests/test_lies.py) tells every one of them again after every change: 58 are called `WRONG`, and eight are named as what nobody can prove afterwards. This is what
 `lastping verify all --rebuild --chain` compares. With a number instead of `all` it looks at every lock and at the order of the whole record, but at the questions, answers and payments of so many of the newest nights only:
@@ -264,7 +272,7 @@ The rules are pure arithmetic in one file without network or disk: [src/lastping
 - **It cannot be finished.** Every night brings new weather, new water and new questions, at no cost. A single contest ends, as
   the one that inspired this did.
 - **Why not just a list of the best, as in a contest?** DARPA had one. It needed a sponsor, paid once and was over. A subnet pays for every step as long as it runs, and it pays strangers for
-  checking the marks.
+  checking the scores.
 - **What remains is useful.** The champion is a file of about one megabyte. Anybody can download it and run it on a phone,
   without asking us.
 
@@ -298,8 +306,8 @@ The chain does not punish a copier by itself. It repeats the truth, so its vote 
 
 ## Buoys adrift
 
-The exam asks about buoys that never stopped. The same job also looks every night at the anchored weather and tsunami buoys that tore loose and still report, draws a map for each one that moves, and lets the
-buoy mark it later. Nobody is paid for this, and trouble here never stops the exam. The maps stand in the record as ellipses (`nights/<night>/adrift.json`), which only our page can draw. So that the owner of
+The exam asks about buoys that never stopped. The same job also looks every night at the anchored weather and tsunami buoys that tore loose and still report, draws a map for each one that moves, and compares it
+later with the place where the buoy really was. Nobody is paid for this, and trouble here never stops the exam. The maps stand in the record as ellipses (`nights/<night>/adrift.json`), which only our page can draw. So that the owner of
 such a buoy can use them on their own desk, the job also writes two kinds of files. They follow from the record alone, and `lastping verify` works them out again.
 
 - `watch/<code>.geojson` is one fixed address per buoy that always holds its newest map, in a form that many map programs open: the last report, the middle of the map after 24, 48 and 72 hours, and the areas
@@ -315,6 +323,8 @@ In the same pass the job makes `status.svg`, a small picture for the top of a RE
 
 - **A public source is late.** The steps that need it wait for the next start of the job, and the rest goes on. A question can wait until 24 hours after its midnight. Later its fingerprint would
   come after the first truth, so that night does not count. (As long as nobody is paid yet, it can wait for eight days.)
+- **NOAA's list stops for weeks.** Then no night gets finished, and nobody can bring anything new. The last payment goes on as it was, and its days are counted on the meters as soon as the next night is finished.
+  So for a gap of thirty days a file gets thirty days of its pay, and not the twenty-two that would be left with fading.
 - **A public source is there, but not complete.** That is worse, because nothing fails. On our first live night, at 06:01 UTC, NOAA's list still ended an hour before midnight, and the job
   took it. We noticed because [a second system ran the same night](evidence.md#a-second-validator-with-its-own-downloads). Now a night waits until the hour after midnight is nearly as full as the hour before.
 - **A public source has a hole that nobody ever fills.** On 15 January 2026 NOAA's list has reports of only 68 and 66 buoys in the last two hours before midnight, and of more than 1,100 in the hours around them.

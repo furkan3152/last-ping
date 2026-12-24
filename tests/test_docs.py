@@ -12,7 +12,7 @@ import pytest
 from lastping.cli import main
 
 ROOT = pathlib.Path(__file__).parents[1]
-TEXTS = [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md")), ROOT / "docs/first-file.ipynb", ROOT / "deploy/README.md"]
+TEXTS = [ROOT / "README.md", ROOT / "JUDGES.md", *sorted((ROOT / "docs").glob("*.md")), ROOT / "docs/first-file.ipynb", ROOT / "deploy/README.md"]
 PLACES = {"NETUID": "1", "FIRST": "2026-11-01", "LAST": "2026-11-02", "5...": "5F"}
 
 

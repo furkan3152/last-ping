@@ -207,7 +207,7 @@ We do not claim that these were all. Nobody from outside has looked yet.
 
 ## A validator that lies
 
-The validator asks, marks and pays, so it could cheat better than any miner. Anybody can recompute what it did with `lastping verify`. But does this check notice a lie? On 24 December we wrote a
+The validator asks, scores and pays, so it could cheat better than any miner. Anybody can recompute what it did with `lastping verify`. But does this check notice a lie? On 24 December we wrote a
 validator that lies, and let our own check look at its record. We did it four times, each time with new lies against the check that we had just repaired.
 
 | | lies told | our check still said `everything matches` |
@@ -317,7 +317,7 @@ This was one of our machines, with keys made for the test. The nightly exam has 
 
 In the exam the buoys never stop talking, we only pretend. That is needed, because otherwise nobody would know who was right. But some do go
 silent, and a few come back. The service watches for them every night: a buoy that has sent nothing for a day gets a map, made with the best
-file and with nothing that was known only later. If it is heard again within three days, the map is marked.
+file and with nothing that was known only later. If it is heard again within three days, the map is compared with its place.
 
 From 25 November to 21 December 44 buoys went silent for a day or longer. Six of them were heard again within three days, typically after 46 hours
 and 57 km away from the last ping.
@@ -340,9 +340,9 @@ On the live page the list of silent buoys renews itself every night. `tools/sile
 
 A weather buoy hangs on an anchor and weighs up to several tonnes. Now and then one tears itself loose and drifts away while its transmitter
 goes on. The US keeps a [public list](https://www.ndbc.noaa.gov/data/stations/station_table.txt) of its own that are adrift right now. Every
-night the service draws a map for each of them and marks it when the next days are known. They stand on the
-[page](https://furkan3152.github.io/last-ping/#silent), good or bad. The first mark came on 24 December, for a buoy off Japan that has been adrift since 6 September: it was inside the 90% area, 13 km from the middle
-of our map. Its last place would have been a better guess, 11 km. One mark proves nothing.
+night the service draws a map for each of them and compares it with the place of the buoy when the next days are known. They stand on the
+[page](https://furkan3152.github.io/last-ping/#silent), good or bad. The first comparison came on 24 December, for a buoy off Japan that has been adrift since 6 September: it was inside the 90% area, 13 km from the middle
+of our map. Its last place would have been a better guess, 11 km. One case proves nothing.
 
 Older cases show what to expect. We went through NOAA's archive from August 2024 on, looked at every anchored buoy in it once a week, and found five that moved on for longer than a
 week and whose places are given finely enough. These are all five, not the best ones. Every six hours of a drift was a question. Our files had learned from small drifting buoys only and had never seen an

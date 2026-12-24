@@ -6,7 +6,7 @@ your computer off.
 ## Why join
 
 - **It costs almost nothing.** No server, no graphics card, nothing to keep online. A laptop trains a file in a minute.
-- **The prize is open.** You are not paid from what others earn. What nobody has earned is burned, on the first live night all of it. Your
+- **The pool is open.** You are not paid from what others earn. What nobody has earned is burned, on the first live night all of it. Your
   step is paid from there.
 - **Good work pays from the first day, for months.** At the middle price of today's subnets a step of 10% would come to about 175 TAO in the end. That is a measure
   and not a promise: [what is it worth?](#what-is-it-worth)
