@@ -481,8 +481,8 @@ docker run --rm -d -p 127.0.0.1:9944:9944 ghcr.io/raofoundation/subtensor-localn
 python tools/private_chain.py --second ../second/record                                     # four validators, one copies, one lies
 ```
 
-The file "Currents around" is not public yet: it is our own entry for the live subnet, and until it is locked there, anybody could lock it first. Its hash and all its answers are in
-the record. Until then your second validator races without it. Questions, truths and scores can be compared all the same, but `compare` will rightly say that the lines differ, and the
+The file "Currents around" is not public yet, because whoever has it could lock it on the live subnet and get in without any work. We ourselves enter only a smaller one of its kind. Its hash and all
+its answers are in the record. Until it is public your second validator races without it. Questions, truths and scores can be compared all the same, but `compare` will rightly say that the lines differ, and the
 other files are paid by a few more nights.
 
 ## What we could not show
