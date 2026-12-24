@@ -140,7 +140,7 @@ And `lastping lock` refuses a file that breaks a rule or takes too long.
 | 0 | you lock |
 | 1 | your file answers its first night |
 | 8 | five nights are finished. If your file needed at least 2% less sea than the best file before it, it is on the line and paid ([the exact rule](design.md#the-line-of-champions)) |
-| later | not yet? It stays in the race. All nights since its lock count, and with every new one luck matters less |
+| later | not yet? It stays in the race. All nights since its lock count, the newest thirty when there are more, and with every new one luck matters less |
 
 What stands on the chain at midnight UTC counts for the coming night. If you write two locks on one day, only the later one takes part.
 

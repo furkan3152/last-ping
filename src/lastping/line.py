@@ -11,7 +11,7 @@ import bisect
 import dataclasses
 import math
 
-from .config import EXAM_DAYS, FULL_PAY, HALF_LIFE_DAYS, HORIZONS, MARGIN, PAY_DAYS, RACE_FILES, TRUTH_DELAY_H
+from .config import EXAM_DAYS, FULL_PAY, HALF_LIFE_DAYS, HORIZONS, MARGIN, PAY_DAYS, RACE_FILES, RACE_NIGHTS, TRUTH_DELAY_H
 from .sources import midnight
 
 LAST_TRUTH = HORIZONS[-1] * 3600                             # seconds from the midnight of a night to its last truth, a midnight again
@@ -34,7 +34,7 @@ class Entry:
 @dataclasses.dataclass(frozen=True)
 class Verdict:
     status: str             # "base", "waiting", "champion" or "failed"
-    days: tuple = ()        # the nights since its lock on which it has answered. For a champion: those that opened the line
+    days: tuple = ()        # the nights since its lock on which it has answered, the newest thirty. For a champion: those that opened the line
     ratio: float = None     # search area compared with the best file before it
     against: str = None     # key of that file
     asks: float = None      # so much less sea has to be there
@@ -87,7 +87,8 @@ def _race(key, before, scores, days):
     """Where a file stands after `days`, the nights since its lock.
 
     It is in when it needs 2% less sea than the best file before it, over all these nights and five at least. Not over the latest five: they
-    come round again every night, and a file that is too small would only have to wait until it is lucky.
+    come round again every night, and a file that is too small would only have to wait until it is lucky. When there are more than thirty, the
+    newest thirty count. Otherwise a file could spoil its first nights on purpose, never get in, and stand in the way of others for years.
 
     A night without a valid answer does not count, because even a good file can be too slow once on a busy machine. Five of them in a row, and
     it is out."""
@@ -95,7 +96,7 @@ def _race(key, before, scores, days):
     silent = max(set(days) - set(nights), default=None)
     if len(days) >= EXAM_DAYS and not set(days[-EXAM_DAYS:]) & set(nights):
         return Verdict("failed", tuple(nights), note=f"no valid answer for {EXAM_DAYS} nights, the last on {silent}", silent=silent)
-    ratio = against = asks = None
+    nights, ratio, against, asks = nights[-RACE_NIGHTS:], None, None, None
     if len(nights) >= EXAM_DAYS:
         missing, gap, against = _bar(key, before, scores, nights)
         ratio, asks = math.exp(gap), 1 - math.exp(gap - missing)

@@ -74,6 +74,11 @@ test("the older cases on the page are those of docs/evidence.md", () => {
     + "In two of the five the guess from its speed was as good as our map or better, in a third one on the first day only. "), "site/index.html says something else");
 });
 
+test("the glider on the page is the one of docs/evidence.md", () => {
+  const [, stayed, , ours] = read("docs/evidence.md").split("## A glider that could not dive").at(-1).match(/^\| 48 hours \| \d+ \| (\d+) km \| (\d+) km \| (\d+) km \|/m);
+  assert.ok(read("site/index.html").includes(`After two days the middle of our map was typically ${ours} km off, its last known place ${stayed} km.`));
+});
+
 test("a buoy without a map is told why, also when the reason has gone in the meantime", () => {
   const buoy = { code: "41044", i: null }, places = step => Array.from({ length: 65 }, (_, k) => [k * 3600, 21.7 + Math.max(0, k - 55) * 0.01 + Math.min(k, 55) * step, -58.6]);
   assert.equal(noMap({ ...buoy, why: "stranded" }), "No map for buoy 41044: it hardly moves.");
@@ -106,6 +111,8 @@ test("a file in the race: over how many nights, what it still needs, and which n
   assert.equal(inTheRace(e(23, { ratio: 1.0000001, asks: 0.0185 }), "Past winds"), "In the race for 23 nights, over all of them no less sea than Past winds, 1.9% needed");
   assert.equal(inTheRace(e(6, { ratio: 0.97, asks: 0.02, why: "no valid answer on 2027-01-07" }), "Strong formula"),
     "In the race for 6 nights, over all of them 3.0% less sea than Strong formula, 2% needed. No valid answer on 7 January");
+  const most = +read("src/lastping/config.py").match(/^RACE_NIGHTS = (\d+)/m)[1], old = { ...e(0), days: Array(most).fill("2027-01-05"), ratio: 0.9852, asks: 0.02 };     // the record keeps the newest thirty
+  assert.equal(inTheRace(old, "Strong formula"), `In the race for ${most} nights or more, over the newest ${most} of them 1.5% less sea than Strong formula, 2% needed`);
 });
 
 test("whose answers stand behind the vote of a validator", () => {

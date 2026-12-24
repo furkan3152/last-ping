@@ -103,6 +103,16 @@ def test_waiting_brings_no_luck():
     assert inside[10] < 60 and inside[60] <= inside[10] + 12
 
 
+def test_a_file_that_is_bad_on_purpose_at_first_is_no_wall_for_ever():
+    """The tenth attack. `wall` spoils its first five nights, so that it cannot get in, and from then on it is as good as the honest file behind it."""
+    s = {d: {"starter": 8.0, "wall": 11.0 if i < 5 else 7.96, "honest": 7.96, "better": 7.93} for i, d in enumerate(DAYS)}
+    race = [START, entry("wall"), entry("honest", 4), entry("better", 9)]
+    v = [run(race, s, today=k)[0] for k in (33, 34)]
+    assert [x["wall"].status for x in v] == ["waiting", "champion"] and list(v[1]["wall"].days) == DAYS[5:35]        # its newest thirty nights
+    assert {x["honest"].status for x in v} == {"waiting"} and v[0]["honest"].against == v[1]["honest"].against == "wall"
+    assert v[0]["better"].status == "champion" and list(v[0]["better"].days) == DAYS[10:15]                          # it stops nobody who is better
+
+
 def test_who_is_on_the_line_stays_there():
     s = {d: {"starter": 8.0, "a": 7.9 if i < 5 else 8.3} for i, d in enumerate(DAYS)}
     v, p = run([START, entry("a")], s)

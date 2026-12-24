@@ -56,7 +56,7 @@ three times.
 ## The line of champions
 
 **Getting in.** A miner locks a file. From the next midnight on it answers every night. It is on the line as soon as it has five nights behind it and needs at
-least 2% less sea than the best file before it, over all nights since its lock. Until then it stays in the race and is compared again every night.
+least 2% less sea than the best file before it, over all nights since its lock, the newest thirty when there are more. Until then it stays in the race and is compared again every night.
 The order is the order on the chain: block, then place inside the block. What stands on the chain at the last block before midnight UTC counts for the
 coming night, so every validator sees the same locks, whenever it looks.
 
@@ -64,12 +64,16 @@ coming night, so every validator sees the same locks, whenever it looks.
 Then it would stand in front of everybody who came after it, and take a part of their pay. That was our rule until the evening of 24 December, and it was
 [the ninth attack](evidence.md#attacks-that-got-through). Over all nights, luck wears off.
 
+**Nobody can spoil the race.** And why not more than thirty? A file could answer badly on purpose on its first nights. It would never get in, and for years it would stand in front of everybody who comes later and is no better.
+That was [the tenth attack](evidence.md#attacks-that-got-through).
+
 **No file is a wall.** Our own files ask for the whole 2%. A miner's file on the line asks the next one for as much as it brings itself on the same nights, and for 2% at most. So a copy that slipped in while its
 original was silent holds up nobody who brings more, and neither does a lucky file. A file that has answered on fewer than half of these nights asks for nothing at all, or it would hold up others without working.
 
 **No copy gets in before its original.** Whoever wants to be on the line also has to need 0.2% less sea than every file that is still waiting before it, on the nights that both have answered. A copy cannot do that.
 Without this rule it would have a chance: a copy that was locked a day later has a day less behind it, and if that day was a bad one, it has its 2% sooner than the original. A better file is no copy, so it passes.
-That is why a file that waits stops nobody but its own copies.
+So a file that waits stops only those who are no better than it. One small hole is still open: when the original has no valid answer on two of its first five nights, somebody else's
+slightly improved copy can get in before it ([attack 11](evidence.md#attacks-that-got-through)).
 
 **Three files at most.** A miner can have three files in the race, the newest three. A file needs about eight days until its five nights are known. So whoever
 locks more often than every third day throws out their own files before they can get in. A newer lock counts from the next midnight on here too, and it never touches a race
@@ -156,7 +160,9 @@ at home says it plainly: below 2%, do not lock.
 | Copy the champion | The step is zero | Rehearsal: +0.0%, unpaid. Also on a private chain |
 | Lock a file early that is a little too small, and wait until it is lucky | All nights since the lock count, so waiting brings no luck | [table](evidence.md#attacks-that-got-through): a file with 1.4% gets in 4 times in 40. Until the evening of 24 December it was 40 |
 | Copy a file that is about to get in, and hope that it misses a night | Whoever comes later has to be better than every file that waits before it | [table](evidence.md#attacks-that-got-through): 0. Before 24 December the copy would have been paid |
-| Keep a weak file waiting, so that a better one of somebody else does not get past it | A file that waits stops nobody but its own copies | [table](evidence.md#attacks-that-got-through): the better one gets its whole pay |
+| Keep a weak file waiting, so that a better one of somebody else does not get past it | A file that waits stops only those who are no better | [table](evidence.md#attacks-that-got-through): the better one gets its whole pay |
+| Answer badly on purpose on the first nights, never get in, and stand in front of all who come later | At most the newest thirty nights count | [table](evidence.md#attacks-that-got-through): it gets in itself on its 35th night. For some hours on 24 December nobody would have got past it for years |
+| Improve somebody's file by a little, and get in before it when it misses two of its first nights | **Nothing yet.** The original gets in all the same, and is paid for its own part | [table](evidence.md#attacks-that-got-through): the copy earns 1.4 days of the pool in 90 days, the original 3.1 instead of 3.4 |
 | Let the best file miss five nights, and bring a weak one onto the line meanwhile, as a wall against better ones | A file on the line asks for no more than it brings itself | [table](evidence.md#attacks-that-got-through): 0. Before 24 December the cheat would have got the pay of an honest file |
 | Bring twenty copies onto the line that answer on one night of five each, so that a newcomer has to beat twenty lucky nights | A file asks for as much as it brings itself, and for nothing if it was silent on most nights | [table](evidence.md#attacks-that-got-through): an honest file gets in after 5 nights instead of 11 |
 | Change every number by 1%, so that it looks like a new file | The step is zero | Rehearsal: +0.3%, unpaid |

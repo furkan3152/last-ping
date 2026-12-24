@@ -99,6 +99,22 @@ def test_a_file_that_is_too_small_gains_nothing_by_waiting():
         assert now <= 2 and inside() >= 9 and honest() < 0.85 * earned                      # the hole in our eighth rule
 
 
+def test_a_file_that_spoils_its_first_nights_does_not_stand_in_the_way_for_ever():
+    """It is as good as our public recipe and cannot get in, because all its nights count. Those behind it that are no better waited for years."""
+    games = [cheats.wall(90, seed) for seed in range(4)]
+    first = lambda: {cheats.waited(*game, "first") for game in games}
+    assert first() == {35}                                                                  # five bad nights and thirty good ones
+    with cheats.other_rules(RACE_NIGHTS=10 ** 6):
+        assert first() == {cheats.math.inf} == {cheats.waited(*game, "second") for game in games}          # the hole in our ninth rule
+
+
+def test_an_improved_copy_earns_more_than_it_should_when_the_original_misses_nights():
+    """Still open, and docs/evidence.md says so. If this fails because it earns nothing any more, take the sentence out."""
+    games = [cheats.improved(60, seed) for seed in range(6)]
+    copy, original = (sum(cheats.pool_days(*game, cheats.line.pay, k) for game in games) / 6 for k in ("second", "first"))
+    assert 0.5 < copy < 2.5 < 0.95 * original + 0.5
+
+
 def test_luck_behind_a_small_step_earns_little():
     """A file that brings 2.5% asks the next one for 2%, and on its bad nights for less. That is the price for a bar that no silent file can raise."""
     for seed in 0, 2:

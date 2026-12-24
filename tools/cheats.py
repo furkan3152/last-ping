@@ -238,6 +238,42 @@ def sleeper(nights, seed, less=0.014, good=0.035):
     return [line.Entry("ours", "ours", 0, 0, 0, True), *(line.Entry(k, k, noon(n), n + 1, 0) for k, (n, _) in files.items())], scores, days
 
 
+def two_files(nights, seed, first, second, later):
+    """Two files with their own luck, about 0.7% from night to night. The second one is locked `later` days after the first. Each is a function that
+    gives its lead on night n of its own, or None where it has no answer."""
+    import numpy as np
+
+    days = [dt.date(2027, 1, 1) + dt.timedelta(days=k) for k in range(nights)]
+    noon = lambda k: dt.datetime(2026, 12, 31, 12, tzinfo=dt.timezone.utc).timestamp() + 86400 * k
+    luck, files = np.random.default_rng(seed).normal(0, 0.0073, (nights, 3)), (("first", 0, first), ("second", later, second))
+    scores = {d: {"ours": 8.0 + luck[n, 0]} for n, d in enumerate(days)}
+    for i, (name, start, lead) in enumerate(files, 1):
+        for n, d in enumerate(days[start:]):
+            if lead(n) is not None:
+                scores[d][name] = 8.0 - lead(n) + luck[start + n, i]
+    return [line.Entry("ours", "ours", 0, 0, 0, True), *(line.Entry(k, k, noon(n), n + 1, 0) for k, n, _ in files)], scores, days
+
+
+def wall(nights, seed, less=0.038, good=0.03):
+    """`first` is a file that anybody can make with our public recipe, 3.8% better than ours. On its first five nights it needs seven times more sea on purpose,
+    so it cannot get in. From then on it answers as well as it can, and stands in front of `second`, an honest file with 3%."""
+    return two_files(nights, seed, lambda n: -2.0 if n < 5 else -math.log(1 - less), lambda n: -math.log(1 - good), 5)
+
+
+def improved(nights, seed, less=0.025, more=0.008):
+    """`first` is an honest file with 2.5%. It has no valid answer on two of its first five nights. As soon as it is public somebody improves it by 0.8% and
+    locks that. The two share their luck, they differ by about 0.4% from night to night."""
+    import numpy as np
+
+    entries, scores, days = two_files(nights, seed, lambda n: -math.log(1 - less), lambda n: 0.0, 1)
+    dice = np.random.default_rng(seed + 10 ** 6)
+    for d in days[1:]:
+        scores[d]["second"] = scores[d]["first"] + math.log(1 - more) + dice.normal(0, 0.004)
+    for k in dice.choice(EXAM_DAYS, 2, replace=False):
+        del scores[days[k]]["first"]
+    return entries, scores, days
+
+
 def full_price(key, before, scores, nights):
     """What a file on the line asked for until 24 December: 2%, whatever it brings itself."""
     return math.log(1 - line.MARGIN)
@@ -270,10 +306,10 @@ def won_by_luck(entries, scores, days):
     return sum(x.status == "champion" for key, x in v.items() if key != "first"), sum(total.values()), first
 
 
-def waited(entries, scores, days):
-    """The nights that the honest file needed until it was on the line."""
-    v = line.decide(entries, scores, days)["honest"]
-    return sum(d <= v.days[-1] and "honest" in scores[d] for d in days) if v.status == "champion" else math.inf
+def waited(entries, scores, days, name="honest"):
+    """The nights that a file needed until it was on the line."""
+    v = line.decide(entries, scores, days)[name]
+    return sum(d <= v.days[-1] and name in scores[d] for d in days) if v.status == "champion" else math.inf
 
 
 def is_cheat(e):
@@ -352,7 +388,7 @@ def main():
                              ((0.019, 0.023, 0.0245), "If it stopped everybody who is not half a percent better", 0.005)):
         print(f"\n| An honest file with {less[1]:.1%} less sea, {a.nights} nights. A cheat has one with {less[0]:.1%} that waits and is silent on two nights of five, "
               f"and locks the honest one again, now with {less[2]:.2%} | the honest file | the cheat |\n|---|--:|--:|")
-        for text, twin in (text, twin), ("**It stops only its own copies, our rule now**", line.TWIN):
+        for text, twin in (text, twin), ("**It stops only those who are no better, our rule now**", line.TWIN):
             with other_rules(TWIN=twin):
                 print(f"| {text} | " + " | ".join(f"{pool_days(*guard(a.nights, less=less), line.pay, k):.2f} days of the pool" for k in ("honest", "taken")) + " |")
 
@@ -365,7 +401,7 @@ def main():
 
     print("\n| Twenty copies of the best file are on the line, each trained again, and each answers on one night of five. An honest file that is 3% better gets in after "
           "| nights, the middle of 12 tries | the longest |\n|---|--:|--:|")
-    for text, rules in ("Every file on the line asks for 2%, our rule before", {"_asks": full_price, "PRESENT": 0}), ("**It asks for as much as it brings itself, and for nothing if it was silent on most nights, our rule now**", {}):
+    for text, rules in ("Every file on the line asks for 2%, our rule before", {"_asks": full_price, "PRESENT": 0, "RACE_NIGHTS": 10 ** 6}), ("**It asks for as much as it brings itself, and for nothing if it was silent on most nights, our rule now**", {}):
         with other_rules(**rules):
             nights = sorted(waited(*part_time(150, seed=seed)) for seed in range(12))
             print(f"| {text} | {(nights[5] + nights[6]) / 2:g} | {nights[-1]} |")
@@ -383,6 +419,22 @@ def main():
             games = [sleeper(90, seed) for seed in range(40)]
             inside = sum(line.decide(*game)["small"].status == "champion" for game in games)
             print(f"| {text} | {inside} times | {sum(pool_days(*game, line.pay, 'honest') for game in games) / len(games):.2f} days of the pool |")
+
+    print("\n| A file that is 3.8% better than ours spoils its first five nights on purpose, so it cannot get in, and stands in front of all who come after it. Five nights after it "
+          "comes an honest one, 3% better. 200 nights, 20 tries | it gets in after | the honest file |\n|---|--:|--:|")
+    for text, rules in ("All nights since the lock decide, our rule for some hours", {"RACE_NIGHTS": 10 ** 6}), ("**The newest thirty at most, our rule now**", {}):
+        with other_rules(**rules):
+            games = [wall(200, seed) for seed in range(20)]
+            print(f"| {text} | " + " | ".join(" to ".join(f"{x:g}" if x < math.inf else "never" for x in sorted({f(waited(*game, k) for game in games) for f in (min, max)}))
+                                              for k in ("first", "second")) + " |")
+
+    games = [improved(90, seed) for seed in range(40)]
+    earn = lambda k, games: f"{sum(pool_days(*game, line.pay, k) for game in games) / len(games):.2f} days of the pool"
+    alone = [([e for e in entries if e.key != "second"], *rest) for entries, *rest in games]
+    print("\n| Still open: an honest file with 2.5% has no valid answer on two of its first five nights. Somebody improves it by 0.8% and locks that a day later. 90 nights, 40 tries | "
+          "\n|---|--:|")
+    print(f"| The improved copy gets in | {sum(line.decide(*game)['second'].status == 'champion' for game in games)} times |\n| and earns | {earn('second', games)} |")
+    print(f"| The honest file earns | {earn('first', games)} |\n| Without the copy it would earn | {earn('first', alone)} |")
 
 
 if __name__ == "__main__":

@@ -68,11 +68,11 @@ export function foundSilent({ asked, returned, inside, since }, replay) {
     : `Since ${date(since)}, ${asked} ${asked === 1 ? "has" : "have"} been found silent, ${returned || "and none"} of them ${returned > 1 ? "have" : "has"} been heard again so far${good}`;
 }
 
-// A file that waits. All nights since its lock count, a night without an answer does not.
+// A file that waits. All nights since its lock count, the newest thirty at most (RACE_NIGHTS in src/lastping/config.py). A night without an answer does not.
 export function inTheRace({ days, ratio, asks, why }, best) {
-  const n = days.length, less = 1 - ratio, missed = why && `. ${why[0].toUpperCase()}${why.slice(1).replace(/\d{4}-\d\d-\d\d/, d => date(d))}`;
-  return `In the race${n ? ` for ${n} ${n === 1 ? "night" : "nights"}` : ", the first night is still to come"}`
-    + (ratio ? `, over all of them ${less < 0.0005 ? "no" : `${(100 * less).toFixed(1)}%`} less sea than ${best}, ${Math.ceil(1000 * (asks ?? 0.02) - 1e-6) / 10}% needed` : ". It needs at least five") + (missed || "");
+  const n = days.length, full = n >= 30, less = 1 - ratio, missed = why && `. ${why[0].toUpperCase()}${why.slice(1).replace(/\d{4}-\d\d-\d\d/, d => date(d))}`;
+  return `In the race${n ? ` for ${n} ${n === 1 ? "night" : "nights"}${full ? " or more" : ""}` : ", the first night is still to come"}`
+    + (ratio ? `, over ${full ? `the newest ${n}` : "all"} of them ${less < 0.0005 ? "no" : `${(100 * less).toFixed(1)}%`} less sea than ${best}, ${Math.ceil(1000 * (asks ?? 0.02) - 1e-6) / 10}% needed` : ". It needs at least five") + (missed || "");
 }
 
 // The seal that a validator has written to the chain for its newest night.

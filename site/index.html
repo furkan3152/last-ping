@@ -107,7 +107,7 @@
     <dl>
       <div><dt>Weather services</dt><dd>Storms and ships tear weather buoys off their anchors. The thing weighs tonnes and is worth going for, but the ship needs a day or two. It has to steer for where the buoy will be.</dd></div>
       <div><dt>Fishing fleets</dt><dd>When the satellite buoy on a raft or on lost gear stops answering, the boat can steer for where it is today, not for where it was yesterday.</dd></div>
-      <div><dt>Ocean robots</dt><dd>A float or a glider that lost its link may drift at the surface like a buoy. Its team loads the track and gets an area to sail to. We have not tested one yet.</dd></div>
+      <div><dt>Ocean robots</dt><dd>A float or a glider that lost its link may drift at the surface like a buoy. Its team loads the track and gets an area to sail to. We tested one glider that drifted for four months in 2026. After two days the middle of our map was typically 16 km off, its last known place 33 km. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md#a-glider-that-could-not-dive">The glider</a></dd></div>
     </dl>
     <p class="note">These are the people we are building for. None of them is a customer yet.</p>
     <div class="spread">
@@ -128,7 +128,7 @@
 
   <section id="champions" aria-labelledby="champions-title">
     <h2 id="champions-title">Champions</h2>
-    <p class="wide">A new file must need at least 2% less sea than the best file before it, over all nights since it was locked, five at least. Then that step is paid: the more sea it saves, the more it earns, and a quarter less sea earns everything. The pay for a step halves with every 30 days of pay, and the same step is never paid twice. Nobody lives on old work.</p>
+    <p class="wide">A new file must need at least 2% less sea than the best file before it, over all nights since it was locked, at least five and at most the newest thirty. Then that step is paid: the more sea it saves, the more it earns, and a quarter less sea earns everything. The pay for a step halves with every 30 days of pay, and the same step is never paid twice. Nobody lives on old work.</p>
     <div id="lines"></div>
     <div id="voters" class="voters" hidden></div>
   </section>
@@ -159,7 +159,7 @@ lastping verify <span id="check-night">2026-12-23</span></code></pre>
 <footer>
   <p><a href="video.html">Film, under three minutes</a>, <a href="https://github.com/furkan3152/last-ping/blob/main/docs/pitch.pdf">slides</a>, <a href="https://github.com/furkan3152/last-ping">code</a>, <a href="https://github.com/furkan3152/last-ping-record">public record</a></p>
   <p>Buoys: NOAA OSMC. Winds: NOAA GFS. Currents: HYCOM ESPC-D-V02 and NOAA AOML. Coastline: Natural Earth, simplified. Not to be used for navigation.</p>
-  <p>Last Ping knows objects, not people. It has been tested on drifting buoys, not on boats or persons.</p>
+  <p>Last Ping knows objects, not people. It has been tested on drifting buoys and one glider, not on boats or persons.</p>
   <p id="updated"></p>
 </footer>
 <script src="vendor/internmap.min.js"></script><script src="vendor/d3-array.min.js"></script><script src="vendor/d3-geo.min.js"></script><script src="vendor/d3-contour.min.js"></script><script src="vendor/topojson-client.min.js"></script>
