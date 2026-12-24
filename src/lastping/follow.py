@@ -52,9 +52,9 @@ def newest(record):
 
 
 def _nights(record):
-    """The nights with maps of buoys adrift, oldest first."""
+    """The nights with maps of buoys adrift, oldest first. One whose note is gone is about to be asked once more."""
     for night in record.nights():
-        rows = record.read(f"nights/{night}/adrift.json")
+        rows = record.night(night) and record.read(f"nights/{night}/adrift.json")
         if rows:
             if any(np.shape(row["maps"])[1] > COMPONENTS for row in rows):
                 raise ValueError("a map has more ellipses than a file can draw")           # it would fill the memory of whoever checks a stranger's record

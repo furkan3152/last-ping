@@ -296,3 +296,40 @@ def test_verify_sees_when_these_files_say_something_else(sea):
     page = record.read("index.json")
     record.write("index.json", {**page, "adrift": {k: v for k, v in page["adrift"].items() if k != "watch"}})
     assert wrong() == []                                                                     # a record from before these files
+
+
+def test_false_files_are_seen_without_a_word_in_the_index(sea):
+    """Whoever leaves out that these files are there must not get away with it."""
+    record, ocean = sea
+    for day in (0, 1):
+        one_pass(record, ocean, day)
+    page, wrong = record.read("index.json"), lambda: whole(record, log=quiet)
+    record.write("index.json", {**page, "adrift": {k: v for k, v in page["adrift"].items() if k != "watch"}})
+    assert wrong() == []
+    feed, one = record.root / "watch/feed.xml", record.root / "watch/42057.geojson"
+    right = feed.read_bytes()
+    feed.write_bytes(right.replace(b"inside the 90% area", b"outside the 90% area", 1))
+    assert len(wrong()) == 1
+    feed.write_bytes(right)
+    one.write_bytes(one.read_bytes().replace(b'"gets_new_maps":true', b'"gets_new_maps":false', 1))
+    assert len(wrong()) == 1
+    feed.unlink()
+    assert len(wrong()) == 1                                                                 # nothing but a false map is left
+    one.unlink()
+    assert wrong() == []
+
+
+def test_a_night_that_is_asked_once_more_is_left_out_until_then(sea):
+    """The job takes its note away first, and then a source may be late. A check over the web does not see such a night at all."""
+    record, ocean = sea
+    for day in (0, 1):
+        one_pass(record, ocean, day)
+    before, note = [record.body(name) for name in ("watch/feed.xml", "watch/42057.geojson")], record.root / f"nights/{FIRST + dt.timedelta(days=1)}/night.json"
+    body = note.read_bytes()
+    note.unlink()
+    publish(record, None, now=when(1, 7), log=quiet)
+    assert record.read("index.json")["adrift"].get("watch") and [e[0].split("nights/")[1] for e in entries(record)] == [f"{FIRST}/adrift.json#42057-24", f"{FIRST}/adrift.json#42057"]
+    assert features(record)[-1]["properties"]["last_ping_utc"] == f"{FIRST}T05:00:00Z" and whole(record, log=quiet) == []
+    note.write_bytes(body)
+    publish(record, None, now=when(1, 8), log=quiet)
+    assert before == [record.body(name) for name in ("watch/feed.xml", "watch/42057.geojson")] and whole(record, log=quiet) == []

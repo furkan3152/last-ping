@@ -278,14 +278,15 @@ class Check:
         other = [k for k in ours if not _alike(ours[k], page.get(k))]
         if not self.say(not other, "the page shows these numbers"):
             self.log(f"      it was made at {page.get('updated_at')} and says something else about: {', '.join(other)}")
-        if (page.get("adrift") or {}).get("watch"):                          # an older record does not have these files yet
-            self.careful("what others can follow", self._followed)
+        self.careful("what others can follow", lambda: self._followed((page.get("adrift") or {}).get("watch")))
         if self.record.has("status.svg"):
             self.say(self.record.body("status.svg").decode() == follow.picture(page), "the small picture says the same as the page")
 
-    def _followed(self):
-        """The maps and the feed of the buoys adrift, which the software of others reads, follow from the record."""
+    def _followed(self, told):
+        """The maps and the feed of the buoys adrift, which the software of others reads, follow from the record. `told`: the index says that they are there."""
         now, newest = self.record.read("adrift/now.json", []), follow.newest(self.record)
+        if not told and not any(map(self.record.has, ["watch/feed.xml", *(f"watch/{code}.geojson" for code in newest)])):
+            return                                                               # an older record does not have these files yet
         other = [code for code, (_, row) in newest.items()
                  if not _alike(json.loads(follow.geojson(row, now)), self.record.read(f"watch/{code}.geojson"), 2e-5)]
         if self.record.body("watch/feed.xml").decode() != follow.feed(self.record):
