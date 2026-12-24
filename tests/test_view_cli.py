@@ -12,7 +12,7 @@ import pytest
 from test_runner import simple
 from test_validator import FIRST, N, Ocean, quiet, when
 
-from lastping import cli, sources, validator
+from lastping import check, cli, sources, validator
 from lastping.cli import main
 from lastping.kit.dataset import Dataset
 from lastping.record import Record
@@ -33,7 +33,8 @@ def published(tmp_path_factory):
     for part in validator, cli:                                        # these files are so small that a hiccup counts more than their work
         patch.setattr(part, "MAX_PACE", 1000.0)
     patch.setattr(validator, "BASES", ("starter", "plain", "strong"))
-    patch.setattr(validator, "MIN_CASES", 60)
+    for part in validator, check:
+        patch.setattr(part, "MIN_CASES", 60)
     patch.setattr(cli, "_now", lambda: when(3, 7))
     record, ocean = Record(folder / "record"), Ocean()
     for day in range(4):

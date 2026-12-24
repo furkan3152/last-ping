@@ -138,7 +138,7 @@ def test_no_copy_ever_overtakes_an_original_that_answers_on_most_nights():
     assert got_in > 200
 
 
-@pytest.mark.parametrize("silent", [lambda k: k % 5 == 0, lambda k: k % 5 < 3, lambda k: k % 5 < 4])
+@pytest.mark.parametrize("silent", [lambda k: k % 5 == 0, lambda k: k % 5 < 2])
 def test_a_champion_that_is_silent_on_its_weak_nights_does_not_raise_the_bar(silent):
     """Each file is compared with it on the nights that both have answered, and on no others."""
     weak = lambda k: 0.04 if silent(k) else 0.0
@@ -149,6 +149,30 @@ def test_a_champion_that_is_silent_on_its_weak_nights_does_not_raise_the_bar(sil
     v, _ = run([START, entry("a", 0), entry("better", 12)], s, today=18)
     assert v["a"].status == "champion" and v["better"].status == "champion" and v["better"].against == "a"
     assert v["better"].ratio == pytest.approx(math.exp(-0.021))
+
+
+def test_a_file_on_the_line_asks_for_as_much_as_it_brings_itself():
+    """`weak` got in while `a` was silent. It brings 1.2%, so it cannot ask for 2%, or nobody below 3.2% would get past it."""
+    s = {d: {"starter": 8.0, "a": 7.9, "weak": 7.888, "short": 7.8772, "good": 7.8755} for d in DAYS}
+    for d in DAYS[10:15]:
+        del s[d]["a"]
+    v, _ = run([START, entry("a", 0), entry("weak", 9), entry("short", 20), entry("good", 20, index=1)], s)
+    assert v["weak"].status == "champion" and v["weak"].against == "starter"
+    assert v["short"].status == "waiting" and v["short"].against == "weak" and v["short"].asks == pytest.approx(0.012, abs=1e-4)
+    assert v["good"].status == "champion" and v["good"].against == "weak" and v["good"].ratio == pytest.approx(math.exp(-0.0125))
+    v, _ = run([START, entry("a", 0), entry("good", 20), entry("better", 30)], {d: {**x, "better": 7.856} for d, x in s.items()})
+    assert v["better"].status == "waiting" and v["better"].asks == pytest.approx(0.02)                # and never for more than 2%
+
+
+@pytest.mark.parametrize("nights, inside", [(1, False), (2, False), (3, True), (5, True)])
+def test_a_file_on_the_line_that_misses_most_nights_holds_up_nobody(nights, inside):
+    """Not even its own copy. Otherwise twenty files that each answer now and then would ask for 2% on the worst night and not over five."""
+    s = flat(starter=8.0, a=7.8, copy=7.8)
+    for k in range(10, 40):
+        if k % 5 < nights:
+            del s[DAYS[k]]["a"]
+    v, p = run([START, entry("a", 0), entry("copy", 10)], s)
+    assert (v["copy"].status == "champion") == inside == (p.get("copy", 0) > 0)              # paid for the nights that its original missed
 
 
 def test_only_a_file_that_would_be_in_keeps_its_place_and_only_with_answers_on_most_nights():
@@ -407,12 +431,14 @@ def test_five_nights_without_an_answer_and_a_file_is_out():
     assert run([START, entry("a")], s)[0]["a"].status == "champion"
 
 
-def test_a_champion_that_breaks_one_night_gets_the_starters_answer():
-    s = flat(starter=8.0, a=7.8)
+def test_a_night_without_an_answer_costs_a_file_on_the_line_one_night_of_its_pay():
+    """It adds nothing that night, so it counts like the best file before it, and not like our starter, which is far behind."""
+    s = flat(starter=8.0, strong=7.8, a=7.77, b=7.74)
+    race = [START, entry("strong", -50, index=1, base=True), entry("a"), entry("b", 3)]
+    a, b = (run(race, s)[1][k] for k in "ab")
     del s[DAYS[30]]["a"]
-    v, p = run([START, entry("a")], s)
-    assert v["a"].status == "champion"
-    assert p == {"a": pytest.approx(0.2 / FULL * 13 / 14)}
+    v, p = run(race, s)
+    assert v["a"].status == "champion" and p == {"a": pytest.approx(a * 13 / 14), "b": pytest.approx(b + a / 14)}
 
 
 @pytest.mark.parametrize("w", [0.013, 0.014, 0.017])

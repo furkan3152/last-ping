@@ -57,9 +57,44 @@ def test_a_weak_file_that_waits_stops_nobody_who_is_better():
     earned = lambda: [cheats.pool_days(*game, cheats.line.pay, k) for k in ("guard", "honest", "taken")]
     guard, honest, taken = earned()
     assert guard == taken == 0 and honest > 2.5
-    with cheats.other_rules(TWIN=1):
+    with cheats.other_rules(TWIN=cheats.line.MARGIN):
         guard, honest, taken = earned()
         assert guard == honest == 0 and taken > 2.5                                         # the hole in our repair
+
+
+def test_a_file_that_is_nearly_good_enough_stops_only_its_own_copies():
+    """It has 1.9% and is silent on two nights of five. The honest file is 0.4% better, so it is no copy."""
+    earned = lambda silent: cheats.pool_days(*cheats.guard(60, silent, (0.019, 0.023, 0.0245)), cheats.line.pay, "honest")
+    assert earned((0, 2)) == earned(()) > 1.8
+    with cheats.other_rules(TWIN=0.005):
+        assert earned((0, 2)) == 0                                                          # the hole in our fifth rule
+
+
+def test_the_best_file_gains_nothing_by_stepping_aside():
+    """While it was silent, a weak file of the same miner got onto the line, and from there it stopped everybody who was not 2% better still."""
+    earned = lambda *game: [cheats.pool_days(*cheats.aside(80, *game), cheats.line.pay, k) for k in ("honest", "taken")]
+    honest, taken = earned()
+    assert taken == 0 and honest > 0.55 * earned(False)[0]                                  # 1.3% of the 3.2% belong to the other file
+    with cheats.other_rules(_bars=cheats.full_price):
+        assert earned()[0] == 0 and earned()[1] > 1
+
+
+def test_part_time_copies_of_the_best_file_do_not_raise_the_bar():
+    """Each of them counted on the nights that it had answered, so twenty of them asked for 2% on the worst night and not over five."""
+    def nights():
+        games = [cheats.part_time(120, seed=seed) for seed in range(10)]
+        assert all(sum(v.status == "champion" for k, v in cheats.line.decide(*game).items() if k != "honest") == 21 for game in games)
+        return [cheats.waited(*game) for game in games]
+    assert sum(n == 5 for n in nights()) >= 8                                               # five nights are the least
+    with cheats.other_rules(_bars=cheats.full_price):
+        assert sum(n == 5 for n in nights()) <= 5
+
+
+def test_luck_behind_a_small_step_earns_little():
+    """A file that brings 2.5% asks the next one for 2%, and on its bad nights for less. That is the price for a bar that no silent file can raise."""
+    for seed in 0, 2:
+        inside, together, first = cheats.won_by_luck(*cheats.lucky(60, 0.025, files=100, seed=seed))
+        assert inside <= 5 and together < 0.2 * first
 
 
 def test_twins_that_take_turns_sell_a_step_only_once():

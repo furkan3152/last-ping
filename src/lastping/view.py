@@ -66,7 +66,7 @@ def board(record):
         v = line["verdicts"].get(e["key"], {})
         rows.append({k: e.get(k) for k in ("key", "hotkey", "block", "locked_at", "sha256", "url", "note")}
                     | {"base": bool(e.get("base")), "status": v.get("status") or e["status"],
-                       "days": v.get("days", []), "ratio": v.get("ratio"), "against": v.get("against"),
+                       "days": v.get("days", []), "ratio": v.get("ratio"), "against": v.get("against"), "asks": v.get("asks"),
                        "why": v.get("note", ""), "share": line["shares"].get(e["key"], 0.0),
                        "label": labels.get(e["key"]) or labels.get(e["hotkey"]) or {}})
     return {"replay": bool(record.read("start.json", {}).get("replay")), "nights": nights, "line": rows, "scores": scores,
