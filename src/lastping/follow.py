@@ -113,7 +113,7 @@ def feed(record):
     """An Atom feed, newest first. An entry never changes: its time is that of the pass that wrote its map or its mark into the record."""
     out = []
     for night, rows in _nights(record):
-        since = max(record.night(night)["built_at"], *(_utc(r["last"]) for r in rows))               # maps from before the time was written down
+        since = max(_utc(r["last"]) for r in rows)                               # maps from before the time was written down
         for row in rows:
             name, mark = f"{RECORD_URL}/nights/{night}/adrift.json#{row['code']}", row.get("later", {}).get("24")
             out.append((row.get("drawn") or since, name, row, None))

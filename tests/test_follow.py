@@ -192,7 +192,7 @@ def test_the_feed_ends_somewhere(sea, monkeypatch):
 
 
 def test_maps_from_before_these_files_are_told_too(sea):
-    """They do not say when they were drawn. It was not before the night was built, and not before the last report in the same list."""
+    """They do not say when they were drawn. It was not before the last report in the same list. The time of the night is no help, it can be asked once more."""
     record, ocean = sea
     one_pass(record, ocean, 0)
     row, = record.read(f"nights/{FIRST}/adrift.json")
@@ -200,6 +200,7 @@ def test_maps_from_before_these_files_are_told_too(sea):
     late = {**old, "code": "43412", "last": row["last"] + 7200, "later": {"24": {"after": 23.5, "xy": [1, 1], "inside": False, "miss": 9.0, "stayed": 12.0, "kept": 1.0}, "48": None}}
     record.write(f"nights/{FIRST}/adrift.json", [old, late])
     record.write("adrift/43412.json", record.read("adrift/42057.json"))
+    record.write(f"nights/{FIRST}/night.json", {**record.night(FIRST), "built_at": f"{FIRST}T18:56:50Z"})
     publish(record, None, now=when(1, 6.5), log=quiet)
     mark, a, b = entries(record)
     assert mark[1] == f"{FIRST + dt.timedelta(days=1)}T06:30:00Z" and "outside the 90% area" in mark[2]
