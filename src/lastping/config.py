@@ -41,7 +41,7 @@ ONE_QUESTION = 3.0             # on one question no file counts as more than thi
 
 # --- the file --------------------------------------------------------------------
 MAX_FILE_BYTES = 3 * 1024 * 1024
-MAX_SECONDS = 5.0
+MAX_PACE = 4.0                 # a file may take so many times as long as the yardstick on the same machine: about 5 seconds on a small server
 MAX_MEMORY_BYTES = 1024 ** 3
 DOWNLOAD_SECONDS = 60
 MAX_UNANSWERED = 0.01          # so many questions of a night may stay without a valid map

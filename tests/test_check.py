@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from test_validator import FIRST, FakeChain, Ocean, lock, quiet, run_once, when, world  # noqa: F401
 
-from lastping import check, validator
+from lastping import check, runner, validator
 from lastping.check import compare, verify
 from lastping.geo import move_km
 from lastping.locks import seal
@@ -17,18 +17,25 @@ from lastping.sources import Reports, SourceNotReady
 
 
 def test_too_slow_has_to_be_true(world, monkeypatch):
-    """The five seconds are a rule for the validator's machine, and whoever checks may have an old laptop. So the pace of the other files tells."""
+    """The limit is a multiple of what our own formula takes, so an old laptop can check it as well as a server.
+    And the seconds that the validator wrote down play no part in it."""
     record, ocean, chain, good = world
-    real, said, asked = validator.predict, [], []
+    real, said, times = validator.predict, [], {}
     chain.now = [lock("alice", good, -1, 20, 100)]
-    monkeypatch.setattr(validator, "predict", lambda path, x, **k: real(path, x) if path.read_bytes() != good
-                        else (_ for _ in ()).throw(validator.TooSlow("needs more than 5 seconds")))
+    monkeypatch.setattr(validator, "predict", lambda path, x, **k: dataclasses.replace(real(path, x), seconds=1000.0) if path.read_bytes() != good
+                        else (_ for _ in ()).throw(validator.TooSlow("whatever")))
     run_once(when(0, 6.5), record, ocean, chain, quiet)
-    monkeypatch.setattr(check, "predict", lambda path, x, seconds=5.0: asked.append(seconds) or real(path, x, seconds=seconds))
-    assert verify(record, FIRST, None, said.append) == ["alice-100: too slow, as the validator says"] and min(asked) >= 30
-    assert any("at the pace of the other files" in x for x in said)
-    monkeypatch.setattr(check, "predict", lambda path, x, seconds=5.0: (r := real(path, x)) and dataclasses.replace(r, seconds=r.seconds * (1 if path.read_bytes() != good else 1e4)))
-    assert verify(record, FIRST, None, quiet) == []                              # a file that really is slow
+    monkeypatch.setattr(runner, "predict", lambda path, x, seconds=60.0: dataclasses.replace(
+        real(path, x), seconds=times["laptop"] * (times["alice"] if path.read_bytes() == good else 1.0)))
+    for laptop in 0.3, 9.0:
+        times.update(laptop=laptop, alice=1.2)
+        assert verify(record, FIRST, None, said.append) == ["alice-100: too slow, as the validator says"]
+        assert any("alice-100 takes 1.2 times as long as strong here, 4 times are allowed" in x for x in said)
+        times["alice"] = 4.4                                                     # a file that really is slow
+        assert verify(record, FIRST, None, quiet) == []
+    monkeypatch.setattr(runner, "predict", lambda path, x, seconds=60.0: real(path, x) if path.read_bytes() != good
+                        else (_ for _ in ()).throw(validator.TooSlow("needs more than 60 seconds")))
+    assert verify(record, FIRST, None, quiet) == []
     note = record.night(FIRST)
     record.write(f"nights/{FIRST}/night.json", {**note, "broken": {"alice-100": "a map holds a value that is not a number"}})
     assert verify(record, FIRST, None, quiet) == ["alice-100: the validator says it gave no valid answer, here it gives one"]
@@ -65,7 +72,7 @@ def test_a_record_may_go_on_from_the_one_of_another_validator(world):
     record, ocean, chain, _ = world
     for day in range(6):
         run_once(when(day, 6.5), record, ocean, chain, quiet)
-    record.append("payments.jsonl", {**record.lines("payments.jsonl")[-1], "at": "2027-01-07T12:30:00Z", "nights": [], "hotkey": "second"})
+    record.append("payments.jsonl", {**record.lines("payments.jsonl")[-1], "at": "2027-01-07T12:30:00Z", "ok": False, "hotkey": "second"})
     assert verify(record, FIRST, None, quiet, chain) == []
 
 
@@ -76,9 +83,9 @@ def test_only_what_was_sent_is_called_a_payment(world, answer, words):
     chain.set_weights = lambda w: answer
     for day in (0, 4):
         run_once(when(day, 6.5), record, ocean, chain, quiet)
-    said, last = [], record.lines("payments.jsonl")[-1]["nights"][-1]
-    assert verify(record, dt.date.fromisoformat(last), None, said.append) == []
-    assert [x for x in said if words in x] and sum("sent at" in x or "worked out at" in x for x in said) == 1
+    said = []
+    assert [verify(record, night, None, said.append) for night in record.nights()[:2]] == [[], []]
+    assert sum(words in x for x in said) == sum("sent at" in x or "worked out at" in x for x in said) == 2      # one of them before the first result
 
 
 def test_verify_finds_what_was_changed(world):
@@ -149,10 +156,10 @@ def test_verify_compares_locks_and_payments_with_the_chain(world):
     chain.now = [lock("alice", good, -1, 20, 100), lock("copycat", good, -1, 21, 200, "https://example.org/gone")]
     for day in range(9):
         run_once(when(day, 6.5), record, ocean, chain, quiet)
-    said, last = [], FIRST + dt.timedelta(days=5)
-    check = lambda night: verify(record, night, None, said.append, chain)
+    doubts, last = [], FIRST + dt.timedelta(days=5)
+    check = lambda night: verify(record, night, None, quiet, chain, doubts=doubts)
     assert check(FIRST) == [] and check(last) == []
-    assert any("copycat-200: void, because the server answered 404" in x for x in said)
+    assert doubts == ["copycat-200: void, because the server answered 404"]      # only the miner and the validator can know that
     entries, sent = record.entries(), dict(chain.sent[-1])
     record.write("entries.json", [e for e in entries if e["key"] != "copycat-200"])
     assert check(FIRST) == check(last) == ["the lock of copycat in block 200 is in the record"]

@@ -1,3 +1,4 @@
+import dataclasses
 import datetime as dt
 import hashlib
 import json
@@ -78,6 +79,13 @@ class FakeChain:
         self.sent.append(w)
         return {"ok": True, "extrinsic": f"{len(self.sent)}-1", "hotkey": "owner"}
 
+    def last_block_before(self, moment):
+        return 1
+
+    def last_vote(self, hotkey, block=None):
+        """Every vote is a block of its own here."""
+        return len(self.sent) if block is None else block, self.clock
+
     def vote(self, hotkey, block):
         names = {uid: name for name, uid in self.members.items()}
         return {names[u]: v for u, v in self.sent[block - 1].items()} if hotkey == "owner" else {}
@@ -106,6 +114,7 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setattr(validator, "BASES", ("starter", "plain", "strong"))
     for part in validator, check:
         monkeypatch.setattr(part, "MIN_CASES", 60)
+    monkeypatch.setattr(validator, "MAX_PACE", 1000.0)                 # these files are so small that a hiccup counts more than their work
     good = simple(tmp_path / "good.onnx", (1, 5, 0, 24, 24, 0)).read_bytes()
     return Record(tmp_path / "record"), Ocean(), FakeChain({"https://example.org/good": good}), good
 
@@ -241,7 +250,7 @@ def test_a_night_waits_until_its_locks_are_read(world):
 def test_one_slow_night_does_not_throw_a_file_out(world, monkeypatch):
     record, ocean, chain, good = world
     real = validator.predict
-    monkeypatch.setattr(validator, "predict", lambda path, x: real(path, x) if "2027-01-03" not in str(now) or path.read_bytes() != good
+    monkeypatch.setattr(validator, "predict", lambda path, x, **k: real(path, x) if "2027-01-03" not in str(now) or path.read_bytes() != good
                         else (_ for _ in ()).throw(validator.BadModel("too slow")))
     chain.now = [lock("alice", good, 0, 20, 100)]
     for day in range(0, 11):
@@ -258,10 +267,10 @@ def test_a_slow_file_is_tried_three_times(world, monkeypatch):
     record, ocean, chain, good = world
     real, tries = validator.predict, []
 
-    def busy(path, x):
+    def busy(path, x, seconds=60):
         if path.read_bytes() != good:
             return real(path, x)
-        tries.append(1)
+        tries.append(seconds)
         if len(tries) % 3:
             raise validator.TooSlow("needs more than 5 seconds")
         return real(path, x)
@@ -270,6 +279,27 @@ def test_a_slow_file_is_tried_three_times(world, monkeypatch):
     chain.now = [lock("alice", good, -1, 20, 100)]
     run_once(when(0, 6.5), record, ocean, chain, quiet)
     assert "alice-100" in record.night(FIRST)["answers"] and len(tries) == 3
+
+
+def test_our_own_formula_sets_the_pace_and_runs_again_beside_a_slow_file(world, monkeypatch):
+    """Five seconds are nothing on one machine and a lot on another. Four times as long as our formula is the same everywhere."""
+    record, ocean, chain, good = world
+    real, limits, ours = validator.predict, [], iter([1.25, 2.0, 1.5])
+    strong = (validator.BASE_FILES / "strong.onnx").read_bytes()
+
+    def clock(path, x, seconds=60):
+        if path.read_bytes() == good:
+            limits.append(seconds)
+            raise validator.TooSlow("whatever")
+        run = real(path, x)
+        return dataclasses.replace(run, seconds=next(ours)) if path.read_bytes() == strong else run
+
+    monkeypatch.setattr(validator, "MAX_PACE", 4.0)
+    monkeypatch.setattr(validator, "predict", clock)
+    chain.now = [lock("alice", good, -1, 20, 100)]
+    run_once(when(0, 6.5), record, ocean, chain, quiet)
+    assert limits == [5.0, 8.0, 6.0]
+    assert record.night(FIRST)["broken"] == {"alice-100": "takes more than 4 times as long as strong"}
 
 
 def test_an_own_buoy_does_not_win_a_night(world):

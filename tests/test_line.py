@@ -104,6 +104,34 @@ def test_a_night_that_the_champion_missed_opens_no_door_for_its_copy(missed):
     assert v["better"].status == "champion" and v["better"].against == "a"
 
 
+@pytest.mark.parametrize("missed", [[3], [5], [1, 4], [3, 8]])
+def test_a_night_that_the_original_missed_in_the_race_does_not_let_its_copy_overtake(missed):
+    """The original has to start its row again and the copy, locked a minute later, has not. It has to wait all the same."""
+    s = {d: {"starter": 8.0 + 0.05 * (i % 3), "a": 7.9 + 0.05 * (i % 3), "copy": 7.899 + 0.05 * (i % 3)} for i, d in enumerate(DAYS)}
+    for k in missed:
+        del s[DAYS[k]]["a"]
+    race = [START, entry("a", 0), entry("copy", 0, index=1)]
+    for today in range(5, 30):
+        v, p = run(race, s, today)
+        assert v["copy"].status == "waiting" and "copy" not in p
+    assert v["a"].status == "champion" and list(p) == ["a"]
+
+
+def test_only_a_file_that_would_be_in_keeps_its_place_and_only_with_answers_on_most_nights():
+    def got_in(a, b, missed):
+        s = {d: {"starter": 8.0, "a": a, "b": b} for d in DAYS}
+        for k in range(1, 40):
+            if missed(k):
+                del s[DAYS[k]]["a"]
+        return run([START, entry("a", 0), entry("b", 0, index=1)], s)[0]["b"].status == "champion"
+
+    now_and_then, mostly = (lambda k: k % 4 == 0), (lambda k: k % 5 > 1)
+    assert not got_in(7.90, 7.90, now_and_then)
+    assert got_in(7.90, 7.87, now_and_then)                     # 3% better than the one that keeps its place
+    assert got_in(7.99, 7.97, now_and_then)                     # that one would not be in anyway, so it is in nobody's way
+    assert got_in(7.90, 7.90, mostly)
+
+
 def test_the_three_newest_files_of_a_miner_are_in_the_race():
     s = flat(starter=8.0, **{k: 7.99 for k in "abcd"}, other=7.99)
     mine = [entry(k, i, "me") for i, k in enumerate("abcd")]
@@ -201,18 +229,41 @@ def test_twins_that_take_turns_cannot_sell_the_same_step_again():
 
 
 @pytest.mark.fading
-def test_who_brings_a_lost_step_back_gets_what_is_left_on_its_clock():
+def test_who_brings_a_lost_step_back_gets_what_has_not_been_paid_yet():
+    """Every bit of the way has a meter, which runs only on the nights when somebody is paid for that bit."""
     s = {d: {"starter": 8.0, "old": 7.9 if i < 12 else 8.0, "new": 7.9, "better": 7.85} for i, d in enumerate(DAYS)}
-    left = 0.5 ** (30 / 30)                                                       # the line first got there on the fifth night
-    v, p = run([START, entry("old"), entry("new", 20)], s, today=34)
-    assert v["new"].status == "champion" and p == {"new": pytest.approx(0.1 / FULL * left)}
-    v, p = run([START, entry("old"), entry("better", 29)], s, today=34)
-    assert v["better"].status == "champion" and p == {"better": pytest.approx(0.1 / FULL * left + 0.05 / FULL)}
+    lead = [0.1 * sum(k < 12 for k in range(max(0, i - 13), i + 1)) / min(14, i + 1) for i in range(40)]      # the mean of 14 nights sinks slowly
+    bits = (np.arange(1000) + 0.5) / 10000
+    paid = sum((np.array(lead[i]) >= bits).astype(int) for i in range(4, 25))                                 # from the fifth night of the old file
+    v, p = run([START, entry("old"), entry("new", 20)], s, today=25)
+    assert v["new"].status == "champion" and p == {"new": pytest.approx(0.1 / FULL * np.mean(0.5 ** (paid / 30)), rel=1e-3)}
+    _, p = run([START, entry("old"), entry("new", 20)], s, today=34)                                          # nine nights later
+    assert p == {"new": pytest.approx(0.1 / FULL * np.mean(0.5 ** ((paid + 9) / 30)), rel=1e-3)}
+    v, p = run([START, entry("old"), entry("better", 20)], s, today=25)
+    assert v["better"].status == "champion" and p == {"better": pytest.approx(0.1 / FULL * np.mean(0.5 ** (paid / 30)) + 0.05 / FULL, rel=1e-3)}
+
+
+@pytest.mark.fading
+def test_a_lead_that_did_not_last_does_not_use_up_the_pay_of_one_that_does():
+    s = {d: {"starter": 8.0, "short": 7.84 if i < 12 else 8.0, "lasting": 7.84} for i, d in enumerate(LONG)}
+    entries = [START, entry("short"), entry("lasting", 60)]
+    days = LONG[:66]
+    v = decide(entries, s, days)
+    assert v["lasting"].status == "champion"
+    assert 0.65 < pay(entries, v, s, days)["lasting"] / (0.16 / FULL) < 0.83                                  # it was paid for 8 to 21 nights, not for 61
+
+
+@pytest.mark.fading
+def test_a_payment_that_stands_for_three_days_runs_the_meter_for_three_days():
+    s = flat(starter=8.0, a=7.9)
+    all_, some = DAYS[:10], DAYS[:6] + DAYS[8:10]
+    p = [pay([START, entry("a")], decide([START, entry("a")], s, d), s, d)["a"] for d in (all_, some)]
+    assert p == [pytest.approx(0.1 / FULL * 0.5 ** (5 / 30))] * 2
 
 
 @pytest.mark.fading
 def test_nothing_is_gained_by_showing_only_a_part_of_a_step_in_the_exam():
-    """The clock of a stretch starts when it is paid, not when an exam has shown it."""
+    """The meter of a stretch starts when it is paid, not when an exam has shown it."""
     s = {d: {"starter": 8.0, "shy": 7.97 if i < 5 else 7.9 if i < 40 else 8.0, "twin": 7.97 if i < 45 else 7.9, "honest": 7.9}
          for i, d in enumerate(LONG)}
     assert total([START, entry("shy"), entry("twin", 39)], s) <= total([START, entry("honest")], s) + 1e-9
@@ -227,8 +278,8 @@ def test_whatever_files_do_a_stretch_of_progress_is_paid_only_once():
         level, day = r.uniform(0, 0.4, (len(names), 40)), r.integers(-1, 90, len(names))
         s = {d: {"starter": 8.0, **{n: 8.0 - level[k][i // 3] for k, n in enumerate(names)}} for i, d in enumerate(LONG)}
         entries = [START, *[entry(n, int(day[k])) for k, n in enumerate(names)]]
-        far = line.reached(entries, decide(entries, s, LONG), s, LONG)
-        assert total(entries, s) <= (far[-1][0] if far else 0) / FULL / (1 - 0.5 ** (1 / 30)) + 1e-9
+        far = max(lead for _, lead in line.covered(entries, decide(entries, s, LONG), s, LONG))
+        assert total(entries, s) <= far / FULL / (1 - 0.5 ** (1 / 30)) + 1e-9
 
 
 def test_a_step_that_no_longer_holds_is_not_paid():

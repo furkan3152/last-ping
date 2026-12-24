@@ -104,8 +104,33 @@ def crowd(entries, scores, name, count):
 
 def own_clocks(entries, verdicts, scores, days):
     """Our first rule: the pay of a file faded from the night when that file got in. We broke it ourselves on 24 December 2026."""
-    shares = {k: (high - low) / FULL_PAY * line.fading(verdicts[k].days[-1], days[-1]) for k, low, high in line._held(entries, verdicts, scores, days)}
+    shares = {k: (high - low) / FULL_PAY * line.fading((days[-1] - verdicts[k].days[-1]).days) for k, low, high in line._held(entries, verdicts, scores, days)}
     return {k: v / max(sum(shares.values()), 1) for k, v in shares.items()}
+
+
+def one_clock(entries, verdicts, scores, days):
+    """Our second rule: the clock of a stretch started when the line first got there and ran on while nobody held it. A lead that did not
+    last used up the pay of the next one that did. We found that hole on the same day."""
+    shares, marks = {}, []
+    for night, lead in line.covered(entries, verdicts, scores, days):
+        if lead > (marks[-1][0] if marks else 0):
+            marks.append((lead, night))
+    for k, low, high in line._held(entries, verdicts, scores, days):
+        share, under = 0.0, 0.0
+        for lead, night in marks:
+            share += max(0.0, min(high, lead) - max(low, under)) / FULL_PAY * line.fading((days[-1] - night).days)
+            under = lead
+        shares[k] = share
+    return {k: v / max(sum(shares.values()), 1) for k, v in shares.items()}
+
+
+def short_lead(nights, late=60, good=12, lead=0.16):
+    """A file with 15% less sea that turns bad after twelve nights, and another one that is locked two months later and stays good."""
+    days = [dt.date(2027, 1, 1) + dt.timedelta(days=k) for k in range(nights)]
+    noon = lambda k: dt.datetime(2026, 12, 31, 12, tzinfo=dt.timezone.utc).timestamp() + 86400 * k
+    files = [line.Entry(k, k, noon(n), n + 1, 0) for k, n in (("short", 0), ("lasting", late))]
+    scores = {d: {"ours": 8.0, "short": 8.0 - lead * (n < good), **({"lasting": 8.0 - lead} if n >= late else {})} for n, d in enumerate(days)}
+    return [line.Entry("ours", "ours", 0, 0, 0, True), *files], scores, days
 
 
 def twins(nights, every=3, good=5, lead=0.09):
@@ -117,13 +142,21 @@ def twins(nights, every=3, good=5, lead=0.09):
     return [line.Entry("ours", "ours", 0, 0, 0, True), *files], scores, days
 
 
-def pool_days(entries, scores, days, pay):
-    """What all files together received, counted in days of the whole miners' pool."""
+def missed(entries, scores, days, name, night):
+    """The same nights, but the file called `name` had no valid answer on the `night`-th one of its race. Its copy did."""
+    e = next(x for x in entries if x.hotkey == name)
+    first = [d for d in days if line.midnight(d).timestamp() > e.locked_at]
+    return {d: {k: v for k, v in s.items() if k != e.key or d != first[night - 1]} for d, s in scores.items()}
+
+
+def pool_days(entries, scores, days, pay, of=None):
+    """What all files together received, or the one called `of`, counted in days of the whole miners' pool."""
     total = 0.0
     for n in range(1, len(days) + 1):
         seen = {d: scores[d] for d in days[:n]}
         there = [e for e in entries if e.base or e.key in seen[days[n - 1]]]
-        total += sum(pay(there, line.decide(there, seen, days[:n]), seen, days[:n]).values())
+        paid = pay(there, line.decide(there, seen, days[:n]), seen, days[:n])
+        total += sum(paid.values()) if of is None else paid.get(of, 0.0)
     return total
 
 
@@ -177,8 +210,23 @@ def main():
     row("What nobody has earned is handed out as well", entries, scores, burn=False)
 
     print(f"\n| A step of {1 - math.exp(-0.09):.0%}, {a.nights} nights | one honest file | a new twin every three days |\n|---|--:|--:|")
-    for text, rule in ("Every file has its own clock, our first rule", own_clocks), ("**Every stretch has one clock, our rule now**", line.pay):
+    for text, rule in ("Every file has its own clock, our first rule", own_clocks), ("**No bit of the way is paid twice, our rule now**", line.pay):
         print(f"| {text} | " + " | ".join(f"{pool_days(*twins(a.nights, every), rule):.1f} days of the pool" for every in (0, 3)) + " |")
+
+    print("\n| Somebody led by 15% for twelve nights. Two months later a file comes that keeps such a lead | that file earns in 120 days |\n|---|--:|")
+    for text, rule in ("The clock of a stretch runs on while nobody holds it, our second rule", one_clock), ("**It runs only while somebody is paid, our rule now**", line.pay):
+        print(f"| {text} | {pool_days(*short_lead(180), rule, 'lasting'):.1f} days of the pool |")
+
+    first_file = min(honest, key=line._place)
+    copy = next((e for e in entries if e.hotkey == "exact-copy"), None)
+    if copy:
+        print(f"\n| {names[first_file.key]} has no valid answer on one night of its race. Its exact copy has | the original | the copy |\n|---|--:|--:|")
+        for text, keeps in ("A missed night costs a file its place, our earlier rule", False), ("**It keeps its place, our rule now**", True):
+            kept, line._keeps_its_place = line._keeps_its_place, line._keeps_its_place if keeps else lambda *a: False
+            worst = max((missed(entries, scores, days, first_file.hotkey, k) for k in range(1, line.EXAM_DAYS + 1)),
+                        key=lambda s: pool_days(entries, s, days, line.pay, copy.key))
+            print(f"| {text} | " + " | ".join(f"{pool_days(entries, worst, days, line.pay, e.key):.2f} days of the pool" for e in (first_file, copy)) + " |")
+            line._keeps_its_place = kept
 
 
 if __name__ == "__main__":

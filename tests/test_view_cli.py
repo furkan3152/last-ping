@@ -1,3 +1,4 @@
+import dataclasses
 import datetime as dt
 import gzip
 import json
@@ -28,6 +29,8 @@ def published(tmp_path_factory):
         simple(folder / "files" / f"{name}.onnx", (1, 0, 0, size, size, 0))
     patch = pytest.MonkeyPatch()
     patch.setattr(validator, "BASE_FILES", folder / "files")
+    for part in validator, cli:                                        # these files are so small that a hiccup counts more than their work
+        patch.setattr(part, "MAX_PACE", 1000.0)
     patch.setattr(validator, "BASES", ("starter", "plain", "strong"))
     patch.setattr(validator, "MIN_CASES", 60)
     patch.setattr(cli, "_now", lambda: when(3, 7))
@@ -102,7 +105,7 @@ def test_status_exam_and_verify(published, capsys):
     assert "subnet 7 on test" in said and "paid so far" not in said and index["reached"] is None
     record.write("index.json", {**index, "reached": {"less": 0.263, "night": "2027-01-09"}})
     assert main(["status", *here]) == 0
-    assert "paid so far: up to 26.3% less sea than our own best file, since 2027-01-09" in capsys.readouterr().out
+    assert "paid so far: up to 26.3% less sea than our own best file, reached on 2027-01-09" in capsys.readouterr().out
     record.write("index.json", index)
     good = simple(folder / "mine.onnx", (1, 12, 0, 24, 24, 0))
     assert main(["exam", str(good), *here]) == 0
@@ -115,6 +118,28 @@ def test_status_exam_and_verify(published, capsys):
     nights = lambda: [x for x in capsys.readouterr().out.splitlines() if x.startswith("20")]
     assert main(["verify", "all", *here]) == 0 and nights() == [str(FIRST + dt.timedelta(days=k)) for k in range(4)]
     assert main(["verify", "2", *here]) == 0 and nights() == [str(FIRST + dt.timedelta(days=k)) for k in (2, 3)]
+
+
+def test_exam_and_lock_say_how_long_a_file_takes_beside_ours(published, monkeypatch, capsys):
+    """A miner sees at home what a validator will see: both files run on the same machine."""
+    from lastping import runner
+
+    record, folder = published
+    good, real, slow = simple(folder / "mine.onnx", (1, 12, 0, 24, 24, 0)), runner.predict, [1.3]
+    own = good.read_bytes()
+    monkeypatch.setattr(cli, "MAX_PACE", 4.0)
+    monkeypatch.setattr(runner, "predict", lambda path, x, **k: dataclasses.replace(real(path, x), seconds=slow[0] if path.read_bytes() == own else 1.0))
+    here = [str(good), "--record", str(record.root)]
+    assert main(["exam", *here]) == 0
+    said = capsys.readouterr().out
+    assert "takes 1.3 times as long as our strong formula" in said and "4 times are allowed" in said and "close" not in said
+    slow[0] = 2.5
+    assert main(["exam", *here]) == 0
+    assert "That is too close" in capsys.readouterr().out
+    slow[0] = 4.5
+    assert main(["exam", *here]) == 1 and "it takes 4.5 times as long as our strong formula" in capsys.readouterr().out
+    assert main(["lock", *here, "--url", "https://example.org/mine.onnx"]) == 1
+    assert "takes 4.5 times as long as our strong formula" in capsys.readouterr().err
 
 
 def test_verify_says_when_a_file_is_not_there(published, capsys):

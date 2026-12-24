@@ -11,10 +11,11 @@ import tempfile
 
 import numpy as np
 
-from .config import COMPONENTS, FIELDS, HORIZONS, MAX_FILE_BYTES, MAX_MEMORY_BYTES, MAX_SECONDS, MAX_UNANSWERED
+from .config import COMPONENTS, FIELDS, HORIZONS, MAX_FILE_BYTES, MAX_MEMORY_BYTES, MAX_UNANSWERED
 
 SANDBOX = pathlib.Path(__file__).with_name("sandbox.py")
 MAX_CENTRE_KM = 20000.0
+PATIENCE = 60.0               # seconds on a machine that only wants to see the answers
 
 
 class BadModel(RuntimeError):
@@ -46,7 +47,14 @@ def _start(folder, *args):
         raise BadModel("did not finish within three minutes") from None
 
 
-def predict(path, inputs, seconds=MAX_SECONDS):
+def pace(path, yardstick, inputs):
+    """How many times as long as the yardstick a file takes on this machine, one right after the other. And its answers."""
+    ours = predict(yardstick, inputs).seconds
+    run = predict(path, inputs)
+    return run.seconds / max(ours, 1e-3), run
+
+
+def predict(path, inputs, seconds=PATIENCE):
     """Maps for all cases. Raises BadModel if the file breaks any rule."""
     if os.path.getsize(path) > MAX_FILE_BYTES:
         raise BadModel(f"the file is larger than {MAX_FILE_BYTES >> 20} MB")

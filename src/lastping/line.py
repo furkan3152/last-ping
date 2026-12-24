@@ -3,7 +3,8 @@
 Scores are mean losses per night (lower is better). A difference of ln(2) means half the search area.
 
 A place on the line is a patent, not a pension: a file is paid for what it added to the files before it, in full at first and less
-with time. And every stretch of progress is paid once: its clock starts on the night when the line first gets there, and never again.
+with every night. And no bit of the way is paid twice: each has a meter that runs on every night when somebody is paid for it, and
+is never set back.
 """
 
 import dataclasses
@@ -55,7 +56,7 @@ def _mean(scores, key, days, start):
 
 
 def _asked(scores, key, days, start):
-    """What a file on the line asks of a newcomer. A night that it missed counts with its usual lead over the starter: otherwise one
+    """What a file asks of those behind it. A night that it missed counts with its usual lead over the starter: otherwise one
     missed night would open the door for its copy."""
     leads = [scores[d][start] - scores[d][key] for d in days if key in scores[d]]
     lead = math.fsum(leads) / max(1, len(leads))
@@ -69,19 +70,22 @@ def _best(line, scores, days):
 def decide(entries, scores, days):
     """One verdict per entry, worked out night after night as the scores came in. Who is on the line stays there.
 
-    `days` are the nights whose three answers are all known. A copy sees the same nights as its original and stands behind it,
-    so it can never get in first.
+    `days` are the nights whose three answers are all known. A copy sees the same nights as its original and stands behind it. And
+    an original that missed a night keeps its place meanwhile. So the copy can never get in first.
     """
     order, days = in_order(entries), sorted(days)
     verdicts = {e.key: Verdict("base" if e.base else "waiting") for e in order}
     out = {e.key: _pushed_out(e, order) for e in order if not e.base}
     for k, today in enumerate(days):
-        line, known = [], midnight(today).timestamp() + KNOWN_AFTER
+        ahead, known = [], midnight(today).timestamp() + KNOWN_AFTER
         for e in order:
+            keeps = False
             if verdicts[e.key].status == "waiting" and known <= out[e.key] and midnight(today).timestamp() > e.locked_at:
-                verdicts[e.key] = _race(e, line, scores, days[max(0, k + 1 - EXAM_DAYS):k + 1])
-            if verdicts[e.key].status in ("base", "champion"):
-                line.append(e.key)
+                nights = days[max(0, k + 1 - EXAM_DAYS):k + 1]
+                verdicts[e.key] = _race(e, ahead, scores, nights)
+                keeps = verdicts[e.key].status == "waiting" and _keeps_its_place(e, ahead, scores, nights)
+            if keeps or verdicts[e.key].status in ("base", "champion"):
+                ahead.append(e.key)
     for key, time in out.items():
         if verdicts[key].status == "waiting" and time < math.inf:
             verdicts[key] = Verdict("failed", verdicts[key].days, note=f"the same miner has locked {RACE_FILES} newer files")
@@ -106,6 +110,15 @@ def _race(e, line, scores, days):
     return Verdict("champion" if ratio <= 1 - MARGIN else "waiting", days, ratio, against)
 
 
+def _keeps_its_place(e, ahead, scores, days):
+    """True for a file that would be in, but for a missed night. It has to wait for five good nights in a row, but whoever was locked
+    after it has to beat it all the same. It needs answers on most of the last five nights, or it would hold a place without working."""
+    days = [d for d in days if midnight(d).timestamp() > e.locked_at]
+    if len(days) < EXAM_DAYS or 2 * sum(e.key in scores[d] for d in days) <= EXAM_DAYS:
+        return False
+    return math.exp(_asked(scores, e.key, days, ahead[0]) - _best(ahead, scores, days)[0]) <= 1 - MARGIN
+
+
 def pay_window(entries, verdicts, days):
     """All champions are compared on the same nights: after the newest lock, the latest 14 at most."""
     locks = [e.locked_at for e in entries if verdicts[e.key].status == "champion"]
@@ -114,9 +127,9 @@ def pay_window(entries, verdicts, days):
     return [d for d in sorted(days) if midnight(d).timestamp() > max(locks)][-PAY_DAYS:]
 
 
-def fading(night, today):
-    """What is left of the pay for a stretch of progress that the line first reached on `night`."""
-    return 0.5 ** ((today - night).days / HALF_LIFE_DAYS)
+def fading(paid):
+    """What is left of the pay for a bit of the way that has been paid for so many days."""
+    return 0.5 ** (paid / HALF_LIFE_DAYS)
 
 
 def _held(entries, verdicts, scores, days):
@@ -136,28 +149,24 @@ def _held(entries, verdicts, scores, days):
     return held
 
 
-def reached(entries, verdicts, scores, days):
-    """[(lead, night), ...], rising: how far ahead of our own files the line has been paid for, and the night it first got there.
-
-    Like the high water mark on a pier. It never falls, so a file that turns bad and comes back finds its old clock still running."""
-    marks, days = [], sorted(days)
-    for k, night in enumerate(days, 1):
-        far = max((to for _, _, to in _held(entries, verdicts, scores, days[max(0, k - PAY_DAYS):k])), default=0.0)
-        if far > (marks[-1][0] if marks else 0.0):
-            marks.append((far, night))
-    return marks
+def covered(entries, verdicts, scores, days):
+    """[(night, lead), ...]: how far ahead of our own files the line was after each night. So far somebody was paid, and no further."""
+    days = sorted(days)
+    return [(night, max((high for _, _, high in _held(entries, verdicts, scores, days[max(0, k - PAY_DAYS):k])), default=0.0))
+            for k, night in enumerate(days, 1)]
 
 
 def pay(entries, verdicts, scores, days):
-    """Share of the miners' emission per entry. What is missing to 1 is burned."""
+    """Share of the miners' emission per entry. What is missing to 1 is burned.
+
+    However files come, go, turn bad and return: a bit of the way earns 44 days of its part of the pool in all, whoever holds it."""
     days = sorted(days)
     if not days:
         return {}
-    marks, shares = reached(entries, verdicts, scores, days), {}
+    line, shares = covered(entries, verdicts, scores, days), {}
+    past = [(lead, (following - night).days) for (night, lead), (following, _) in zip(line, line[1:])]       # a payment stands until the next one
     for key, low, high in _held(entries, verdicts, scores, days):
-        shares[key], under = 0.0, 0.0
-        for lead, night in marks:                                    # each part of the stretch has the clock of its own mark
-            shares[key] += max(0.0, min(high, lead) - max(low, under)) / FULL_PAY * fading(night, days[-1])
-            under = lead
+        cuts = sorted({low, high, *(lead for lead, _ in past if low < lead < high)})
+        shares[key] = math.fsum((b - a) / FULL_PAY * fading(sum(n for lead, n in past if lead >= b)) for a, b in zip(cuts, cuts[1:]))
     total = math.fsum(shares.values())
     return {k: s / max(total, 1.0) for k, s in shares.items()}

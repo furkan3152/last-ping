@@ -11,7 +11,7 @@ import tempfile
 import time
 
 from . import config
-from .config import BUILD_DELAY_H, EXAM_DAYS, HORIZONS, MARGIN, NETWORK, RECORD_URL, TRAINING, TRUTH_DELAY_H
+from .config import BUILD_DELAY_H, EXAM_DAYS, HORIZONS, MARGIN, MAX_PACE, NETWORK, RECORD_URL, TRAINING, TRUTH_DELAY_H
 
 UTC = dt.timezone.utc
 _now = lambda: dt.datetime.now(UTC)
@@ -163,6 +163,17 @@ def _may_know(record, nights):
     return str(nights[0] - dt.timedelta(days=HORIZONS[-1] // 24 + 1))
 
 
+def _beside_ours(path, inputs):
+    """How long a file takes beside our strong formula on this computer, and its answers. A file that is too slow for the subnet is refused."""
+    from .runner import BadModel, pace
+    from .validator import BASE_FILES, YARDSTICK
+
+    times, run = pace(path, BASE_FILES / f"{YARDSTICK}.onnx", inputs)
+    if times > MAX_PACE:
+        raise BadModel(f"it takes {times:.1f} times as long as our strong formula, {MAX_PACE:g} times are allowed")
+    return times, run
+
+
 def exam(a):
     from .record import open_record
     from .runner import BadModel, predict
@@ -178,10 +189,11 @@ def exam(a):
     if not nights:
         raise ValueError(f"no finished night yet with an answer of the file to beat ({best})")
     print(f"{'night':12}{'yours':>9}{'best':>9}{'area':>9}   km2 to search after 24 / 48 / 72 h, seconds")
-    mine, bar = [], []
+    mine, bar, times = [], [], None
     for n in nights:
+        inputs = record.package(n).inputs
         try:
-            answer = predict(a.file, record.package(n).inputs)
+            times, answer = (times, predict(a.file, inputs)) if times else _beside_ours(a.file, inputs)
         except BadModel as why:
             print(f"{n}: this file would fail: {why}")
             return 1
@@ -200,6 +212,8 @@ def exam(a):
         print(f"to get in, a file needs {-MARGIN:+.0%} or better over {EXAM_DAYS} nights in a row: true for {got} of these {len(ratio)} windows")
     if ahead > 1 - MARGIN:
         print("do not lock this file: it would become public without earning anything, and somebody else could build on it")
+    print(f"your file takes {times:.1f} times as long as our strong formula on this computer, {MAX_PACE:g} times are allowed"
+          + (f". That is too close: below {MAX_PACE / 2:g} nobody can call it too slow without being noticed" if times > MAX_PACE / 2 else ""))
     knows, fair = _learned_until(a.file), _may_know(record, nights)
     if knows is None:
         print(f"this counts only if your file has learned from no night after {fair}")
@@ -280,7 +294,6 @@ def join(a):
 def lock(a):
     from . import locks
     from .record import open_record
-    from .runner import predict
     from .sources import midnight
 
     body = a.file.read_bytes()
@@ -293,7 +306,7 @@ def lock(a):
     locks.lock_text("", sha, a.url)                                    # refuses an address nobody could use
     record, nights = _finished(open_record(a.record), 1)
     if nights:
-        predict(a.file, record.package(nights[-1]).inputs)
+        _beside_ours(a.file, record.package(nights[-1]).inputs)
         print("the file answers a whole night within the limits")
     chain = _chain(a)
     if chain.wallet.hotkey.ss58_address not in chain.uids():
@@ -326,7 +339,7 @@ def status(a):
         print(f"  {name:24}{r['status'] or '':10}{len(r['days'])} nights  {area:14}{r['share']:7.2%}  {r['why'] or r['note'] or ''}")
     print(f"  {'burned':49}{x['burned']:16.2%}")
     if x.get("reached"):
-        print(f"paid so far: up to {x['reached']['less']:.1%} less sea than our own best file, since {x['reached']['night']}. The clock of that stretch is running")
+        print(f"paid so far: up to {x['reached']['less']:.1%} less sea than our own best file, reached on {x['reached']['night']}. Every night on which a bit of that way is paid makes it worth a little less")
 
 
 # --- for everyone who does not want to believe us -----------------------------------------------
@@ -352,7 +365,7 @@ def verify(a):
         if nights[0] not in there:
             raise ValueError(f"this record has no night {nights[0]}, only {there[0]} to {there[-1]}")
     sources = Sources(record.root / "raw", have=lambda name: record.has("raw/" + name)) if a.rebuild else None
-    bad, now, chain = 0, _now(), None
+    bad, doubts, now, chain = 0, [], _now(), None
     if a.chain and a.netuid is None and (record.read("index.json") or {}).get("netuid") is None:
         print("-     this record is not on a chain yet, so there is nothing to compare")
     elif a.chain:
@@ -364,8 +377,10 @@ def verify(a):
             fresh = Sources(empty) if a.rebuild and (now.date() - n).days <= LISTED_DAYS else None
             if a.rebuild and not fresh:
                 print("-     NOAA lists reports for 30 days. This night is older, so only the copies in the record are left to check")
-            bad += len(check.verify(record, n, sources, chain=chain, fresh=fresh, now=None if over else now))
+            bad += len(check.verify(record, n, sources, chain=chain, fresh=fresh, now=None if over else now, doubts=doubts))
     print("everything matches" if not bad else f"does not match in {bad} place{'s' * (bad > 1)}")
+    for x in dict.fromkeys(doubts):
+        print(f"      only the word of the validator: {x}")
     return 1 if bad else 0
 
 

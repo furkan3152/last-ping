@@ -13,9 +13,9 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
-from .config import BUILD_DELAY_H, HORIZONS, LOCK_PREFIX, MAX_FILE_BYTES, MIN_CASES, PAY_DAYS, TRUTH_DELAY_H, YARDSTICK
+from .config import BUILD_DELAY_H, HORIZONS, LOCK_PREFIX, MAX_FILE_BYTES, MAX_PACE, MIN_CASES, PAY_DAYS, TRUTH_DELAY_H, YARDSTICK
 from .geo import content_hash
-from .line import decide, in_order, pay, pay_window, reached
+from .line import covered, decide, in_order, pay, pay_window
 from .locks import BadLock, fits, parse
 from .package import build, truth
 from .record import fingerprint
@@ -27,6 +27,8 @@ GIVE_UP_DAYS = 8                       # after this the ocean forecast is gone f
 TRIES = 3                              # a file that needs too long may have met a busy machine
 BASES = ("starter", "plain", "strong", "past-winds", "five-networks")     # all that the kit can make is on the line, unpaid
 BASE_FILES = pathlib.Path(__file__).with_name("files")
+SLOW = f"takes more than {MAX_PACE:g} times as long as {YARDSTICK}"
+GONE = "the miner has left the subnet"
 
 
 def run_once(now, record, sources, chain=None, log=print, others=()):
@@ -174,7 +176,7 @@ def ask(night, now, record, sources, members=None, log=print):
                 continue
             status = verdicts[e["key"]]["status"]
             if status == "waiting" and members is not None and e["hotkey"] not in members:
-                note["broken"][e["key"]] = "the miner has left the subnet"
+                note["broken"][e["key"]] = GONE
             elif status != "failed":
                 _answer(night, e, p, note, record, log)
         note["fingerprint"] = fingerprint(note["package"], note["answers"])
@@ -209,7 +211,7 @@ def _answer(night, e, p, note, record, log):
     maps = record.maps(night, key)
     if maps is None:
         try:
-            run = _patiently(record.file(e["sha256"]), p.inputs)
+            run = _patiently(night, e, p, note, record)
         except BadModel as why:
             if e.get("base"):                                 # the fault of this machine: the next start tries again
                 raise RuntimeError(f"our own file {key} gives no answer: {why}") from why
@@ -224,13 +226,21 @@ def _answer(night, e, p, note, record, log):
     note["answers"][key] = content_hash({"maps": maps})
 
 
-def _patiently(path, inputs):
+def _patiently(night, e, p, note, record):
+    """Our own strong formula sets the pace, on this very machine. So anybody can find out on another one whether a file really is too slow.
+
+    A machine can be busy for a moment. Then both run again, one right after the other."""
+    path = record.file(e["sha256"])
+    if e.get("base"):
+        return predict(path, p.inputs)
+    ours = record.seconds(night, YARDSTICK)
     for left in reversed(range(TRIES)):
         try:
-            return predict(path, inputs)
+            return predict(path, p.inputs, seconds=MAX_PACE * ours)
         except TooSlow:
             if not left:
-                raise
+                raise TooSlow(SLOW) from None
+        ours = predict(record.file(note["files"][YARDSTICK]), p.inputs).seconds
 
 
 # --- 3. the truth and the scores ------------------------------------------------------------------
@@ -319,9 +329,9 @@ def standing(record, nights=None):
     line = [e.key for e in in_order(entries) if verdicts[e.key].status in ("base", "champion")]
     best = min(line, key=lambda k: math.fsum(scores[d].get(k, scores[d][line[0]]) for d in recent)) if line and recent else None
     why = {k: record.night(v.silent)["broken"].get(k) for k, v in verdicts.items() if v.silent}
-    marks = reached(entries, verdicts, scores, days)
+    night, lead = max(covered(entries, verdicts, scores, days), key=lambda x: x[1], default=(None, 0.0))
     return {"nights": [str(d) for d in days], "best": best, "window": [str(d) for d in window],
-            "reached": {"less": 1 - math.exp(-marks[-1][0]), "night": str(marks[-1][1])} if marks else None,
+            "reached": {"less": 1 - math.exp(-lead), "night": str(night)} if lead else None,
             "verdicts": {k: {"status": v.status, "days": [str(d) for d in v.days], "ratio": v.ratio, "against": v.against,
                              "note": f"{v.note}: {why[k]}" if why.get(k) else v.note} for k, v in verdicts.items()},
             "shares": shares, "burned": 1 - math.fsum(shares.values())}

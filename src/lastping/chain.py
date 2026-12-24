@@ -116,6 +116,11 @@ class Chain:
         names = {uid: name for name, uid in members.items()}
         return {names[u]: share for u, share in self.weights(block).get(members.get(hotkey), {}).items()}
 
+    def last_vote(self, hotkey, block=None):
+        """(block, time) of the last weights that one validator had sent, now or after a block."""
+        last = self.s.query(self.bt.storage.SubtensorModule.LastUpdate, [self.netuid], block=block)[self.uids(block)[hotkey]]
+        return int(last), self.s.timestamp(block=int(last))
+
     # --- writing ------------------------------------------------------------------------
     def send(self, what, intent, wallet=None, tries=3, how=None):
         """Sign and send. Tries again when the network drops a transaction, and waits for the last two minutes of an epoch to pass,

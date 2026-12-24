@@ -88,7 +88,11 @@ def test_open_lock_pay_and_burn(tmp_path):
     assert paid["ok"]
     seen = chain.weights()[o]
     assert seen[a] == pytest.approx(0.25, abs=0.001) and seen[o] == pytest.approx(0.75, abs=0.001) and c not in seen
-    vote = chain.vote(server.hotkey.ss58_address, int(paid["extrinsic"].split("-")[0]))      # as `lastping verify --chain` reads it
+    block = int(paid["extrinsic"].split("-")[0])
+    last, moment = chain.last_vote(server.hotkey.ss58_address)
+    assert last == block and abs(moment.timestamp() - time.time()) < 120
+    assert chain.last_vote(server.hotkey.ss58_address, block + 1)[0] == block > chain.last_vote(server.hotkey.ss58_address, block - 1)[0]
+    vote = chain.vote(server.hotkey.ss58_address, block)                                      # as `lastping verify --chain` reads it
     assert vote == pytest.approx({alice.hotkey.ss58_address: 0.25, server.hotkey.ss58_address: 0.75}, abs=0.001)
     alpha = lambda w: chain.alpha(w.hotkey.ss58_address)
     before = alpha(alice), alpha(copycat)
