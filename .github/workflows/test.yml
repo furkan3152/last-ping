@@ -10,6 +10,8 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
         python: ["3.11", "3.13"]
+        exclude:
+          - {os: macos-latest, python: "3.11"}       # these machines are scarce at GitHub, and the server waits for all of these jobs
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7

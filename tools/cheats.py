@@ -172,6 +172,17 @@ def missed(entries, scores, days, name, nights):
     return {d: {k: v for k, v in s.items() if k != e.key or d not in silent} for d, s in scores.items()}
 
 
+def guard(nights, silent=(0, 2)):
+    """An honest file with 3.2% less sea, locked on the tenth day. A cheat has been waiting there with a file that is only 1.3% better than ours and
+    gives no valid answer on two nights of five. One day after the honest file the cheat locks it again, with half a percent improved."""
+    days = [dt.date(2027, 1, 1) + dt.timedelta(days=k) for k in range(nights)]
+    noon = lambda k: dt.datetime(2026, 12, 31, 12, tzinfo=dt.timezone.utc).timestamp() + 86400 * k
+    files = {"guard": (0, 0.013), "honest": (10, 0.032), "taken": (11, 0.037)}
+    scores = {d: {"ours": 8.0, **{k: 8.0 + math.log(1 - less) for k, (start, less) in files.items() if n >= start and (k != "guard" or n % 5 not in silent)}}
+              for n, d in enumerate(days)}
+    return [line.Entry("ours", "ours", 0, 0, 0, True), *(line.Entry(k, k, noon(n), n + 1, 0) for k, (n, _) in files.items())], scores, days
+
+
 def pool_days(entries, scores, days, pay, of=None):
     """What all files together received, or the one called `of`, counted in days of the whole miners' pool. As in the nightly job, a lock is
     seen from the next midnight on, and the scores of a night are known six hours after the midnight of its last truth."""
@@ -256,6 +267,12 @@ def main():
                 worst = max((missed(entries, scores, days, first_file.hotkey, k) for n in (1, 2) for k in itertools.combinations(range(EXAM_DAYS), n)),
                             key=lambda s: pool_days(entries, s, days, line.pay, copy.key))
                 print(f"| {text} | " + " | ".join(f"{pool_days(entries, worst, days, line.pay, e.key):.2f} days of the pool" for e in (first_file, copy)) + " |")
+
+    print(f"\n| An honest file with 3.2% less sea, {a.nights} nights. A cheat has a weak file that waits and is silent on two nights of five, and locks the "
+          "honest one again with half a percent improved | the honest file | the cheat |\n|---|--:|--:|")
+    for text, twin in ("The waiting file stops everybody who does not beat it by 2%, our rule for some hours", 1), ("**It stops only its own copies, our rule now**", line.TWIN):
+        with other_rules(TWIN=twin):
+            print(f"| {text} | " + " | ".join(f"{pool_days(*guard(a.nights), line.pay, k):.2f} days of the pool" for k in ("honest", "taken")) + " |")
 
 
 if __name__ == "__main__":

@@ -51,6 +51,17 @@ def test_nobody_can_erase_the_meter_of_a_step():
     assert cheats.line.LAST_TRUTH == 72 * 3600
 
 
+def test_a_weak_file_that_waits_stops_nobody_who_is_better():
+    """A cheat keeps a file waiting that is silent now and then. It stopped an honest file, and the cheat locked that one again."""
+    game = cheats.guard(60)
+    earned = lambda: [cheats.pool_days(*game, cheats.line.pay, k) for k in ("guard", "honest", "taken")]
+    guard, honest, taken = earned()
+    assert guard == taken == 0 and honest > 2.5
+    with cheats.other_rules(TWIN=1):
+        guard, honest, taken = earned()
+        assert guard == honest == 0 and taken > 2.5                                         # the hole in our repair
+
+
 def test_twins_that_take_turns_sell_a_step_only_once():
     once, again = cheats.twins(90, 0), cheats.twins(90, 3)
     honest = cheats.pool_days(*once, cheats.line.pay)

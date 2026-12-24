@@ -147,7 +147,7 @@ What stands on the chain at midnight UTC counts for the coming night. If you wri
 each file before it can get in. One every three days is the fastest that works. `lastping lock` stops you before you make this mistake, and `--force` does it all the same.
 
 A night on which your file gives no valid answer starts your row again, and after five of those in a row the file is out. If your file would have been
-in without that night, it keeps its place: a copy cannot overtake it while you wait.
+in without that night, or without two of them, it keeps its place while you wait, and a copy cannot overtake it. A better file can: if yours has not needed 2% less sea on the nights that it did answer, half a percent is enough to pass it.
 
 `lastping status` shows how everybody stands. The same is on the [page](https://furkan3152.github.io/last-ping/#champions).
 
@@ -169,7 +169,8 @@ and it does not begin anew. `lastping status` says how far the line has ever bee
 
 ### What is it worth?
 
-On the testnet nothing. On the main network you are paid in the subnet's own token, and buyers make its price. Nobody can know that price today, so here is a
+On the testnet nothing: its tokens cannot be sold. What you get there is a public proof that anybody can recompute, on real buoys and under your name, and practice before the main network opens.
+On the main network you are paid in the subnet's own token, and buyers make its price. Nobody can know that price today, so here is a
 measure: the same work at the prices of the 139 subnets that were getting emission on 24 December 2026. The miners of each one shared 2,952 tokens a day.
 
 | You need less sea by | 2% | 5% | 10% | 15% | 20% | 25% |

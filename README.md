@@ -91,8 +91,8 @@ How all this was done, and how to repeat it: [docs/evidence.md](docs/evidence.md
 
 | Criterion | In one sentence | Look at |
 |---|---|---|
-| Incentive mechanism | Pays once for each stretch of search area that nobody removed before, and less from month to month. In our tests copies, crowds of accounts and lucky files earned nothing. Four attacks of our own did get through on 24 December. We show them, and how each hole was closed. | [design](docs/design.md), [which rule stops what](docs/evidence.md#which-rule-stops-what), [the four attacks](docs/evidence.md#four-attacks-that-got-through), [luck](docs/evidence.md#luck) |
-| Technical implementation | A nightly job that can be stopped and started at any moment, model files in a process that can open nothing, and one command that recomputes a night and compares locks, fingerprint and weights with the chain. It notices all 35 lies that we could think of for a validator, and names every case in which only the validator's word is left. | [validator.py](src/lastping/validator.py), [check.py](src/lastping/check.py), [runner.py](src/lastping/runner.py), [a validator that lies](docs/evidence.md#a-validator-that-lies), [tests](tests) |
+| Incentive mechanism | Pays once for each stretch of search area that nobody removed before, and less from month to month. In our tests copies, crowds of accounts and lucky files earned nothing. Five attacks of our own did get through on 24 December. We show them, and how each hole was closed. | [design](docs/design.md), [which rule stops what](docs/evidence.md#which-rule-stops-what), [the attacks](docs/evidence.md#attacks-that-got-through), [luck](docs/evidence.md#luck) |
+| Technical implementation | A nightly job that can be stopped and started at any moment, model files in a process that can open nothing, and one command that recomputes the record and compares locks, fingerprints and weights with the chain. We told it all 53 lies of a validator that we could think of. It calls 47 of them wrong, and names the other six as what nobody can prove afterwards. | [validator.py](src/lastping/validator.py), [check.py](src/lastping/check.py), [runner.py](src/lastping/runner.py), [a validator that lies](docs/evidence.md#a-validator-that-lies), [tests](tests) |
 | Market | Weather services, tuna fleets and robot teams lose things that are worth a ship. The first market is small, and we say how small. The same exam could ask for ships that go dark, which is a big market, but that is only a plan. | [business](docs/business.md#how-big-is-it-honestly), [weather buoys that tore loose](docs/evidence.md#weather-buoys-that-tore-loose) |
 | Fit with Bittensor | One scarce thing, an honest map, made by open competition. The [organisers](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon) ask for subnets that "score forecasts accurately against delayed ground truth". Ours comes one to three days later from NOAA's public list, so a validator that invents one can be caught by anybody. | [why a subnet](docs/design.md#why-a-subnet) |
 | Scale and staying power | The questions renew themselves for free, a night costs less than half a minute of one processor core, and if progress stops, so does the pay of the miners. | [costs](docs/design.md#costs) |
@@ -100,7 +100,7 @@ How all this was done, and how to repeat it: [docs/evidence.md](docs/evidence.md
 
 ### Check it yourself
 
-Rows with `python tools/` or `pytest` need the repository: `git clone https://github.com/furkan3152/last-ping && cd last-ping && pip install -e ".[train,data,chain,dev]"`.
+The first two rows work with what you have installed above. All others need more. This brings everything: `git clone https://github.com/furkan3152/last-ping && cd last-ping && pip install -e ".[train,data,chain,dev]"`.
 On Windows leave out `chain`, because the Bittensor library has no Windows version.
 
 | We say | You do | You should see |
@@ -109,8 +109,8 @@ On Windows leave out `chain`, because the Bittensor library has no Windows versi
 | It works without installing anything | press [the button on the page](https://furkan3152.github.io/last-ping/#check) | your browser runs the published files over a night with more than a thousand questions, in under a minute |
 | We did not make up the questions | `lastping verify 1 --rebuild` ([how](docs/validator.md#you-do-not-believe-us-check)) | every buoy of the newest night compared with NOAA's own list, and the maps with the ones that NOAA and HYCOM publish |
 | Cheats earn nothing | `python tools/cheats.py` | 0.0% to the cheats under our rules, and what they would get under others |
-| Two validators that download for themselves pay the same | [one command, an hour](docs/evidence.md#repeat-it) | no payment more than 0.03% of the pool apart |
-| A validator that lies is noticed | `pytest tests/test_lies.py` | 35 lies, each one noticed |
+| Two validators that download for themselves pay the same | [two commands, an hour](docs/evidence.md#repeat-it) | the same questions, truths and scores. In our own test no payment was more than 0.03% of the pool apart. Until our file "Currents around" is public yours will differ, because it is missing there |
+| A validator that lies is noticed | `pytest tests/test_lies.py` | 53 lies, each one noticed |
 | One liar among four validators moves nothing | `python tools/private_chain.py` ([needs Docker](docs/evidence.md#repeat-it)) | trust 0.00 for the liar |
 | We compared with the free program of today | `pip install opendrift`, then `python tools/against_opendrift.py` | OpenDrift with its best settings, with and without the track, and our files, on the same questions |
 | A newcomer can win | `lastping train my.onnx --kind wind --size 384 --autumn --until exam`, then `lastping exam my.onnx` | after two minutes of training on four cores a file of your own that beats the best one we give away. On 24 December: 3.8% less sea, ten exams of ten |
@@ -127,6 +127,8 @@ On Windows leave out `chain`, because the Bittensor library has no Windows versi
 Sources, customers, prices and what could prove us wrong: [docs/business.md](docs/business.md).
 
 ## Take part
+
+On the testnet nobody earns money. What you get there is a public proof that anybody can recompute, on real buoys, and practice before the main network opens.
 
 - **Beat the best file:** [docs/miner.md](docs/miner.md). Three commands to a trained and examined file, on a laptop. Small changes are not enough to
   get in. What is, we tried ourselves, and left it open: [we played the newcomer](docs/evidence.md#can-a-newcomer-get-in).

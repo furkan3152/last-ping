@@ -293,7 +293,8 @@ async function silent() {
   function gone() {
     const rows = sources.flatMap(s => [...(s.index.silent?.now ?? []).map(b => ({ ...b, source: s })), ...(s.index.silent?.back ?? []).slice().reverse().map(b => ({ ...b, source: s }))]);
     if (!rows.length) return;
-    const said = s => `${s.index.silent.asked} fell silent${s.index.replay ? " in our rehearsal on past nights" : ` since ${date(s.index.silent.since)}`}, ${s.index.silent.returned || "none"} of them ${s.index.silent.returned === 1 ? "was" : "were"} heard again within three days`
+    const said = s => (s.index.replay ? `${s.index.silent.asked} fell silent in our rehearsal on past nights, ${s.index.silent.returned || "none"} of them ${s.index.silent.returned === 1 ? "was" : "were"} heard again within three days`
+      : `${s.index.silent.asked} ${s.index.silent.asked === 1 ? "has" : "have"} fallen silent since ${date(s.index.silent.since)}, ${s.index.silent.returned || "and none"} of them ${s.index.silent.returned > 1 ? "have" : "has"} been heard again so far`)
       + (s.index.silent.returned ? `, and ${s.index.silent.inside} of those ${s.index.silent.inside === 1 ? "was" : "were"} inside the 90% area` : "");
     $("gone-text").textContent = "In the nightly exam the buoys never really stop. These did. Every night the public list is searched for buoys that have sent nothing for a whole day, and the best file maps them. "
       + sources.filter(s => s.index.silent?.asked).map(said).join(". ") + ". A buoy can also fall silent because it was picked up, sank or washed ashore. Then there is nothing to find.";

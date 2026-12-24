@@ -17,17 +17,17 @@ lastping verify 30                                                              
 
 If everything is in order, it says `everything matches`. Change one digit in your copy of a night, and it says where. Below that come the cases in which only the validator's word is left, if there are any.
 
-It begins with **the whole record**: is every night there since the start, and does each payment belong to a finished night? Does the page show the same numbers as the record?
+It begins with **the whole record**: is every night there since the start, and does each payment belong to a finished night? Do the payments stand in the order in which they were sent? Does the page show the same numbers as the record?
 
 Then, for every night, it recomputes from the public record:
 
 1. the hash of the question
 2. whether everybody who was in the race was asked, with the file whose hash is sealed in the lock
 3. the answers of every file, by running it again. If the record says that a file was too slow or broken, that is tried as well: too slow means slower than our strong
-   formula by a fixed factor, so your computer can judge it as well as ours. A file that is missing in the record is reported
+   formula by a fixed factor, so your computer can judge it too. Only between two and four times it cannot be sure, and says so. A file that is missing in the record is reported
 4. the fingerprint of the question and all answers
 5. the scores
-6. what each file had earned, from every night that was finished by then, and the weights that follow from it
+6. the payments that were sent on that day: what each file had earned, from every night that was finished by then, and the weights that follow from it
 7. the maps, tracks and places that the page shows of this night
 
 That shows that the record fits itself. Two more checks show that it fits the world:
@@ -42,15 +42,15 @@ lastping verify all --chain              # all nights against the Bittensor chai
 | With | What is compared |
 |---|---|
 | `--rebuild` | The question is built again from the reports and the maps. The reports are fetched again from NOAA, and every buoy is compared, in both directions: was one invented, left out or moved? The same for the places after 24, 48 and 72 hours, and what a difference would do to the lead of each file. The winds are always downloaded again, and the maps of the currents are compared with the ones that HYCOM and NOAA publish. |
-| `--chain` | Every lock that stood on the chain at that midnight, with its time. Who was registered on that morning. The fingerprint, as it stood there before anybody could know the truth. The weights, as the chain held them after the very block of the payment, and that no others were sent before, between or afterwards. |
+| `--chain` | Every lock of the record, whatever nights you ask for, and every lock that stood on the chain at the midnights of these nights. Who was registered on that morning. The fingerprint, as it stood there before anybody could know the truth. The weights, as the chain held them after the very block of the payment, and that no others were sent before, between or afterwards. |
 
 Old nights can be compared too: NOAA has an archive of these reports that goes back for years. It corrects a few positions later on. The command
 names every buoy that has moved. It lets up to 3% of them pass, as long as they move no file by more than 0.2% against the others, a tenth of what it takes to get in.
 
-**The maps of the currents can be compared for some days only.** HYCOM deletes its forecasts after about nine days. NOAA replaces each satellite map after about four, and the new one may differ from our copy by
+**The maps of the currents can be compared for some days only.** HYCOM deletes its forecasts after about nine days and keeps only the first hour of each. NOAA replaces each satellite map after about four, and the new one may differ from our copy by
 30%: so far it was up to 10%, and the map of the next day differs by a third. So run it on the newest nights. After that the copies in the record have to be believed.
 
-**What only the validator knows.** That a file was not at its address in time, that a source did not answer and a night was never asked, and that a night was finished too late to be counted on a certain day.
+**What only the validator knows.** That a file was not at its address in time, for example, or that a source did not answer and a night was never asked.
 The command names every such case below its result. [What it compares and what not](design.md#what-a-cheat-would-try), and [against which lies it was tried](../tests/test_lies.py).
 
 A job on GitHub does both checks [once a day](https://github.com/furkan3152/last-ping/actions/workflows/check.yml), on a machine that is not ours. You can also press

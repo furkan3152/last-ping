@@ -6,8 +6,8 @@ Every number here comes from a script in this repository and from public data. T
 |---|---|
 | [The rehearsal](#the-rehearsal) | 29 past nights with honest files and cheats, scored and paid by the rules |
 | [Against OpenDrift](#against-opendrift) | the free program that sea rescuers and scientists use, on the same questions |
-| [Which rule stops what](#which-rule-stops-what) | the same scores paid under other rules, and four attacks of our own that got through at first |
-| [A validator that lies](#a-validator-that-lies) | 35 lies against our own check |
+| [Which rule stops what](#which-rule-stops-what) | the same scores paid under other rules, and five attacks of our own that got through at first |
+| [A validator that lies](#a-validator-that-lies) | 53 lies against our own check |
 | [Luck](#luck) | 24 equal files try to get in by chance |
 | [A second validator with its own downloads](#a-second-validator-with-its-own-downloads) | do two of them pay the same? |
 | [Four validators, one copies, one lies](#four-validators-one-copies-one-lies) | the liar moves nothing, copying is free |
@@ -45,7 +45,7 @@ The first step had been fading for three weeks at the end, that is why it earns 
 
 This is not our first run. In an earlier one a file was thrown out for good because the machine had been busy on one night. We found that unfair and changed the rule. On 24 December
 we attacked the rules ourselves and changed more: no single question counts more than a limit, one stretch of progress is paid only once, and a missed night lets no copy past
-([the attacks](#four-attacks-that-got-through)). When a change touched the questions, the answers or the scores, everything was run again from the start. When it touched only the payments, these
+([the attacks](#attacks-that-got-through)). When a change touched the questions, the answers or the scores, everything was run again from the start. When it touched only the payments, these
 were worked out again. The record shows the rules as they are now.
 
 The tables below cover the 11 nights that all files have answered and whose truth is known: 10 to 20 December, 1,221 buoys, 38,154 places.
@@ -152,9 +152,9 @@ falls. **The 2%** stops the file that joins three published ones, a trick of one
 change nothing in this table, because these five cheats fail for other reasons. What they are good for shows [the next test](#luck). And
 **burning** is not a protection, it is honesty about how much was achieved.
 
-### Four attacks that got through
+### Attacks that got through
 
-On 24 December we attacked our own rules again and again, and four attacks got through, the last two against our own repairs. `tools/cheats.py` plays all of them, under the old rule and under the one of today.
+On 24 December we attacked our own rules again and again, and five attacks got through, the last three against our own repairs. `tools/cheats.py` plays all of them, under the old rule and under the one of today.
 
 **1. The same step, sold every three days.** One miner has one file that is 9% better than the best one. The file is locked
 again every three days, each time as a slightly different twin under another account. Every twin goes bad on purpose after its fifth night, when the next one has just got in. So the line falls back, and the same 9% look like a new step.
@@ -178,7 +178,7 @@ night keeps its place while it waits, and whoever comes later has to beat it on 
 
 **3. A short lead that spoils the pay of the next file.** Our first repair against the twins gave every stretch of the way a clock, which started when somebody got there for the first time. It ran on when
 nobody was there any more. Suppose that somebody leads by 15% for twelve nights and falls back, and two months later a file comes that keeps such a lead. It found the clock run down. Now a meter
-runs, and only on days on which somebody is paid.
+runs, and only on days on which a file on the line holds that stretch.
 
 | What the lasting file earns in 120 days | |
 |---|--:|
@@ -187,38 +187,52 @@ runs, and only on days on which somebody is paid.
 
 **4. A lock that makes a payment forgotten.** A miner has three files in the race at most, so a newer lock throws the oldest one out. The job reads the locks of midnight and pays at six o'clock. Suppose that
 such a lock comes at three. The job does not see it, and pays the older file, which has just got in. On the next day it sees the lock, and our third rule counted it from three o'clock on: the older file was
-out before it had won. So its payment had never been, the meters went back, and the next account was paid in full for the same 9%. Now a lock counts from the next midnight on, and what is decided stays decided.
+out before it had won. So it was as if that payment had never been made: the meters went back, and the next account was paid in full for the same 9%. Now a lock counts from the next midnight on, and what is decided stays decided.
 
 | A step of 9%, paid over a year | sixteen accounts that take turns, all together |
 |---|--:|
 | Our third rule | **112.9 days of the pool** |
 | Our rule now | 13.7 days of the pool, as much as one honest file |
 
-We do not claim that there is no fifth one. Nobody from outside has looked yet.
+**5. A weak file that stands guard.** Our repair against the lucky copy filled in the missed nights of a waiting file with the result of whoever wanted to pass. So a weak file became strong by staying silent.
+A cheat locks a file that is only 1.3% better than ours, too little to get in, and lets it fail on two nights of five. Ten days later an honest file with 3.2% less sea is locked. With the filled-in nights the weak
+file seems good enough for the line, so the honest one has to beat that as well, and stays outside. One day later the cheat locks the honest file again, half a percent improved, gets past its own guard and is paid for
+the whole step. Now a waiting file that has its 2% only thanks to the filled-in nights stops nobody but its own copies.
+
+| Paid in a year | the honest file | the cheat |
+|---|--:|--:|
+| Our rule for some hours on 24 December | 0 | **5.74 days of the pool** |
+| Our rule now | 4.95 days of the pool | 0 |
+
+We do not claim that there is no sixth one. Nobody from outside has looked yet.
 
 ## A validator that lies
 
 The validator asks, marks and pays, so it could cheat better than any miner. Anybody can recompute what it did with `lastping verify`. But does this check notice a lie? On 24 December we wrote a
-validator that lies in 13 ways and let our own check look at its record.
+validator that lies, and let our own check look at its record. We did it three times, each time with new lies against the check that we had just repaired.
 
 | | lies told | our check still said `everything matches` |
 |---|--:|--:|
 | The check as it was on the morning of 24 December | 13 | **11** |
-| After the first repair, attacked again with 22 new lies | 22 | **19** |
-| The check now, all lies together | 35 | 0 |
+| After the first repair, 22 new lies | 22 | **19** |
+| After the second repair, 18 new lies | 18 | **18** |
+| The check now, all lies together | 53 | 0 |
 
-The worst lie of the first round was the simplest: write "too slow" beside the file of a rival, and the rival is out of the race. Most lies of the second round do not change anything that is in the record. They leave
-something out: ask nothing any more as soon as the result is right, and pay on. Or take the first nights away, so that every step is new and is paid in full again.
+**What does "noticed" mean?** 47 of the lies end with the word `WRONG`, because anybody can prove them. The other six nobody can prove who was not there at the time, for example that a file was not at its address. The check
+names each of them below its result as `only the word of the validator`, with the file, the number or the night.
 
-So the check looks at the whole record first. Is every night there since the start, and every payment that the chain knows? Then it runs every file again, also one that is said to be too slow or broken, right after
-our strong formula on the same computer. And it reads the locks, the registrations and the weights from the chain itself. The list stands in the [design](design.md#what-a-cheat-would-try), and
+The worst lie of the first round was the simplest: write "too slow" beside the file of a rival, and the rival is out of the race. Several lies of the second round leave something out instead of writing something false: ask
+nothing any more as soon as the result is right, and pay on. Or take the first nights away, so that every step is new and is paid in full again. The lies of the third round were small or crooked: write the
+answers of a friend a hundredth too high. Pay a friend, and say that the chain took nothing. Leave out the two buoys that speak against a friend. Start again under a new name.
+
+So the check looks at the whole record first. Is every night there since the start, every lock, and every payment that the chain knows? Then it runs every file again, also one that is said to be too slow or broken, right after
+our strong formula on the same computer. And it reads the locks, the registrations, the owner and the weights from the chain itself, never from what the record says about them. The list stands in the [design](design.md#what-a-cheat-would-try), and
 `tests/test_lies.py` tells every one of these lies again after each change.
 
 It must not call an honest validator a liar either. `tests/test_honest.py` plays days on which something goes wrong and nobody lies: a source that is late, a payment whose record got lost, a map that was
 replaced, a second validator that takes over.
 
-Some things nobody can look up afterwards, for example that a file was not at its address in time. [The whole list](design.md#what-a-cheat-would-try). The check names every such case below its result. A
-second validator would see it, and so does the miner, on the same morning.
+What only the validator can know, one by one: [the whole list](design.md#what-a-cheat-would-try). A second validator would see it, and so does the miner, on the same morning.
 
 ## Luck
 
@@ -353,7 +367,7 @@ them out. (The buoys of the nightly exam do not have this fault: their midnight 
 ## Can a newcomer get in?
 
 The best file that we give away stands on the line unpaid. Whoever wants to be paid has to need 2% less sea than that file. Is there room, and for
-whom? We played a newcomer who has only what the [miner guide](miner.md) offers: the public training sets, the kit, one small class for an own idea,
+whom? We played a newcomer who has only what the [miner guide](miner.md) offers: the public training sets, the kit, one small class for an idea of their own,
 four processor cores and no graphics card. No file learned from later nights than the file to beat, 21 November is the last one. They were
 examined on the last 14 finished nights. That makes ten different exams of five nights.
 
@@ -383,7 +397,7 @@ numbers will not be exactly these.)
 
 - **Why did we not put this file on the line ourselves?** We found it on 24 December, when the live exam had already begun. We leave the step open: whoever comes first gets it. On the testnet that
   costs nobody anything. On the main network the best file known on that day is the starting point for everybody, unpaid.
-- We had the good idea ourselves and tried it on these very nights. A stranger has to find an own one, or start from ours: it is the one in our file "Currents around" from the rehearsal.
+- We had the good idea ourselves and tried it on these very nights. A stranger has to find an idea of their own, or start from ours: it is the one in our file "Currents around" from the rehearsal.
   We enter only its smallest form, one small network, under our own label, and publish on that day how it is made. From then on it is part of the bar.
 
 Our first version of this table was too friendly: the newcomer had learned from two more weeks than the file to beat. Since then
@@ -483,7 +497,7 @@ python tools/private_chain.py --second ../second/record                         
 
 The file "Currents around" is not public yet, because whoever has it could lock it on the live subnet and get in without any work. We ourselves enter only a smaller one of its kind. Its hash and all
 its answers are in the record. Until it is public your second validator races without it. Questions, truths and scores can be compared all the same, but `compare` will rightly say that the lines differ, and the
-other files are paid by a few more nights.
+pay of the other files is worked out over a few more nights.
 
 ## What we could not show
 
