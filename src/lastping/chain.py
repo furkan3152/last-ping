@@ -103,9 +103,9 @@ class Chain:
         block = next((b for name, text, b in self._channel(LOCK_CHANNEL, None) if name == hotkey and text.startswith(LOCK_PREFIX + ":")), None)
         return block and (block, self.s.timestamp(block=block))
 
-    def fingerprint(self, hotkey, before=None):
-        """What a validator had written about its latest night: now, or at the end of the last block before a moment."""
-        at = self.last_block_before(before) if before else None
+    def fingerprint(self, hotkey, before=None, block=None):
+        """What a validator had written about its latest night: now, after a block, or at the end of the last block before a moment."""
+        at = self.last_block_before(before) if before else block
         v = at != 0 and self.s.query(self.bt.storage.Commitments.CommitmentOf, [self.netuid, hotkey], block=at)
         return _text(v["info"]["fields"]) if v else None
 
@@ -127,6 +127,19 @@ class Chain:
             total = sum(w for _, w in row) or 1
             out[int(uid)] = {int(u): w / total for u, w in row}
         return out
+
+    def block(self):
+        """The number of the newest block."""
+        return int(self.s.block)
+
+    def voices(self, block=None):
+        """{uid: (stake as the chain counts it for the votes, trust between 0 and 1, block of the last vote)} of everybody, now or after a block."""
+        trust, last = [self.s.query(getattr(self.bt.storage.SubtensorModule, name), [self.netuid], block=block) for name in ("ValidatorTrust", "LastUpdate")]
+        members = self.s.subnets.metagraph(self.netuid, block, commitments=False).neurons
+        return {n.uid: (n.total_stake.rao / 1e9, int(trust[n.uid]) / 65535, int(last[n.uid])) for n in members}
+
+    def time_of(self, block):
+        return self.s.timestamp(block=block)
 
     def last_vote(self, hotkey, block=None):
         """(block, time) of the last weights that one validator had sent, now or after a block. A hotkey that was not there had sent none."""

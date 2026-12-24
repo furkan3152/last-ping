@@ -2,7 +2,7 @@
 import { CLOSED, HOURS, WHY_CLOSED } from "./data.js";
 import { el, widthOf } from "./seachart.js";
 import { km2 } from "./area.js";
-import { inTheRace } from "./words.js";
+import { inTheRace, whoseAnswers } from "./words.js";
 
 const node = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
 const percent = (v, d = 1) => `${(100 * v).toFixed(d)}%`;
@@ -19,6 +19,19 @@ export function champions(box, live, rehearsal) {
   }
   if (done(rehearsal)) parts.push(done(live) ? node("details", {}, node("summary", {}, "Our rehearsal on past nights"), line(rehearsal)) : line(rehearsal));
   box.replaceChildren(...parts);
+}
+
+// The chain's own list of who votes. Empty until the subnet is open.
+export function voters(box, live) {
+  const x = live?.index.validators;
+  box.hidden = !x?.rows.length;
+  if (box.hidden) return;
+  const body = x.rows.map(r => node("tr", {}, node("th", { scope: "row" }, r.label.name ?? short(r.hotkey), node("small", {}, `${r.label.ours ? "Last Ping, " : ""}validator ${r.uid}`)),
+    node("td", { className: "n" }, percent(r.stake, 0)), node("td", { className: "n" }, percent(r.trust, 0)), node("td", {}, whoseAnswers(r))));
+  box.replaceChildren(node("h3", {}, "Who votes"),
+    node("p", { className: "wide" }, `The pay follows from the votes of the validators. Every night each of them seals its answers on the chain with its own key, hours before the sea tells the truth. So whoever copies a vote can be seen here. This is what the chain showed after block ${x.block.toLocaleString("en-GB")}.`),
+    node("div", { className: "scroll" }, node("table", {}, node("thead", {}, node("tr", {}, ...["Validator", "Stake", "Agrees with the others", "Its newest seal"].map(t => node("th", { scope: "col" }, t)))), node("tbody", {}, ...body))),
+    node("p", { className: "note" }, "A seal shows who had answers in time, not who worked them out: ours are public on the same morning."));
 }
 
 function line(source) {

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { soFar, marked, noMap, foundSilent, waiting, inTheRace } from "../js/words.js";
+import { soFar, marked, noMap, foundSilent, waiting, inTheRace, whoseAnswers } from "../js/words.js";
 
 const night = (d, more = {}) => ({ night: `2027-01-${String(d).padStart(2, "0")}`, valid: true, cases: 1170, files: 5, note: "", ...more });
 const at = (d, hour = 15) => Date.UTC(2027, 0, d, hour), ours = ["starter", "strong"].map(key => ({ key, hotkey: "", base: true, status: "base", share: 0, label: {} }));
@@ -90,4 +90,17 @@ test("a file in the race: over how many nights, what it still needs, and which n
   assert.equal(inTheRace(e(23, { ratio: 1.0000001, asks: 0.0185 }), "Past winds"), "In the race for 23 nights, over all of them no less sea than Past winds, 1.9% needed");
   assert.equal(inTheRace(e(6, { ratio: 0.97, asks: 0.02, why: "no valid answer on 2027-01-07" }), "Strong formula"),
     "In the race for 6 nights, over all of them 3.0% less sea than Strong formula, 2% needed. No valid answer on 7 January");
+});
+
+test("whose answers stand behind the vote of a validator", () => {
+  const say = (work, more = {}) => whoseAnswers({ work, night: "2027-01-05", copied_from: null, ...more });
+  assert.equal(say("this record"), "5 January, the answers of this record");
+  assert.equal(say("own record"), "5 January, the answers of its own record");
+  assert.equal(say("copied", { copied_from: 0 }), "5 January, copied from validator 0 and worth nothing under this key");
+  assert.equal(say("unknown"), "5 January, answers that nobody can look up here");
+  assert.equal(say("unread"), "5 January, its own record could not be read just now");
+  assert.equal(say("none", { night: null }), "None");
+  const known = [...readFileSync(new URL("../../src/lastping/voters.py", import.meta.url), "utf8").matchAll(/"(this record|own record|copied|unknown|unread|none)"/g)].map(m => m[1]);
+  assert.equal(new Set(known).size, 6);
+  for (const work of known) assert.doesNotMatch(say(work, { copied_from: 0 }), /undefined|null/);
 });

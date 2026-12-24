@@ -431,6 +431,7 @@ def run(a):
     from .sources import Sources
     from .validator import run_once
     from .view import publish
+    from .voters import board
 
     record = Record(a.record)
     sources = Sources(record.root / "raw")
@@ -441,7 +442,12 @@ def run(a):
         now = dt.datetime.now(UTC)
         log = lambda text: print(f"{dt.datetime.now(UTC):%H:%M:%S} {text}", flush=True)
         line = run_once(now, record, sources, chain, log, [open_record(x, seconds=DOWNLOAD_SECONDS, most=1 << 25) for x in a.beside], not a.unsigned)
-        publish(record, sources, a.network if chain else None, chain and chain.netuid, log=log)
+        votes = None
+        try:                                                           # a table for people, it must never stop the exam
+            votes = chain and board(chain, record)
+        except Exception as e:
+            log(f"table of the validators: {type(e).__name__}: {e}")
+        publish(record, sources, a.network if chain else None, chain and chain.netuid, log=log, votes=votes)
         record.tidy(now)
         return 1 if line["trouble"] else 0
 

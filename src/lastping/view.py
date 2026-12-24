@@ -18,8 +18,10 @@ CURRENT_UNIT = 0.025
 LAND = -128
 
 
-def publish(record, sources=None, network=None, netuid=None, now=None, log=print):
-    """Bring everything the site needs up to date. Nights that did not change are left alone."""
+def publish(record, sources=None, network=None, netuid=None, now=None, log=print, votes=None):
+    """Bring everything the site needs up to date. Nights that did not change are left alone.
+
+    `votes` is the table of the validators (voters.board). When it could not be read, the last one stays, it says itself from which block it is."""
     now = now or dt.datetime.now(dt.timezone.utc)
     page, oldest, at = board(record), (now - dt.timedelta(days=KEEP_DAYS)).date(), f"{now:%Y-%m-%dT%H:%M:%SZ}"
     best = page["best"] or BASES[-1]
@@ -52,7 +54,8 @@ def publish(record, sources=None, network=None, netuid=None, now=None, log=print
             loose["watch"] = True
     except Exception as e:
         log(f"maps for other software: {type(e).__name__}: {e}")
-    page |= {"updated_at": at, "network": network, "netuid": netuid, "silent": silent, "adrift": loose}
+    votes = votes or (record.read("index.json", {}).get("validators") if netuid is not None else None)
+    page |= {"updated_at": at, "network": network, "netuid": netuid, "silent": silent, "adrift": loose, "validators": votes}
     record.write("index.json", page)
     try:
         if page["nights"]:

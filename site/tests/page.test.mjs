@@ -345,6 +345,28 @@ test("the newest map of a buoy adrift and the feed of all maps are linked as soo
   }
 });
 
+test("who votes, and whose answers stand behind each vote, is shown as soon as the record has it", async () => {
+  const row = (uid, name, work, more = {}) => ({ uid, hotkey: `5Validator${uid}${"x".repeat(30)}`, stake: 0.25, trust: 1, voted_at: "2027-01-05T06:55:00Z", night: "2027-01-05", work, copied_from: null, label: name ? { name, ours: true } : {}, ...more });
+  const rows = [row(0, "Our nightly job", "this record", { stake: 0.5 }), row(4, "", "copied", { copied_from: 0, trust: 0.98 }), row(5, "<b>odd</b>", "none", { night: null, trust: 0 })];
+  for (const validators of [null, { block: 8733000, rows }]) {
+    const { page, problems, close } = await open(true, page => page.route(/record\/index\.json/, async route => {
+      const response = await route.fetch(), json = await response.json();
+      await route.fulfill({ response, json: { ...json, validators } });
+    }));
+    await page.waitForSelector("#lines table");
+    assert.equal(await page.locator("#voters").isVisible(), Boolean(validators));
+    if (validators) {
+      const cells = await page.locator("#voters tbody tr").evaluateAll(r => r.map(x => [...x.children].map(c => c.textContent)));
+      assert.deepEqual(cells, [["Our nightly jobLast Ping, validator 0", "50%", "100%", "5 January, the answers of this record"], ["5Vali…xxxxvalidator 4", "25%", "98%", "5 January, copied from validator 0 and worth nothing under this key"],
+        ["<b>odd</b>Last Ping, validator 5", "25%", "0%", "None"]]);
+      assert.match(await page.locator("#voters").textContent(), /after block 8,733,000/);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+    assert.deepEqual(problems, []);
+    await close();
+  }
+});
+
 test("the marked maps are told even if one night could not read the list of the buoys adrift", async () => {
   const { page, problems, close } = await open(false, page => page.route(/record\/index\.json/, async route => {
     const response = await route.fetch(), json = await response.json(), before = new Date(Date.parse(json.nights[0].night) - 864e5).toISOString().slice(0, 10);

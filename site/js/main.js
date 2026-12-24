@@ -5,7 +5,7 @@ import { field, atSea, best, swept, between, middle, density, answered, extent, 
 import { cutAtDateLine, km, moveKm, place } from "./geo.js";
 import { parseTrack, toCase, toInputs, TrackProblem } from "./track.js";
 import { ask } from "./model.js";
-import { champions } from "./champions.js";
+import { champions, voters } from "./champions.js";
 import { checker } from "./check.js";
 import { date, dist, FEW, foundSilent, marked, noMap, soFar, waiting } from "./words.js";
 
@@ -37,7 +37,7 @@ const [live, rehearsal, land50, land110] = await Promise.all([
   Source.open(RECORD), Source.open(RECORD + "rehearsal/"), loadLand("data/land-50m.json"), fetch("data/land-110m.json").then(r => r.json())]);
 const sources = [live, rehearsal].filter(Boolean);
 if (!sources.length) $("hero-text").textContent = "The public record cannot be reached right now. Please try again in a minute.";
-else { hero(); tonight(); silent(); champions($("lines"), live, rehearsal); story(); foot(); }
+else { hero(); tonight(); silent(); champions($("lines"), live, rehearsal); voters($("voters"), live); story(); foot(); }
 if (live) $("so-far").textContent = soFar(live.index);
 
 // --- the question ------------------------------------------------------------------------

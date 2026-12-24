@@ -73,3 +73,10 @@ export function inTheRace({ days, ratio, asks, why }, best) {
   return `In the race${n ? ` for ${n} ${n === 1 ? "night" : "nights"}` : ", the first night is still to come"}`
     + (ratio ? `, over all of them ${less < 0.0005 ? "no" : `${(100 * less).toFixed(1)}%`} less sea than ${best}, ${Math.ceil(1000 * (asks ?? 0.02) - 1e-6) / 10}% needed` : ". It needs at least five") + (missed || "");
 }
+
+// The seal that a validator has written to the chain for its newest night.
+export function whoseAnswers({ work, night, copied_from }) {
+  if (work === "none") return "None";
+  return `${date(night)}, ${{ "this record": "the answers of this record", "own record": "the answers of its own record", unread: "its own record could not be read just now",
+    copied: `copied from validator ${copied_from} and worth nothing under this key`, unknown: "answers that nobody can look up here" }[work]}`;
+}

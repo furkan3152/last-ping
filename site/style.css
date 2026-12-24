@@ -139,6 +139,7 @@ i.earned { background: #1d557d; } i.earned.n1 { background: var(--t0); } i.earne
 i.burned { background: repeating-linear-gradient(135deg, var(--line) 0 2px, transparent 2px 8px); box-shadow: inset 0 0 0 1px var(--line); }
 .pay ul { list-style: none; padding: 0; margin: .9rem 0 0; display: grid; gap: .3rem; } .pay li i { display: inline-block; width: .85em; height: .85em; margin-right: .6em; vertical-align: -.06em; }
 .scroll { overflow-x: auto; }
+.voters { display: grid; gap: 1rem; margin-top: 2rem; } .voters table { max-width: 62rem; } .voters thead th:nth-child(2), .voters thead th:nth-child(3) { text-align: right; } .voters thead th:last-child { text-align: left; }
 table { border-collapse: collapse; width: 100%; } th, td { text-align: left; vertical-align: top; padding: .65rem 1.2rem .65rem 0; border-bottom: 1px solid var(--line); }
 thead th { font-weight: 500; color: var(--soft); border-bottom: 1.5px solid var(--ink); } tbody th { font-weight: 620; } th small { display: block; font-weight: 400; color: var(--soft); font-size: .92rem; max-width: 62ch; }
 .n { text-align: right; font-variant-numeric: tabular-nums; } .n:last-child, thead th:last-child { text-align: right; padding-right: 0; }

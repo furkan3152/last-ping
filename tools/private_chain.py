@@ -18,10 +18,10 @@ import runpy
 import time
 
 from lastping.chain import Chain
-from lastping.config import LOCK_PREFIX, RECORD_URL
-from lastping.locks import seal
+from lastping.config import RECORD_URL
 from lastping.record import open_record
 from lastping.validator import standing, to_weights
+from lastping.voters import look
 
 URL, LIE = "ws://127.0.0.1:9944", "bluff"
 
@@ -37,27 +37,17 @@ class Wallet:
         self.hotkey = self.hotkeypub = Keypair.create_from_uri(f"//{name}//hot")
 
 
-def table(chain, names, *records):
+def table(chain, names, record, second=None):
     """What the chain says about everybody: as a validator, as a miner, and what was paid out in the last epoch."""
     m = chain.s.subnets.metagraph(chain.netuid)
-    owner, held, voters = chain.owner_uid(), [n.total_stake.rao for n in m.neurons], chain.weights()
+    owner, voters = chain.owner_uid(), {r["uid"]: r for r in look(chain, record, second and dict.fromkeys(chain.uids(), second))}
+    says = {"this record": "the answers of this record", "own record": "the answers of its own record", "unknown": "answers that are not in this record",
+            "copied": "copied from UID {copied_from}, worthless under this key", "unread": "a record that cannot be read now"}
     rows = [("UID", "who", "stake", "trust", "its fingerprint of a night", "miners' part")]
-    trust, marks = chain._state("ValidatorTrust"), {n.uid: chain.fingerprint(n.hotkey) or "" for n in m.neurons if n.uid in voters}
-
-    def work(uid, hotkey):
-        if not marks[uid].startswith(LOCK_PREFIX + ":"):
-            return "none"
-        _, night, words = marks[uid].split(":")
-        for record, whose in zip(records, ("this", "its own")):
-            if words == seal(hotkey, (record.night(night) or {}).get("fingerprint")):
-                return f"{night}, the answers of {whose} record"
-        first = min(u for u, x in marks.items() if x == marks[uid])
-        return f"{night}, " + (f"copied from UID {first}, worthless under this key" if first != uid else "answers that are not in this record")
-
     for n in m.neurons:
-        votes = n.uid in voters
-        rows.append((str(n.uid), names.get(n.hotkey, n.hotkey), f"{held[n.uid] / sum(held):.0%}" if votes else "",
-                     f"{int(trust[n.uid]) / 65535:.2f}" if votes else "", work(n.uid, n.hotkey) if votes else "", f"{n.incentive:.1%}"))
+        r = voters.get(n.uid)
+        work = "" if not r else "none" if r["work"] == "none" else f"{r['night']}, {says[r['work']].format(**r)}"
+        rows.append((str(n.uid), names.get(n.hotkey, n.hotkey), f"{r['stake']:.0%}" if r else "", f"{r['trust']:.2f}" if r else "", work, f"{n.incentive:.1%}"))
     wide, left = [max(map(len, column)) for column in zip(*rows)], (1, 4)
     line = lambda cells: "| " + " | ".join(c.ljust(w) if i in left else c.rjust(w) for i, (c, w) in enumerate(zip(cells, wide))) + " |"
     rule = "|" + "|".join("-" * (w + 2) if i in left else "-" * (w + 1) + ":" for i, w in enumerate(wide)) + "|"
@@ -73,7 +63,9 @@ def main():
     a.add_argument("--show", type=int, metavar="NETUID", help="only print the table of this subnet")
     a = a.parse_args()
     if a.show is not None:
-        print(table(Chain(a.network, a.show), {}, open_record(a.record or RECORD_URL), *([open_record(a.second)] if a.second else [])))
+        record = open_record(a.record or RECORD_URL)
+        names = {k: x["name"] for k, x in record.read("labels.json", {}).items() if x.get("name")}
+        print(table(Chain(a.network, a.show), names, record, a.second and open_record(a.second)))
         return
     if not a.network.startswith("ws://127.0.0.1"):
         raise SystemExit("this tool spends test coins of a private chain, it never writes to another one")
@@ -122,7 +114,7 @@ def main():
         m = chain.s.subnets.metagraph(netuid)
         if m.block > start.block + 2 * m.tempo + 2 and sum(n.incentive for n in m.neurons) > 0.9:
             break
-    print(table(chain, names, *records))
+    print(table(chain, names, record, records[1] if a.second else None))
 
 
 if __name__ == "__main__":
