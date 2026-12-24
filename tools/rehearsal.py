@@ -54,24 +54,23 @@ class PaperChain:
     """Holds the locks of the rehearsal. Nothing here is a real blockchain, and the record says so."""
 
     def __init__(self, files):
-        self.now, self.web = None, {}
-        self.all = []
+        self.web, self.all = {}, []
         for i, (name, file, day, *_) in enumerate(x for x in LOCKS if (files / f"{x[1]}.onnx").exists()):
             body, url = (files / f"{file}.onnx").read_bytes(), f"https://rehearsal.invalid/{name}.onnx"
             self.web[url] = body
             self.all.append({"hotkey": name, "text": lock_text(name, hashlib.sha256(body).hexdigest(), url), "block": i + 1,
                              "index": 0, "block_hash": "", "locked_at": (midnight(day) + dt.timedelta(hours=20)).timestamp()})
 
-    def locks(self, seen=()):
-        return [dict(x) for x in self.all if x["locked_at"] <= self.now.timestamp() and (x["hotkey"], x["block"]) not in seen]
+    def locks(self, until, seen=()):
+        return [dict(x) for x in self.all if x["locked_at"] < until.timestamp() and (x["hotkey"], x["block"]) not in seen]
 
     def fetch(self, url):
         return self.web[url]
 
-    def uids(self):
+    def uids(self, block=None):
         return {"owner": 0, **{x["hotkey"]: i + 1 for i, x in enumerate(self.all)}}
 
-    def owner_uid(self):
+    def owner_uid(self, block=None):
         return 0
 
     def set_weights(self, weights):
@@ -109,10 +108,10 @@ def main():
                                  **{n: {"name": t, "about": w, "ours": True, "cheat": n in cheats.CHEATS} for n, _, _, t, w in LOCKS}})
     day = FIRST
     while day <= LAST:
-        chain.now = midnight(day) + dt.timedelta(hours=6.5)
-        line = run_once(chain.now, record, sources, chain)
+        now = midnight(day) + dt.timedelta(hours=6.5)
+        line = run_once(now, record, sources, chain)
         day += dt.timedelta(days=1)
-    publish(record, now=chain.now)
+    publish(record, now=now)
     for k, v in line["verdicts"].items():
         print(k, v["status"], v["ratio"] and round(v["ratio"], 4), v["against"], round(line["shares"].get(k, 0), 4))
     print("burned", round(line["burned"], 4))
