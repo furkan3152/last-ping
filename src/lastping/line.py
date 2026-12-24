@@ -11,13 +11,12 @@ import bisect
 import dataclasses
 import math
 
-from .config import EXAM_DAYS, FULL_PAY, HALF_LIFE_DAYS, HORIZONS, MARGIN, PAY_DAYS, RACE_FILES, RACE_NIGHTS, TRUTH_DELAY_H
+from .config import (EXAM_DAYS, FULL_PAY, HALF_LIFE_DAYS, HORIZONS, MARGIN, PAY_DAYS, PRESENT, RACE_FILES, RACE_NIGHTS,
+                     TRUTH_DELAY_H, TWIN)
 from .sources import midnight
 
 LAST_TRUTH = HORIZONS[-1] * 3600                             # seconds from the midnight of a night to its last truth, a midnight again
 KNOWN_AFTER = LAST_TRUTH + TRUTH_DELAY_H * 3600              # and to its scores
-TWIN = 0.002                                                 # files that differ by less than this much sea may be copies of each other
-PRESENT = 0.5                                                # who has answered on a smaller part of the nights holds up nobody
 
 
 @dataclasses.dataclass(frozen=True)
