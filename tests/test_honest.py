@@ -253,9 +253,10 @@ def test_memory_that_this_computer_cannot_measure(world, quick, monkeypatch):
     monkeypatch.setattr(validator, "predict", refuse)
     run_once(when(0, 6.5), record, ocean, chain, quiet)
     publish(record, None, "test", 7)
-    here = check.predict
+    here, seen = check.predict, [90.0]
+    monkeypatch.setattr(check, "predict", lambda path, x: dataclasses.replace(here(path, x), memory_mb=seen[0]))
     assert "alice-100: the validator says it gave no valid answer, here it gives one" in look(record, chain, when(0, 7))[0]
-    monkeypatch.setattr(check, "predict", lambda path, x: dataclasses.replace(here(path, x), memory_mb=0.0))
+    seen[0] = 0.0
     assert look(record, chain, when(0, 7)) == ([], ["alice-100: needs more memory than allowed (1222 MB). This computer cannot measure that"])
 
 

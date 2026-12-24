@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 from test_runner import simple
 
-from lastping import check, validator
+from lastping import check, runner, validator
 from lastping.check import verify
 from lastping.geo import move_km
 from lastping.line import in_order
@@ -372,6 +372,25 @@ def test_our_own_formula_sets_the_pace_and_runs_again_beside_a_slow_file(world, 
     run_once(when(0, 6.5), record, ocean, chain, quiet)
     assert limits == [5.0, 8.0, 6.0]
     assert record.night(FIRST)["broken"] == {"alice-100": "takes more than 4 times as long as strong"}
+
+
+def test_a_clock_with_large_steps_calls_no_file_slow(world, monkeypatch):
+    """Windows counts the time of a program in steps of a 64th of a second. A small question takes none of them or one, and four times nothing is nothing."""
+    record, ocean, chain, good = world
+    real, step = validator.predict, 1 / 64
+
+    def clock(path, x, seconds=60):
+        run = dataclasses.replace(real(path, x), seconds=step if path.read_bytes() == good else 0.0)
+        if run.seconds > seconds:
+            raise validator.TooSlow(f"needs more than {seconds:g} seconds")
+        return run
+
+    monkeypatch.setattr(validator, "predict", clock)
+    monkeypatch.setattr(runner, "predict", clock)
+    chain.now = [lock("alice", good, -1, 20, 100)]
+    run_once(when(0, 6.5), record, ocean, chain, quiet)
+    assert "alice-100" in record.night(FIRST)["answers"]
+    assert runner.pace(record.file(record.night(FIRST)["files"]["alice-100"]), validator.BASE_FILES / "strong.onnx", record.package(FIRST).inputs)[0] < 1
 
 
 def test_an_own_buoy_does_not_win_a_night(world):

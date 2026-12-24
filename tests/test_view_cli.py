@@ -88,12 +88,12 @@ def test_large_old_files_leave_the_folder(published, tmp_path):
     old, kept = ("raw/wind/2027010218_006.npz", "raw/reports/2027-01-02.csv.gz"), ("raw/wind/2027010318_006.npz", "raw/reports/2027-01-03.csv.gz")
     for name in (*old, *kept):
         other.write(name, {})
-    before = {str(p.relative_to(other.root)) for p in other.root.rglob("*") if p.is_file()}
+    before = {p.relative_to(other.root).as_posix() for p in other.root.rglob("*") if p.is_file()}
     now = when(17, 6.5)                                                                        # 19 January
     publish(other, Ocean(), "test", 7, now=now)
     other.tidy(now)
     publish(other, Ocean(), "test", 7, now=now)
-    after = {str(p.relative_to(other.root)) for p in other.root.rglob("*") if p.is_file()}
+    after = {p.relative_to(other.root).as_posix() for p in other.root.rglob("*") if p.is_file()}
     assert before - after == {*old, f"nights/{FIRST}/world.bin"} and not after - before
     assert [n["world"] for n in other.read("index.json")["nights"]] == [False, True, True, True]
 

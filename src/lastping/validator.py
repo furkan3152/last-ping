@@ -19,7 +19,7 @@ from .line import covered, decide, in_order, pay, pay_window
 from .locks import BadLock, fits, parse
 from .package import build, truth
 from .record import fingerprint
-from .runner import BadModel, TooSlow, predict
+from .runner import AT_LEAST, BadModel, TooSlow, predict
 from .score import area90_km2, limited, loss, swept_km2
 from .sources import SourceNotReady, midnight
 
@@ -259,7 +259,7 @@ def _patiently(night, e, p, note, record):
     ours = record.seconds(night, YARDSTICK)
     for left in reversed(range(TRIES)):
         try:
-            return predict(path, p.inputs, seconds=MAX_PACE * ours)
+            return predict(path, p.inputs, seconds=MAX_PACE * max(ours, AT_LEAST))
         except TooSlow:
             if not left:
                 raise TooSlow(SLOW) from None

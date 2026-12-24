@@ -16,6 +16,7 @@ from .config import COMPONENTS, FIELDS, HORIZONS, MAX_FILE_BYTES, MAX_MEMORY_BYT
 SANDBOX = pathlib.Path(__file__).with_name("sandbox.py")
 MAX_CENTRE_KM = 20000.0
 PATIENCE = 60.0               # seconds on a machine that only wants to see the answers
+AT_LEAST = 0.1                # seconds: some clocks count in steps of a 64th of a second, so the pace of shorter runs says nothing
 
 
 class BadModel(RuntimeError):
@@ -56,7 +57,7 @@ def pace(path, yardstick, inputs):
     """How many times as long as the yardstick a file takes on this machine, one right after the other. And its answers."""
     ours = predict(yardstick, inputs).seconds
     run = predict(path, inputs)
-    return run.seconds / max(ours, 1e-3), run
+    return run.seconds / max(ours, AT_LEAST), run
 
 
 def predict(path, inputs, seconds=PATIENCE):
