@@ -28,6 +28,11 @@ def seal(hotkey, file_sha256):
     return hashlib.sha256(f"{hotkey}:{file_sha256}".encode()).hexdigest()
 
 
+def mark(night, hotkey, value):
+    """What a validator writes to the chain about a night. Sealed to its very hotkey, as a lock is, so nobody can write down the answers of another one."""
+    return f"{LOCK_PREFIX}:{night}:{seal(hotkey, value)}"
+
+
 def lock_text(hotkey, file_sha256, url):
     _check_url(url)
     text = f"{LOCK_PREFIX}:{seal(hotkey, file_sha256)}:{url}"

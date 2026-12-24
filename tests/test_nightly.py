@@ -113,6 +113,18 @@ def test_a_broken_folder_is_fetched_again(server, monkeypatch, damage):
     assert nightly.one_pass() == 0 and published(person, "index.json") == "{} fine"
 
 
+def test_nothing_is_signed_that_cannot_be_published(server, monkeypatch):
+    """A key that may read and not write. Fingerprints and weights without a record would accuse an honest validator for ever."""
+    nightly, person = server
+    nightly.ready()
+    git(nightly.RECORD, "remote", "set-url", "--push", "origin", "file:///nowhere")
+    began = []
+    work(nightly, monkeypatch, lambda r: began.append(1))
+    with pytest.raises(RuntimeError, match="git push failed"):
+        nightly.one_pass()
+    assert not began
+
+
 def test_without_a_connection_the_folder_is_kept(server, monkeypatch):
     nightly, person = server
     nightly.ready()

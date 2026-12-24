@@ -16,10 +16,10 @@ import numpy as np
 from .config import BUILD_DELAY_H, HORIZONS, LOCK_PREFIX, MAX_FILE_BYTES, MAX_PACE, MIN_CASES, PAY_DAYS, TRUTH_DELAY_H, YARDSTICK
 from .geo import content_hash
 from .line import covered, decide, in_order, pay, pay_window
-from .locks import BadLock, fits, parse
+from .locks import BadLock, fits, mark, parse
 from .package import build, truth
 from .record import fingerprint
-from .runner import AT_LEAST, BadModel, TooSlow, predict
+from .runner import AT_LEAST, BadModel, TooSlow, machine, predict
 from .score import area90_km2, limited, loss, swept_km2
 from .sources import SourceNotReady, midnight
 
@@ -182,7 +182,7 @@ def ask(night, now, record, sources, members=None, log=print):
         log(f"{night}: package with {len(p)} buoys")
     p = record.package(night)
     note = {"night": str(night), "valid": len(p) >= MIN_CASES, "cases": len(p), "package": p.sha256(), "dropped": p.dropped,
-            "sources": p.sources, "built_at": f"{now:%Y-%m-%dT%H:%M:%SZ}", "answers": {}, "files": {}, "broken": {}}
+            "sources": p.sources, "built_at": f"{now:%Y-%m-%dT%H:%M:%SZ}", "machine": machine(), "answers": {}, "files": {}, "broken": {}}
     if note["valid"]:
         _close_late_files(night, record)
         scores = {n: s for n, s in record.scores().items() if n < night}
@@ -203,17 +203,20 @@ def ask(night, now, record, sources, members=None, log=print):
 
 def announce(night, now, record, chain, log=print):
     """Write the fingerprint of the question and all answers to the chain, as long as nobody can know the truth. Later it proves nothing,
-    so a night without it does not count."""
-    note = record.night(night)
+    so a night without it does not count. What the chain holds decides: its answer can get lost, and a slow pass can end too late."""
+    note, known = record.night(night), midnight(night) + dt.timedelta(hours=HORIZONS[0])
     if chain is None or not note or not note["valid"] or (note.get("on_chain") or {}).get("ok"):
         return
-    if now < midnight(night) + dt.timedelta(hours=HORIZONS[0]):
-        note["on_chain"] = chain.publish_fingerprint(night, note["fingerprint"])
-    elif needs_fingerprint(night, record):
+    if now < known:
+        sent = chain.publish_fingerprint(night, note["fingerprint"])
+        note["on_chain"] = {**sent, "ok": sent["ok"] and dt.datetime.fromisoformat(sent["at"]) < known}
+    elif not needs_fingerprint(night, record):
+        return
+    elif chain.fingerprint(chain.hotkey, known) == mark(night, chain.hotkey, note["fingerprint"]):
+        note["on_chain"] = {"ok": True, "hotkey": chain.hotkey, "note": "found on the chain later"}
+    else:
         note.update(valid=False, note="its fingerprint did not reach the chain before the truth could be known")
         log(f"{night} does not count: {note['note']}")
-    else:
-        return
     record.write(f"nights/{night}/night.json", note)
 
 
@@ -224,8 +227,8 @@ def patience(night, record):
 
 def needs_fingerprint(night, record):
     """Every night does whose truth nobody knew yet when this record first paid."""
-    paid = min((r["at"] for r in record.lines("payments.jsonl") if not r.get("rehearsal")), default=None)
-    return paid is not None and dt.datetime.fromisoformat(paid) < midnight(night) + dt.timedelta(hours=HORIZONS[0])
+    paid = min((dt.datetime.fromisoformat(r["at"]) for r in record.lines("payments.jsonl") if not r.get("rehearsal")), default=None)
+    return paid is not None and paid < midnight(night) + dt.timedelta(hours=HORIZONS[0])
 
 
 def _answer(night, e, p, note, record, log):

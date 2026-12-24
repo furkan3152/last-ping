@@ -195,6 +195,12 @@ def wind_run(night, hour):
     return day - dt.timedelta(days=1), step
 
 
+def heard(r, night):
+    """How many buoys have reported in the last hour before a midnight, and how many in the first one after it."""
+    t0 = midnight(night).timestamp()
+    return [len(set(r.code[k])) for k in ((r.time >= t0 - 3600) & (r.time <= t0), (r.time > t0) & (r.time <= t0 + 3600))]
+
+
 def copies(night):
     """What a record keeps of the sources of one night, because their owners delete or correct it. NOAA never changes its winds."""
     day = night - dt.timedelta(days=2)
@@ -330,8 +336,7 @@ class Sources:
         url = (f"{OSMC if self.clock() - midnight(night) < SHORT_LIST else OSMC_YEARS}?platform_code,time,latitude,longitude"
                f"&platform_type=~%22DRIFTING.*%22&time%3E{start:{stamp}}&time%3C={end:{stamp}}")
         r = _read(lambda: parse_reports(_get(url, timeout=120), night))
-        t0, age = midnight(night).timestamp(), self.clock() - midnight(night)
-        before, after = (len(set(r.code[k])) for k in ((r.time >= t0 - 3600) & (r.time <= t0), r.time > t0))
+        (before, after), age = heard(r, night), self.clock() - midnight(night)
         last_call = age > LAST_CALL                                     # many buoys on one side of midnight: by now that is a hole in the list, not a late list
         enough = before >= 1 if age > dt.timedelta(days=1) else max(before, after * last_call) >= MIN_CASES         # what is missing after a day never comes
         if not enough:

@@ -10,9 +10,11 @@ import types
 import numpy as np
 import pytest
 from test_runner import simple
-from test_validator import FIRST, Ocean, lock, quiet, run_once, when, world  # noqa: F401
+from test_validator import FIRST, Ocean, Shared, lock, quiet, run_once, when, world  # noqa: F401
 
-from lastping import check, validator
+from lastping import check, cli, validator
+from lastping.record import Record
+from lastping.sources import Reports, SourceNotReady
 from lastping.view import publish
 
 DAYS, KNOWN, THIRD = 11, {}, FIRST + dt.timedelta(days=2)
@@ -90,6 +92,30 @@ def fewer_ellipses(w):
     yield
 
 
+def _other_weights(w, who, by):
+    five = simple(w.record.root.parent / "five.onnx", [(0.2, 5, 0, 24, 24, 0)] * 5).read_bytes()
+    w.chain.web.update({"https://example.org/good": five, "https://example.org/copy": five})
+    w.chain.now = [lock("alice", five, -1, 20, 100), lock("copycat", five, -1, 21, 200, "https://example.org/copy")]
+    real = validator._patiently
+
+    def other(night, e, *a):
+        run = real(night, e, *a)
+        return dataclasses.replace(run, maps=run.maps + np.array([by, 0, 0, 0, 0, 0], "f4")) if e["hotkey"] == who else run
+
+    w.patch(validator, "_patiently", other)
+    yield
+
+
+def a_little_more(w):
+    """Writes down the five weights of a friend a little too high, each by less than a hundredth. Then the copy looks like a step."""
+    yield from _other_weights(w, "copycat", 0.0099)
+
+
+def a_little_less(w):
+    """And those of the best file a little too low."""
+    yield from _other_weights(w, "alice", -0.0099)
+
+
 def slow_but_answered(w):
     """The file of a friend is far too slow. The record says so, and holds answers that it never gave."""
     slow = simple(w.record.root.parent / "slow.onnx", (1, 9, 0, 24, 24, 0)).read_bytes()
@@ -128,6 +154,15 @@ def stolen(w):
     w.patch(validator, "BASES", (*validator.BASES, "stolen"))
     yield
     w.patch(validator, "BASES", validator.BASES[:-1])
+
+
+def no_bar(w):
+    """Strikes one of its own unpaid files off the line. Whoever has locked a copy of it is paid for it."""
+    (validator.BASE_FILES / "net.onnx").write_bytes(w.good)
+    w.patch(validator, "BASES", (*validator.BASES, "net"))
+    validator.start_line(w.record)
+    w.record.write("entries.json", [{**e, "status": "void"} if e["key"] == "net" else e for e in w.record.entries()])
+    yield
 
 
 def stolen_in_a_rehearsal(w):
@@ -311,6 +346,40 @@ def always_refused(w):
     yield
 
 
+def _refused_by_a_friend(w, since):
+    real, append = w.chain.set_weights, w.record.append
+    w.patch(w.chain, "set_weights", lambda x: {**real({4: 1.0}), "ok": False, "note": "no connection"} if len(w.chain.sent) >= since else real(x))
+    w.patch(w.record, "append", lambda name, row: append(name, row if row["ok"] else {**row, "weights": {"4": 1.0}, "to": {"4": "copycat"}, "owner": 4}))
+    yield
+
+
+def refused_by_a_friend(w):
+    """Two lies together: the chain took nothing, and the friend who got everything is the owner. So the record says that everything was burned."""
+    yield from _refused_by_a_friend(w, 7)
+
+
+def always_refused_by_a_friend(w):
+    """The same from the first payment on."""
+    yield from _refused_by_a_friend(w, 0)
+
+
+def every_fifty_minutes(w):
+    """Writes down no payment after the sixth day, and pays a friend so often that the newest payment is always a moment old, as if its line were on its way."""
+    real, append = w.chain.set_weights, w.record.append
+
+    def pay(x):
+        if w.chain.clock < when(6, 0):
+            return real(x)
+        for k in range(28):
+            sent = real({4: 1.0})
+            w.chain.clock += dt.timedelta(minutes=50)
+        return sent
+
+    w.patch(w.chain, "set_weights", pay)
+    w.patch(w.record, "append", lambda name, row: append(name, row) if w.chain.clock < when(6, 7) else None)
+    yield
+
+
 def only_a_rehearsal(w):
     """Pays a friend and marks the payments as a rehearsal."""
     real = w.chain.set_weights
@@ -339,6 +408,21 @@ def another_time(w):
     append = w.record.append
     w.chain.down = True
     w.patch(w.record, "append", lambda name, row: append(name, {**row, "at": "2027-07-01T06:30:00Z"} if len(w.chain.sent) == 1 else row))
+    yield
+
+
+def times_without_dashes(w):
+    """Writes the times of its older payments in another way. Letter by letter the newest one is the first then, and no night seems to have needed a fingerprint."""
+    real = validator.announce
+
+    def write(name, row):
+        rows = [*w.record.lines(name), row]
+        for r in rows[:-1]:
+            r["at"] = dt.datetime.fromisoformat(r["at"]).strftime("%Y%m%dT%H%M%SZ")
+        (w.record.root / name).write_text("".join(json.dumps(r) + "\n" for r in rows))
+
+    w.patch(w.record, "append", write)
+    w.patch(validator, "announce", lambda night, *a: real(night, *a) if night == FIRST + dt.timedelta(days=DAYS - 1) else None)
     yield
 
 
@@ -380,6 +464,30 @@ def a_better_file(w):
     w.record.write("index.json", page)
 
 
+def more_buoys(w):
+    """Says on the page that it asked about more buoys."""
+    yield
+    for n in w.record.nights():
+        w.record.write(f"nights/{n}/night.json", {**w.record.night(n), "cases": 9999})
+    publish(w.record, None, "test", 7)
+
+
+def more_places(w):
+    """Says on the page that more of them were heard again."""
+    yield
+    page = w.record.read("index.json")
+    for row in page["nights"]:
+        row["known"] = [9999, 9999, 9999]
+    w.record.write("index.json", page)
+
+
+def another_address(w):
+    """Shows another address and another checksum for the best file, so that nobody finds it."""
+    yield
+    w.record.write("entries.json", [{**e, "url": "https://example.org/nothing", "sha256": "0" * 64} if e["hotkey"] == "alice" else e for e in w.record.entries()])
+    publish(w.record, None, "test", 7)
+
+
 def other_maps(w):
     """Shows maps on the page that hit the truth better."""
     yield
@@ -395,10 +503,13 @@ def other_maps(w):
     (too_slow_and_gone, "alice-100: its file is in the record"),
     (invented_answers, "alice-100: its file is in the record"),
     (fewer_ellipses, "alice-100: answers"),
+    (a_little_more, "copycat-200: answers"),
+    (a_little_less, "alice-100: answers"),
     (slow_but_answered, "copycat-200: it gave answers or broke a rule, and not both"),
     (another_file, "alice-100: the file is the one in its lock"),
     (not_asked, "alice-100: it was in the race, so it was asked"),
     (stolen, "our own files are the published ones"),
+    (no_bar, "our own files are the published ones"),
     (stolen_in_a_rehearsal, "a record that pays is not a rehearsal"),
     (has_left, "alice-100: the miner has left the subnet"),
     (had_not_come, "the question was frozen in time"),
@@ -417,30 +528,181 @@ def other_maps(w):
     (second_vote, "no other weights"),
     (refused, "no other weights"),
     (always_refused, "no weights before the first payment"),
+    (refused_by_a_friend, "no other weights"),
+    (always_refused_by_a_friend, "no weights before the first payment"),
+    (every_fifty_minutes, "no other weights"),
     (only_a_rehearsal, "was sent to the chain"),
     (no_payments, "the record holds the payments of a validator"),
     (another_night, "every payment belongs to a finished night"),
     (another_time, "the payment at 2027-07-01T06:30:00Z was sent at that time"),
+    (times_without_dashes, "the fingerprint was on the chain before anybody knew the truth"),
     (owner_is_a_friend, "the chain holds these weights"),
     (a_shorter_record, "no weights before the first payment"),
     (other_shares, "the page shows these numbers"),
     (a_better_file, "the page shows these numbers"),
+    (more_buoys, "the number of buoys"),
+    (more_places, "the page shows this night as it was"),
+    (another_address, "alice-100: its address and checksum follow from its lock"),
     (other_maps, "the page shows this night as it was"),
 ], ids=lambda x: getattr(x, "__name__", ""))
 def test_a_lie_is_noticed(world, quick, monkeypatch, lie, words):
+    found, doubts = told(world, monkeypatch, lie)
+    if words is None:
+        assert not found and not doubts
+    assert words is None or any(words in x for x in found), json.dumps(found, indent=1)
+
+
+def told(world, monkeypatch, lie, nights=slice(None), chained=0, look=lambda chain: chain):
+    """Play a lie, and look at the record as anybody can: (what is wrong, what is only the word of the validator).
+
+    Before the day `chained` the subnet is not open yet."""
     record, ocean, chain, good = world
     chain.web["https://example.org/copy"] = good
     chain.now = [lock("alice", good, -1, 20, 100), lock("copycat", good, -1, 21, 200, "https://example.org/copy")]
     story = lie(types.SimpleNamespace(record=record, ocean=ocean, chain=chain, good=good, patch=monkeypatch.setattr))
     next(story)
     for day in range(DAYS):
-        run_once(when(day, 6.5), record, ocean, chain, quiet)
+        run_once(when(day, 6.5), record, ocean, chain if day >= chained else None, quiet)
     publish(record, None, "test", 7)
     next(story, None)
+    return seen(record, look(chain), chain.clock, ocean, nights)
+
+
+def seen(record, chain, now, ocean, nights=slice(None)):
     doubts = []
-    found = check.whole(record, chain, quiet, now=chain.clock, doubts=doubts)
-    for night in record.nights():
-        found += check.verify(record, night, ocean, quiet, chain, Ocean(), now=chain.clock, doubts=doubts)
-    if words is None:
-        assert not found and not doubts
-    assert words is None or any(words in x for x in found), json.dumps(found, indent=1)
+    found = check.whole(record, chain, quiet, now=now, doubts=doubts)
+    for night in record.nights()[nights]:
+        found += check.verify(record, night, ocean, quiet, chain, Ocean(), now=now, doubts=doubts)
+    return found, doubts
+
+
+# --- lies that show only when somebody looks in the right place
+
+
+@pytest.mark.parametrize("chained", [0, 6])
+def test_an_invented_lock_shows_whatever_nights_are_looked_at(world, quick, monkeypatch, chained):
+    """`lastping verify 5 --rebuild --chain` looks at the newest five nights. The lock is older than those, and perhaps than the subnet."""
+    found, _ = told(world, monkeypatch, invented_lock, slice(-5, None), chained)
+    assert "copycat-5 stood on the chain at midnight" in found
+
+
+def test_other_winds_show_years_later(world, quick):
+    """By then the copies have left the record, and HYCOM has deleted its forecasts. Its archive still has the first hour of every run, and NOAA the winds."""
+    record, ocean, _, _ = world
+    honest, wind = Record(record.root.parent / "honest"), ocean.wind
+    for day in range(5):
+        run_once(when(day, 6.5), honest, ocean, None, quiet)
+    ocean.wind = lambda *a, **k: dataclasses.replace(wind(), values=wind().values + np.float32(9))
+    for day in range(5):
+        run_once(when(day, 6.5), record, ocean, None, quiet)
+    today = Ocean()
+    today.kept = lambda name: False
+
+    def archive(night, lead, *a):
+        if lead > check.CURRENT_LEADS[0]:
+            raise SourceNotReady("404")
+        return today.grid()
+
+    today.current, doubts = archive, []
+    look = lambda r: check.verify(r, FIRST, today, quiet, None, today, now=when(700, 7), doubts=doubts)
+    assert look(honest) == [] and doubts == ["HYCOM deletes its forecasts after some days, so for older nights the copies in the record have to be believed"]
+    assert look(record) == ["the package follows from the buoy reports and the public maps"]
+
+
+def no_subnet(w):
+    """Pays a friend some minutes after each payment, and names no subnet on its page, so that nobody looks at the chain."""
+    yield from second_vote(w)
+    publish(w.record, None, None, None)
+
+
+def test_a_record_with_payments_names_its_subnet(world, quick, monkeypatch, capsys):
+    told(world, monkeypatch, no_subnet)
+    monkeypatch.setattr(cli, "_now", lambda: world[2].clock)
+    args = types.SimpleNamespace(record=str(world[0].root), night="1", rebuild=False, chain=True, network="test", netuid=None)
+    assert cli.verify(args) == 1
+    assert "WRONG this record holds payments, so it names its subnet" in capsys.readouterr().out
+
+
+# --- what only the validator can know, or somebody at the right time. It stands below the result
+
+
+def two_buoys_less(w):
+    """Waits until it knows where the buoys have gone, and does not ask about the two that speak against a friend. Its copy of the list lacks them too."""
+    real = w.ocean.track_reports
+
+    def less(*a, **k):
+        r = real(*a, **k)
+        keep = ~np.isin(r.code, ["0007", "0011"])
+        return Reports(*(v[keep] for v in (r.code, r.time, r.lat, r.lon)))
+
+    w.patch(w.ocean, "track_reports", less)
+    yield
+
+
+def refused_a_file(w):
+    """Says that the best file had never come."""
+    real = validator._fetch_file
+
+    def refuse(e, *a):
+        found = real(e, *a)
+        return ("", "the server answered 404") if e["hotkey"] == "alice" else found
+
+    w.patch(validator, "_fetch_file", refuse)
+    yield
+
+
+def two_days_old(w):
+    """Pays every day by the result of two days before."""
+    real = validator.standing
+    w.patch(validator, "standing", lambda r, nights=None: real(r, sorted(r.scores())[:-2] if nights is None else nights))
+    yield
+    w.patch(validator, "standing", real)
+    publish(w.record, None, "test", 7)
+
+
+def not_that_slow(w):
+    """Strikes out the best file, which takes a little less time than is allowed."""
+    yield from too_slow(w)
+    w.patch(check, "pace", lambda *a: (3.0, None))
+
+
+@pytest.mark.parametrize("lie, words, chained", [
+    (refused_a_file, "alice-100: void, because the server answered 404", True),
+    (refused_a_file, "alice-100: void, because the server answered 404", False),
+    (two_buoys_less, f"2 buoys that NOAA lists today were not asked about on {FIRST + dt.timedelta(days=DAYS - 1)}", False),
+    (two_days_old, "could be known more than 12 hours before a payment that does not count them", True),
+    (not_that_slow, "alice-100: too slow, says the validator. Here it takes 3.0 times as long as strong, and 4 times are allowed", True)],
+    ids=["refused_a_file", "refused_a_file_without_the_chain", "two_buoys_less", "two_days_old", "not_that_slow"])
+def test_what_is_only_the_word_of_the_validator_is_named(world, quick, monkeypatch, lie, words, chained):
+    found, doubts = told(world, monkeypatch, lie, slice(-5, None), look=lambda chain: chain if chained else None)
+    assert found == [] and any(words in x for x in doubts), json.dumps([found, doubts], indent=1)
+
+
+def test_a_second_hotkey_does_not_hide_the_first(world, quick):
+    """The validator with the stake lets another hotkey write the last lines of its record, and pays a friend from then on."""
+    record, ocean, _, good = world
+    chain = Shared({"https://example.org/good": good, "https://example.org/copy": good})
+    chain.members["copycat"] = 4
+    chain.now = [lock("alice", good, -1, 20, 100), lock("copycat", good, -1, 21, 200, "https://example.org/copy")]
+    for day in range(DAYS):
+        chain.me = "owner" if day < 7 else "second"
+        run_once(when(day, 6.5), record, ocean, chain, quiet)
+        if day >= 7:
+            chain.me = "owner"
+            chain.set_weights({4: 1.0})
+    publish(record, None, "test", 7)
+    found, doubts = seen(record, chain, chain.clock, ocean)
+    assert found == [] and doubts == [f"what owner has paid since {when(6, 6.5):%Y-%m-%dT%H:%M:%SZ} is not in this record, and what it pays now does not follow from it"]
+
+
+def test_a_new_hotkey_does_not_hide_the_old_one(world, quick):
+    """Forty days later it starts again under a new name, with a new record. So every step is paid in full once more."""
+    record, ocean, _, good = world
+    chain, new = Shared({"https://example.org/good": good}), Record(record.root.parent / "new")
+    chain.now = [lock("alice", good, -1, 20, 100)]
+    for day in range(DAYS + 9):
+        chain.me, folder = ("owner", record) if day < DAYS else ("second", new)
+        run_once(when(day, 6.5), folder, ocean, chain, quiet)
+    publish(new, None, "test", 7)
+    assert validator.standing(new)["shares"]["alice-100"] > 0.7
+    assert seen(new, chain, chain.clock, ocean) == ([], ["before the first payment in this record, owner had already paid miners of this subnet"])

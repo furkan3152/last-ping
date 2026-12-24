@@ -102,6 +102,7 @@ def job():
 
 def one_pass():
     ready()
+    git("push", "--dry-run", "--quiet", tries=4)                # nothing is signed for the chain that could not be published afterwards
     done = job()
     keep()
     for attempt in range(5):

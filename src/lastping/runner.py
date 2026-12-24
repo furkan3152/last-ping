@@ -1,9 +1,11 @@
 """Ask one locked file all questions of a night, safely."""
 
 import dataclasses
+import importlib.metadata
 import json
 import os
 import pathlib
+import platform
 import shutil
 import subprocess
 import sys
@@ -14,6 +16,7 @@ import numpy as np
 from .config import COMPONENTS, FIELDS, HORIZONS, MAX_FILE_BYTES, MAX_MEMORY_BYTES, MAX_UNANSWERED
 
 SANDBOX = pathlib.Path(__file__).with_name("sandbox.py")
+ABILITIES = "AVX2", "FMA3", "AVX512F", "AVX512VNNI", "AVX512FP16", "ASIMDDP", "SVE"      # of a processor, by which a runtime chooses its arithmetic
 MAX_CENTRE_KM = 20000.0
 PATIENCE = 60.0               # seconds on a machine that only wants to see the answers
 AT_LEAST = 0.1                # seconds: some clocks count in steps of a 64th of a second, so the pace of shorter runs says nothing
@@ -30,6 +33,15 @@ class TooSlow(BadModel):
 def clean(text, most=200):
     """Words that came from outside, as one line of plain letters. They end in logs and reports, where other marks could look like ours."""
     return " ".join("".join(c if " " <= c <= "~" and c != "`" else " " for c in str(text)).split())[:most]
+
+
+def machine():
+    """What can change the last digits of an answer: the system, the processor and the program that runs the files."""
+    try:
+        from numpy._core._multiarray_umath import __cpu_features__ as can
+    except ImportError:                                                 # numpy 1
+        from numpy.core._multiarray_umath import __cpu_features__ as can
+    return " ".join([platform.system(), platform.machine(), *(x for x in ABILITIES if can.get(x))]) + f", onnxruntime {importlib.metadata.version('onnxruntime')}"
 
 
 @dataclasses.dataclass(frozen=True)

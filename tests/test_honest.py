@@ -1,5 +1,6 @@
 """An honest validator with bad luck. `lastping verify all --rebuild --chain` names what only this validator can know, and accuses nobody."""
 
+import contextlib
 import dataclasses
 import datetime as dt
 import hashlib
@@ -9,11 +10,10 @@ import numpy as np
 import pytest
 from test_lies import quick  # noqa: F401
 from test_runner import simple
-from test_validator import FIRST, FakeChain, Ocean, lock, quiet, run_once, when, world  # noqa: F401
+from test_validator import FIRST, Ocean, Shared, lock, quiet, run_once, when, world  # noqa: F401
 
 from lastping import check, validator
 from lastping import record as storage
-from lastping.locks import seal
 from lastping.package import Package
 from lastping.record import Record
 from lastping.sources import Reports, SourceNotReady, midnight
@@ -29,32 +29,6 @@ def look(record, chain, now, ocean=None, fresh=None):
     for night in record.nights():
         wrong += check.verify(record, night, ocean, quiet, chain, fresh or Ocean(), now=now, doubts=doubts)
     return wrong, list(dict.fromkeys(doubts))
-
-
-class Shared(FakeChain):
-    """One chain with two validators. `me` is the one whose turn it is."""
-
-    def __init__(self, web):
-        super().__init__(web)
-        self.members, self.votes, self.me = {"owner": 0, "second": 1, "alice": 3}, [], "owner"
-
-    def set_weights(self, w):
-        self.votes.append((self.me, w, self.clock))
-        return {"ok": True, "extrinsic": f"{len(self.votes)}-1", "hotkey": self.me}
-
-    def publish_fingerprint(self, night, value):
-        self.marks.append((self.me, self.clock, f"lastping1:{night}:{seal(self.me, value)}"))
-        return {"ok": True, "extrinsic": f"{len(self.marks)}-1", "hotkey": self.me}
-
-    def fingerprint(self, hotkey, before):
-        return next((text for who, at, text in reversed(self.marks) if who == hotkey and at < before), None)
-
-    def last_vote(self, hotkey, block=None):
-        return next(((k, at) for k, (who, _, at) in reversed(list(enumerate(self.votes, 1))) if who == hotkey and (block is None or k <= block)), (0, None))
-
-    def vote(self, hotkey, block=None):
-        k, names = self.last_vote(hotkey, block)[0], {uid: name for name, uid in self.members.items()}
-        return {names[u]: v for u, v in self.votes[k - 1][1].items()} if k else {}
 
 
 @pytest.mark.parametrize("copied, joins", [(5, (5, 12.5)), (5, (6, 7)), (6, (6, 8))])
@@ -78,7 +52,8 @@ def test_a_second_validator_goes_on_from_a_copy(world, quick, tmp_path, copied, 
         elif day > joins[0]:
             turn("second", other, when(day, 7.5))
     assert len({r["hotkey"] for r in other.lines("payments.jsonl")}) == 2
-    assert look(record, chain, when(10, 12)) == look(other, chain, when(10, 12)) == ([], [])
+    assert look(record, chain, when(10, 12)) == ([], [])
+    assert look(other, chain, when(10, 12)) == ([], [f"what owner has paid since {when(copied, 6.5):%Y-%m-%dT%H:%M:%SZ} is not in this record. What it pays now follows from it"])
 
 
 def test_a_night_that_was_finished_too_late(world, quick):
@@ -162,6 +137,144 @@ def test_a_payment_whose_record_was_lost(world, quick, tmp_path, day):
     publish(record, None, "test", 7)
     assert len(chain.sent) == len(record.lines("payments.jsonl")) + 1
     assert look(record, chain, when(10, 7)) == ([], [])
+
+
+class Killed(BaseException):
+    """The machine dies. No step of the job can catch that."""
+
+
+def test_a_payment_without_its_line(world, quick):
+    """The weights had just been sent when the machine died, and it came back a day later, when one more night was finished."""
+    record, ocean, chain, good = world
+    chain.now, append = [lock("alice", good, -1, 20, 100)], record.append
+
+    def die(*a):
+        raise Killed
+
+    for day in range(12):
+        record.append = die if day == 9 else append
+        with pytest.raises(Killed) if day == 9 else contextlib.nullcontext():
+            run_once(when(day, 6.5), record, ocean, chain, quiet)
+    publish(record, None, "test", 7)
+    assert look(record, chain, when(11, 7)) == ([], ["some weights were sent without a line in this record. They are the right ones for their time"])
+
+
+@pytest.mark.parametrize("killed", [False, True])
+def test_a_fingerprint_that_had_arrived(world, quick, killed):
+    """The answer of the chain got lost, or the machine died before it wrote it down. A day later the job finds its fingerprint on the chain, so the night counts."""
+    record, ocean, chain, good = world
+    chain.now, real = [lock("alice", good, -1, 20, 100)], chain.publish_fingerprint
+
+    def lost(*a):
+        real(*a)
+        if killed:
+            raise Killed
+        return {"ok": False, "note": "TimeoutError", "hotkey": "owner"}
+
+    for day in range(9):
+        chain.publish_fingerprint = lost if day == 5 else real
+        with pytest.raises(Killed) if killed and day == 5 else contextlib.nullcontext():
+            run_once(when(day, 6.5), record, ocean, chain, quiet)
+    publish(record, None, "test", 7)
+    assert record.night(FIRST + dt.timedelta(days=5))["valid"] and look(record, chain, when(8, 7)) == ([], [])
+
+
+def test_a_pass_that_ends_after_midnight(world, quick):
+    """It began at 23:58, and its fingerprint reached the chain when the first truth could be known. So the night does not count."""
+    record, ocean, chain, good = world
+    chain.now, real, night = [lock("alice", good, -1, 20, 100)], chain.publish_fingerprint, FIRST + dt.timedelta(days=5)
+
+    def late(*a):
+        chain.clock = when(6, 0.05)
+        return real(*a)
+
+    for day in range(9):
+        chain.publish_fingerprint = late if day == 5 else real
+        run_once(when(day, 23.97 if day == 5 else 6.5), record, ocean, chain, quiet)
+    publish(record, None, "test", 7)
+    assert look(record, chain, when(8, 7)) == ([], [f"{night} does not count: its fingerprint did not reach the chain before the truth could be known"])
+
+
+def test_a_number_that_goes_to_somebody_else(world, quick):
+    """A full subnet gives the number of a miner to a new one. Here that happens in the seconds between the payment and its block."""
+    record, ocean, _, good = world
+    chain = Shared({"https://example.org/good": good})
+    chain.now, before, real, moved = [lock("alice", good, -1, 20, 100)], dict(chain.members), chain.set_weights, []
+
+    def uids(block=None):
+        return dict(chain.members) if moved and (block is None or block >= moved[0]) else before
+
+    def pay(w):
+        if chain.clock >= when(9, 0) and not moved:
+            moved.append(len(chain.votes) + 1)
+            chain.members = {"owner": 0, "second": 1, "newcomer": 3}
+        return real(w)
+
+    chain.uids, chain.set_weights = uids, pay
+    chain.last_block_before = lambda moment: sum(at < moment for _, _, at in chain.votes)
+    for day in range(10):
+        run_once(when(day, 6.5), record, ocean, chain, quiet)
+    publish(record, None, "test", 7)
+    assert chain.votes[-1][1][3] > 0.7
+    assert look(record, chain, when(9, 7)) == ([], [f"numbers of miners went to others while the payment at {when(9, 6.5):%Y-%m-%dT%H:%M:%SZ} was on its way"])
+
+
+def test_a_file_that_answers_otherwise_on_another_machine(world, quick, monkeypatch):
+    """Such a file can be made on purpose. Then it is not the validator who lies, and the check says what a person has to look at."""
+    record, ocean, chain, good = world
+    chain.now, real = [lock("alice", good, -1, 20, 100)], check.predict
+    run_once(when(0, 6.5), record, ocean, chain, quiet)
+    publish(record, None, "test", 7)
+    theirs, faces = record.night(FIRST)["machine"], {}
+
+    def predict(path, x):
+        run = real(path, x)
+        name = next((k for k in ("strong", "good") if path.read_bytes() == (good if k == "good" else (validator.BASE_FILES / f"{k}.onnx").read_bytes())), None)
+        return faces.get(name, lambda run: run)(run)
+
+    def refuse(run):
+        raise validator.BadModel("a map holds a value that is not a number")
+
+    other = lambda run: dataclasses.replace(run, maps=run.maps + np.array([0, 9, 0, 0, 0, 0], "f4"))
+    monkeypatch.setattr(check, "predict", predict)
+    doubt = [f"alice-100: on this kind of machine it does not give what the record says. The validator asked it on another one: {theirs}"]
+    for face, words in (other, "alice-100: answers"), (refuse, "alice-100: breaks a rule (a map holds a value that is not a number)"):
+        faces["good"] = face
+        assert words in look(record, chain, when(0, 7))[0]                           # on the same kind of machine it is a lie
+        with monkeypatch.context() as m:
+            m.setattr(check, "machine", lambda: "Linux x86_64 AVX2 FMA3, onnxruntime 1.32.0")
+            assert look(record, chain, when(0, 7)) == ([], doubt)
+            faces["strong"] = other                                                  # and our own files give the same answers everywhere
+            assert "strong: answers" in look(record, chain, when(0, 7))[0]
+            del faces["strong"]
+
+
+class Hole(Ocean):
+    """On one evening NOAA's list ends too early, at midnight for some buoys and three hours before it for others. Days later it is complete."""
+
+    def reports(self, night):
+        r = super().reports(night)
+        ends = np.select([r.code >= "0053", r.code >= "0033"], [-3, 0], 1)
+        k = (night != THIRD) | (r.time <= midnight(night).timestamp() + ends * 3600)
+        return Reports(*(v[k] for v in (r.code, r.time, r.lat, r.lon)))
+
+
+def test_a_hole_in_the_list_that_is_filled_later(world, quick, monkeypatch):
+    """After eighteen hours the job goes on with what there is. If NOAA adds the rest later, the copy in the record shows the hole."""
+    record, _, chain, good = world
+    chain.now = [lock("alice", good, -1, 20, 100)]
+    monkeypatch.setattr(validator, "MIN_CASES", 40)
+    for day in range(8):
+        run_once(when(day, 18.5), record, Hole(), chain, quiet)
+    publish(record, None, "test", 7)
+    assert record.night(THIRD)["cases"] == 53
+    hole = "The copy of its list in this record had a hole that evening"
+    assert look(record, chain, when(7, 19), Hole()) == ([], [
+        f"27 places that NOAA lists today were not known 48 hours after {FIRST}. {hole}",
+        f"27 places that NOAA lists today were not known 24 hours after {FIRST + dt.timedelta(days=1)}. {hole}",
+        f"27 buoys that NOAA lists today were not asked about on {THIRD}. {hole}"])
+    wrong, _ = look(record, chain, when(7, 19))                                                       # a copy without a hole is no excuse
+    assert "the last pings and tracks are the ones NOAA lists" in wrong and "the places after 48 hours are the ones NOAA lists" in wrong
 
 
 def test_a_file_that_is_held_back_or_has_left(world, quick, monkeypatch):
@@ -288,7 +401,8 @@ def test_a_night_that_two_validators_have_announced_may_be_struck_out_by_the_new
     run_once(when(5, 7), other, ocean, chain, quiet)                                       # its server was off for a day
     publish(other, None, "test", 7)
     assert other.night(FIRST + dt.timedelta(days=4))["note"] == validator.UNASKED
-    assert look(other, chain, when(5, 8)) == ([], [f"{FIRST + dt.timedelta(days=4)} does not count: {validator.UNASKED}"])
+    assert look(other, chain, when(5, 8)) == ([], [f"what owner has paid since {when(3, 6.5):%Y-%m-%dT%H:%M:%SZ} is not in this record. What it pays now follows from it",
+                                                   f"{FIRST + dt.timedelta(days=4)} does not count: {validator.UNASKED}"])
 
 
 def test_a_stranger_cannot_write_into_the_output(world, quick):

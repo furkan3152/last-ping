@@ -83,10 +83,10 @@ def test_a_miner_sees_the_lock_that_the_chain_holds_for_him_now():
     assert c.newest_lock("me") == (40, NOW + dt.timedelta(seconds=480)) and c.newest_lock("wordy") is None and c.newest_lock("nobody") is None
 
 
-def test_the_vote_of_a_validator_is_read_as_it_was_after_its_block():
+def test_weights_and_members_are_read_as_they_were_after_a_block():
     keys = {10: [(0, "val"), (1, "old")], 20: [(0, "val"), (1, "new")]}
     c = chain_with(lambda item, at: keys[at] if item == "keys" else [(0, [(0, 65535), (1, 21845)])])
-    assert c.vote("val", 10) == {"val": 0.75, "old": 0.25} and c.vote("val", 20) == {"val": 0.75, "new": 0.25} and c.vote("new", 20) == {}
+    assert c.uids(10) == {"val": 0, "old": 1} and c.uids(20) == {"val": 0, "new": 1} and c.weights(10) == {0: {0: 0.75, 1: 0.25}}
     c.bt.storage.SubtensorModule.LastUpdate, c.s.query = "last", lambda item, key, block: [7, 0]
     assert c.last_vote("val", 10) == (7, NOW + dt.timedelta(seconds=84)) and c.last_vote("old", 10) == c.last_vote("nobody", 10) == (0, None)
 

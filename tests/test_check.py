@@ -8,12 +8,11 @@ import numpy as np
 import pytest
 from test_validator import FIRST, FakeChain, Ocean, lock, quiet, run_once, when, world  # noqa: F401
 
-from lastping import check, runner, validator
-from lastping.check import compare, verify
-from lastping.geo import move_km
+from lastping import runner, validator
+from lastping.check import compare, verify, whole
 from lastping.locks import seal
 from lastping.record import Record
-from lastping.sources import Reports, SourceNotReady
+from lastping.sources import Reports
 
 
 def test_too_slow_has_to_be_true(world, monkeypatch):
@@ -84,7 +83,7 @@ def test_only_what_was_sent_is_called_a_payment(world, answer, words):
     for day in (0, 4):
         run_once(when(day, 6.5), record, ocean, chain, quiet)
     said = []
-    assert [verify(record, night, None, said.append) for night in record.nights()[:2]] == [[], []]
+    assert [verify(record, FIRST + dt.timedelta(days=day), None, said.append) for day in (0, 4)] == [[], []]
     assert sum(words in x for x in said) == sum("sent at" in x or "worked out at" in x for x in said) == 2      # one of them before the first result
 
 
@@ -106,7 +105,7 @@ def test_verify_finds_what_was_changed(world):
     (folder / "scores.json").write_text(scores)
     rows = record.lines("payments.jsonl")
     record.append("payments.jsonl", {**rows[-1], "weights": {"99": 1.0}, "to": {"99": "friend"}})
-    assert verify(record, FIRST, ocean, quiet) == [f"the weights of the payment at {rows[-1]['at']}"]
+    assert verify(record, FIRST + dt.timedelta(days=4), ocean, quiet) == [f"the weights of the payment at {rows[-1]['at']}"]
     (record.root / "payments.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
     m = record.maps(FIRST, "plain")
     record.save_arrays(f"nights/{FIRST}/maps/plain.npz", maps=m + np.float32(0.5))
@@ -156,21 +155,21 @@ def test_verify_compares_locks_and_payments_with_the_chain(world):
     chain.now = [lock("alice", good, -1, 20, 100), lock("copycat", good, -1, 21, 200, "https://example.org/gone")]
     for day in range(9):
         run_once(when(day, 6.5), record, ocean, chain, quiet)
-    doubts, last = [], FIRST + dt.timedelta(days=5)
-    check = lambda night: verify(record, night, None, quiet, chain, doubts=doubts)
-    assert check(FIRST) == [] and check(last) == []
+    doubts, last = [], FIRST + dt.timedelta(days=8)
+    check, all_of_it = lambda night: verify(record, night, None, quiet, chain), lambda: whole(record, chain, quiet, doubts=doubts)
+    assert check(FIRST) == [] and check(last) == [] and all_of_it() == []
     assert doubts == ["copycat-200: void, because the server answered 404"]      # only the miner and the validator can know that
     entries, sent = record.entries(), dict(chain.sent[-1])
     record.write("entries.json", [e for e in entries if e["key"] != "copycat-200"])
-    assert check(FIRST) == check(last) == ["the lock of copycat in block 200 is in the record"]
+    assert check(FIRST) == check(last) == ["every lock that stood on the chain at this midnight is in the record"]
     record.write("entries.json", [{**e, "locked_at": e["locked_at"] - 3600} if e["key"] == "alice-100" else e for e in entries])
-    assert check(FIRST) == ["the lock of alice in block 100 is in the record as it is on the chain"]
+    assert all_of_it() == ["alice-100 is in the record as it is on the chain"]
     record.write("entries.json", [*entries, {**entries[-1], "key": "friend-9", "hotkey": "friend", "block": 9}])
-    assert check(FIRST) == ["friend-9 stood on the chain at midnight"]
+    assert all_of_it() == ["friend-9 stood on the chain at midnight"]
     record.write("entries.json", entries)
     assert sent[3] > 0
     chain.sent[-1] = {3: sent[3] / 2, 0: 1 - sent[3] / 2}
-    assert check(last) == [f"the chain holds these weights since {when(8, 6.5):%Y-%m-%dT%H:%M:%SZ}"]
+    assert check(last) == all_of_it() == [f"the chain holds these weights since {when(8, 6.5):%Y-%m-%dT%H:%M:%SZ}"]
 
 
 class Hidden(Ocean):

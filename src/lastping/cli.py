@@ -395,7 +395,9 @@ def verify(a):
             raise ValueError(f"this record has no night {nights[0]}, only {there[0]} to {there[-1]}")
     bad, doubts, now, chain = 0, [], _now(), None
     if a.chain and a.netuid is None and (record.read("index.json") or {}).get("netuid") is None:
-        print("-     this record is not on a chain yet, so there is nothing to compare")
+        paid = any(not r.get("rehearsal") for r in record.lines("payments.jsonl"))
+        bad += paid
+        print("WRONG this record holds payments, so it names its subnet" if paid else "-     this record is not on a chain yet, so there is nothing to compare")
     elif a.chain:
         chain = _chain(a, sign=False)
     with tempfile.TemporaryDirectory() as empty, tempfile.TemporaryDirectory() as copies:              # nothing of ours is in the first one

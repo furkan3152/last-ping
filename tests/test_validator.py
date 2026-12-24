@@ -1,7 +1,6 @@
 import dataclasses
 import datetime as dt
 import hashlib
-import json
 import threading
 import types
 
@@ -27,7 +26,7 @@ def when(day, hour):
 
 
 class Ocean:
-    """80 buoys near the equator that drift about 14 km east a day, each on its own crooked way."""
+    """80 buoys near the equator that drift about 14 km east a day, each on its own crooked way. Each one is heard every hour, and half an hour after midnight."""
 
     late = ()
 
@@ -42,8 +41,9 @@ class Ocean:
             raise SourceNotReady(str(night))
         a = (night - FIRST).days * 24 - 23
         k = np.flatnonzero((self.h >= a) & (self.h < a + 24))
+        k, late = np.r_[k, k[-1]], np.r_[np.zeros(len(k)), 0.5]
         code = np.repeat([f"{i:04d}" for i in range(N)], len(k))
-        t = np.tile(midnight(FIRST).timestamp() + self.h[k] * 3600.0, N)
+        t = np.tile(midnight(FIRST).timestamp() + (self.h[k] + late) * 3600.0, N)
         return Reports(code, t, self.lat[:, k].ravel(), self.lon[:, k].ravel())
 
     def track_reports(self, night, days=6):
@@ -88,21 +88,51 @@ class FakeChain:
         block = len(self.sent) if block is None else block
         return block, self.at[block - 1]
 
-    def vote(self, hotkey, block=None):
-        block, names = len(self.sent) if block is None else block, {uid: name for name, uid in self.members.items()}
-        return {names[u]: v for u, v in self.sent[block - 1].items()} if hotkey == "owner" and block else {}
+    def weights(self, block=None):
+        block = len(self.sent) if block is None else block
+        return {0: self.sent[block - 1]} if block else {}
 
-    down = False
+    down, hotkey = False, "owner"
 
     def publish_fingerprint(self, night, value):
         if self.down:
             return {"ok": False, "note": "no connection", "hotkey": "owner"}
         self.marks.append((self.clock, f"lastping1:{night}:{seal('owner', value)}"))
-        return {"ok": True, "extrinsic": f"{len(self.marks)}-1", "hotkey": "owner"}
+        return {"ok": True, "extrinsic": f"{len(self.marks)}-1", "hotkey": "owner", "at": self.clock.isoformat()}
 
     def fingerprint(self, hotkey, before):
         """The last thing this hotkey had written before a moment."""
         return next((text for at, text in reversed(self.marks) if at < before), None) if hotkey == "owner" else None
+
+
+class Shared(FakeChain):
+    """One chain with two validators. `me` is the one whose turn it is."""
+
+    def __init__(self, web):
+        super().__init__(web)
+        self.members, self.votes, self.me = {"owner": 0, "second": 1, "alice": 3}, [], "owner"
+
+    @property
+    def hotkey(self):
+        return self.me
+
+    def set_weights(self, w):
+        self.votes.append((self.me, w, self.clock))
+        return {"ok": True, "extrinsic": f"{len(self.votes)}-1", "hotkey": self.me}
+
+    def publish_fingerprint(self, night, value):
+        self.marks.append((self.me, self.clock, f"lastping1:{night}:{seal(self.me, value)}"))
+        return {"ok": True, "extrinsic": f"{len(self.marks)}-1", "hotkey": self.me, "at": self.clock.isoformat()}
+
+    def fingerprint(self, hotkey, before):
+        return next((text for who, at, text in reversed(self.marks) if who == hotkey and at < before), None)
+
+    def last_vote(self, hotkey, block=None):
+        return next(((k, at) for k, (who, _, at) in reversed(list(enumerate(self.votes, 1))) if who == hotkey and (block is None or k <= block)), (0, None))
+
+    def weights(self, block=None):
+        votes = {me: self.last_vote(me, block)[0] for me in dict.fromkeys(who for who, _, _ in self.votes)}
+        return {self.members[me]: self.votes[k - 1][1] for me, k in votes.items() if k}
 
 
 @pytest.fixture

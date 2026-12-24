@@ -7,7 +7,7 @@ import json
 import time
 
 from .config import LOCK_CHANNEL, LOCK_PREFIX
-from .locks import fetch, lock_text, seal
+from .locks import fetch, lock_text, mark
 
 
 class ChainError(RuntimeError):
@@ -39,6 +39,11 @@ class Chain:
 
         self.bt, self.s = bt, bt.Subtensor(network)
         self.netuid, self.wallet, self.log = netuid, wallet, log
+
+    @property
+    def hotkey(self):
+        """The address of the validator that signs here."""
+        return self.wallet.hotkey.ss58_address
 
     # --- reading ------------------------------------------------------------------------
     def _state(self, name, *key, pallet="SubtensorModule"):
@@ -115,12 +120,6 @@ class Chain:
             out[int(uid)] = {int(u): w / total for u, w in row}
         return out
 
-    def vote(self, hotkey, block=None):
-        """{hotkey: share}: what the chain held as the weights of one validator after a block."""
-        members = self.uids(block)
-        names = {uid: name for name, uid in members.items()}
-        return {names[u]: share for u, share in self.weights(block).get(members.get(hotkey), {}).items()}
-
     def last_vote(self, hotkey, block=None):
         """(block, time) of the last weights that one validator had sent, now or after a block. A hotkey that was not there had sent none."""
         uid = self.uids(block).get(hotkey)
@@ -157,15 +156,17 @@ class Chain:
         return self.send("lock", self.bt.SetChannelCommitment(netuid=self.netuid, mechid=0, channel=LOCK_CHANNEL, data=text), wallet)
 
     def publish_fingerprint(self, night, value):
-        """Signed by the hotkey and free, so the validator's machine never needs the coldkey. Sealed to this very hotkey, as a lock is."""
-        text = f"{LOCK_PREFIX}:{night}:{seal(self.wallet.hotkey.ss58_address, value)}".encode()
+        """Signed by the hotkey and free, so the validator's machine never needs the coldkey. The answer says when the block came that holds it."""
+        text = mark(night, self.hotkey, value).encode()
         call = self.bt.calls.Commitments.set_commitment(netuid=self.netuid, info={"fields": [[{f"Raw{len(text)}": text}]]})
         sent = self.send("fingerprint", call, how=lambda c, w: self.s.submit_call(c, w, signer="hotkey"))
-        return {**sent, "hotkey": self.wallet.hotkey.ss58_address}
+        if sent["ok"]:
+            sent["at"] = self.s.timestamp(block=int(sent["extrinsic"].split("-")[0])).isoformat()
+        return {**sent, "hotkey": self.hotkey}
 
     def set_weights(self, weights):
         sent = self.send("weights", self.bt.SetWeights(netuid=self.netuid, weights={int(k): float(v) for k, v in weights.items()}))
-        return {**sent, "hotkey": self.wallet.hotkey.ss58_address}
+        return {**sent, "hotkey": self.hotkey}
 
     def join(self, wallet):
         return self.send("register", self.bt.BurnedRegister(netuid=self.netuid), wallet)
