@@ -4,7 +4,7 @@ import { offsetKm } from "./geo.js";
 export const date = (d, more = {}) => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC", ...more });
 export const dist = v => v < 10 ? v.toFixed(1) : Math.round(v).toString();
 export const FEW = 5;                             // from so many cases on there is a typical one
-const HOUR = 36e5, DAY = 24 * HOUR, NO_MAP = { stranded: "it hardly moves", aboard: "it moves like a ship", frozen: "its position never changes", short: "too little of its track is known" };
+const HOUR = 36e5, DAY = 24 * HOUR, NO_MAP = { stranded: "it hardly moves", aboard: "it moves like a ship", frozen: "its position never changes", short: "too little of its track is known", silent: "it has sent nothing for three days" };
 const nightsOf = days => days.length > 3 ? `${days.length} nights` : `The night${days.length > 1 ? "s" : ""} of ${days.map(d => date(d)).join(", ").replace(/, ([^,]*)$/, " and $1")}`;
 
 // What has really happened so far, in one line.

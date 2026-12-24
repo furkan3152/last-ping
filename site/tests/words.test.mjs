@@ -69,7 +69,9 @@ test("a buoy without a map is told why, also when the reason has gone in the mea
   for (const [track, drawn] of [[places(0.01), 54.5 * 3600], [places(0), -1], [places(0), 0]]) assert.equal(noMap({ ...buoy, why: null }, track, drawn), "No map for buoy 41044 tonight: the record does not say why.");
   const reasons = [...readFileSync(new URL("../../src/lastping/package.py", import.meta.url), "utf8").matchAll(/return "(\w+)", None/g)];
   assert.ok(reasons.length > 3);
-  for (const [, why] of reasons) assert.match(noMap({ ...buoy, why }), /: (it|its|too) [a-z ]+\.$/);
+  const adrift = [...readFileSync(new URL("../../src/lastping/adrift.py", import.meta.url), "utf8").matchAll(/why = "(\w+)"/g)];
+  assert.equal(adrift.length, 1);
+  for (const [, why] of [...reasons, ...adrift]) assert.match(noMap({ ...buoy, why }), /: (it|its|too) [a-z ]+\.$/);
 });
 
 test("buoys were found silent since a night, they fell silent before", () => {

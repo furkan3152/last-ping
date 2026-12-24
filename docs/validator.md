@@ -102,7 +102,7 @@ Each start is one pass over everything that is still missing:
 | learn | 30, 54 and 78 hours after midnight | `truth-24.npz`, `truth-48.npz`, `truth-72.npz` |
 | score | after the last truth | `scores.json` |
 | pay | every start | weights on the chain, `line.json`, `payments.jsonl` |
-| serve | once a night | maps for buoys that really went silent (`silent.json`) and for weather buoys that are adrift (`adrift.json`). Nobody is paid for these, and trouble here never stops the exam |
+| serve | once a night | maps for buoys that really went silent (`silent.json`) and for weather buoys that are adrift (`adrift.json`, and in `watch/` for other map software, with a feed). `status.svg`, a small picture of how the nights stand, is made at every start. Nobody is paid for these, and trouble here never stops the exam |
 
 It can be stopped at any moment and started again at any time. Nothing is done twice, nothing is left half written.
 
