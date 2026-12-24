@@ -11,6 +11,17 @@
 
 Built for Track 1 of the 2026 Bittensor Global Hackathon.
 
+## Who needs this
+
+A storm tears a weather buoy off its anchor. A fishing raft drifts on with a satellite buoy that has stopped answering. Somebody has to sail out and get it, and needs a day or two to be
+there. Where should the ship steer?
+
+The US Coast Guard committed [17.5 million dollars](https://www.usaspending.gov/award/CONT_IDV_70Z04421D21000200_7008) in five years to its own program for this question. That one is for rescue, and ours is not tested
+on boats or people. We start with things. In 2025 the tuna fleets of the eastern Pacific reported
+[8,136 satellite buoys](https://www.iattc.org/GetAttachment/32c3df36-e15e-4378-9ace-73f0e6f799e4/FAD-10-01_Floating-object-fishery-indicators-a-2025-report-EN.pdf) whose signal was lost. And on 23 December 2026 the US
+National Data Buoy Center listed seven of its anchored buoys as adrift, with their transmitters still working. The list says where they were in the last hours. Last Ping draws every night where those that still move will be
+in one, two and three days, and then lets the buoys mark the map. **[Look at them](https://furkan3152.github.io/last-ping/#silent).**
+
 ## Try it
 
 **In half a minute, without installing anything:** open the [live page](https://furkan3152.github.io/last-ping/) and guess where a real buoy went.
@@ -26,15 +37,6 @@ lastping verify 2026-12-09 --record https://furkan3152.github.io/last-ping-recor
 This downloads one night, lets all ten files of that night answer it again on your computer, and compares every answer, every score
 and what each file would have earned with the record. The last line should say `everything matches`. Python 3.11 or newer, no account, no key, no
 graphics card.
-
-## Who needs this
-
-A storm tears a weather buoy off its anchor. A fishing raft drifts on with a satellite buoy that has stopped answering. A diving robot loses its
-link. Somebody has to sail out and get it, and needs a day or two to be there. Where will it be by then?
-
-On 23 December 2026 the US National Data Buoy Center listed seven of its anchored buoys as adrift, with
-their transmitters still working. Its list says where they were in the last hours. Last Ping draws every night where those that still move will be in one, two and
-three days, and then lets the buoys mark the map. **[Look at them](https://furkan3152.github.io/last-ping/#silent).**
 
 ## The story
 
@@ -94,7 +96,7 @@ How all this was done, and how to repeat it: [docs/evidence.md](docs/evidence.md
 |---|---|---|
 | Incentive mechanism | Pays once for each stretch of search area that nobody removed before, and less from month to month. In our tests copies and crowds of accounts earned nothing. Nine attacks of our own did get through on 24 December, before anybody was paid. We show them, and how each hole was closed. | [design](docs/design.md), [which rule stops what](docs/evidence.md#which-rule-stops-what), [the attacks](docs/evidence.md#attacks-that-got-through), [luck](docs/evidence.md#luck) |
 | Technical implementation | A nightly job that can be stopped and started at any moment, model files in a process that can open nothing, and one command that recomputes the record and compares locks, fingerprints and weights with the chain. We told it all 66 lies of a validator that we could think of. It calls 58 of them wrong, and names the other eight as what nobody can prove afterwards. | [validator.py](src/lastping/validator.py), [check.py](src/lastping/check.py), [runner.py](src/lastping/runner.py), [a validator that lies](docs/evidence.md#a-validator-that-lies), [tests](tests) |
-| Market | Weather services, tuna fleets and robot teams lose things that are worth a ship. The first market is small, and we say how small. The same exam could ask for ships that go dark, which is a big market, but that is only a plan. | [business](docs/business.md#how-big-is-it-honestly), [weather buoys that tore loose](docs/evidence.md#weather-buoys-that-tore-loose) |
+| Market | Coastguards pay for programs that answer the same question. Those are rescue tools, and ours is not tested on boats or people. We start with weather buoys and tuna rafts. That is a small market, and we say how small. Ships that go dark would be a big one, but that is only a plan. | [business](docs/business.md#how-big-is-it-honestly), [weather buoys that tore loose](docs/evidence.md#weather-buoys-that-tore-loose) |
 | Fit with Bittensor | One scarce thing, an honest map, made by open competition. The [organisers](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon) ask for subnets that "score forecasts accurately against delayed ground truth". Ours comes one to three days later from NOAA's public list, so a validator that invents one can be caught by anybody. | [why a subnet](docs/design.md#why-a-subnet) |
 | Scale and staying power | The questions renew themselves for free, a night costs less than half a minute of one processor core, and if progress stops, so does the pay of the miners. | [costs](docs/design.md#costs) |
 | Go to market | The plan: whoever has lost a buoy gets a map of that very buoy as our first letter. None has been sent yet. | [business](docs/business.md#channels) |
@@ -121,7 +123,7 @@ On Windows leave out `chain`, because the Bittensor library has no Windows versi
 | | Uses the object's own track | Says how sure it is | Shows every day how good it was |
 |---|---|---|---|
 | Last speed and heading, carried on by hand | yes | no | no |
-| Drift calculators, for example SAROPS and OpenDrift | not by themselves, they start from the last place and a table of object types | yes | no |
+| Drift calculators, for example SAROPS and Themis of the coastguards, and the free OpenDrift | not by themselves, they start from the last place and a table of object types | yes | no |
 | Forecasts in the software of buoy makers | we could not find out | we could not find out | no |
 | **Last Ping** | yes | yes | yes, in public |
 

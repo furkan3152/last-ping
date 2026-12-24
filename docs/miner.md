@@ -184,6 +184,10 @@ measure: the same work at the prices of the 139 subnets that were getting emissi
 One TAO [cost about 170 dollars](https://www.coingecko.com/en/coins/bittensor) that day. A new subnet can be worth less than all of these, and its market is thin: whoever sells much
 at once gets less. `python tools/worth.py` reads the numbers again from the main network.
 
+**What would such a price take?** If miners, validators and stakers sold all that they are paid, somebody would have to buy tokens for 1.4 million dollars a year to hold the middle price. The best line in
+[our plan](business.md#how-big-is-it-honestly) is an income of 140,000 dollars a year, and half of it would buy tokens. That holds 0.0002 TAO, less than the cheapest subnet that day (0.0006), and a step of 10% would come to about 9 TAO all in all,
+not to 175. Whatever is paid above that comes from people who buy the token because they expect more.
+
 ## What the file must look like
 
 One ONNX file. `lastping exam` checks all of this.

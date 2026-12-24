@@ -341,7 +341,7 @@ Typical miss after 24, 48 and 72 hours, in kilometres:
 - **In two of the five a simple guess was as good as we were, or better:** it goes on as it went before. These buoys drifted more steadily than a small one does, and our files do not know such objects.
 - The areas hold 84 to 92% instead of 90%. On the first day they are too small, for the buoy of July 2026 by far.
 - **For these heavy objects our strongest formula is as good as the networks:** 14, 26 and 44 km. What the networks know beyond it they have learned
-  from small buoys. That is why a [private exam](business.md#monetization) on a customer's own kind of object is worth paying for.
+  from small buoys.
 
 - **Five drifts are too few to learn from** (by hand). We gave a file the lessons of four of them and examined it on the fifth, five times over. It got better once and worse four times, 20% more sea over all.
 
@@ -435,9 +435,9 @@ the best of the networks that did.
 needed 33% less sea than the plain formula trained in the same way. Knowing the buoys brings another 5%.
 
 **2. Does it work on a kind of object it has never seen?** Partly. A network that had learned only from buoys hanging on a sea anchor was
-examined on buoys that float freely. It needed 30% less sea than the plain formula. A network that had also learned from free buoys needed
-25% less again. So a file made for a kind of object is worth a lot, and this is the reason for the
-[private exam](business.md#monetization).
+examined on buoys that float freely. It needed 30% less sea than the plain formula. A network that had also learned from 394 free buoys needed
+25% less again. So a file made for a kind of object can be worth a lot, if there are enough old tracks. For heavy [weather buoys](#weather-buoys-that-tore-loose) we had four, and it got worse four times out of five.
+How many it takes, a [private exam](business.md#monetization) would have to show.
 
 **3. Does it really learn how this object follows the wind?** Yes. The network with past winds needs 15% less sea than the starter
 network, which sees none. When every buoy was given the past winds of another buoy from the same night, the advantage was gone (+1.0%).
