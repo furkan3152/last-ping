@@ -118,8 +118,10 @@ class Chain:
 
     # --- writing ------------------------------------------------------------------------
     def send(self, what, intent, wallet=None, tries=3, how=None):
-        """Sign and send. Tries again when the network drops a transaction."""
-        for attempt in range(tries):
+        """Sign and send. Tries again when the network drops a transaction, and waits for the last two minutes of an epoch to pass,
+        in which an owner may change nothing."""
+        waits = 0
+        while tries:
             try:
                 r = (how or self.s.execute)(intent, wallet or self.wallet)
             except Exception as e:
@@ -128,9 +130,14 @@ class Chain:
                 if r.success:
                     return {"ok": True, "block_hash": r.block_hash, "extrinsic": r.extrinsic_id}
                 why = str(r.message)
-            again = attempt + 1 < tries
-            self.log(f"{what}: {why[:200].rstrip('.')}{', trying again' * again}")
-            if again:
+                if "is already set" in why:                             # a subnet starts only once, the rules can be sent again
+                    return {"ok": True, "note": why}
+            if "protected weights window" in why and waits < 12:
+                waits += 1
+            else:
+                tries -= 1
+            self.log(f"{what}: {why[:200].rstrip('.')}{', trying again' * bool(tries)}")
+            if tries:
                 time.sleep(13)
         return {"ok": False, "note": why[:200]}
 

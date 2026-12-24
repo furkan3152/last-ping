@@ -91,3 +91,26 @@ def test_the_fingerprint_that_stood_there_in_time_is_read():
     c.s.query = lambda item, key, block: said(block) if item == "fingerprints" and key == [7, "val"] else None
     assert c.fingerprint("val", NOW + dt.timedelta(seconds=12 * 50)) == "night 49" and c.fingerprint("val", NOW) is None
     assert c.fingerprint("other", NOW + dt.timedelta(seconds=12 * 50)) is None
+
+
+def test_a_setting_waits_until_the_chain_takes_settings_again(monkeypatch):
+    """In the last ten blocks of an epoch, two minutes, the owner may change nothing. Other refusals are final after three tries."""
+    monkeypatch.setattr("lastping.chain.time.sleep", lambda seconds: slept.append(seconds))
+    closed = types.SimpleNamespace(success=False, message="Admin operation is prohibited during the protected weights window.")
+    good, poor = types.SimpleNamespace(success=True, block_hash="0x1", extrinsic_id="1-1"), types.SimpleNamespace(success=False, message="too poor")
+    for answers, ok in ([closed] * 9 + [good], True), ([poor] * 9 + [good], False), ([closed] * 99 + [good], False):
+        slept, left = [], iter(answers)
+        chain = Chain.__new__(Chain)
+        chain.log, chain.wallet = (lambda *a: None), None
+        assert chain.send("split", None, how=lambda intent, wallet: next(left))["ok"] is ok
+        assert sum(slept) >= 117 if answers[0] is closed else len(slept) == 2
+        assert sum(slept) < 240
+
+
+def test_what_is_already_so_counts_as_done(monkeypatch):
+    """The rules may be sent again at any time, but a subnet can be started only once."""
+    monkeypatch.setattr("lastping.chain.time.sleep", lambda seconds: pytest.fail("nothing to wait for"))
+    chain = Chain.__new__(Chain)
+    chain.log, chain.wallet = (lambda *a: None), None
+    answer = types.SimpleNamespace(success=False, message="FirstEmissionBlockNumber is already set.")
+    assert chain.send("start", None, how=lambda intent, wallet: answer)["ok"]
