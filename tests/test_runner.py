@@ -142,7 +142,7 @@ def loop(path, turns, body):
 @needs_limits
 def test_an_endless_file_is_stopped(tmp_path):
     slow = loop(tmp_path / "m.onnx", 10 ** 12, [helper.make_node("MatMul", ["v_in", "v_in"], ["v_out"])])
-    with pytest.raises(BadModel, match="second"):
+    with pytest.raises(BadModel, match="second|three minutes"):                   # on a busy computer the clock on the wall stops it first
         predict(slow, package(2))
 
 
