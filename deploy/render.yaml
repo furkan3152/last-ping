@@ -19,5 +19,5 @@ services:
         value: Last Ping nightly job <70746444+furkan3152@users.noreply.github.com>
       - key: NETWORK
         value: test
-      # - key: NETUID        # add it when the subnet is open; until then the job only keeps the record
-      #   value: "0"
+      - key: NETUID
+        value: "775"
