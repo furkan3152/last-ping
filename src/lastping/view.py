@@ -6,7 +6,7 @@ import json
 
 import numpy as np
 
-from . import adrift, watch
+from . import adrift, follow, watch
 from .config import CURRENT_LEADS, HORIZONS, KEEP_DAYS, WIND_HOURS
 from .score import area90_km2, swept_km2
 from .sources import SourceNotReady
@@ -47,7 +47,18 @@ def publish(record, sources=None, network=None, netuid=None, now=None, log=print
     except Exception as e:
         log(f"buoys adrift: {type(e).__name__}: {e}")
         loose = adrift.summary(record)
-    record.write("index.json", {**page, "updated_at": at, "network": network, "netuid": netuid, "silent": silent, "adrift": loose})
+    try:
+        if follow.write(record, log):
+            loose["watch"] = True
+    except Exception as e:
+        log(f"maps for other software: {type(e).__name__}: {e}")
+    page |= {"updated_at": at, "network": network, "netuid": netuid, "silent": silent, "adrift": loose}
+    record.write("index.json", page)
+    try:
+        if page["nights"]:
+            record.save_bytes("status.svg", follow.picture(page).encode())
+    except Exception as e:
+        log(f"small picture: {type(e).__name__}: {e}")
 
 
 def board(record):

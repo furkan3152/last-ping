@@ -231,7 +231,7 @@ HYCOM's currents can be looked up only for some days. It deletes its forecasts a
 Two things help against all this. A second validator fetches everything itself. And the miner can look into the public record on the same morning and see whether the file has arrived. So this gap closes only on the
 day on which somebody else validates too.
 
-**What it does not compare:** the lists of buoys that are silent or adrift, and the map of winds and currents that the page uses for a visitor's own track. Nobody is paid for these.
+**What it does not compare:** the lists and the maps of buoys that are silent or [adrift](#buoys-adrift), and the map of winds and currents that the page uses for a visitor's own track. Nobody is paid for these.
 
 [A job on GitHub](../.github/workflows/check.yml) is set up to do this check every morning, on a machine that is not ours. Our browser button does the part without the chain.
 
@@ -279,6 +279,17 @@ python tools/private_chain.py --show 775 --network test        # stake, trust an
 ```
 
 The chain does not punish a copier by itself. It repeats the truth, so its vote is not wrong, only lazy. Whoever stakes can see it here and go elsewhere.
+
+## Buoys adrift
+
+The exam asks about buoys that never stopped. The same job also looks every night at the anchored weather and tsunami buoys that tore loose and still report, draws a map for each one that moves, and lets the
+buoy mark it later. Nobody is paid for this, and trouble here never stops the exam. The maps stand in the record as ellipses (`nights/<night>/adrift.json`), which only our page can draw. So that the owner of
+such a buoy can use them on their own desk, the job also writes three kinds of files. They follow from the record alone, and `lastping verify` works them out again.
+
+- `watch/<code>.geojson` is one fixed address per buoy that always holds its newest map, in a form that many map programs open: the last report, the middle of the map after 24, 48 and 72 hours, and the areas
+  that hold 50% and 90% of the chance. Land is not cut out of them. When the buoy leaves the list, moves no more or has sent nothing for three days, its last map stays there and says so.
+- `watch/feed.xml` is a feed (Atom). It tells of every new map, and a day later how far off the map was.
+- `status.svg` is a small picture for the top of a README: since when the exam runs, how many nights were asked and finished, and whether one is missing.
 
 ## When something breaks
 

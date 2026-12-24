@@ -94,3 +94,10 @@ def area90_km2(maps, share=0.9):
         with np.errstate(invalid="ignore"):
             return _whole_reach(m, (mass * inside / p).sum(-1), share)
     return _in_parts(part, np.asarray(maps))
+
+
+def rim(one, share=0.9):
+    """The density at the edge of that area, for a single map. Where it is higher, a buoy counts as inside."""
+    p, mass = _samples(one)
+    order = np.argsort(-p)
+    return float(p[order][(np.cumsum(mass[order]) <= share).sum()])

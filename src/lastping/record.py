@@ -6,9 +6,11 @@
     nights/<date>/            package.npz, maps/<entry>.npz, truth-24/48/72.npz, night.json, scores.json
     payments.jsonl            one line for every time weights were sent to the chain
     index.json                summary, read by the site
+    watch/, status.svg        the maps of buoys adrift for other software, and a small picture of how the nights stand
 """
 
 import datetime as dt
+import fnmatch
 import http.client
 import json
 import os
@@ -157,8 +159,9 @@ class Record:
 class Mirror(Record):
     """A published record, copied file by file into a folder as it is needed. It changes every day, and it may belong to a stranger."""
 
-    CHANGES = ("index.json", "entries.json", "payments.jsonl", "line.json", "start.json")
+    CHANGES = ("index.json", "entries.json", "payments.jsonl", "line.json", "start.json", "status.svg")
     CHANGES_TILL_THE_END = ("night.json", "view.json")                 # of its night
+    CHANGES_EVEN_LATER = ("adrift/*", "watch/*", "nights/*/adrift.json")         # a buoy adrift can mark an old map whenever it is heard again
     NAME = re.compile(r"[\w.-]+(/[\w.-]+)*")
 
     def __init__(self, url, folder, seconds=3600, most=1 << 28):
@@ -166,7 +169,8 @@ class Mirror(Record):
         super().__init__(folder)
         self.url, self.seconds, self.most, self.failed, self.moment = url.rstrip("/"), seconds, most, {}, int(time.time())
         unfinished = [n for n in self.root.glob("nights/*") if not (n / "scores.json").exists()]
-        for path in [self.root / name for name in self.CHANGES] + [n / name for n in unfinished for name in self.CHANGES_TILL_THE_END]:
+        later = [p for names in self.CHANGES_EVEN_LATER for p in self.root.glob(names) if p.is_file()]
+        for path in [self.root / name for name in self.CHANGES] + [n / name for n in unfinished for name in self.CHANGES_TILL_THE_END] + later:
             path.unlink(missing_ok=True)
 
     def has(self, name):
@@ -176,8 +180,8 @@ class Mirror(Record):
         if path.exists():
             return True
         if name not in self.failed:
-            old = name.endswith((*self.CHANGES, *self.CHANGES_TILL_THE_END))               # a server may go on showing the last one for some minutes
-            request = urllib.request.Request(f"{self.url}/{name}" + f"?{self.moment}" * old, headers=AGENT)
+            old = name.endswith((*self.CHANGES, *self.CHANGES_TILL_THE_END)) or any(fnmatch.fnmatch(name, n) for n in self.CHANGES_EVEN_LATER)
+            request = urllib.request.Request(f"{self.url}/{name}" + f"?{self.moment}" * old, headers=AGENT)     # a server may go on showing the last one for some minutes
             try:
                 with urllib.request.urlopen(request, timeout=min(60, self.seconds)) as r:
                     body = whole(r, self.seconds, self.most)

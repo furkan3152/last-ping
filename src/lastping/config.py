@@ -66,5 +66,6 @@ KEEP_DAYS = 16                  # so long source data and world maps stay in the
 NETWORK = "test"                # Bittensor testnet
 NETUID = 775                    # number of our subnet there
 RECORD_URL = "https://furkan3152.github.io/last-ping-record"
+PAGE_URL = "https://furkan3152.github.io/last-ping/"
 TRAINING = tuple(f"{RECORD_URL}/training/{part}.npz" for part in ("2026-10-14_2026-11-17", "2026-11-18_2026-12-22"))
 AUTUMN = f"{RECORD_URL}/training/2025-10-01_2025-12-31.npz"      # the same season a year before. None of our files has learned from it

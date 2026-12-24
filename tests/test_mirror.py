@@ -55,6 +55,19 @@ def test_what_can_still_change_is_read_anew(web, tmp_path):
     assert again().night("2027-01-02") == {"valid": False} and again().has(f"{NIGHT}/truth-24.npz") and len(seen) == count     # finished, so it stays
 
 
+def test_a_mark_that_comes_late_is_read_anew(web, tmp_path):
+    """A buoy adrift can mark its map when the night is long finished, and the maps for other software change with every night."""
+    record, url, seen, _ = web
+    names = f"{NIGHT}/adrift.json", "adrift/now.json", "adrift/42057.json", "watch/42057.geojson", "watch/feed.xml", "status.svg"
+    record.write(f"{NIGHT}/scores.json", {})
+    for body in b"1", b"2":
+        for name in names:
+            record.save_bytes(name, body)
+        there = open_record(url, tmp_path / "cache")
+        assert [there.body(name) for name in names] == [body] * len(names)
+    assert all(any(x.startswith(name + "?") for x in seen) for name in names)
+
+
 def test_the_newest_nights_are_the_newest(web, tmp_path):
     """`lastping verify 5` looks at the last five. Whoever writes the list could put the nights that nobody should look at somewhere else in it."""
     record, url, _, _ = web

@@ -5,6 +5,7 @@ import datetime as dt
 import functools
 import gzip
 import hashlib
+import json
 import pathlib
 import random
 import types
@@ -14,7 +15,7 @@ import zlib
 import numpy as np
 
 from .config import BUILD_DELAY_H, COMPONENTS, CURRENT_LEADS, FIELDS, HORIZONS, KEEP_DAYS, LOCK_PREFIX, MAX_PACE, MIN_CASES, TRUTH_DELAY_H, YARDSTICK
-from . import validator, view
+from . import follow, validator, view
 from .chain import TooEarly
 from .geo import content_hash
 from .line import KNOWN_AFTER, decide, in_order
@@ -277,6 +278,22 @@ class Check:
         other = [k for k in ours if not _alike(ours[k], page.get(k))]
         if not self.say(not other, "the page shows these numbers"):
             self.log(f"      it was made at {page.get('updated_at')} and says something else about: {', '.join(other)}")
+        if (page.get("adrift") or {}).get("watch"):                          # an older record does not have these files yet
+            self.careful("what others can follow", self._followed)
+        if self.record.has("status.svg"):
+            self.say(self.record.body("status.svg").decode() == follow.picture(page), "the small picture says the same as the page")
+
+    def _followed(self):
+        """The maps and the feed of the buoys adrift, which the software of others reads, follow from the record."""
+        now, newest = self.record.read("adrift/now.json", []), follow.newest(self.record)
+        if any(np.shape(row["maps"])[1] > COMPONENTS for _, row in newest.values()):
+            raise ValueError("a map has more ellipses than a file can draw")                # and drawing it would fill the memory of the reader
+        other = [code for code, (_, row) in newest.items()
+                 if not _alike(json.loads(follow.geojson(row, now)), self.record.read(f"watch/{code}.geojson"), 2e-5)]
+        if self.record.body("watch/feed.xml").decode() != follow.feed(self.record):
+            other.append("the feed")
+        if not self.say(not other, "the maps and the feed of the buoys adrift say the same as the record"):
+            self.log(f"      something else is said about: {', '.join(other)}")
 
     # --- one night ----------------------------------------------------------------------------
 
