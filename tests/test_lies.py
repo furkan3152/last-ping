@@ -187,8 +187,9 @@ def stolen_in_a_rehearsal(w):
 
 
 def has_left(w):
-    """Says that a miner is gone who is still there."""
+    """Says that a miner is gone who is still there, and does not grant the ten nights."""
     real = validator.ask
+    w.patch(validator, "guest", lambda e, night: False)
     w.patch(validator, "ask", lambda night, now, r, s, members, log: real(night, now, r, s, {"copycat"}, log))
     yield
 
@@ -196,6 +197,7 @@ def has_left(w):
 def had_not_come(w):
     """Says the same, and dates its question to a time when the miner had not joined yet."""
     real, joined = validator.ask, when(-2, 0)
+    w.patch(validator, "guest", lambda e, night: False)
     w.patch(w.chain, "last_block_before", lambda moment: int(moment.timestamp()))
     w.patch(w.chain, "uids", lambda block=None: {k: v for k, v in w.chain.members.items() if k != "alice" or not block or block < 1000 or block >= joined.timestamp()})
 
@@ -210,16 +212,9 @@ def had_not_come(w):
 
 
 def asked_after_it_had_left(w):
-    """A friend has left the subnet, so its race should end. Its file is asked all the same, and the friend joins again on the day on which it is paid."""
-    w.chain.now = [lock("copycat", w.good, -1, 20, 100, "https://example.org/copy"), lock("alice", w.good, -1, 21, 200)]
-    real, back = validator.ask, when(8, 0).timestamp()
-
-    def uids(block=None):
-        at = w.chain.clock.timestamp() if block is None else block if block > 1000 else w.chain.at[block - 1].timestamp()
-        return {k: v for k, v in w.chain.members.items() if k != "copycat" or at >= back}
-
-    w.patch(w.chain, "last_block_before", lambda moment: int(moment.timestamp()))
-    w.patch(w.chain, "uids", uids)
+    """A friend has left the subnet, so after ten nights its race should end. Its file is asked all the same, and could come back whenever it gets in."""
+    real = validator.ask
+    w.chain.members.pop("copycat")
     w.patch(validator, "ask", lambda night, now, r, s, members, log: real(night, now, r, s, None, log))
     yield
 
@@ -673,7 +668,7 @@ def other_maps(w):
     (stolen_in_a_rehearsal, "a record that pays is not a rehearsal"),
     (has_left, "alice-100: the miner has left the subnet"),
     (had_not_come, "the question was frozen in time"),
-    (asked_after_it_had_left, "copycat-100: it was asked, so its miner was in the subnet"),
+    (asked_after_it_had_left, "copycat-200: it was asked, so its miner was in the subnet"),
     (never_said_a_word, "alice-100: its file has come, or the record says why not"),
     (invented_lock, "copycat-5 stood on the chain at midnight"),
     (invented_lock_beside_a_lost_night, "copycat-5 stood on the chain at midnight"),

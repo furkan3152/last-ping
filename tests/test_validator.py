@@ -215,12 +215,12 @@ def test_the_whole_story(world):
     assert chain.sent[0] == {0: 1.0}
     assert len(chain.marks) == 10
     chain.members.pop("copycat")
-    for day in range(10, 18):
+    for day in range(10, 20):
         line = run_once(when(day, 6.5), record, ocean, chain, quiet)
-    answers = record.night(FIRST + dt.timedelta(days=10))["answers"]
-    assert "alice-100" in answers and "copycat-200" not in answers
+    asked = lambda day: record.night(FIRST + dt.timedelta(days=day))["answers"]
+    assert "alice-100" in asked(12) and "copycat-200" in asked(11) and "copycat-200" not in asked(12)            # every file has ten nights
     v = line["verdicts"]["copycat-200"]
-    assert v["status"] == "failed" and v["note"] == "no valid answer for 5 nights, the last on 2027-01-16: the miner has left the subnet"
+    assert v["status"] == "failed" and v["note"] == "no valid answer for 5 nights, the last on 2027-01-18: the miner has left the subnet"
     assert verify(record, FIRST + dt.timedelta(days=5), ocean, quiet) == []
     assert verify(record, FIRST + dt.timedelta(days=9), ocean, quiet) == []
 

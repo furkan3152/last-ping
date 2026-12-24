@@ -285,6 +285,51 @@ def test_a_hole_in_the_list_that_is_filled_later(world, quick, monkeypatch):
     assert "the last pings and tracks are the ones NOAA lists" in wrong and "the places after 48 hours are the ones NOAA lists" in wrong
 
 
+def test_a_miner_who_is_pushed_out_keeps_the_race(world, quick, monkeypatch):
+    """Somebody fills the subnet, pushes Alice out on the third day and locks her file again as the copycat. She comes back on the tenth day."""
+    record, ocean, chain, good = world
+    chain.web["https://example.org/copy"] = good
+    chain.now = [lock("alice", good, -1, 20, 100), lock("copycat", good, 0, 7, 200, "https://example.org/copy")]
+    monkeypatch.setattr(chain, "last_block_before", lambda moment: int(moment.timestamp()))
+    there = lambda at: {k: v for k, v in chain.members.items() if k != "alice" or not when(2, 0).timestamp() <= at < when(9, 0).timestamp()}
+    monkeypatch.setattr(chain, "uids", lambda block=None: there(chain.clock.timestamp() if block is None else block if block > 1000 else chain.at[block - 1].timestamp()))
+    paid = []
+    for day in range(11):
+        paid.append(run_once(when(day, 6.5), record, ocean, chain, quiet)["shares"])
+    assert "alice-100" in record.night(FIRST + dt.timedelta(days=9))["answers"]
+    assert [sorted(p) for p in paid[-3:]] == [["alice-100"]] * 3                # in on the ninth day, although she was away
+    assert chain.sent[-3] == {0: 1.0} and 3 in chain.sent[-1]                      # burned as long as she was away, paid as soon as she is back
+    assert look(record, chain, when(10, 7)) == ([], [])
+
+
+def test_the_file_of_a_miner_who_was_pushed_out_may_not_be_dropped(world, quick, monkeypatch):
+    """It is true that Alice has left. But her file has ten nights."""
+    record, ocean, chain, good = world
+    chain.now = [lock("alice", good, -1, 20, 100)]
+    chain.members.pop("alice")
+    monkeypatch.setattr(validator, "guest", lambda e, night: False)
+    for day in range(3):
+        run_once(when(day, 6.5), record, ocean, chain, quiet)
+    monkeypatch.undo()
+    assert "alice-100: the miner has left the subnet" in look(record, chain, when(2, 7))[0]
+
+
+@pytest.mark.parametrize("true", [True, False])
+def test_after_ten_nights_the_race_of_a_miner_who_has_left_is_over(world, quick, monkeypatch, true):
+    """The file still waits, and it is asked no more. Whether the miner has really left, the chain says."""
+    record, ocean, chain, good = world
+    chain.web["https://example.org/copy"] = good
+    chain.now, real = [lock("alice", good, -1, 20, 100), lock("copycat", good, -1, 21, 200, "https://example.org/copy")], validator.ask
+    monkeypatch.setattr(validator, "ask", lambda night, now, r, s, members, log: real(night, now, r, s, members.keys() - {"copycat"}, log))
+    if true:
+        chain.members.pop("copycat")
+    for day in range(11):
+        run_once(when(day, 6.5), record, ocean, chain, quiet)
+    tenth, eleventh = [record.night(FIRST + dt.timedelta(days=day)) for day in (9, 10)]
+    assert "copycat-200" in tenth["answers"] and eleventh["broken"] == {"copycat-200": validator.GONE}
+    assert look(record, chain, when(10, 7)) == ([] if true else ["copycat-200: the miner has left the subnet"], [])
+
+
 def test_a_file_that_is_held_back_or_has_left(world, quick, monkeypatch):
     """The files of the race are there as long as anybody can win with them, and sixteen days longer. A rehearsal may hold one back."""
     record, ocean, chain, good = world

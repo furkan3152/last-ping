@@ -14,7 +14,7 @@ your computer off.
 - **There is room, and it is hard.** We played the newcomer ourselves. Small changes were not enough. One good idea was, after 48 seconds of
   training on four ordinary cores. So was a larger network that got enough to learn from, with one command. We leave these steps to you: [the numbers](evidence.md#can-a-newcomer-get-in).
 - **Your step stays yours.** When somebody overtakes you, that miner is paid for what comes on top, and you keep the pay for your own part until
-  it has faded.
+  it has faded. One exception: a file that was locked before yours counts first, also when it gets in or gets better later.
 - **No jury.** The sea says who was right, and everybody can compute your payment again. If a validator calls your file too slow, anybody can time it.
   Some things stay the validator's word, above all that your file was not at its address in time ([the whole list](design.md#what-a-cheat-would-try)). So look into the [public record](https://github.com/furkan3152/last-ping-record) on the first morning.
 
@@ -145,10 +145,13 @@ And `lastping lock` refuses a file that breaks a rule or takes too long.
 What stands on the chain at midnight UTC counts for the coming night. If you write two locks on one day, only the later one takes part.
 
 **Do not lock too often.** Your newest three files stay in the race, and a file needs eight days until it is decided. So whoever locks every day or every second day throws out
-each file before it can get in. One every three days is the fastest that works. `lastping lock` stops you before you make this mistake, and `--force` does it all the same.
+each file before it can get in. One every three days is the fastest that works, and only for a file that misses no more than one night. `lastping lock` stops you before you make this mistake, and `--force` does it all the same.
 
-A night on which your file gives no valid answer does not count, so it costs you one day. After five of those in a row the file is out. No copy can overtake your file while it waits:
-whoever comes later has to need at least 0.2% less sea than it, on the nights that both have answered. A better file can pass.
+A night on which your file gives no valid answer does not count, so it costs you one day. After five of those in a row the file is out. No exact copy can overtake your file while it waits:
+whoever comes later has to need at least 0.2% less sea than it, on the nights that both have answered. A better file can pass, and in one case
+[a slightly improved copy](evidence.md#attacks-that-got-through) can, too.
+
+**If others push you out of a full subnet,** your file is still asked for its first ten nights. Join again with the same key, and you are paid from then on.
 
 Once your file is on the line it stays there. On a night without a valid answer it adds nothing, so that costs you one night of pay.
 
@@ -164,7 +167,7 @@ The pool is the miners' part of what the subnet pays out. A step is paid by its 
 | In the first 30 days, in days of the whole pool | 1.5 | 3.9 | 8 | 12 | 17 | 22 |
 | All in all, in days of the whole pool | 3 | 8 | 16 | 25 | 34 | 44 |
 
-It depends only on what the file still saves. It does not depend on how many others there are. If the pool is not enough for everybody, all are
+It depends on what the file still saves, and on how long that part of the way has been paid before. It does not depend on how many others there are. If the pool is not enough for everybody, all are
 cut by the same factor. Why the pay fades: [a place on the line is a patent, not a pension](design.md#a-place-on-the-line-is-a-patent-not-a-pension).
 
 One stretch of progress is paid once. If the line has already been ten percent ahead for a while and has fallen back, whoever brings it there again gets what is left of that pay,
@@ -220,7 +223,7 @@ and so on, and the truth as `d.xy`: kilometres east and north after 24, 48 and 7
 
 ## House rules
 
-- One person, one honest account. We know of no way in which a second one would bring more.
+- One person, one honest account. More of them bring next to nothing: [sixty files of an idea that is too small](evidence.md#luck), locked by twenty accounts, earned less than one day of the pool together.
 - The file becomes public. The record keeps a copy, and anybody may build on it. That includes you, on the files of all others.
 - The owner's own entries carry a label and follow the same rules. They run on the testnet only, where the coins are worth nothing, to show the way from a lock to a
   payment. On the main network the owner enters nothing.

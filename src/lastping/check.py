@@ -25,7 +25,7 @@ from .record import fingerprint
 from .runner import AT_LEAST, BadModel, TooSlow, clean, machine, pace, predict
 from .score import limited, loss
 from .sources import COVERED, LAST_CALL, Sources, SourceNotReady, copies, heard, midnight
-from .validator import GONE, LATE, SLOW, TRIES, grade, needs_fingerprint, newest_night, patience, standing, to_weights, yardstick
+from .validator import GONE, LATE, SLOW, TRIES, grade, guest, needs_fingerprint, newest_night, patience, standing, to_weights, yardstick
 
 OVERDUE_DAYS = 2                       # a truth that comes later than this has to be explained
 LEFT_AWAY = 12                         # hours: so long a payment may leave out a night whose places could be known. One pass of the job may fail
@@ -539,9 +539,9 @@ class Check:
                     self.doubt(f"{key} was not asked on {night}, before this record paid anybody")
                 else:
                     self.say(False, f"{key}: it was in the race, so it was asked")
-        waiting = {k for k, v in verdicts.items() if v.status == "waiting"}
+        waiting = {k for k, v in verdicts.items() if v.status == "waiting" and not guest(self.entries[k], night)}       # a guest is asked in any case
         for key in sorted(note["broken"].keys() - note["files"].keys()):
-            if self.chain is None:
+            if self.chain is None and key in waiting:
                 self.doubt(f"{key}: {GONE}")
             else:
                 self.say(key in waiting and not self._member(key, moment), f"{key}: {GONE}")

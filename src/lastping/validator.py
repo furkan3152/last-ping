@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
-from .config import BUILD_DELAY_H, HORIZONS, LOCK_PREFIX, MAX_FILE_BYTES, MAX_PACE, MIN_CASES, TRUTH_DELAY_H, YARDSTICK
+from .config import BUILD_DELAY_H, GUEST_NIGHTS, HORIZONS, LOCK_PREFIX, MAX_FILE_BYTES, MAX_PACE, MIN_CASES, TRUTH_DELAY_H, YARDSTICK
 from .geo import content_hash
 from .line import best, covered, decide, pay, pay_window
 from .locks import BadLock, fits, mark, parse
@@ -196,7 +196,7 @@ def ask(night, now, record, sources, members=None, log=print):
             if e["key"] not in verdicts:
                 continue
             status = verdicts[e["key"]].status
-            if status == "waiting" and members is not None and e["hotkey"] not in members:
+            if status == "waiting" and members is not None and e["hotkey"] not in members and not guest(e, night):
                 note["broken"][e["key"]] = GONE
             elif status != "failed":
                 _answer(night, e, p, note, record, log)
@@ -204,6 +204,12 @@ def ask(night, now, record, sources, members=None, log=print):
     else:
         note["note"] = f"only {len(p)} buoys could be asked about"
     record.write(f"nights/{night}/night.json", note)
+
+
+def guest(e, night):
+    """In its first ten nights a file is asked even if its miner is no longer in the subnet. The chain protects a newcomer for nine days and not again,
+    and a file needs eight until it is decided. So in a full subnet others could push a miner out who comes back with a new file, and lock that file as their own."""
+    return midnight(night).timestamp() - e["locked_at"] <= GUEST_NIGHTS * 86400
 
 
 def announce(night, now, record, chain, log=print, sign=True):

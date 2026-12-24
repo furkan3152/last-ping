@@ -51,6 +51,7 @@ EXAM_DAYS = 5                  # all nights since its lock decide whether a file
 RACE_NIGHTS = 30               # when there are more, the newest thirty decide
 MARGIN = 0.02                  # a new champion needs a 2% smaller search area
 RACE_FILES = 3                 # so many files of one miner can wait for their turn
+GUEST_NIGHTS = 10              # so long a file is asked even if its miner has been pushed out of the subnet
 PAY_DAYS = 14
 FULL_PAY = math.log(4 / 3)     # a quarter less sea earns the whole pool
 HALF_LIFE_DAYS = 30            # the pay for a step halves in so many days

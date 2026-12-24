@@ -42,12 +42,12 @@ def test_open_lock_pay_and_burn(tmp_path):
     RULES, NAME, SPLIT = tool["RULES"], tool["NAME"], tool["SPLIT"]
 
     tag = str(int(time.time()))
-    rich, owner, server, alice, copycat = Wallet("Alice"), *[Wallet(n + tag) for n in ("owner", "server", "alice", "copycat")]
+    rich, owner, server, alice, copycat, stranger = Wallet("Alice"), *[Wallet(n + tag) for n in ("owner", "server", "alice", "copycat", "stranger")]
     chain = Chain(URL, wallet=owner)
     calls = chain.bt.calls                                              # epochs are too short here to leave an owner window
     chain.s.submit_call(calls.Sudo.sudo(call=chain.s.compose(calls.AdminUtils.sudo_set_admin_freeze_window(0))), rich)
     price = float(getattr(chain.subnet_price(), "tao", 0) or 0)          # doubles with every new subnet
-    for w, tao in ((owner, price + 100), (alice, 20), (copycat, 20)):
+    for w, tao in ((owner, price + 100), (alice, 20), (copycat, 20), (stranger, 20)):
         assert chain.send("fund", chain.bt.Transfer(dest_ss58=w.coldkey.ss58_address, amount_tao=tao), rich)["ok"]
     chain.open_subnet(owner, server.hotkey.ss58_address)
     assert chain.split() is None or chain.split()["owner"] == pytest.approx(0.18, abs=0.001)
@@ -71,6 +71,8 @@ def test_open_lock_pay_and_burn(tmp_path):
     assert lock["hotkey"] == alice.hotkey.ss58_address and fits(parse(lock["text"]), lock["hotkey"], body)
     assert abs(lock["locked_at"] - time.time()) < 120 and 0 < lock["index"] < 50
     assert chain.locks(now(), {(lock["hotkey"], lock["block"])}) == []
+    assert not chain.lock(stranger, sha, "https://example.org/alice.onnx")["ok"]            # nobody can lock without a place in the subnet
+    assert chain.locks(now()) == [lock]
     midnight = now()                                                    # what stands there at midnight counts, whenever one looks
     assert chain.lock(alice, "ef" * 32, "https://example.org/second.onnx")["ok"]
     assert chain.locks(now())[0]["text"].endswith("second.onnx")

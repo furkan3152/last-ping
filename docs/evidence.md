@@ -6,7 +6,7 @@ Every number here comes from public data, and nearly every one from a script in 
 |---|---|
 | [The rehearsal](#the-rehearsal) | 29 past nights with honest files and cheats, scored and paid by the rules |
 | [Against OpenDrift](#against-opendrift) | the free program that sea rescuers and scientists use, on the same questions |
-| [Which rule stops what](#which-rule-stops-what) | the same scores paid under other rules, and eleven attacks of our own that got through. One is still open |
+| [Which rule stops what](#which-rule-stops-what) | the same scores paid under other rules, and twelve attacks of our own that got through. One is still open |
 | [A validator that lies](#a-validator-that-lies) | 66 lies against our own check |
 | [Luck](#luck) | 24 equal files try to get in by chance |
 | [A second validator with its own downloads](#a-second-validator-with-its-own-downloads) | do two of them pay the same? |
@@ -149,14 +149,14 @@ The same nights and the same scores, paid under other rules.
 | What nobody has earned is handed out as well | 100.0% | 0.0% | 0.0% |
 
 Read it like this. **Paying the step and not the quality** is what stops copies and crowds: it is the one rule without which everything
-falls. **The 2%** stops the file that joins three published ones, a trick of one minute that really makes maps 0.9% better. **All nights since the lock, five at least**,
+falls. **The 2%** stops the file that joins three published ones, a trick of one minute that really makes maps 0.9% better than the best of them. (On top of a weaker file joining can be a real step: "Past winds" and our formula together need 2.6% less sea than "Past winds" alone, by hand.) **All nights since the lock, five at least**,
 change nothing in this table, because these five cheats fail for other reasons. What that is good for show the attacks 9 and 10 below and [the test of luck](#luck). And
 **burning** is not a protection, it is honesty about how much was achieved.
 
 ### Attacks that got through
 
-On 24 December, before anybody was paid, we attacked our own rules again and again. Eleven attacks got through, and some of them went through a repair of ours that was only hours old. Against ten of them we changed the rule. The eleventh is small and still open, and so is a
-part of the ninth. `tools/cheats.py` plays them all, under the old rule and under the one of today. The numbers are days of the pool, everything that all miners together get on one day.
+On 24 December, before anybody was paid, we attacked our own rules again and again. Twelve attacks got through, and some of them went through a repair of ours that was only hours old. Against eleven of them we changed the rules. The last one is small and still open, and so is a
+part of the ninth. `tools/cheats.py` plays them, under the old rule and under the one of today, and `tests/test_honest.py` plays the eleventh. The numbers are days of the pool, everything that all miners together get on one day.
 
 | | The trick | Before | Now | What closed it |
 |--:|---|---|---|---|
@@ -170,9 +170,10 @@ part of the ninth. `tools/cheats.py` plays them all, under the old rule and unde
 | 8 | Twenty copies are on the line, and each one answers on one night of five. A newcomer has to beat all their lucky nights | An honest file with 3% gets in after 11 nights, 40 at the longest | 5 nights, 7 at the longest | The same, and who is silent on most nights asks for nothing |
 | 9 | A file that is a little too small is locked early and waits until five lucky nights come. Then it stands in front of everybody who came after it | It gets in in 40 tries of 40. The honest file behind it earns 3.35 | 4 tries of 40, and 4.58 | All nights since the lock decide, not the latest five |
 | 10 | A file that is as good as our public recipe spoils its first five nights on purpose. So it cannot get in, and from then on it stands in front of all who come after it and are no better | Nobody gets in for 200 nights, in 20 tries of 20. The cheat earns nothing either | It gets in itself on its 35th night, and has to stay good from then on | At most the newest thirty nights decide |
-| 11 | An honest file with 2.5% has no valid answer on two of its first five nights. Somebody improves it by 0.8% and locks that a day later | The same as now | The improved copy gets in in 38 tries of 40 and earns 1.40. The honest file earns 3.12 instead of 3.43 | **Still open** |
+| 11 | Fill the subnet until the chain pushes out a miner whose file still waits. Then lock an exact copy of that file | The file was asked no more. The copy gets 6.7 for a step of 5%, the miner 0 (by hand) | The copy 0. The miner joins again and is paid | A file is asked for its first ten nights, whether its miner is still there or not |
+| 12 | An honest file with 2.5% has no valid answer on two of its first five nights. Somebody improves it by 0.8% and locks that a day later | The same as now | The improved copy gets in in 38 tries of 40 and earns 1.40. The honest file earns 3.12 instead of 3.43 | **Still open** |
 
-**Five of them in more detail.**
+**Six of them in more detail.**
 
 *The twins (1).* Each twin goes bad on purpose when the next one has just got in. So the line falls back, and the same 9% look like a new step. Under our first rule every file had its own clock, and the trick paid almost seven times
 the honest sum. Now it pays no more than honesty, for 122 locks instead of one. How the rule works: [a patent, not a pension](design.md#a-place-on-the-line-is-a-patent-not-a-pension).
@@ -189,9 +190,13 @@ It has a price, too: in four tries of forty such a file still gets in, because i
 is as good as our public recipe, so whoever is no better has to wait behind it. The cheat gains nothing by it, but it costs almost nothing either. Now at most the newest thirty nights decide. After thirty good nights the file gets in itself, and then it is measured like every file on the line.
 If it answers on every other night only, that takes 55 nights (by hand). Whoever is better than it passes at once.
 
-*The improved copy (11), still open.* Files are public after the lock, and building on them is wanted. But a step of 0.8% should not be paid, and nobody should get in before the file that they built on. It happens when the original misses two nights, because the copy then has its five nights first. The original
-gets in a day or two later and is paid for its own part, so the damage is small. We tried to close it: a young file asked for as much as one on the line. But then an honest file with 3% that comes a day after one with 1.9% was shut out in 57 tries of 100 instead of 45 (by hand). That is the worse mistake, so the hole
-stays open for now, and we say so.
+*The miner who is pushed out (11).* A subnet has 256 places. When all are taken, the chain gives the place of whoever earns least to the next newcomer, and it protects only those who came in the last nine days. A miner whose file waits earns nothing yet.
+A newcomer who locks at once is safe, because a file needs about eight days. Whoever came back weeks later with another file was not: filling a subnet can be cheap, and we asked no file any more whose miner had left. Now every file has its first ten nights. While the
+miner is away the pay is burned, and with the same key they can join again and are paid from then on. We played this in a test, not in a full subnet.
+
+*The improved copy (12), still open.* Files are public after the lock, and building on them is wanted. But a step of 0.8% should not be paid, and nobody should get in before the file that they built on. It happens when the original misses two nights, because the copy then has its five nights first.
+It also happens when the original is only just good enough and needs longer: with 2.1% and no missed night in about a third of the tries (by hand). The original gets in a little later and is paid for its own part, so the damage is small. Why is it still open? By the scores alone an improved copy
+looks like an honest file that is as much better and came a day later, and that one is welcome. We tried a rule that keeps the copy out. It also shut out an honest file with 3% that came a day after one with 1.9%, in 57 tries of 100 instead of 45 (by hand). That is the worse mistake.
 
 *What the seventh repair could have cost.* Behind a file that has only just its 2%, a lucky file might get in more easily, because on its weak nights the one before it asks for less. We played 200 files that are exactly as good as a file that brings 2.5%,
 and no better, over 80 nights, four times. None of them got in.
@@ -247,6 +252,12 @@ on the line, the other 23 raced against it for 26 nights, each under its own acc
 We also let each of the 24 challenge each other one in every window of five nights: 0 of 12,144 exams passed. The luckiest needed 1.69% less
 sea, 2% is asked for. So the margin is not wide, and many more accounts than ours could push one through in its first nights. Later it gets harder with every night, up to thirty. A lucky file
 would earn 7% of the pool on its first day at most, and only for as long as its luck holds, because its step is measured again every night.
+
+**Luck can be helped in two ways, and we have closed neither.** Both bring in a step that is real, but smaller than our 2%. It is never paid higher than its size, and it asks the next file for no more than it brings itself. All numbers here are simulated, by hand.
+
+- *Many files of one idea.* One file that is 1.2% better gets in in 5 tries of 100. Sixty such files, trained again and again and locked by twenty accounts: in 52 of 100, and together they earn 0.9 days of the pool in sixty nights.
+- *A file that chooses its nights.* A night without an answer does not count, so a file could be too slow on purpose when a night looks bad. If it foresees a third of its luck, a file that is 1.6% better gets in in 56 tries of 100 instead of 37, and earns 1.1
+  days in ninety nights instead of 0.8. Can a file foresee that much? On real nights we saw between nothing and a half, but these were 11 to 25 nights, too few to say.
 
 ## A second validator with its own downloads
 
