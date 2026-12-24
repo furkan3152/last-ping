@@ -94,6 +94,16 @@ def test_the_copy_of_a_near_miss_never_gets_in():
     assert v["a"].status == "champion" and v["copy"].status == "waiting" and list(p) == ["a"]
 
 
+@pytest.mark.parametrize("missed", [7, 9, 12])
+def test_a_night_that_the_champion_missed_opens_no_door_for_its_copy(missed):
+    s = {d: {"starter": 8.0 + 0.05 * (i % 3), "a": 7.8 + 0.05 * (i % 3), "copy": 7.8 + 0.05 * (i % 3), "better": 7.7} for i, d in enumerate(DAYS)}
+    del s[DAYS[missed]]["a"]
+    v, p = run([START, entry("a", 0), entry("copy", 3)], s)
+    assert v["a"].status == "champion" and v["copy"].status == "waiting" and list(p) == ["a"]
+    v, _ = run([START, entry("a", 0), entry("copy", 3), entry("better", 4)], s)
+    assert v["better"].status == "champion" and v["better"].against == "a"
+
+
 def test_the_three_newest_files_of_a_miner_are_in_the_race():
     s = flat(starter=8.0, **{k: 7.99 for k in "abcd"}, other=7.99)
     mine = [entry(k, i, "me") for i, k in enumerate("abcd")]

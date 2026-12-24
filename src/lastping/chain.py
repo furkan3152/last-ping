@@ -6,7 +6,7 @@ Reads need no key. Everything that signs takes a wallet and returns what the cha
 import json
 import time
 
-from .config import LOCK_CHANNEL
+from .config import LOCK_CHANNEL, LOCK_PREFIX
 from .locks import fetch, lock_text
 
 
@@ -50,52 +50,71 @@ class Chain:
         v = self.s.query(self.bt.storage.SubtensorModule.TotalHotkeyAlpha, [hotkey, self.netuid])
         return float(getattr(v, "rao", v)) / 1e9
 
-    def _channel(self, channel):
-        """(hotkey, text, block) of every hotkey that wrote plain text to a channel, as of the last final block."""
+    def last_block_before(self, moment):
+        """The number of the last block before a moment. Every validator finds the same one, whenever it looks. 0 if there was none."""
+        when = lambda n: self.s.timestamp(block=n)
+        high = low = self.s.finalized_block
+        if when(high) < moment:
+            raise ChainError(f"the chain has not reached {moment:%Y-%m-%d %H:%M} UTC yet")
+        while low > 1 and (late := when(low)) >= moment:
+            high, low = low, max(1, low - int((late - moment).total_seconds() / self.s.block_time()) - 1)
+        if low == 1 and when(1) >= moment:
+            return 0
+        while high - low > 1:
+            middle = (low + high) // 2
+            low, high = (middle, high) if when(middle) < moment else (low, middle)
+        return low
+
+    def _channel(self, channel, at):
+        """(hotkey, text, block) of every hotkey whose plain text stood in a channel after block `at`."""
         item = self.bt.storage.Commitments.ChannelCommitmentOf
-        for (hotkey, number), v in self.s.query_map(item, [self.netuid], block=self.s.finalized_block):
+        for (hotkey, number), v in self.s.query_map(item, [self.netuid], block=at):
             text = _text(v["info"]["fields"]) if number == channel else None
             if text is not None:
                 yield str(hotkey), text, int(v["block"])
 
-    def locks(self, seen=()):
-        """New locks with the time of their block and their place in it."""
-        found = []
-        for hotkey, text, block in self._channel(LOCK_CHANNEL):
-            if (hotkey, block) in seen:
+    def locks(self, until, seen=()):
+        """The locks that stood on the chain at the end of the last block before `until`, with the time of their own block and their place in it.
+
+        The chain keeps only the newest lock of a hotkey, so what is there now may depend on when one looks. This does not."""
+        at, found = self.last_block_before(until), []
+        for hotkey, text, block in self._channel(LOCK_CHANNEL, at) if at else ():
+            if (hotkey, block) in seen or not text.startswith(LOCK_PREFIX + ":"):
                 continue
             info = self.s.block_info(block)
             if info is None:
-                self.log(f"block {block} with a lock of {hotkey[:8]} cannot be read now, the next start tries again")
-                continue
+                raise ChainError(f"block {block} with a lock of {hotkey[:8]} cannot be read now")
             place = [i for i, x in enumerate(info.extrinsics) if hotkey in json.dumps(x, default=str)]
             found.append({"hotkey": hotkey, "text": text, "block": block, "index": min(place, default=9999),
                           "block_hash": str(info.hash), "locked_at": info.timestamp.timestamp()})
         return found
 
-    def witness(self, night, value, hotkey, extrinsic):
-        """When a validator wrote the fingerprint of a night. None if that transaction says something else."""
-        block, place = map(int, extrinsic.split("-"))
-        info = self.s.block_info(block)
-        if info is None or place >= len(info.extrinsics):
-            return None
-        x = json.dumps(info.extrinsics[place], default=str)
-        text = f"lastping1:{night}:{value}"
-        return info.timestamp if hotkey in x and (text in x or text.encode().hex() in x) else None
+    def fingerprint(self, hotkey, before):
+        """What a validator had written about its latest night at the end of the last block before a moment."""
+        at = self.last_block_before(before)
+        v = at and self.s.query(self.bt.storage.Commitments.CommitmentOf, [self.netuid, hotkey], block=at)
+        return _text(v["info"]["fields"]) if v else None
 
-    def uids(self):
-        return {str(h): i for i, h in enumerate(self.s.subnets.metagraph(self.netuid).hotkeys)}
+    def uids(self, block=None):
+        """{hotkey: number} of everybody in the subnet, now or after a block."""
+        return {str(hotkey): int(uid) for uid, hotkey in self.s.query_map(self.bt.storage.SubtensorModule.Keys, [self.netuid], block=block)}
 
-    def owner_uid(self):
-        return self.uids()[str(self._state("SubnetOwnerHotkey"))]
+    def owner_uid(self, block=None):
+        return self.uids(block)[str(self.s.query(self.bt.storage.SubtensorModule.SubnetOwnerHotkey, [self.netuid], block=block))]
 
-    def weights(self):
-        """{validator uid: {uid: share}} as the chain has them now."""
+    def weights(self, block=None):
+        """{validator uid: {uid: share}} as the chain has them, now or after a block."""
         out = {}
-        for uid, row in dict(self.s.weights.weights(netuid=self.netuid)).items():
-            total = sum(row.values()) or 1
-            out[int(uid)] = {int(u): w / total for u, w in row.items()}
+        for uid, row in self.s.query_map(self.bt.storage.SubtensorModule.Weights, [self.netuid], block=block):
+            total = sum(w for _, w in row) or 1
+            out[int(uid)] = {int(u): w / total for u, w in row}
         return out
+
+    def vote(self, hotkey, block):
+        """{hotkey: share}: what the chain held as the weights of one validator after a block."""
+        members = self.uids(block)
+        names = {uid: name for name, uid in members.items()}
+        return {names[u]: share for u, share in self.weights(block).get(members.get(hotkey), {}).items()}
 
     # --- writing ------------------------------------------------------------------------
     def send(self, what, intent, wallet=None, tries=3, how=None):
@@ -126,7 +145,8 @@ class Chain:
         return {**sent, "hotkey": self.wallet.hotkey.ss58_address}
 
     def set_weights(self, weights):
-        return self.send("weights", self.bt.SetWeights(netuid=self.netuid, weights={int(k): float(v) for k, v in weights.items()}))
+        sent = self.send("weights", self.bt.SetWeights(netuid=self.netuid, weights={int(k): float(v) for k, v in weights.items()}))
+        return {**sent, "hotkey": self.wallet.hotkey.ss58_address}
 
     def join(self, wallet):
         return self.send("register", self.bt.BurnedRegister(netuid=self.netuid), wallet)

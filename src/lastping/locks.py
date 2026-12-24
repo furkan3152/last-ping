@@ -126,6 +126,6 @@ def _download(url):
                 raise BadLock(f"the server answered {page.status}")
             body = page.read(MAX_FILE_BYTES + 1)
             if len(body) > MAX_FILE_BYTES:
-                raise BadLock("the file is larger than 10 MB")
+                raise BadLock(f"the file is larger than {MAX_FILE_BYTES >> 20} MB")
             return body
     raise BadLock("too many redirects")

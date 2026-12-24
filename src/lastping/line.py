@@ -54,8 +54,16 @@ def _mean(scores, key, days, start):
     return math.fsum(scores[d].get(key, scores[d][start]) for d in days) / len(days)
 
 
+def _asked(scores, key, days, start):
+    """What a file on the line asks of a newcomer. A night that it missed counts with its usual lead over the starter: otherwise one
+    missed night would open the door for its copy."""
+    leads = [scores[d][start] - scores[d][key] for d in days if key in scores[d]]
+    lead = math.fsum(leads) / max(1, len(leads))
+    return math.fsum(scores[d].get(key, scores[d][start] - lead) for d in days) / len(days)
+
+
 def _best(line, scores, days):
-    return min((_mean(scores, k, days, line[0]), i, k) for i, k in enumerate(line))
+    return min((_asked(scores, k, days, line[0]), i, k) for i, k in enumerate(line))
 
 
 def decide(entries, scores, days):

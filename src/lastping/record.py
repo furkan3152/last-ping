@@ -120,6 +120,10 @@ class Record:
         path = f"nights/{night}/maps/{key}.npz"
         return self.arrays(path)["maps"] if self.has(path) else None
 
+    def seconds(self, night, key):
+        """How long the validator's machine worked on the answers of one file."""
+        return float(self.arrays(f"nights/{night}/maps/{key}.npz").get("seconds", "nan"))
+
     def truth(self, night):
         """Places at all three horizons, or None while one is still unknown."""
         parts = [f"nights/{night}/truth-{h}.npz" for h in HORIZONS]

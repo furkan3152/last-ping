@@ -1,6 +1,7 @@
 """How the chain part reads what strangers have written. No chain is needed here, see test_chain_local.py for a real one."""
 
 import datetime as dt
+import random
 import types
 
 import pytest
@@ -10,13 +11,15 @@ from lastping.chain import Chain, ChainError
 NOW = dt.datetime(2026, 12, 23, tzinfo=dt.timezone.utc)
 
 
-def chain_with(rows=(), blocks=None, subnets=()):
+def chain_with(rows=(), blocks=None, subnets=(), times=None):
     """A Chain whose library is replaced by fixed answers in the form that the real one gives."""
     ns, c = types.SimpleNamespace, Chain.__new__(Chain)
     seen = iter(subnets)
     c.netuid, c.wallet, c.log = 7, None, lambda text: None
-    c.bt = ns(storage=ns(Commitments=ns(ChannelCommitmentOf=None), SubtensorModule=ns(SubnetOwner="owner")), RegisterSubnet=lambda **k: None)
-    c.s = ns(finalized_block=100, query_map=lambda item, key, block: rows, block_info=lambda n: (blocks or {}).get(n),
+    c.bt = ns(storage=ns(Commitments=ns(ChannelCommitmentOf="locks"), SubtensorModule=ns(SubnetOwner="owner", Keys="keys", Weights="weights")), RegisterSubnet=lambda **k: None)
+    times = times or {n: NOW + dt.timedelta(seconds=12 * n) for n in range(1, 101)}
+    c.s = ns(finalized_block=max(times), timestamp=lambda block: times[block], block_time=lambda: 12.0,
+             query_map=lambda item, key, block: rows(item, block) if callable(rows) else rows, block_info=lambda n: (blocks or {}).get(n),
              subnets=ns(all=lambda: [ns(netuid=n) for n in next(seen)]),
              query=lambda item, key: {40: "somebody else", 41: "me"}.get(key[0]),
              execute=lambda intent, wallet: ns(success=True, block_hash="0x", extrinsic_id="1-1"))
@@ -31,12 +34,15 @@ def test_strange_records_of_strangers_do_not_stop_the_job():
     text = "lastping1:" + "a" * 64 + ":https://example.org/x.onnx"
     rows = [row("timelock", {"TimelockEncrypted": {"encrypted": "0xd107", "reveal_round": 5}}), row("flag", "ResetBondsFlag"), row("empty", None),
             row("hash", {"Sha256": "0x" + "00" * 32}), row("bytes", {"Raw4": "0xff00ff00"}), row("odd", {"Raw3": "0xabc"}), row("none", {"None": None}),
-            row("other", {"Raw3": "0x616263"}, channel=2), row("lost", {"BigRaw": "0x" + text.encode().hex()}, block=91),
+            row("other", {"Raw3": "0x616263"}, channel=2),
             row("good", {"BigRaw": "0x" + text.encode().hex()}), row("plain", {"Raw3": "abc"})]
     block = types.SimpleNamespace(extrinsics=[{"signer": "plain"}, {"signer": "good"}], hash="0x90", timestamp=NOW)
-    found = {x["hotkey"]: x for x in chain_with(rows, {90: block}).locks()}
+    found = {x["hotkey"]: x for x in chain_with(rows, {90: block}).locks(NOW + dt.timedelta(minutes=19))}
     assert found["good"]["text"] == text and found["good"]["index"] == 1 and found["good"]["locked_at"] == NOW.timestamp()
-    assert set(found) == {"good", "plain"}                    # "lost" is tried again at the next start: its block could not be read
+    assert set(found) == {"good"}
+    assert chain_with([*rows, row("hello", {"Raw3": "abc"}, block=91)], {90: block}).locks(NOW + dt.timedelta(minutes=19)) == list(found.values())
+    with pytest.raises(ChainError, match="block 91"):          # a lock in a block that cannot be read now: the night waits
+        chain_with([*rows, row("lost", {"BigRaw": "0x" + text.encode().hex()}, block=91)], {90: block}).locks(NOW + dt.timedelta(minutes=19))
 
 
 def test_somebody_else_opens_a_subnet_in_the_same_moment():
@@ -44,3 +50,44 @@ def test_somebody_else_opens_a_subnet_in_the_same_moment():
     assert chain_with(subnets=[[1, 2], [1, 2, 40, 41, 42]]).open_subnet(me) == 41
     with pytest.raises(ChainError, match="not found"):
         chain_with(subnets=[[1, 2], [1, 2, 40]]).open_subnet(me)
+
+
+def test_every_validator_finds_the_same_block_before_midnight():
+    """Blocks come every 12 seconds, but some are left out, and a validator may look hours or days later."""
+    rng, at, times = random.Random(1), NOW, {}
+    for n in range(1, 3000):
+        at += dt.timedelta(seconds=12 * rng.choice([1, 1, 1, 1, 2, 5]))
+        times[n] = at
+    midnight = NOW + dt.timedelta(hours=9)
+    right = max(n for n, t in times.items() if t < midnight)
+    for now in (right + 1, right + 40, 2999):
+        assert chain_with(times={n: t for n, t in times.items() if n <= now}).last_block_before(midnight) == right
+    with pytest.raises(ChainError, match="not reached"):
+        chain_with(times={n: t for n, t in times.items() if n <= right}).last_block_before(midnight)
+    assert chain_with(times=times).last_block_before(NOW) == 0                      # the chain is younger than that
+
+
+def test_only_what_stood_there_at_midnight_is_a_lock():
+    """The chain keeps the newest lock of a hotkey. Whoever looks later must not see another one."""
+    day = lambda n: row("alice", {"Raw3": "0x" + f"lastping1:{n}".encode().hex()}, block=n)
+    block = types.SimpleNamespace(extrinsics=[], hash="0x", timestamp=NOW)
+    c = chain_with(lambda item, at: [day(20 if at < 60 else 60)], {20: block, 60: block})
+    assert [x["text"] for x in c.locks(NOW + dt.timedelta(seconds=12 * 50))] == ["lastping1:20"]
+    assert [x["text"] for x in c.locks(NOW + dt.timedelta(seconds=12 * 80))] == ["lastping1:60"]
+    assert c.locks(NOW) == []
+
+
+def test_the_vote_of_a_validator_is_read_as_it_was_after_its_block():
+    keys = {10: [(0, "val"), (1, "old")], 20: [(0, "val"), (1, "new")]}
+    c = chain_with(lambda item, at: keys[at] if item == "keys" else [(0, [(0, 65535), (1, 21845)])])
+    assert c.vote("val", 10) == {"val": 0.75, "old": 0.25} and c.vote("val", 20) == {"val": 0.75, "new": 0.25} and c.vote("new", 20) == {}
+
+
+def test_the_fingerprint_that_stood_there_in_time_is_read():
+    """A hotkey has one such place, so what stood there at the end of the first day is what the validator knew before the truth."""
+    said = lambda n: {"block": n, "info": {"fields": [{"Raw9": "0x" + f"night {n}".encode().hex()}]}}
+    c = chain_with()
+    c.bt.storage.Commitments.CommitmentOf = "fingerprints"
+    c.s.query = lambda item, key, block: said(block) if item == "fingerprints" and key == [7, "val"] else None
+    assert c.fingerprint("val", NOW + dt.timedelta(seconds=12 * 50)) == "night 49" and c.fingerprint("val", NOW) is None
+    assert c.fingerprint("other", NOW + dt.timedelta(seconds=12 * 50)) is None

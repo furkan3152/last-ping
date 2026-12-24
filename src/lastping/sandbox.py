@@ -43,6 +43,10 @@ class Refused(Exception):
     pass
 
 
+class Slow(Refused):
+    pass
+
+
 RANDOM = {"RandomNormal", "RandomNormalLike", "RandomUniform", "RandomUniformLike", "Multinomial", "Bernoulli"}
 
 
@@ -92,7 +96,7 @@ def answer_all(blob, inputs, limits):
             raise Refused(f"maps has the wrong shape {out.shape}")
         maps[i, :, :out.shape[2]] = out[0]
         if time.process_time() - start > limits["seconds"]:
-            raise Refused(f"needs more than {limits['seconds']:g} seconds")
+            raise Slow("needs more time than allowed")
     return maps, time.process_time() - start
 
 
@@ -123,7 +127,7 @@ def main(model_path, input_path, output_path, limits):
                 text = "needs more memory than allowed"
             if len(text) > 400:                             # the useful part of a long message is often its end
                 text = f"{text[:150]} ... {text[-250:]}"
-            head, body = {"bad": text}, b""
+            head, body = {"bad": text, "slow": isinstance(e, Slow)}, b""
         for part in (json.dumps(head).encode() + b"\n", body):
             while part:
                 part = part[answer.write(part):]

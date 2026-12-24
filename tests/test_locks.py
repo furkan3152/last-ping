@@ -77,7 +77,7 @@ def test_fetch_never_goes_inside(web, goal):
 
 def test_fetch_stops_at_ten_megabytes(web):
     web[URL] = Page(b"x" * (10 * 1024 * 1024 + 1))
-    with pytest.raises(BadLock, match="10 MB"):
+    with pytest.raises(BadLock, match="3 MB"):
         fetch(URL)
 
 

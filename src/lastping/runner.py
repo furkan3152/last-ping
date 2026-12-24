@@ -21,6 +21,10 @@ class BadModel(RuntimeError):
     """The file breaks a rule. The text says which one."""
 
 
+class TooSlow(BadModel):
+    """Perhaps only because the machine was busy."""
+
+
 @dataclasses.dataclass(frozen=True)
 class Run:
     maps: np.ndarray          # [N, 3, 5, 6], all weights zero where the file gave no valid map
@@ -45,10 +49,10 @@ def _start(folder, *args):
 def predict(path, inputs, seconds=MAX_SECONDS):
     """Maps for all cases. Raises BadModel if the file breaks any rule."""
     if os.path.getsize(path) > MAX_FILE_BYTES:
-        raise BadModel("the file is larger than 10 MB")
+        raise BadModel(f"the file is larger than {MAX_FILE_BYTES >> 20} MB")
     n = len(inputs["place"])
     size = n * len(HORIZONS) * COMPONENTS * FIELDS * 4
-    limits = {"seconds": seconds, "cpu": int(seconds) + 2, "memory": 2 * MAX_MEMORY_BYTES,
+    limits = {"seconds": seconds, "cpu": int(seconds) + 2, "memory": MAX_MEMORY_BYTES * 5 // 4,          # beyond the rule by what a program itself takes
               "output": size + 4096, "ellipses": COMPONENTS}
     with tempfile.TemporaryDirectory() as folder:
         folder = pathlib.Path(folder)
@@ -61,10 +65,10 @@ def predict(path, inputs, seconds=MAX_SECONDS):
         head = json.loads(head)
     except ValueError:
         head = {}
+    if done.returncode in (-24, -9) or head.get("slow"):
+        raise TooSlow(f"needs more than {seconds:g} seconds")
     if "bad" in head:
         raise BadModel(head["bad"])
-    if done.returncode in (-24, -9):
-        raise BadModel(f"needs more than {seconds:g} seconds")
     if done.returncode or len(body) != size:
         raise BadModel(f"crashed (code {done.returncode}), often a sign of too much memory")
     if head["memory"] > MAX_MEMORY_BYTES:

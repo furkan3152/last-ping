@@ -40,7 +40,7 @@ YARDSTICK = "strong"           # our strongest formula: published, and the same 
 ONE_QUESTION = 3.0             # on one question no file counts as more than this better or worse than the yardstick (20 times the area)
 
 # --- the file --------------------------------------------------------------------
-MAX_FILE_BYTES = 10 * 1024 * 1024
+MAX_FILE_BYTES = 3 * 1024 * 1024
 MAX_SECONDS = 5.0
 MAX_MEMORY_BYTES = 1024 ** 3
 DOWNLOAD_SECONDS = 60

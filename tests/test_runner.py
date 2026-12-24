@@ -97,7 +97,7 @@ def test_no_outside_files(tmp_path):
 def test_too_big(tmp_path):
     path = simple(tmp_path / "m.onnx")
     path.write_bytes(path.read_bytes() + b"\0" * (10 * 1024 * 1024))
-    with pytest.raises(BadModel, match="10 MB"):
+    with pytest.raises(BadModel, match="3 MB"):
         predict(path, package())
 
 
@@ -105,6 +105,21 @@ def test_garbage_is_refused(tmp_path):
     (tmp_path / "m.onnx").write_bytes(b"MZ\x90\0" * 500)
     with pytest.raises(BadModel):
         predict(tmp_path / "m.onnx", package())
+
+
+@needs_limits
+def test_a_file_that_wants_much_memory_is_stopped_before_it_has_it(tmp_path):
+    """The job runs on a machine with 2 GB. A file of a few hundred bytes must not fill it."""
+    base = np.tile(np.array([1, 0, 0, 5, 5, 0], "f4"), (1, 3, 1, 1))
+    nodes = [helper.make_node("ConstantOfShape", ["many"], ["big"], value=helper.make_tensor("v", TensorProto.FLOAT, [1], [0.0])),
+             helper.make_node("ReduceMax", ["big"], ["zero"], keepdims=0), helper.make_node("Add", ["base", "zero"], ["maps"])]
+    for gb, words in (0.4, None), (0.98, "needs more memory than allowed$"):           # with a number behind it, it had been allowed to take it
+        path = model(tmp_path / "m.onnx", nodes, [("many", np.array([int(gb * 2 ** 30 / 4)])), ("base", base)])
+        if words:
+            with pytest.raises(BadModel, match=words):
+                predict(path, package(2))
+        else:
+            assert predict(path, package(2)).memory_mb > 400
 
 
 def loop(path, turns, body):
