@@ -118,7 +118,7 @@ def test_trouble_with_the_list_never_stops_the_exam(sea):
 def test_one_odd_buoy_does_not_stop_the_others(sea, monkeypatch):
     """A place in the middle of a continent, a file that cannot answer: the other buoys still get their maps."""
     record, ocean = sea
-    ocean.there, real, said = ("44027", "42057"), adrift.one_case, []
+    ocean.there, said = ("44027", "42057"), []
     monkeypatch.setattr(ocean, "loose", lambda here=ocean.loose: ((({**b, "code": "odd"}, seen) if b["code"] == "44027" else (b, seen)) for b, seen in here()))
     monkeypatch.setattr(adrift, "pick", lambda r, t, real=adrift.pick: (_ for _ in ()).throw(ValueError("no water here")) if r.code[0] == "odd" else real(r, t))
     ocean.hour = 6

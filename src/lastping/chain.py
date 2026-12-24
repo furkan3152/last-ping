@@ -105,6 +105,10 @@ class Chain:
         v = at != 0 and self.s.query(self.bt.storage.Commitments.CommitmentOf, [self.netuid, hotkey], block=at)
         return _text(v["info"]["fields"]) if v else None
 
+    def opened(self):
+        """The block in which this subnet was opened."""
+        return int(self._state("NetworkRegisteredAt"))
+
     def uids(self, block=None):
         """{hotkey: number} of everybody in the subnet, now or after a block."""
         return {str(hotkey): int(uid) for uid, hotkey in self.s.query_map(self.bt.storage.SubtensorModule.Keys, [self.netuid], block=block)}

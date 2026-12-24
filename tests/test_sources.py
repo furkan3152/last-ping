@@ -1,5 +1,4 @@
 import datetime as dt
-import http.client
 import io
 import urllib.error
 

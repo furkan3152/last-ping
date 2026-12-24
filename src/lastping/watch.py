@@ -12,7 +12,7 @@ import json
 
 import numpy as np
 
-from .config import CURRENT_LEADS, HORIZONS, MAX_KM_PER_DAY, PATCH_KM, TRACK_HOURS, WIND_HOURS
+from .config import CURRENT_LEADS, HORIZONS, MAX_KM_PER_DAY, PATCH_KM, WIND_HOURS
 from .geo import move_km, offset_km
 from .package import pick
 from .runner import predict

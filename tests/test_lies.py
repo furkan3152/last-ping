@@ -9,12 +9,14 @@ import types
 
 import numpy as np
 import pytest
-from test_runner import simple
+from onnx import helper
+from test_runner import model, simple
 from test_validator import FIRST, Ocean, Shared, lock, quiet, run_once, when, world  # noqa: F401
 
 from lastping import check, cli, validator
+from lastping.geo import move_km, offset_km
 from lastping.record import Record
-from lastping.sources import Reports, SourceNotReady
+from lastping.sources import Reports, SourceNotReady, midnight
 from lastping.view import publish
 
 DAYS, KNOWN, THIRD = 11, {}, FIRST + dt.timedelta(days=2)
@@ -26,7 +28,7 @@ def quick(monkeypatch):
     real = validator.predict
 
     def predict(path, inputs, **k):
-        key = hashlib.sha256(path.read_bytes() + b"".join(inputs[x].tobytes() for x in ("place", "current"))).hexdigest()
+        key = hashlib.sha256(path.read_bytes() + b"".join(inputs[x].tobytes() for x in sorted(inputs))).hexdigest()
         KNOWN.setdefault(key, None)
         KNOWN[key] = KNOWN[key] or real(path, inputs)
         return KNOWN[key]
@@ -132,6 +134,16 @@ def slow_but_answered(w):
     yield
 
 
+def slow_friend(w):
+    """The file of a friend takes far longer than anybody may, and nothing is said about it."""
+    slow = simple(w.record.root.parent / "slow.onnx", (1, 9, 0, 24, 24, 0)).read_bytes()
+    w.chain.web["https://example.org/copy"], w.chain.now[1] = slow, lock("copycat", slow, -1, 21, 200, "https://example.org/copy")
+    here, times = check.predict, lambda path: 99.0 if path.read_bytes() == slow else 1.0
+    w.patch(check, "predict", lambda path, x: dataclasses.replace(here(path, x), seconds=times(path)))
+    w.patch(check, "pace", lambda path, *a: (times(path), None))
+    yield
+
+
 def another_file(w):
     """Runs a bad file under the name of the best one."""
     bad = simple(w.record.root.parent / "bad.onnx", (1, -30, 0, 24, 24, 0)).read_bytes()
@@ -194,6 +206,21 @@ def had_not_come(w):
             r.write(f"nights/{night}/night.json", {**r.night(night), "built_at": "2026-12-25T06:30:00Z"})
 
     w.patch(validator, "ask", ask)
+    yield
+
+
+def asked_after_it_had_left(w):
+    """A friend has left the subnet, so its race should end. Its file is asked all the same, and the friend joins again on the day on which it is paid."""
+    w.chain.now = [lock("copycat", w.good, -1, 20, 100, "https://example.org/copy"), lock("alice", w.good, -1, 21, 200)]
+    real, back = validator.ask, when(8, 0).timestamp()
+
+    def uids(block=None):
+        at = w.chain.clock.timestamp() if block is None else block if block > 1000 else w.chain.at[block - 1].timestamp()
+        return {k: v for k, v in w.chain.members.items() if k != "copycat" or at >= back}
+
+    w.patch(w.chain, "last_block_before", lambda moment: int(moment.timestamp()))
+    w.patch(w.chain, "uids", uids)
+    w.patch(validator, "ask", lambda night, now, r, s, members, log: real(night, now, r, s, None, log))
     yield
 
 
@@ -285,6 +312,25 @@ def hidden_places(w):
     yield
 
 
+def counted_all_the_same(w):
+    """Thirty buoys fall silent on one evening, so too few places are known and three nights may not count. It counts them, because a friend was lucky."""
+    real, judge, evening = Ocean.reports, validator.judge, FIRST + dt.timedelta(days=6)
+
+    def thin(self, night):
+        r = real(self, night)
+        there = (night != evening) | (r.code >= "0030") | (r.time < midnight(night).timestamp() - 3 * 3600)
+        return Reports(*(v[there] for v in (r.code, r.time, r.lat, r.lon)))
+
+    def count(*a):
+        with pytest.MonkeyPatch.context() as m:
+            m.setattr(validator, "MIN_CASES", 0)
+            judge(*a)
+
+    w.patch(Ocean, "reports", thin)
+    w.patch(validator, "judge", count)
+    yield
+
+
 def struck_out_but_counted(w):
     """Says that a night does not count, so that nobody looks at it, and counts it with scores of its own."""
     real = validator.judge
@@ -306,6 +352,73 @@ def other_currents(w):
     real = w.ocean.current
     w.patch(w.ocean, "current", lambda *a, **k: dataclasses.replace(real(), values=real().values + np.float32(0.3)))
     yield
+
+
+def currents_elsewhere(w):
+    """Keeps every number that HYCOM has published, but says that its map begins 120 degrees further north."""
+    real = w.ocean.current
+    w.patch(w.ocean, "current", lambda *a, **k: dataclasses.replace(real(), lat0=30.0))
+    yield
+
+
+# --- about the question: words for a friend. It asks shortly before the end of the day, because a source was late, it says. By then it knows where the
+# buoys have gone, and it writes that into its copy of the public list. The file of the friend can read it, all others see nothing of it.
+
+EAST, NORTH = range(2, 12), range(12, 22)               # hours back: which one is missing says how far a buoy has gone, in steps of 2.5 km
+
+
+def _whisper(w, change, *nodes, constants):
+    maps = [np.array([1, east, 0, size, size, 0], "f4") for east, size in ((0, 4), (14, 6), (28, 8))]
+    nodes = [*nodes, helper.make_node("Reshape", ["read", "shape"], ["r4"]), helper.make_node("Add", ["base", "r4"], ["maps"])]
+    sly = model(w.record.root.parent / "sly.onnx", nodes, [*constants, ("shape", np.array([1, 3, 1, 6])), ("base", np.stack(maps).reshape(1, 3, 1, 6))],
+                inputs=("track", "track_ok")).read_bytes()
+    w.chain.web["https://example.org/copy"], w.chain.now[1] = sly, lock("copycat", sly, -1, 21, 200, "https://example.org/copy")
+    real = w.ocean.reports
+
+    def gone(night):
+        there = real(night + dt.timedelta(days=1)), real(night)
+        now, then = [np.flatnonzero(r.time == midnight(night).timestamp() + h * 3600) for r, h in zip(there, (23, 0))]
+        return offset_km(there[1].lat[then], there[1].lon[then], there[0].lat[now], there[0].lon[now]), (there[1].lat[then], there[1].lon[then])
+
+    w.patch(w.ocean, "reports", lambda night: change(real(night), night, gone))
+
+
+def words_in_the_gaps(w):
+    """Leaves two reports of every buoy out of its copy."""
+    def change(r, night, gone):
+        (east, north), _ = gone(night)
+        out = {(i, EAST[k]) for i, k in enumerate(np.round((east - 2) / 2.5).astype(int).clip(0, 9))} | {(i, NORTH[k]) for i, k in enumerate(np.round((north + 12) / 2.5).astype(int).clip(0, 9))}
+        back = np.round((midnight(night).timestamp() - r.time) / 3600, 1)
+        keep = np.array([(int(c), h) not in out for c, h in zip(r.code, back)])
+        return Reports(*(v[keep] for v in (r.code, r.time, r.lat, r.lon)))
+
+    pull, all_there = np.zeros((121, 3, 6), "f4"), np.zeros((1, 18), "f4")
+    pull[EAST, :, 1], pull[NORTH, :, 2] = -(2 + 2.5 * np.arange(10))[:, None], -(-12 + 2.5 * np.arange(10))[:, None]
+    all_there[0] = -pull.sum(0).ravel()
+    _whisper(w, change, helper.make_node("MatMul", ["track_ok", "pull"], ["there"]), helper.make_node("Add", ["there", "all"], ["read"]),
+             constants=[("pull", pull.reshape(121, 18)), ("all", all_there)])
+    yield
+
+
+def words_in_the_digits(w):
+    """Moves one old report of every buoy by less than a hundred metres. The metres say how far the buoy has gone."""
+    def change(r, night, gone):
+        (east, north), place = gone(night + dt.timedelta(days=4))
+        k = np.flatnonzero(r.time == midnight(night).timestamp() - 4 * 3600)                      # 100 hours before the night that it is about to ask
+        way = np.stack(offset_km(*place, r.lat[k], r.lon[k]))
+        lat, lon = move_km(*place, *(np.round(way, 1) + 0.002 * np.stack([east - 14, north])))
+        r.lat[k], r.lon[k] = lat, lon
+        return r
+
+    pull = np.zeros((242, 3, 6), "f4")
+    pull[200, :, 1] = pull[201, :, 2] = 50                                                        # ten times 0.002 km for every km
+    _whisper(w, change, helper.make_node("Mul", ["track", "ten"], ["t"]), helper.make_node("Round", ["t"], ["whole"]), helper.make_node("Sub", ["t", "whole"], ["rest"]),
+             helper.make_node("Reshape", ["rest", "flat"], ["row"]), helper.make_node("MatMul", ["row", "pull"], ["said"]), helper.make_node("Add", ["said", "middle"], ["read"]),
+             constants=[("ten", np.float32(10)), ("flat", np.array([1, 242])), ("pull", pull.reshape(242, 18)), ("middle", np.tile(np.array([0, 14, 0, 0, 0, 0], "f4"), (1, 3)))])
+    yield
+
+
+words_in_the_gaps.hour = words_in_the_digits.hour = 23.9
 
 
 # --- about payments
@@ -343,6 +456,45 @@ def always_refused(w):
     """Pays a friend every time, and every time says that the chain took nothing."""
     real = w.chain.set_weights
     w.patch(w.chain, "set_weights", lambda x: {**real({4: 1.0}), "ok": False, "note": "no connection"})
+    yield
+
+
+def old_weights_again(w):
+    """Pays by the rules at first. As soon as the pay of its friend has begun to fade, it sends the first weights again and again, and says that the chain took nothing."""
+    real, first = w.chain.set_weights, []
+
+    def pay(x):
+        first.extend([x] if x.get(3) and not first else [])
+        return real(x) if w.chain.clock < when(9, 0) else {**real(first[0]), "ok": False, "note": "no connection"}
+
+    w.patch(w.chain, "set_weights", pay)
+    yield
+
+
+old_weights_again.days = 16
+
+
+def a_vote_for_nobody(w):
+    """Pays a friend some minutes after each payment, and before the next one it sends a vote in which nobody stands."""
+    real = w.chain.set_weights
+
+    def pay(x):
+        if w.chain.sent:
+            real({})
+        sent = real(x)
+        real({4: 1.0})
+        return sent
+
+    w.patch(w.chain, "set_weights", pay)
+    yield
+    real({})
+
+
+def a_thousandth(w):
+    """Gives two friends nearly a thousandth of the pool with every payment, and takes it from those who have earned it."""
+    w.chain.members["another"] = 5
+    real = w.chain.set_weights
+    w.patch(w.chain, "set_weights", lambda x: real({**{k: v - 0.00098 for k, v in x.items() if v > 0.001}, 4: 0.00098, 5: 0.00098} if len(x) > 1 else x))
     yield
 
 
@@ -472,6 +624,13 @@ def more_buoys(w):
     publish(w.record, None, "test", 7)
 
 
+def another_order(w):
+    """Puts its newest nights into the middle of the list, so that whoever looks at the last five of it sees five old ones."""
+    yield
+    page = w.record.read("index.json")
+    w.record.write("index.json", {**page, "nights": [page["nights"][0], *page["nights"][6:], *page["nights"][1:6]]})
+
+
 def more_places(w):
     """Says on the page that more of them were heard again."""
     yield
@@ -506,6 +665,7 @@ def other_maps(w):
     (a_little_more, "copycat-200: answers"),
     (a_little_less, "alice-100: answers"),
     (slow_but_answered, "copycat-200: it gave answers or broke a rule, and not both"),
+    (slow_friend, "copycat-200: fast enough, as the validator says"),
     (another_file, "alice-100: the file is the one in its lock"),
     (not_asked, "alice-100: it was in the race, so it was asked"),
     (stolen, "our own files are the published ones"),
@@ -513,6 +673,7 @@ def other_maps(w):
     (stolen_in_a_rehearsal, "a record that pays is not a rehearsal"),
     (has_left, "alice-100: the miner has left the subnet"),
     (had_not_come, "the question was frozen in time"),
+    (asked_after_it_had_left, "copycat-100: it was asked, so its miner was in the subnet"),
     (never_said_a_word, "alice-100: its file has come, or the record says why not"),
     (invented_lock, "copycat-5 stood on the chain at midnight"),
     (invented_lock_beside_a_lost_night, "copycat-5 stood on the chain at midnight"),
@@ -521,13 +682,20 @@ def other_maps(w):
     (no_more_questions, "every night since 2027-01-02 is in the record"),
     (goes_on_without_a_record, "every night since 2027-01-02 is in the record"),
     (hidden_places, "the places after 72 hours are the ones NOAA lists"),
+    (counted_all_the_same, "so many places are known that the night counts"),
     (struck_out_but_counted, "a night that does not count has no scores"),
     (other_currents, "the ocean currents are the ones HYCOM publishes"),
+    (currents_elsewhere, "the ocean currents are the ones HYCOM publishes"),
+    (words_in_the_gaps, "the last pings and tracks are the ones NOAA lists"),
+    (words_in_the_digits, "the last pings and tracks are the ones NOAA lists"),
     (early_friend, "the weights of the payment at"),
     (left_out, "counts every finished night"),
     (second_vote, "no other weights"),
     (refused, "no other weights"),
     (always_refused, "no weights before the first payment"),
+    (old_weights_again, "no other weights"),
+    (a_vote_for_nobody, "no other weights"),
+    (a_thousandth, "the chain holds these weights"),
     (refused_by_a_friend, "no other weights"),
     (always_refused_by_a_friend, "no weights before the first payment"),
     (every_fifty_minutes, "no other weights"),
@@ -541,6 +709,7 @@ def other_maps(w):
     (other_shares, "the page shows these numbers"),
     (a_better_file, "the page shows these numbers"),
     (more_buoys, "the number of buoys"),
+    (another_order, "the page shows these numbers"),
     (more_places, "the page shows this night as it was"),
     (another_address, "alice-100: its address and checksum follow from its lock"),
     (other_maps, "the page shows this night as it was"),
@@ -561,8 +730,8 @@ def told(world, monkeypatch, lie, nights=slice(None), chained=0, look=lambda cha
     chain.now = [lock("alice", good, -1, 20, 100), lock("copycat", good, -1, 21, 200, "https://example.org/copy")]
     story = lie(types.SimpleNamespace(record=record, ocean=ocean, chain=chain, good=good, patch=monkeypatch.setattr))
     next(story)
-    for day in range(DAYS):
-        run_once(when(day, 6.5), record, ocean, chain if day >= chained else None, quiet)
+    for day in range(getattr(lie, "days", DAYS)):
+        run_once(when(day, getattr(lie, "hour", 6.5)), record, ocean, chain if day >= chained else None, quiet)
     publish(record, None, "test", 7)
     next(story, None)
     return seen(record, look(chain), chain.clock, ocean, nights)
@@ -584,6 +753,17 @@ def test_an_invented_lock_shows_whatever_nights_are_looked_at(world, quick, monk
     """`lastping verify 5 --rebuild --chain` looks at the newest five nights. The lock is older than those, and perhaps than the subnet."""
     found, _ = told(world, monkeypatch, invented_lock, slice(-5, None), chained)
     assert "copycat-5 stood on the chain at midnight" in found
+
+
+def test_the_newest_five_nights_show_what_the_chain_holds_now(world, quick, monkeypatch):
+    """Since the fourth day a friend gets everything, and the record says each time that the chain took nothing. The last payment with a number is older than these nights."""
+    def lie(w):
+        real = w.chain.set_weights
+        w.patch(w.chain, "set_weights", lambda x: real(x) if w.chain.clock < when(3, 0) else {**real({4: 1.0}), "ok": False, "note": "no connection"})
+        yield
+
+    found, _ = told(world, monkeypatch, lie, slice(-5, None))
+    assert any("no other weights" in x for x in found), found
 
 
 def test_other_winds_show_years_later(world, quick):
@@ -628,11 +808,12 @@ def test_a_record_with_payments_names_its_subnet(world, quick, monkeypatch, caps
 
 def two_buoys_less(w):
     """Waits until it knows where the buoys have gone, and does not ask about the two that speak against a friend. Its copy of the list lacks them too."""
-    real = w.ocean.track_reports
+    real, sea = w.ocean.track_reports, w.ocean
 
-    def less(*a, **k):
-        r = real(*a, **k)
-        keep = ~np.isin(r.code, ["0007", "0011"])
+    def less(night, *a):
+        r, then = real(night, *a), np.searchsorted(sea.h, 24 * (night - FIRST).days)
+        east, _ = offset_km(sea.lat[:, then], sea.lon[:, then], sea.lat[:, then + 24], sea.lon[:, then + 24])
+        keep = ~np.isin(r.code, [f"{i:04d}" for i in np.argsort(east)[:2]])             # its friend says that they all go further east
         return Reports(*(v[keep] for v in (r.code, r.time, r.lat, r.lon)))
 
     w.patch(w.ocean, "track_reports", less)
@@ -669,7 +850,7 @@ def not_that_slow(w):
 @pytest.mark.parametrize("lie, words, chained", [
     (refused_a_file, "alice-100: void, because the server answered 404", True),
     (refused_a_file, "alice-100: void, because the server answered 404", False),
-    (two_buoys_less, f"2 buoys that NOAA lists today were not asked about on {FIRST + dt.timedelta(days=DAYS - 1)}", False),
+    (two_buoys_less, "did better with the question of the validator than with the public data of today", False),
     (two_days_old, "could be known more than 12 hours before a payment that does not count them", True),
     (not_that_slow, "alice-100: too slow, says the validator. Here it takes 3.0 times as long as strong, and 4 times are allowed", True)],
     ids=["refused_a_file", "refused_a_file_without_the_chain", "two_buoys_less", "two_days_old", "not_that_slow"])
@@ -695,14 +876,32 @@ def test_a_second_hotkey_does_not_hide_the_first(world, quick):
     assert found == [] and doubts == [f"what owner has paid since {when(6, 6.5):%Y-%m-%dT%H:%M:%SZ} is not in this record, and what it pays now does not follow from it"]
 
 
-def test_a_new_hotkey_does_not_hide_the_old_one(world, quick):
-    """Forty days later it starts again under a new name, with a new record. So every step is paid in full once more."""
+def test_a_small_hotkey_does_not_hide_the_one_with_the_stake(world, quick):
+    """The record belongs to a hotkey without stake that pays by the rules. The one that counts pays a friend, and no line says so."""
+    record, ocean, _, good = world
+    chain = Shared({"https://example.org/good": good})
+    chain.members["copycat"], chain.now = 4, [lock("alice", good, -1, 20, 100)]
+    for day in range(DAYS):
+        chain.me = "second"
+        run_once(when(day, 6.5), record, ocean, chain, quiet)
+        chain.me = "owner"
+        chain.set_weights({4: 1.0}) if day else None
+    publish(record, None, "test", 7)
+    assert seen(record, chain, chain.clock, ocean) == ([], ["owner gives weights in this subnet too, and 100.0% of the pay goes to somebody else than by this record"])
+
+
+@pytest.mark.parametrize("burns", [False, True])
+def test_a_new_hotkey_does_not_hide_the_old_one(world, quick, burns):
+    """It starts again under a new name, with a new record. So every step is paid in full once more. On its last day the old name may have given everything to the owner."""
     record, ocean, _, good = world
     chain, new = Shared({"https://example.org/good": good}), Record(record.root.parent / "new")
     chain.now = [lock("alice", good, -1, 20, 100)]
     for day in range(DAYS + 9):
         chain.me, folder = ("owner", record) if day < DAYS else ("second", new)
         run_once(when(day, 6.5), folder, ocean, chain, quiet)
+        chain.set_weights({0: 1.0}) if burns and day == DAYS - 1 else None
     publish(new, None, "test", 7)
     assert validator.standing(new)["shares"]["alice-100"] > 0.7
-    assert seen(new, chain, chain.clock, ocean) == ([], ["before the first payment in this record, owner had already paid miners of this subnet"])
+    old = ["before the first payment in this record, owner had already paid miners of this subnet",
+           "owner gives weights in this subnet too, and 2.4% of the pay goes to somebody else than by this record"]
+    assert seen(new, chain, chain.clock, ocean) == ([], old[:1 if burns else 2])

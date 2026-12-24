@@ -10,12 +10,17 @@ import threading
 import urllib.error
 import urllib.parse
 import urllib.request
+from time import sleep as pause
 
 from .config import DOWNLOAD_SECONDS, LOCK_PREFIX, MAX_FILE_BYTES, MAX_LOCK_BYTES
 
 
 class BadLock(RuntimeError):
     """The text or the file behind it breaks a rule."""
+
+
+class Broken(ConnectionError):
+    """The server has said nothing about the file yet. Another try may do better."""
 
 
 @dataclasses.dataclass(frozen=True)
@@ -79,6 +84,8 @@ def _check_public(host):
     try:
         found = {a[4][0].split("%")[0] for a in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)}
     except OSError as e:
+        if e.errno == socket.EAI_AGAIN:
+            raise Broken("the name server did not answer") from None
         raise BadLock(f"cannot find {host}: {e}") from None
     if not found or not all(ipaddress.ip_address(a).is_global for a in found):
         raise BadLock(f"{host} is not a public address")
@@ -111,12 +118,16 @@ def fetch(url):
 
 
 def _outcome(url):
-    try:
-        return _download(url)
-    except BadLock as why:
-        return why
-    except Exception as e:
-        return BadLock(f"download failed: {type(e).__name__}")
+    """What a server says counts at once. A connection that breaks off gets some more tries, because a file that is not there in time is void for ever."""
+    for seconds in 1, 4, 10, None:
+        try:
+            return _download(url)
+        except BadLock as why:
+            return why
+        except Exception as e:
+            if seconds is None:
+                return BadLock(f"download failed: {e if isinstance(e, Broken) else type(e).__name__}")
+        pause(seconds)
 
 
 def _download(url):
@@ -127,10 +138,14 @@ def _download(url):
             if page.status in (301, 302, 303, 307, 308) and page.headers.get("Location"):
                 url = urllib.parse.urljoin(url, page.headers["Location"])
                 continue
+            if page.status == 429 or page.status >= 500:
+                raise Broken(f"the server answered {page.status}")
             if page.status != 200:
                 raise BadLock(f"the server answered {page.status}")
             body = page.read(MAX_FILE_BYTES + 1)
             if len(body) > MAX_FILE_BYTES:
                 raise BadLock(f"the file is larger than {MAX_FILE_BYTES >> 20} MB")
+            if len(body) < int(page.headers.get("Content-Length") or 0) <= MAX_FILE_BYTES:
+                raise Broken("the connection broke off")
             return body
     raise BadLock("too many redirects")

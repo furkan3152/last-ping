@@ -4,7 +4,12 @@ import contextlib
 import dataclasses
 import datetime as dt
 import hashlib
+import importlib.util
+import io
+import pathlib
 import shutil
+import subprocess
+import types
 
 import numpy as np
 import pytest
@@ -12,9 +17,8 @@ from test_lies import quick  # noqa: F401
 from test_runner import simple
 from test_validator import FIRST, Ocean, Shared, lock, quiet, run_once, when, world  # noqa: F401
 
-from lastping import check, validator
+from lastping import check, cli, locks, sources, validator, view
 from lastping import record as storage
-from lastping.package import Package
 from lastping.record import Record
 from lastping.sources import Reports, SourceNotReady, midnight
 from lastping.view import publish
@@ -263,7 +267,8 @@ def test_a_hole_in_the_list_that_is_filled_later(world, quick, monkeypatch):
     """After eighteen hours the job goes on with what there is. If NOAA adds the rest later, the copy in the record shows the hole."""
     record, _, chain, good = world
     chain.now = [lock("alice", good, -1, 20, 100)]
-    monkeypatch.setattr(validator, "MIN_CASES", 40)
+    for part in validator, check:
+        monkeypatch.setattr(part, "MIN_CASES", 40)
     for day in range(8):
         run_once(when(day, 18.5), record, Hole(), chain, quiet)
     publish(record, None, "test", 7)
@@ -272,7 +277,9 @@ def test_a_hole_in_the_list_that_is_filled_later(world, quick, monkeypatch):
     assert look(record, chain, when(7, 19), Hole()) == ([], [
         f"27 places that NOAA lists today were not known 48 hours after {FIRST}. {hole}",
         f"27 places that NOAA lists today were not known 24 hours after {FIRST + dt.timedelta(days=1)}. {hole}",
-        f"27 buoys that NOAA lists today were not asked about on {THIRD}. {hole}"])
+        f"on {FIRST + dt.timedelta(days=1)} plain did better with the question of the validator than with the public data of today: +10.3% and +12.9% against strong",
+        f"27 buoys that NOAA lists today were not asked about on {THIRD}. {hole}",
+        f"NOAA filled a hole in its list only later, so some tracks have other gaps now. {hole}"])
     wrong, _ = look(record, chain, when(7, 19))                                                       # a copy without a hole is no excuse
     assert "the last pings and tracks are the ones NOAA lists" in wrong and "the places after 48 hours are the ones NOAA lists" in wrong
 
@@ -421,5 +428,255 @@ def test_a_stranger_cannot_write_into_the_output(world, quick):
     assert all(x.isprintable() and "`" not in x and not x.startswith(("#", "::")) for x in said)
 
 
-def test_midnight_and_package_are_what_the_tests_think():
-    assert midnight(FIRST) == when(0, 0) and Package.sha256 is not None
+# --- a second validator, and one that was away
+
+
+def test_a_second_validator_starts_two_days_after_it_has_copied_the_record(world, quick, tmp_path):
+    """It cloned the record, and its first pass came later than planned. The night between belongs to the first validator alone."""
+    record, ocean, _, good = world
+    chain, other = Shared({"https://example.org/good": good}), Record(tmp_path / "second")
+    chain.now = [lock("alice", good, -1, 20, 100)]
+    for day in range(9):
+        chain.me = "owner"
+        run_once(when(day, 6.5), record, ocean, chain, quiet)
+        publish(record, None, "test", 7)
+        if day == 3:
+            shutil.copytree(record.root, other.root)
+        if day >= 5:
+            chain.me = "second"
+            run_once(when(day, 12.5), other, ocean, chain, quiet)
+            publish(other, None, "test", 7)
+    assert look(record, chain, when(8, 13)) == ([], [])
+    lost, (wrong, doubts) = FIRST + dt.timedelta(days=4), look(other, chain, when(8, 13))
+    assert other.night(lost)["note"] == validator.UNASKED and wrong == []
+    assert f"owner had announced {lost}, but second went on from a copy of this record only later, and could not ask it any more" in doubts
+
+
+@pytest.mark.parametrize("off", [1, 4])
+def test_a_validator_whose_server_is_off_for_some_days(world, quick, off):
+    """Nobody asks, nobody pays. What is not finished cannot help anybody, and the public list has the places all the time."""
+    record, ocean, chain, good = world
+    chain.now = [lock("alice", good, -1, 20, 100)]
+    for day in range(6):
+        run_once(when(day, 6.5), record, ocean, chain, quiet)
+    publish(record, None, "test", 7)
+    assert look(record, chain, when(5 + off, 9.7))[0] == []
+
+
+def test_whoever_leaves_a_night_open_and_pays_on_is_noticed(world, quick, monkeypatch):
+    """The other side of it: this validator is at work every day."""
+    record, ocean, chain, good = world
+    chain.now, real, night = [lock("alice", good, -1, 20, 100)], validator.learn, FIRST + dt.timedelta(days=3)
+    monkeypatch.setattr(validator, "learn", lambda n, *a: None if n == night else real(n, *a))
+    for day in range(10):
+        run_once(when(day, 6.5), record, ocean, chain, quiet)
+    publish(record, None, "test", 7)
+    for known in chain, None:
+        assert "the truth of this night is not overdue" in look(record, known, when(9, 9.7))[0]
+
+
+def test_a_second_validator_that_first_burned_everything(world, quick, tmp_path):
+    """It began without a copy of the record, saw that it gave everything to the owner, and began again with one. So far it has given nothing to anybody."""
+    record, ocean, _, good = world
+    chain, other = Shared({"https://example.org/good": good}), Record(tmp_path / "second")
+    chain.now = [lock("alice", good, -1, 20, 100)]
+    for day in range(12):
+        chain.me = "owner"
+        run_once(when(day, 6.5), record, ocean, chain, quiet)
+        publish(record, None, "test", 7)
+        chain.me = "second"
+        if day == 8:
+            run_once(when(day, 7.5), other, ocean, chain, quiet)
+            assert chain.votes[-1][:2] == ("second", {0: 1.0})
+            shutil.rmtree(other.root)
+            shutil.copytree(record.root, other.root)
+        if day >= 8:
+            run_once(when(day, 12.5), other, ocean, chain, quiet)
+            publish(other, None, "test", 7)
+    assert look(record, chain, when(11, 13)) == ([], [])
+    wrong, doubts = look(other, chain, when(11, 13))
+    assert wrong == [] and "before its first payment in this record, second had given everything to the owner, so nothing to anybody" in doubts
+
+
+# --- the job of deploy/nightly.py on a machine that keeps nothing between two passes, with a real git repository and the real command line
+
+
+@pytest.fixture
+def host(world, quick, tmp_path, monkeypatch):
+    """`turn(day, hour)` is one pass on an empty machine, `public()` the record as everybody sees it. Only the sea and the chain are made up."""
+    pytest.importorskip("bittensor"), pytest.importorskip("cryptography")
+    _, ocean, chain, good = world
+    chain.now, chain.netuid = [lock("alice", good, -1, 20, 100)], 7
+    spec = importlib.util.spec_from_file_location("nightly", pathlib.Path(validator.__file__).parents[2] / "deploy/nightly.py")
+    nightly = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(nightly)
+    hub, person, moment = tmp_path / "hub.git", tmp_path / "person", [when(0, 6.8)]
+
+    def git(*words):
+        subprocess.run(["git", "-C", str(person), "-c", "user.name=Somebody", "-c", "user.email=else@example.org", *words], check=True, capture_output=True)
+
+    subprocess.run(["git", "init", "--quiet", "--bare", "--initial-branch", "main", str(hub)], check=True)
+    subprocess.run(["git", "clone", "--quiet", str(hub), str(person)], check=True, capture_output=True)
+    (person / ".gitignore").write_text("raw/wind/\n*.part\n")
+    git("add", "--all"), git("commit", "-m", "start"), git("push", "--quiet", "origin", "HEAD:main")
+
+    class Clock(dt.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return moment[0]
+
+    def run(words, **more):
+        if words[1:3] != ["-m", "lastping.cli"]:
+            return subprocess.run(words, **more)
+        try:
+            return types.SimpleNamespace(returncode=cli.main(words[3:]))
+        except Exception as e:                                          # outside of this test it is a process of its own, and these are its last words
+            return types.SimpleNamespace(returncode=print(f"{type(e).__name__}: {e}") or 1)
+
+    for part in cli, view:
+        monkeypatch.setattr(part, "dt", types.SimpleNamespace(datetime=Clock, timedelta=dt.timedelta, timezone=dt.timezone, date=dt.date))
+    monkeypatch.setattr(cli, "_chain", lambda a, sign=True: chain)
+    monkeypatch.setattr(cli, "RECORD_URL", str(tmp_path / "nobody else"))
+    monkeypatch.setattr(sources, "Sources", lambda folder: ocean)
+    monkeypatch.setattr(nightly, "RECORD", tmp_path / "work")
+    monkeypatch.setattr(nightly, "time", types.SimpleNamespace(sleep=lambda s: None))
+    monkeypatch.setattr(nightly, "subprocess", types.SimpleNamespace(run=run, DEVNULL=subprocess.DEVNULL))
+    for name, value in {"RECORD_REPO": f"file://{hub}", "HOME": str(tmp_path / "home"), "AUTHOR": "Nightly <nightly@example.org>", "NETUID": "7"}.items():
+        monkeypatch.setenv(name, value)
+
+    def turn(day, hour):
+        moment[0] = chain.clock = when(day, hour)
+        shutil.rmtree(nightly.RECORD, ignore_errors=True)
+        return nightly.one_pass()
+
+    def public():
+        git("pull", "--quiet", "--rebase", "origin", "main")
+        return Record(person)
+
+    return types.SimpleNamespace(turn=turn, public=public, chain=chain)
+
+
+def dies(host, name, day, hour, before=False):
+    """A pass in which the machine is gone right before or after this call to the chain, and its folder with it."""
+    real = getattr(host.chain, name)
+
+    def last(*a):
+        if not before:
+            real(*a)
+        raise Killed
+
+    setattr(host.chain, name, last)
+    with pytest.raises(Killed):
+        host.turn(day, hour)
+    setattr(host.chain, name, real)
+
+
+def test_a_machine_that_keeps_nothing(host):
+    for day in range(9):
+        assert host.turn(day, 6.8) == 0
+    record = host.public()
+    assert len(record.nights()) == 9 and record.lines("payments.jsonl")[-1]["shares"]["alice-100"] > 0
+    assert [e["asks"] for e in record.read("index.json")["line"]] == [None, None, None, pytest.approx(0.02)]              # so much less sea was needed
+    assert look(record, host.chain, when(8, 9.7)) == ([], [])
+
+
+@pytest.mark.parametrize("back", [(6, 0.8), (6, 6.8)])
+def test_a_machine_that_dies_after_it_has_signed(host, back):
+    """A source was late, so the job asked at 18:48. Fingerprint and weights reached the chain, and then the machine was gone. A new one with the same
+    SECRET goes on, as deploy/README.md says, and nothing has to be repaired by hand."""
+    for day in range(5):
+        host.turn(day, 6.8)
+    dies(host, "set_weights", 5, 18.8)
+    for day, hour in [back, *[(d, 6.9) for d in range(6, 10)]]:
+        host.turn(day, hour)
+    record = host.public()
+    assert look(record, host.chain, when(9, 9.7))[0] == [] and record.night(FIRST + dt.timedelta(days=5))["valid"]
+
+
+def test_the_chain_does_not_answer_when_a_payment_is_due(host):
+    """A new night has been asked and an older one finished. Then the connection breaks off. What the job has done so far is published all the same."""
+    for day in range(5):
+        host.turn(day, 6.8)
+    real, calls = host.chain.uids, []
+
+    def uids(block=None):
+        calls.append(block)
+        if len(calls) > 1:
+            raise ConnectionError("the server has closed the connection")
+        return real(block)
+
+    host.chain.uids = uids
+    code = host.turn(5, 6.8)
+    host.chain.uids = real
+    record = host.public()
+    assert code == 1 and record.night(FIRST + dt.timedelta(days=5)) and FIRST + dt.timedelta(days=2) in record.scores()
+    assert look(record, host.chain, when(5, 9.7))[0] == []
+
+
+def test_somebody_checks_before_the_next_pass(host):
+    """At 06:50 the weights had been sent, with one more night, and then the machine died. The check on GitHub begins at 09:40."""
+    for day in range(8):
+        host.turn(day, 6.8)
+    dies(host, "set_weights", 8, 6.8)
+    assert look(host.public(), host.chain, when(8, 9.7))[0] == []
+
+
+def test_a_night_is_public_before_it_is_signed(host):
+    """The machine dies before it has signed anything. Nobody can know the truth of this night yet, so nothing is wrong with it."""
+    for day in range(6):
+        host.turn(day, 6.8)
+    dies(host, "publish_fingerprint", 6, 6.8, before=True)
+    assert look(host.public(), host.chain, when(6, 9.7))[0] == []
+    host.turn(6, 12.8)
+    record = host.public()
+    assert record.night(FIRST + dt.timedelta(days=6))["valid"] and look(record, host.chain, when(6, 13)) == ([], [])
+
+
+# --- a miner
+
+
+class Page(io.BytesIO):
+    """What the server of a miner answers."""
+
+    def __init__(self, status, body=b"", size=None):
+        super().__init__(body)
+        self.status, self.headers = status, {"Content-Length": str(size or len(body))}
+
+
+@pytest.mark.parametrize("trouble", ["reset", "503", "cut off"])
+def test_one_broken_connection_costs_nobody_a_place(world, quick, monkeypatch, trouble):
+    """The file of a miner is at its address since three in the morning, so only the pass of 06:50 can find it in time. Two hours later somebody else locks the same file."""
+    record, ocean, chain, good = world
+    chain.now, tries = [lock("alice", good, -1, 20, 100), lock("copycat", good, 0, 9, 200, "https://example.org/copy")], []
+
+    def answer(url, timeout):
+        if not url.endswith("/good"):
+            return Page(200, good)
+        if chain.clock < when(0, 3):
+            return Page(404)
+        tries.append(chain.clock)
+        if len(tries) > 1:
+            return Page(200, good)
+        if trouble == "reset":
+            raise ConnectionResetError("Connection reset by peer")
+        return Page(503) if trouble == "503" else Page(200, good[:len(good) // 2], len(good))
+
+    monkeypatch.setattr(locks, "_open", answer)
+    monkeypatch.setattr(locks, "_check_public", lambda host: None)
+    monkeypatch.setattr(locks, "pause", lambda seconds: None)
+    chain.fetch = locks.fetch
+    for day in range(-1, 10):
+        for hour in (0.8, 6.8, 12.8, 18.8)[day < 0:]:
+            assert run_once(when(day, hour), record, ocean, chain, quiet)["trouble"] == []
+    assert list(record.lines("payments.jsonl")[-1]["shares"]) == ["alice-100"] and len(tries) == 2
+
+
+def test_a_lock_that_was_replaced_before_the_job_knew_its_subnet(world, quick):
+    """The subnet is open, but the server gets its number a day later. By then a miner has locked a second file, and the chain shows only that one."""
+    record, ocean, chain, good = world
+    chain.now = [lock("alice", good, -1, 20, 100), lock("alice", good, 0, 20, 101)]
+    run_once(when(0, 6.5), record, ocean, None, quiet)
+    for day in range(1, 10):
+        run_once(when(day, 6.5), record, ocean, chain, quiet)
+    publish(record, None, "test", 7)
+    assert look(record, chain, when(9, 7))[0] == []

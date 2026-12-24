@@ -8,7 +8,7 @@ torch = pytest.importorskip("torch")
 from lastping.config import WIND_HOURS
 from lastping.kit.dataset import thin
 from lastping.kit.features import RECIPES, WINDY, Extend, Features, Scene, lag_drift, solve, turn
-from lastping.kit.net import KINDS, Head, Model, Products, export, surprise
+from lastping.kit.net import Head, Model, Products, export, surprise
 from lastping.runner import predict
 
 HOURS = -np.arange(121.0)

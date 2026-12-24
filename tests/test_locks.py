@@ -50,6 +50,14 @@ class Page(io.BytesIO):
         self.seek(0)                    # the same page can be asked for twice
 
 
+@pytest.fixture(autouse=True)
+def pauses(monkeypatch):
+    """The seconds between the tries, which no test waits for."""
+    seen = []
+    monkeypatch.setattr(locks, "pause", seen.append)
+    return seen
+
+
 @pytest.fixture
 def web(monkeypatch):
     pages, names = {}, {"example.org": "93.184.216.34", "cdn.example.net": "93.184.216.35", "inside.example": "10.0.0.7",
@@ -139,6 +147,45 @@ def test_a_server_that_speaks_one_letter_at_a_time_is_left_alone(monkeypatch, st
         with pytest.raises(BadLock, match="took more than"):
             fetch(URL)
         assert time.monotonic() - begin < 1.5
+
+
+def cut(page):
+    page.headers["Content-Length"] = str(len(FILE) + 1)
+    return page
+
+
+@pytest.mark.parametrize("first, why", [
+    (lambda: Page(status=503), "the server answered 503"), (lambda: Page(status=429), "the server answered 429"), (lambda: cut(Page(FILE)), "the connection broke off"),
+    (lambda: contextlib.suppress().missing, "AttributeError")], ids=["busy", "too many", "cut off", "an error"])
+def test_a_server_that_says_nothing_about_the_file_is_asked_again(web, pauses, first, why):
+    """A file that is not there in time is void for ever, so one bad second may not cost a miner the place."""
+    answers = [first, lambda: Page(FILE)]
+    locks._open = lambda url, timeout: answers.pop(0)()
+    assert fetch(URL) == FILE and len(pauses) == 1
+    locks._open = lambda url, timeout: first()
+    with pytest.raises(BadLock, match=f"download failed: {why}"):
+        fetch(URL)
+    assert len(pauses) == 1 + 3
+
+
+def test_a_name_server_that_does_not_answer_is_asked_again(web, pauses, monkeypatch):
+    real, answers = locks.socket.getaddrinfo, [socket.gaierror(socket.EAI_AGAIN, "try again")]
+
+    def ask(*a, **k):
+        if answers:
+            raise answers.pop()
+        return real(*a, **k)
+
+    monkeypatch.setattr(locks.socket, "getaddrinfo", ask)
+    web[URL] = Page(FILE)
+    assert fetch(URL) == FILE and len(pauses) == 1
+
+
+def test_a_clear_answer_counts_at_once(web, pauses):
+    web[URL] = Page(status=404)
+    with pytest.raises(BadLock, match="the server answered 404"):
+        fetch(URL)
+    assert pauses == []
 
 
 def test_a_name_that_no_computer_can_look_up(monkeypatch):

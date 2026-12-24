@@ -73,6 +73,7 @@ def main(argv=None):
         (["--no-chain"], {"action": "store_true", "help": "keep the record only, send nothing"}),
         (["--beside"], {"nargs": "+", "default": [RECORD_URL], "metavar": "RECORD",
                         "help": "records of other validators, for a file that its miner gave to them and not to us"}),
+        (["--unsigned"], {"action": "store_true", "help": "ask, answer and score, but sign nothing, so that the record can be published first"}),
         (["--every"], {"type": float, "help": "repeat after so many hours"}))
     a = p.parse_args(argv)
     try:
@@ -439,7 +440,7 @@ def run(a):
         chain = None if a.no_chain else _chain(a)
         now = dt.datetime.now(UTC)
         log = lambda text: print(f"{dt.datetime.now(UTC):%H:%M:%S} {text}", flush=True)
-        line = run_once(now, record, sources, chain, log, [open_record(x, seconds=DOWNLOAD_SECONDS, most=1 << 25) for x in a.beside])
+        line = run_once(now, record, sources, chain, log, [open_record(x, seconds=DOWNLOAD_SECONDS, most=1 << 25) for x in a.beside], not a.unsigned)
         publish(record, sources, a.network if chain else None, chain and chain.netuid, log=log)
         record.tidy(now)
         return 1 if line["trouble"] else 0

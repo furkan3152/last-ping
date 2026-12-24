@@ -55,6 +55,13 @@ def test_what_can_still_change_is_read_anew(web, tmp_path):
     assert again().night("2027-01-02") == {"valid": False} and again().has(f"{NIGHT}/truth-24.npz") and len(seen) == count     # finished, so it stays
 
 
+def test_the_newest_nights_are_the_newest(web, tmp_path):
+    """`lastping verify 5` looks at the last five. Whoever writes the list could put the nights that nobody should look at somewhere else in it."""
+    record, url, _, _ = web
+    record.write("index.json", {"nights": [{"night": f"2027-01-{day:02d}"} for day in (2, 6, 7, 8, 3, 4, 5)]})
+    assert open_record(url, tmp_path / "cache").nights() == [dt.date(2027, 1, day) for day in range(2, 9)]
+
+
 @pytest.mark.parametrize("name", ["files/../../../planted.onnx", "/etc/passwd", "nights/2027-01-02/maps/..", "a//b", "a?b", "a#b", "a b"])
 def test_no_name_leads_out_of_the_folder(web, tmp_path, name):
     _, url, seen, _ = web

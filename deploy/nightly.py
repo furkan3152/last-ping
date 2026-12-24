@@ -94,25 +94,34 @@ def ready():
     new.rename(RECORD)
 
 
-def job():
+def job(*more):
     netuid = os.environ.get("NETUID")
     chain = ["--network", os.environ.get("NETWORK", "test"), "--netuid", netuid, "--wallet", "validator"] if netuid else ["--no-chain"]
-    return subprocess.run([sys.executable, "-m", "lastping.cli", "run", "--record", str(RECORD), *chain]).returncode
+    return subprocess.run([sys.executable, "-m", "lastping.cli", "run", "--record", str(RECORD), *chain, *more]).returncode
 
 
-def one_pass():
-    ready()
-    git("push", "--dry-run", "--quiet", tries=4)                # nothing is signed for the chain that could not be published afterwards
-    done = job()
+def send():
+    """Publish the record."""
     keep()
     for attempt in range(5):
         try:
             join()
-            git("push", "--quiet")
-            return done
+            return git("push", "--quiet")
         except RuntimeError:
             time.sleep(15 * (attempt + 1))
     raise RuntimeError("the record could not be sent, the next pass tries again")
+
+
+def one_pass():
+    """Everything is public before it is signed. If this machine is gone a moment later, the next one finds the same night and the same scores."""
+    ready()
+    git("push", "--dry-run", "--quiet", tries=4)                # no work for nothing: may this machine write to the record?
+    if os.environ.get("NETUID"):
+        job("--unsigned")
+        send()
+    done = job()
+    send()
+    return done
 
 
 if __name__ == "__main__":

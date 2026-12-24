@@ -127,10 +127,10 @@ class Corrected(Ocean):
 
 
 @pytest.mark.parametrize("fresh, wrong, words", [
-    (Corrected(0), [], ["80 of 80 buoys were on this way", "80 of 80 places after 72 hours"]),
-    (Corrected(2), [], ["78 of 80 buoys", "0000 (8 km", "0001 (8 km"]),                        # NOAA corrects a few positions later
+    (Corrected(0), [], ["80 of 80 to the last digit"]),
+    (Corrected(2), [], ["78 of 80 to the last digit, not 0000, 0001"]),                        # NOAA corrects a few positions later
     (Corrected(5), ["the last pings and tracks are the ones NOAA lists", *[f"the places after {h} hours are the ones NOAA lists" for h in (24, 48, 72)]],
-     ["75 of 80 buoys"])])
+     ["75 of 80 to the last digit"])])
 def test_the_public_list_is_compared_buoy_by_buoy(world, fresh, wrong, words):
     """Without this a dishonest validator could shift buoys in its own copy of the reports, and every other check would stay green."""
     record, ocean, chain, _ = world
@@ -202,8 +202,9 @@ def test_places_that_change_a_result_are_noticed(world):
     record, ocean, chain, _ = world
     for day in (0, 4):
         run_once(when(day, 6.5), record, ocean, chain, quiet)
-    assert verify(record, FIRST, None, quiet, fresh=Corrected(1, 0.4)) == []
-    assert "the scores that NOAA's places give today" in verify(record, FIRST, None, quiet, fresh=Corrected(1, 60, 30))
+    for moved, words in (Corrected(1, 0.4), "no file moves by more than 0.00%"), (Corrected(1, 60, 30), "no file moves by more than 0."), (Corrected(2, 60, 30), "did better"):
+        said = []
+        assert verify(record, FIRST, ocean, said.append, fresh=moved) == [] and any(words in x for x in said), said
 
 
 def test_a_check_of_an_old_night_goes_on_without_its_sources(world):

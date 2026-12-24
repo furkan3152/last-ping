@@ -13,9 +13,9 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
-from .config import BUILD_DELAY_H, HORIZONS, LOCK_PREFIX, MAX_FILE_BYTES, MAX_PACE, MIN_CASES, PAY_DAYS, TRUTH_DELAY_H, YARDSTICK
+from .config import BUILD_DELAY_H, HORIZONS, LOCK_PREFIX, MAX_FILE_BYTES, MAX_PACE, MIN_CASES, TRUTH_DELAY_H, YARDSTICK
 from .geo import content_hash
-from .line import covered, decide, in_order, pay, pay_window
+from .line import best, covered, decide, pay, pay_window
 from .locks import BadLock, fits, mark, parse
 from .package import build, truth
 from .record import fingerprint
@@ -33,10 +33,11 @@ UNASKED = "it could not be asked in time"
 LATE = "it was finished after a later night"
 
 
-def run_once(now, record, sources, chain=None, log=print, others=()):
+def run_once(now, record, sources, chain=None, log=print, others=(), sign=True):
     """One pass over everything. Returns the line of champions, the payments and what a person has to look at.
 
-    `others` are records of other validators, for a file that its miner gave to them and not to us."""
+    `others` are records of other validators, for a file that its miner gave to them and not to us. Without `sign` nothing is sent to the chain, so
+    that a machine that keeps nothing can publish its record first."""
     first = record.read("start.json") or {"first_night": str(newest_night(now))}
     record.write("start.json", first)
     trouble, members, first = [], None, dt.date.fromisoformat(first["first_night"])
@@ -59,15 +60,16 @@ def run_once(now, record, sources, chain=None, log=print, others=()):
     for night in nights:
         if night not in locked or night > newest_night(now):          # tonight's locks are known at midnight, its question six hours later
             continue
-        careful(night, lambda: ask(night, now, record, sources, members, log))
-        careful(night, lambda: announce(night, now, record, chain, log))
+        if chain is None or members is not None:                      # a file whose miner has left is not asked, so the chain has to say who is there
+            careful(night, lambda: ask(night, now, record, sources, members, log))
+        careful(night, lambda: announce(night, now, record, chain, log, sign))
         careful(night, lambda: learn(night, now, record, sources, log))
         if night + dt.timedelta(hours=HORIZONS[-1]) in locked:        # who is still in the race depends on the locks of the midnight of its last truth
             careful(night, lambda: judge(night, record, log))
     asked = max((n for n in record.nights() if (record.night(n) or {}).get("package")), default=first - dt.timedelta(days=1))
     if (newest_night(now) - asked).days >= 2:
         trouble.append(f"no night has been asked since {asked}")
-    line = settle(now, record, chain, log)
+    line = settle(now, record, chain if sign else None, log)
     for what in trouble + line["trouble"]:
         log(f"LOOK HERE: {what}")
     return {**line, "trouble": trouble + line["trouble"]}
@@ -96,14 +98,17 @@ def start_line(record):
 
 def know_locks(night, now, record, chain, log=print, others=()):
     """True when the locks of a midnight are in the record. A night that was asked before the job knew its subnet is asked once more, now with
-    the files of the miners, as long as nobody can know the truth."""
+    the files of the miners, as long as nobody can know the truth. Later its locks are written down all the same, because the chain forgets a lock
+    when the next one of that miner comes."""
     note = record.night(night)
-    alone = note and note["valid"] and "on_chain" not in note and now < midnight(night) + dt.timedelta(hours=HORIZONS[0])
+    alone = note and note["valid"] and "on_chain" not in note
     if note and not alone:
         return True
     see_locks(night, record, chain, log, others)
-    if alone:
+    if alone and now < midnight(night) + dt.timedelta(hours=HORIZONS[0]):
         (record.root / f"nights/{night}/night.json").unlink()
+    elif alone:
+        record.write(f"nights/{night}/night.json", {**note, "on_chain": None})
     return True
 
 
@@ -201,13 +206,15 @@ def ask(night, now, record, sources, members=None, log=print):
     record.write(f"nights/{night}/night.json", note)
 
 
-def announce(night, now, record, chain, log=print):
+def announce(night, now, record, chain, log=print, sign=True):
     """Write the fingerprint of the question and all answers to the chain, as long as nobody can know the truth. Later it proves nothing,
     so a night without it does not count. What the chain holds decides: its answer can get lost, and a slow pass can end too late."""
     note, known = record.night(night), midnight(night) + dt.timedelta(hours=HORIZONS[0])
     if chain is None or not note or not note["valid"] or (note.get("on_chain") or {}).get("ok"):
         return
-    if now < known:
+    if now < known and not sign:
+        note["on_chain"] = None                                       # it follows as soon as the night is public
+    elif now < known:
         sent = chain.publish_fingerprint(night, note["fingerprint"])
         note["on_chain"] = {**sent, "ok": sent["ok"] and dt.datetime.fromisoformat(sent["at"]) < known}
     elif not needs_fingerprint(night, record):
@@ -329,15 +336,18 @@ def settle(now, record, chain=None, log=print):
     """Verdicts, shares and, if there is a chain, the weights."""
     line, trouble = standing(record), []
     record.write("line.json", {**line, "updated_at": f"{now:%Y-%m-%dT%H:%M:%SZ}"})
+    try:
+        uids, owner = (chain.uids(), chain.owner_uid()) if chain is not None else (None, None)
+    except Exception as e:                                            # what has been asked and scored is published all the same
+        chain = trouble.append(f"the chain did not answer, so nothing was paid: {type(e).__name__}: {e}"[:300])
     if chain is not None:
-        uids = chain.uids()
-        weights, lost = to_weights(line["shares"], {e.key: e.hotkey for e in record.locks()}, uids, chain.owner_uid())
+        weights, lost = to_weights(line["shares"], {e.key: e.hotkey for e in record.locks()}, uids, owner)
         if lost:
             log(f"no longer registered, share burned: {', '.join(lost)}")
         sent = chain.set_weights(weights)
         names = {uid: hotkey for hotkey, uid in uids.items()}
         record.append("payments.jsonl", {"at": f"{now:%Y-%m-%dT%H:%M:%SZ}", "nights": line["nights"], "shares": line["shares"],
-                                         "weights": weights, "to": {uid: names[uid] for uid in weights}, "owner": chain.owner_uid(), **sent})
+                                         "weights": weights, "to": {uid: names[uid] for uid in weights}, "owner": owner, **sent})
         if sent["ok"]:
             log(f"weights sent: {weights}")
         else:
@@ -352,14 +362,11 @@ def standing(record, nights=None):
     verdicts = decide(entries, scores, days, record.unfinished())
     entries = [e for e in entries if e.here]
     shares, window = pay(entries, verdicts, scores, days), pay_window(entries, verdicts, days)
-    recent = window or days[-PAY_DAYS:]                               # nights that the newest champion has seen
-    line = [e.key for e in in_order(entries) if verdicts[e.key].status in ("base", "champion")]
-    best = min(line, key=lambda k: math.fsum(scores[d].get(k, scores[d][line[0]]) for d in recent)) if line and recent else None
     why = {k: record.night(v.silent)["broken"].get(k) for k, v in verdicts.items() if v.silent}
     night, lead = max(covered(entries, verdicts, scores, days), key=lambda x: x[1], default=(None, 0.0))
-    return {"nights": [str(d) for d in days], "best": best, "window": [str(d) for d in window],
+    return {"nights": [str(d) for d in days], "best": best(entries, verdicts, scores, days), "window": [str(d) for d in window],
             "reached": {"less": 1 - math.exp(-lead), "night": str(night)} if lead else None,
-            "verdicts": {k: {"status": v.status, "days": [str(d) for d in v.days], "ratio": v.ratio, "against": v.against,
+            "verdicts": {k: {"status": v.status, "days": [str(d) for d in v.days], "ratio": v.ratio, "against": v.against, "asks": v.asks,
                              "note": f"{v.note}: {why[k]}" if why.get(k) else v.note} for k, v in verdicts.items()},
             "shares": shares, "burned": 1 - math.fsum(shares.values())}
 

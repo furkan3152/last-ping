@@ -191,7 +191,7 @@ class Mirror(Record):
         raise OSError(f"{name} of {self.url} cannot be read: {type(why).__name__}: {why}")
 
     def nights(self):
-        return [dt.date.fromisoformat(n["night"]) for n in (self.read("index.json") or {"nights": []})["nights"]]
+        return sorted(dt.date.fromisoformat(n["night"]) for n in (self.read("index.json") or {"nights": []})["nights"])
 
 
 def open_record(where, cache=None, **limits):

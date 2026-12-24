@@ -75,6 +75,9 @@ class FakeChain:
     def owner_uid(self, block=None):
         return 0
 
+    def opened(self):
+        return 0
+
     def set_weights(self, w):
         self.sent.append(w)
         self.at.append(self.clock)
