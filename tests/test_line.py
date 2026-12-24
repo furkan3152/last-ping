@@ -403,6 +403,33 @@ def test_whatever_files_do_a_stretch_of_progress_is_paid_only_once():
         assert total(entries, s) <= far / FULL / (1 - 0.5 ** (1 / 30)) + 1e-9
 
 
+def test_whatever_files_do_nobody_gets_in_who_is_not_better_than_those_before():
+    """Files of any quality, with luck, silent nights and copies. Whoever is on the line needed 2% less sea than our own file, and no more than anybody
+    who had been locked earlier and had answered on half of those nights or more. If that one was still waiting, 0.2% less than it."""
+    r, inside, close = np.random.default_rng(11), 0, 0
+    for _ in range(150):
+        n, luck = int(r.integers(2, 8)), r.uniform(0, 0.02)
+        level, silent = r.uniform(0, 0.08, n), r.choice([0, 0.1, 0.3, 0.6], n)
+        for k in range(1, n):
+            if r.random() < 0.4:                                                                    # nearly a copy of an earlier one
+                level[k] = level[r.integers(0, k)] + r.normal(0, 0.001)
+        s = {d: {"starter": 8.0, **{f"f{k}": 8.0 - level[k] + r.normal(0, luck) for k in range(n) if r.random() >= silent[k]}} for d in DAYS}
+        entries = [START, *[entry(f"f{k}", day, index=k) for k, day in enumerate(sorted(r.integers(-1, 25, n).tolist()))]]
+        v = decide(entries, s, DAYS)
+        for k, e in enumerate(entries[1:], 1):
+            if v[e.key].status != "champion":
+                continue
+            nights, inside = v[e.key].days, inside + 1
+            then = decide(entries, s, [d for d in DAYS if d <= nights[-1]])
+            assert np.mean([s[d][e.key] - 8.0 for d in nights]) <= math.log(0.98) + 1e-12
+            for x in entries[1:k]:
+                both = [d for d in nights if x.key in s[d]]
+                if then[x.key].status != "failed" and len(both) >= len(nights) / 2:
+                    close += 1
+                    assert np.mean([s[d][e.key] - s[d][x.key] for d in both]) <= (math.log(0.998) if then[x.key].status == "waiting" else 0) + 1e-12
+    assert inside > 100 and close > 100
+
+
 def test_a_step_that_no_longer_holds_is_not_paid():
     s = {d: {"starter": 8.0, "a": 7.6 if i < 10 else 8.1} for i, d in enumerate(DAYS)}
     assert run([START, entry("a")], s, today=9)[1]["a"] > 0.5
