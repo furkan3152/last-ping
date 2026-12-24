@@ -166,3 +166,24 @@ def test_the_archive_tells_nothing_from_later_in_the_day(tmp_path):
     (tmp_path / "1500002_2026-07-28.csv").write_text("\n".join(rows))
     r = tool["track"]("1500002", "2026-07-28", "2026-07-30", tmp_path)
     assert [round(t / 3600) % 24 for t in r.time] == [22, 1, 21]
+
+
+def test_a_glider_calls_with_an_old_place(tmp_path):
+    """A call often brings the place of half a day before, and without a new one it sends the old place with a new time. On board a ship it does not drift."""
+    import pathlib
+    import runpy
+    import zipfile
+
+    tool = runpy.run_path(str(pathlib.Path(__file__).parents[1] / "tools" / "adrift.py"))
+    mark = """<Placemark><name>2026-{}</name><description><![CDATA[<th>Connected:</th><td>2026-{} GMT</td><th>GPS Acquired:</th><td><font>2026-{} GMT</font></td>]]></description>
+        <Point><coordinates>{},4.9</coordinates></Point></Placemark>"""
+    calls = [("02-01 00:00", "02-01 00:00", "-33.0,32.0"), ("02-09 20:49", "02-09 20:32", "-33.1,32.1"), ("02-10 08:54", "02-09 20:32", "-33.1,32.1"),
+             ("02-10 08:57", "02-10 08:57", "-33.2,32.2"), ("02-10 21:00", "02-10 14:10", "-33.2,32.2"), ("02-11 09:05", "02-11 09:04", "-33.4,32.1"),
+             ("02-11 12:00", "02-11 11:59", "-33.0,32.5")]
+    marks = [mark.format(call, call, gps, place) for call, gps, place in calls]
+    track = "<Placemark><name>Track</name><LineString><coordinates>-33.0,32.0,4.9 -33.1,32.1,4.9</coordinates></LineString></Placemark>"
+    with zipfile.ZipFile(tmp_path / "redwing-20251011T1511.kmz", "w") as z:
+        z.writestr("doc.kml", "<kml>" + "".join([marks[-1], track, *marks]) + "</kml>")
+    r = tool["surfacings"]("redwing-20251011T1511", "2026-02-10T08:57", "2026-02-11T09:04", tmp_path)
+    assert [(f"{dt.datetime.fromtimestamp(t, dt.timezone.utc):%d %H:%M}", a, o) for t, a, o in zip(r.time, r.lat, r.lon)] == [
+        ("09 20:32", 32.1, -33.1), ("10 08:57", 32.2, -33.2), ("11 09:04", 32.1, -33.4)]

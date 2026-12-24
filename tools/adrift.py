@@ -4,7 +4,10 @@
 
 Now and then a weather buoy tears itself off its anchor and drifts away while its transmitter goes on. NOAA's archive holds the tracks of
 some of them. Every six hours of such a drift is a question here: this was its last ping, where will it be? The files were
-trained on small drifting buoys only. They have never seen an object like this one, and are told nothing that was not known then.
+trained on small drifting buoys only. They have never seen an object like this one, and are told nothing that was not known then. One exception:
+of NOAA's satellite maps only the last version is kept, corrected in the days after.
+
+`--only redwing-20251011T1511` asks the same about an underwater glider that could not dive any more and drifted for four months in 2026.
 """
 
 import argparse
@@ -15,8 +18,10 @@ import datetime as dt
 import io
 import json
 import pathlib
+import re
 import threading
 import urllib.parse
+import zipfile
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
@@ -36,6 +41,8 @@ CASES = (   # number in the archive, what it is, first and last day of the drift
     ("1500009", "Tropical weather buoy (PIRATA), Atlantic, equator", "2025-12-25", "2026-02-07"),
     ("1500002", "Tropical weather buoy (PIRATA), Atlantic, equator, 10 degrees west", "2026-07-27", "2026-08-10"),
 )
+GLIDERS = "https://marine.rutgers.edu/cool/data/gliders/datasets/{year}/{name}/kmz/{name}.kmz"
+GLIDER = ("redwing-20251011T1511", "Underwater glider Redwing, North Atlantic", "2026-01-16T10:36", "2026-05-19T10:57")      # its last dive ends, a ship takes it
 
 
 @dataclasses.dataclass
@@ -90,6 +97,25 @@ def track(code, first, last, cache):
     return Reports(np.full(len(t), code), t, lat, lon)
 
 
+def surfacings(code, first, last, cache):
+    """All positions of one glider, from five days before the drift to its end. After that it was on board a ship."""
+    path = cache / f"{code}.kmz"
+    if not path.exists():
+        path.write_bytes(_get(GLIDERS.format(year=code.split("-")[1][:4], name=code), timeout=120))
+    with zipfile.ZipFile(path) as z, z.open("doc.kml") as f:
+        marks = f.read(1 << 26).decode().split("<Placemark>")[1:]
+    rows = set()
+    for mark in marks:                                          # named after the time of the call, but a call often brings the place of half a day before
+        when, where = re.search(r"GPS Acquired:.*?(\d{4}-\d\d-\d\d \d\d:\d\d) GMT", mark, re.S), re.search(r"<coordinates>([-\d.]+),([-\d.]+),", mark)
+        if when and where:
+            rows.add((dt.datetime.fromisoformat(when[1]).replace(tzinfo=UTC).timestamp(), float(where[2]), float(where[1])))
+    start, end = (dt.datetime.fromisoformat(d).replace(tzinfo=UTC).timestamp() for d in (first, last))
+    rows = [r for r in sorted(rows) if start - 6 * 86400 <= r[0] <= end]
+    rows = [r for k, r in enumerate(rows) if not k or r[1:] != rows[k - 1][1:]]       # without a new place it sends the old one again, at times with a new time
+    t, lat, lon = np.array(rows).T
+    return Reports(np.full(len(t), code), t, lat, lon)
+
+
 def near(r, box=8.0):
     """The box around the whole drift, in steps of the ocean model's thinned grid."""
     lon = np.mod(r.lon, 360)
@@ -98,7 +124,7 @@ def near(r, box=8.0):
 
 
 def ask(code, first, last, files, cache, log=print):
-    r = track(code, first, last, cache)
+    r = (surfacings if code == GLIDER[0] else track)(code, first, last, cache)
     source = Nearby(cache / code)
     source.box = near(r) if np.ptp(np.mod(r.lon, 360)) < 180 else Box(0, 708, 0, 749)
     start, end = (dt.datetime.fromisoformat(d).replace(tzinfo=UTC).timestamp() for d in (first, last))
@@ -164,16 +190,21 @@ def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--files", nargs="+", required=True, metavar="NAME=FILE")
     a.add_argument("--cache", type=pathlib.Path, default="cache", help="folder for downloads")
-    a.add_argument("--only", help="number of one buoy")
+    a.add_argument("--only", help=f"number of one buoy, or {GLIDER[0]} for the glider")
     a.add_argument("--out", type=pathlib.Path, help="write every single result to this JSON file")
     a = a.parse_args()
     files = dict(f.split("=", 1) for f in a.files)
     a.cache.mkdir(parents=True, exist_ok=True)
     every = {}
-    for code, what, first, last in CASES:
+    for code, what, first, last in (*CASES, GLIDER) if a.only else CASES:
         if a.only in (None, code):
             every[code] = ask(code, first, last, files, a.cache)
             print(f"\n{what} ({code}), adrift from {first}\n\n{table(every[code], files)}\n", flush=True)
+            if code == GLIDER[0]:                                       # it drifted for four months. Does one of them decide everything?
+                months = collections.defaultdict(list)
+                for x in every[code]:
+                    months[f"{dt.datetime.fromtimestamp(x['time'], UTC):%B %Y}"].append(x)
+                print("\n".join(f"{m}\n\n{table(rows, files)}\n" for m, rows in months.items()))
     if len(every) > 1:
         print(f"All of them, every buoy with the same weight\n\n{together(every, files)}")
     if a.out:
