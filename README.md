@@ -4,21 +4,26 @@
 
 ![A real buoy: its last five days, a guess, the model's search area and the place where it really was](docs/media/guess.gif)
 
-- **Live page:** https://furkan3152.github.io/last-ping/ (guess where a buoy went, see where the weather buoys that are adrift tonight will be tomorrow, or load a track of your own)
+- **Live page:** https://furkan3152.github.io/last-ping/ (guess where a buoy went, see where the weather and tsunami buoys that are adrift tonight will be tomorrow, or load a track of your own)
 - **Public record:** https://github.com/furkan3152/last-ping-record (every question, answer, truth, score and payment)
 - **Film, under three minutes:** https://furkan3152.github.io/last-ping/video.html
 - **Slides:** [docs/pitch.pdf](docs/pitch.pdf)
 
 Built for Track 1 of the 2026 Bittensor Global Hackathon.
 
-## Try it in half a minute
+## Try it
+
+**In half a minute, without installing anything:** open the [live page](https://furkan3152.github.io/last-ping/) and guess where a real buoy went.
+
+**In about a minute, on your own computer:** check one night of our exam yourself.
 
 ```bash
-pip install git+https://github.com/furkan3152/last-ping
-lastping verify 2026-12-10 --record https://furkan3152.github.io/last-ping-record/rehearsal
+python3 -m venv lp && . lp/bin/activate          # on Windows: py -m venv lp, then lp\Scripts\activate
+pip install https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip
+lastping verify 2026-12-09 --record https://furkan3152.github.io/last-ping-record/rehearsal
 ```
 
-This downloads one night, lets the published model files answer it again on your computer, and compares every answer, every score
+This downloads one night, lets all ten files of that night answer it again on your computer, and compares every answer, every score
 and what each file would have earned with the record. The last line should say `everything matches`. Python 3.11 or newer, no account, no key, no
 graphics card.
 
@@ -28,8 +33,8 @@ A storm tears a weather buoy off its anchor. A fishing raft drifts on with a sat
 link. Somebody has to sail out and get it, and needs a day or two to be there. Where will it be by then?
 
 On 23 December 2026 the US National Data Buoy Center listed seven of its anchored buoys as adrift, with
-their transmitters still working. Its list says where they were in the last hours. Last Ping draws every night where they will be in one, two and three days,
-and then lets the buoys mark the map. **[Look at them](https://furkan3152.github.io/last-ping/#silent).**
+their transmitters still working. Its list says where they were in the last hours. Last Ping draws every night where those that still move will be in one, two and
+three days, and then lets the buoys mark the map. **[Look at them](https://furkan3152.github.io/last-ping/#silent).**
 
 ## The story
 
@@ -78,32 +83,36 @@ older nights. These are the 11 nights that all files have answered, 1,221 buoys 
 | Five cheats, from an exact copy to an average of published files | | | | | 0 |
 
 The other 49.5% would have been burned. By the score that decides about pay, each of the three paid files beat the one before it on every single night. All files are ours, and this was a
-replay without a chain. OpenDrift got its best settings and the better of two sets of maps. It does not ask how a thing moved yesterday, and that says more than the maps do: with it, OpenDrift needs less than half of
-the sea, and the best file that we give away again less than half of that. How all this was done, and how to repeat it: [docs/evidence.md](docs/evidence.md).
+replay without a chain. OpenDrift got its best settings, and in each row the set of maps that did better after one day. It does not ask how a thing moved yesterday, and that says more than the maps
+do: with it, OpenDrift needs 57% less sea after one day, 40% less after two and 24% less after three. The best file that we give away needs less than half of what is then left, on all three days.
+How all this was done, and how to repeat it: [docs/evidence.md](docs/evidence.md).
 
 ## For the judges
 
 | Criterion | In one sentence | Look at |
 |---|---|---|
-| Incentive mechanism | Pays once for each stretch of search area that nobody removed before, and less from month to month. In our tests copies, crowds of accounts and lucky files earned nothing. Three attacks of our own did get through on 24 December. We show them, and how each hole was closed. | [design](docs/design.md), [which rule stops what](docs/evidence.md#which-rule-stops-what), [luck](docs/evidence.md#luck) |
-| Technical implementation | A nightly job that can be stopped and started at any moment, model files in a process that can open nothing, and one command that recomputes a night and compares locks, fingerprint and weights with the chain. It notices all 13 lies that we could think of for a validator, and names the two things that it cannot check. | [validator.py](src/lastping/validator.py), [check.py](src/lastping/check.py), [runner.py](src/lastping/runner.py), [a validator that lies](docs/evidence.md#a-validator-that-lies), [tests](tests) |
+| Incentive mechanism | Pays once for each stretch of search area that nobody removed before, and less from month to month. In our tests copies, crowds of accounts and lucky files earned nothing. Four attacks of our own did get through on 24 December. We show them, and how each hole was closed. | [design](docs/design.md), [which rule stops what](docs/evidence.md#which-rule-stops-what), [the four attacks](docs/evidence.md#four-attacks-that-got-through), [luck](docs/evidence.md#luck) |
+| Technical implementation | A nightly job that can be stopped and started at any moment, model files in a process that can open nothing, and one command that recomputes a night and compares locks, fingerprint and weights with the chain. It notices all 35 lies that we could think of for a validator, and names every case in which only the validator's word is left. | [validator.py](src/lastping/validator.py), [check.py](src/lastping/check.py), [runner.py](src/lastping/runner.py), [a validator that lies](docs/evidence.md#a-validator-that-lies), [tests](tests) |
 | Market | Weather services, tuna fleets and robot teams lose things that are worth a ship. The first market is small, and we say how small. The same exam could ask for ships that go dark, which is a big market, but that is only a plan. | [business](docs/business.md#how-big-is-it-honestly), [weather buoys that tore loose](docs/evidence.md#weather-buoys-that-tore-loose) |
-| Fit with Bittensor | One scarce thing, an honest map, made by open competition. The truth comes from NOAA's public list, so a validator that invents one can be caught by anybody. | [why a subnet](docs/design.md#why-a-subnet) |
+| Fit with Bittensor | One scarce thing, an honest map, made by open competition. The [organisers](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon) ask for subnets that "score forecasts accurately against delayed ground truth". Ours comes one to three days later from NOAA's public list, so a validator that invents one can be caught by anybody. | [why a subnet](docs/design.md#why-a-subnet) |
 | Scale and staying power | The questions renew themselves for free, a night costs less than half a minute of one processor core, and if progress stops, so does the pay of the miners. | [costs](docs/design.md#costs) |
 | Go to market | The plan: whoever has lost a buoy gets a map of that very buoy as our first letter. None has been sent yet. | [business](docs/business.md#channels) |
 
 ### Check it yourself
 
+Rows with `python tools/` or `pytest` need the repository: `git clone https://github.com/furkan3152/last-ping && cd last-ping && pip install -e ".[train,data,chain,dev]"`.
+On Windows leave out `chain`, because the Bittensor library has no Windows version.
+
 | We say | You do | You should see |
 |---|---|---|
-| Every answer, score and share can be recomputed | the two lines above | `everything matches`, and a line about the one file that is not public yet |
+| Every answer, score and share can be recomputed | the three lines above | `everything matches` |
 | It works without installing anything | press [the button on the page](https://furkan3152.github.io/last-ping/#check) | your browser runs the published files over a night with more than a thousand questions, in under a minute |
-| We did not make up the questions | `lastping verify 2026-12-23 --rebuild` ([how](docs/validator.md)) | every buoy and every map compared with NOAA and HYCOM |
+| We did not make up the questions | `lastping verify 1 --rebuild` ([how](docs/validator.md#you-do-not-believe-us-check)) | every buoy of the newest night compared with NOAA's own list, and the maps with the ones that NOAA and HYCOM publish |
 | Cheats earn nothing | `python tools/cheats.py` | 0.0% to the cheats under our rules, and what they would get under others |
-| Two validators that download for themselves pay the same | `python tools/rehearsal.py --joins` ([how](docs/evidence.md#repeat-it)) | no payment more than 0.03% of the pool apart |
-| A validator that lies is noticed | `pytest tests/test_lies.py` | 13 lies, each one noticed |
+| Two validators that download for themselves pay the same | [one command, an hour](docs/evidence.md#repeat-it) | no payment more than 0.03% of the pool apart |
+| A validator that lies is noticed | `pytest tests/test_lies.py` | 35 lies, each one noticed |
 | One liar among four validators moves nothing | `python tools/private_chain.py` ([needs Docker](docs/evidence.md#repeat-it)) | trust 0.00 for the liar |
-| We compared with the free program of today | `python tools/against_opendrift.py` | OpenDrift with its best settings, with and without the track, and our files, on the same questions |
+| We compared with the free program of today | `pip install opendrift`, then `python tools/against_opendrift.py` | OpenDrift with its best settings, with and without the track, and our files, on the same questions |
 | A newcomer can win | `lastping train my.onnx --kind wind --size 384 --autumn --until exam`, then `lastping exam my.onnx` | after two minutes of training on four cores a file of your own that beats the best one we give away. On 24 December: 3.8% less sea, ten exams of ten |
 
 ## What people use today

@@ -6,8 +6,8 @@ Every number here comes from a script in this repository and from public data. T
 |---|---|
 | [The rehearsal](#the-rehearsal) | 29 past nights with honest files and cheats, scored and paid by the rules |
 | [Against OpenDrift](#against-opendrift) | the free program that sea rescuers and scientists use, on the same questions |
-| [Which rule stops what](#which-rule-stops-what) | the same scores paid under other rules, and three attacks of our own that got through at first |
-| [A validator that lies](#a-validator-that-lies) | 13 lies against our own check |
+| [Which rule stops what](#which-rule-stops-what) | the same scores paid under other rules, and four attacks of our own that got through at first |
+| [A validator that lies](#a-validator-that-lies) | 35 lies against our own check |
 | [Luck](#luck) | 24 equal files try to get in by chance |
 | [A second validator with its own downloads](#a-second-validator-with-its-own-downloads) | do two of them pay the same? |
 | [Four validators, one copies, one lies](#four-validators-one-copies-one-lies) | the liar moves nothing, copying is free |
@@ -44,8 +44,8 @@ Real: the buoys, the winds, the currents, the places where the buoys turned up, 
 The first step had been fading for three weeks at the end, that is why it earns less than two thirds of what it started with.
 
 This is not our first run. In an earlier one a file was thrown out for good because the machine had been busy on one night. We found that unfair and changed the rule. On 24 December
-we attacked the rules ourselves and changed more: no single question counts more than a limit, one stretch of progress is [paid only once](#the-attack-that-got-through), and a missed night
-[lets no copy past](#two-more-holes). When a change touched the questions, the answers or the scores, everything was run again from the start. When it touched only the payments, these
+we attacked the rules ourselves and changed more: no single question counts more than a limit, one stretch of progress is paid only once, and a missed night lets no copy past
+([the attacks](#four-attacks-that-got-through)). When a change touched the questions, the answers or the scores, everything was run again from the start. When it touched only the payments, these
 were worked out again. The record shows the rules as they are now.
 
 The tables below cover the 11 nights that all files have answered and whose truth is known: 10 to 20 December, 1,221 buoys, 38,154 places.
@@ -152,9 +152,11 @@ falls. **The 2%** stops the file that joins three published ones, a trick of one
 change nothing in this table, because these five cheats fail for other reasons. What they are good for shows [the next test](#luck). And
 **burning** is not a protection, it is honesty about how much was achieved.
 
-### The attack that got through
+### Four attacks that got through
 
-On 24 December we attacked our own rule once more, this time with patience. One miner has one file that is 9% better than the best one. The file is locked
+On 24 December we attacked our own rules again and again, and four attacks got through, the last two against our own repairs. `tools/cheats.py` plays all of them, under the old rule and under the one of today.
+
+**1. The same step, sold every three days.** One miner has one file that is 9% better than the best one. The file is locked
 again every three days, each time as a slightly different twin under another account. Every twin goes bad on purpose after its fifth night, when the next one has just got in. So the line falls back, and the same 9% look like a new step.
 
 | A step of 9%, paid over a year | one honest file | a new twin every three days |
@@ -165,20 +167,16 @@ again every three days, each time as a slightly different twin under another acc
 Under the first rule the trick paid almost seven times the honest sum. Now it pays no more than honesty, for 122 locks instead of one. How the new rule works:
 [a patent, not a pension](design.md#a-place-on-the-line-is-a-patent-not-a-pension).
 
-### Two more holes
+**2. A copy that is lucky on one night.** "Past winds" gets in after five nights. Suppose that the validator's machine is busy on one or two of them, and no valid answer comes. Then the row of "Past winds"
+started again, while the row of an exact copy, locked two days later, went on. So the copy got in first and was paid for the work of the original. Now a file that has missed a
+night keeps its place while it waits, and whoever comes later has to beat it on the nights that both have answered. The table shows the worst case out of all pairs of missed nights.
 
-We found them on the same day, one in the old rules and one in our own repair.
-
-**A copy that is lucky on one night.** "Past winds" gets in after five nights. Suppose that the validator's machine is busy on one of them, and no valid answer comes. Then the row of "Past winds"
-started again, while the row of an exact copy, locked two days later, went on. So the copy got in first and was paid for the work of the original. Now a file that is held back only by a missed
-night keeps its place, and whoever comes later has to beat it.
-
-| "Past winds" misses one night of its race, its exact copy does not | the original earns | the copy earns |
+| "Past winds" misses one or two nights of its race, its exact copy does not | the original earns | the copy earns |
 |---|--:|--:|
-| Our earlier rule | 1.65 days of the pool | **0.59 days of the pool** |
+| Our earlier rule | 1.42 days of the pool | **0.82 days of the pool** |
 | Our rule now | 1.82 days of the pool | 0 |
 
-**A short lead that spoils the pay of the next file.** Our first repair against the twins gave every stretch of the way a clock, which started when somebody got there for the first time. It ran on when
+**3. A short lead that spoils the pay of the next file.** Our first repair against the twins gave every stretch of the way a clock, which started when somebody got there for the first time. It ran on when
 nobody was there any more. Suppose that somebody leads by 15% for twelve nights and falls back, and two months later a file comes that keeps such a lead. It found the clock run down. Now a meter
 runs, and only on days on which somebody is paid.
 
@@ -187,19 +185,40 @@ runs, and only on days on which somebody is paid.
 | Our second rule, for a few hours on 24 December | 5.7 days of the pool |
 | Our rule now | 16.3 days of the pool |
 
-`tools/cheats.py` prints all these tables, the old rules beside the new ones, so that everybody can see the holes. We do not claim that there is no fourth one. Nobody from outside has looked yet.
+**4. A lock that makes a payment forgotten.** A miner has three files in the race at most, so a newer lock throws the oldest one out. The job reads the locks of midnight and pays at six o'clock. Suppose that
+such a lock comes at three. The job does not see it, and pays the older file, which has just got in. On the next day it sees the lock, and our third rule counted it from three o'clock on: the older file was
+out before it had won. So its payment had never been, the meters went back, and the next account was paid in full for the same 9%. Now a lock counts from the next midnight on, and what is decided stays decided.
+
+| A step of 9%, paid over a year | sixteen accounts that take turns, all together |
+|---|--:|
+| Our third rule | **112.9 days of the pool** |
+| Our rule now | 13.7 days of the pool, as much as one honest file |
+
+We do not claim that there is no fifth one. Nobody from outside has looked yet.
 
 ## A validator that lies
 
 The validator asks, marks and pays, so it could cheat better than any miner. Anybody can recompute what it did with `lastping verify`. But does this check notice a lie? On 24 December we wrote a
-validator that lies in 13 ways and let our own check look at its record. **For 11 of the 13 lies it said `everything matches`.** The worst was the simplest: write "too slow" beside the file of a rival, and
-the rival is out of the race.
+validator that lies in 13 ways and let our own check look at its record.
 
-The check is new since then. It runs a file again that is said to be too slow or broken, right after our strong formula on the same computer, and it reads the locks, the registrations and the weights from the
-chain itself. Now it notices all 13. The list stands in the [design](design.md#what-a-cheat-would-try), and `tests/test_lies.py` tells every one of these lies again after each change.
+| | lies told | our check still said `everything matches` |
+|---|--:|--:|
+| The check as it was on the morning of 24 December | 13 | **11** |
+| After the first repair, attacked again with 22 new lies | 22 | **19** |
+| The check now, all lies together | 35 | 0 |
 
-Two things nobody can check afterwards: that a file was *not at its address in time*, and that a night was finished too late to be counted on a certain day. The check names every such case after its result. A second
-validator would see it, and so does the miner, on the same morning.
+The worst lie of the first round was the simplest: write "too slow" beside the file of a rival, and the rival is out of the race. Most lies of the second round do not change anything that is in the record. They leave
+something out: ask nothing any more as soon as the result is right, and pay on. Or take the first nights away, so that every step is new and is paid in full again.
+
+So the check looks at the whole record first. Is every night there since the start, and every payment that the chain knows? Then it runs every file again, also one that is said to be too slow or broken, right after
+our strong formula on the same computer. And it reads the locks, the registrations and the weights from the chain itself. The list stands in the [design](design.md#what-a-cheat-would-try), and
+`tests/test_lies.py` tells every one of these lies again after each change.
+
+It must not call an honest validator a liar either. `tests/test_honest.py` plays days on which something goes wrong and nobody lies: a source that is late, a payment whose record got lost, a map that was
+replaced, a second validator that takes over.
+
+Some things nobody can look up afterwards, for example that a file was not at its address in time. [The whole list](design.md#what-a-cheat-would-try). The check names every such case below its result. A
+second validator would see it, and so does the miner, on the same morning.
 
 ## Luck
 
@@ -340,7 +359,7 @@ examined on the last 14 finished nights. That makes ten different exams of five 
 
 | What the newcomer does | Training | Search area against the file to beat | Exams passed |
 |---|--:|--:|--:|
-| nothing of its own, `lastping train --kind wind` | 42 s | +4.6% | 0 of 10 |
+| nothing of its own, `lastping train my.onnx --kind wind --until exam` | 42 s | +4.6% | 0 of 10 |
 | a small idea: where on Earth it is, [examples/where.py](../examples/where.py) | 45 s | +4.1% | 0 of 10 |
 | a second small idea | 53 s | +3.0% | 0 of 10 |
 | both small ideas | 58 s | +2.5% | 0 of 10 |
@@ -445,16 +464,17 @@ The chain part, from opening the subnet to a copy that earns nothing, runs as a 
 ```bash
 git clone https://github.com/furkan3152/last-ping && cd last-ping
 git clone https://github.com/furkan3152/last-ping-record ../record
-pip install -e ".[train]"
+pip install -e ".[train,data,chain,dev]"                                            # on Windows without chain, the Bittensor library does not run there
 
-python tools/cheats.py                                                            # what a cheat would get, twenty seconds
+python tools/cheats.py                                                            # what a cheat would get, half a minute
 python tools/evidence.py --rare five-networks                                     # the tables, five minutes
-python tools/against_opendrift.py                                                 # needs OpenDrift, half an hour, mostly downloads
-lastping verify all --record ../record/rehearsal                                  # answers, scores and shares
+pip install opendrift && python tools/against_opendrift.py                        # half an hour, mostly downloads
+lastping verify all --record ../record/rehearsal                                  # answers, scores and shares of all nights, eleven minutes
+pytest tests/test_lies.py tests/test_honest.py                                    # a validator that lies, and one that has bad luck, a few minutes
 python tools/luck.py --data ../record/training/2026-*.npz                         # luck, over an hour on four cores
 python tools/checks.py --data ../record/training/2026-*.npz --anchor ../record/training/anchor.csv     # the doubts, ten minutes
-python tools/adrift.py --files five-networks=src/lastping/files/five-networks.onnx     # lost weather buoys, an hour, mostly downloads
-python tools/worth.py                                                             # what a step would be worth, needs the extra [chain]
+python tools/adrift.py --files five-networks=src/lastping/files/five-networks.onnx     # buoys that tore loose, an hour, mostly downloads
+python tools/worth.py                                                             # what a step would be worth
 python tools/rehearsal.py --cache ../cache --out ../second --joins ../record/rehearsal      # a second validator with its own downloads, an hour
 lastping compare ../record/rehearsal ../second/record                                       # do the two pay the same?
 docker run --rm -d -p 127.0.0.1:9944:9944 ghcr.io/raofoundation/subtensor-localnet:testnet

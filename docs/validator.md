@@ -4,46 +4,54 @@ A validator asks, runs the files, looks up the truth, scores and pays. All of th
 
 ## You do not believe us? Check
 
-No wallet, no account, no graphics card. The first line needs a minute, the second about twenty seconds.
+No wallet, no account, no graphics card. One night takes about half a minute.
 
 ```bash
-pip install git+https://github.com/furkan3152/last-ping
+python3 -m venv lp && . lp/bin/activate          # on Windows: py -m venv lp, then lp\Scripts\activate
+pip install https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip
 
-lastping verify 2026-12-10 --record https://furkan3152.github.io/last-ping-record/rehearsal      # one night of the rehearsal
-lastping verify 30                                                                               # the newest 30 live nights
+lastping verify 2026-12-09 --record https://furkan3152.github.io/last-ping-record/rehearsal      # one night of the rehearsal
+lastping verify 1                                                                                # the newest live night
+lastping verify 30                                                                               # the newest 30
 ```
 
-If everything is in order, the last line says `everything matches`. Change one digit in your copy of a night, and it says where.
+If everything is in order, it says `everything matches`. Change one digit in your copy of a night, and it says where. Below that come the cases in which only the validator's word is left, if there are any.
 
-For every night this recomputes, from the public record:
+It begins with **the whole record**: is every night there since the start, and does each payment belong to a finished night? Does the page show the same numbers as the record?
+
+Then, for every night, it recomputes from the public record:
 
 1. the hash of the question
 2. whether everybody who was in the race was asked, with the file whose hash is sealed in the lock
-3. the answers of every published file, by running it again. If the record says that a file was too slow or broken, that is tried as well: too slow means slower than our strong
-   formula by a fixed factor, so your computer can judge it as well as ours
+3. the answers of every file, by running it again. If the record says that a file was too slow or broken, that is tried as well: too slow means slower than our strong
+   formula by a fixed factor, so your computer can judge it as well as ours. A file that is missing in the record is reported
 4. the fingerprint of the question and all answers
 5. the scores
 6. what each file had earned, from every night that was finished by then, and the weights that follow from it
+7. the maps, tracks and places that the page shows of this night
 
 That shows that the record fits itself. Two more checks show that it fits the world:
 
 ```bash
-pip install "lastping[data,chain] @ git+https://github.com/furkan3152/last-ping"
+pip install "lastping[data,chain] @ https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip"
 
-lastping verify 5 --rebuild              # the newest five nights against NOAA and the public maps, about 100 MB of downloads a night
+lastping verify 5 --rebuild              # the newest five nights against NOAA and HYCOM, about 100 MB of downloads a night
 lastping verify all --chain              # all nights against the Bittensor chain
 ```
 
 | With | What is compared |
 |---|---|
-| `--rebuild` | The question is built again from the reports and the maps. The reports themselves are fetched again from NOAA, and every buoy is compared, in both directions: was one invented, left out or moved? The same for the places after 24, 48 and 72 hours, and what a difference would do to the lead of each file. |
-| `--chain` | Every lock that stood on the chain at that midnight, with its time. Who was registered on that morning. The fingerprint, as it stood there before anybody could know the truth. The weights, as the chain held them after the very block of the payment, and that no others were sent afterwards. |
+| `--rebuild` | The question is built again from the reports and the maps. The reports are fetched again from NOAA, and every buoy is compared, in both directions: was one invented, left out or moved? The same for the places after 24, 48 and 72 hours, and what a difference would do to the lead of each file. The winds are always downloaded again, and the maps of the currents are compared with the ones that HYCOM and NOAA publish. |
+| `--chain` | Every lock that stood on the chain at that midnight, with its time. Who was registered on that morning. The fingerprint, as it stood there before anybody could know the truth. The weights, as the chain held them after the very block of the payment, and that no others were sent before, between or afterwards. |
 
 Old nights can be compared too: NOAA has an archive of these reports that goes back for years. It corrects a few positions later on. The command
 names every buoy that has moved. It lets up to 3% of them pass, as long as they move no file by more than 0.2% against the others, a tenth of what it takes to get in.
 
-**What nobody can check.** Two things are only the word of the validator: that a file was not at its address in time, and that a night was finished too late to be counted on a certain day.
-If a night has such a case, the command names it below its result. [Against which lies the check was tried](../tests/test_lies.py).
+**The maps of the currents can be compared for some days only.** HYCOM deletes its forecasts after about nine days. NOAA replaces each satellite map after about four, and the new one may differ from our copy by
+30%: so far it was up to 10%, and the map of the next day differs by a third. So run it on the newest nights. After that the copies in the record have to be believed.
+
+**What only the validator knows.** That a file was not at its address in time, that a source did not answer and a night was never asked, and that a night was finished too late to be counted on a certain day.
+The command names every such case below its result. [What it compares and what not](design.md#what-a-cheat-would-try), and [against which lies it was tried](../tests/test_lies.py).
 
 A job on GitHub does both checks [once a day](https://github.com/furkan3152/last-ping/actions/workflows/check.yml), on a machine that is not ours. You can also press
 [one button on the page](https://furkan3152.github.io/last-ping/#check), and your own browser recomputes a night without installing anything.
@@ -66,7 +74,7 @@ would be paid by one and by the other. [We tried it](evidence.md#a-second-valida
 A small Linux machine is enough: one processor core, 2 GB of memory, 10 GB of disk.
 
 ```bash
-pip install "lastping[data,chain] @ git+https://github.com/furkan3152/last-ping"
+pip install "lastping[data,chain] @ https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip"
 lastping join --wallet validator
 lastping run --record ./record --wallet validator --every 6
 ```
@@ -101,7 +109,8 @@ It can be stopped at any moment and started again at any time. Nothing is done t
 ### What you should know
 
 - Start it every six hours. Weights lapse after 5,000 blocks, about 16 hours. And NOAA's list grows in steps: when it does not cover the night yet, the job waits for its next start.
-- HYCOM deletes its forecasts after about nine days. The job keeps a small copy of what it used in `raw/`.
+- HYCOM deletes its forecasts after about nine days, and NOAA replaces its satellite maps. The job keeps a small copy of what it used in `raw/`, for 16 days, so that others can check it. Leave it there.
+- A night has to be asked within 24 hours of its midnight, or its fingerprint comes after the first truth and the night does not count.
 - Files of strangers run in a separate process that gives up root, may not open any file or connection, and is stopped when it takes four times as long as our strong formula
   or needs more than 1 GB. They have 3 MB at most. This works on Linux. Do not run a validator on another system.
 - A second validator that starts later needs the locks of the past, that is why it begins with a copy of the public record. A lock

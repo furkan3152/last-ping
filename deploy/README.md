@@ -34,5 +34,5 @@ Then steps 3 and 4 from above. A second validator registers the printed address 
 
 - **A run failed.** The next one does what is missing. Nothing has to be repaired by hand.
 - **The server is gone.** Start a new one with the same `SECRET`. With a new secret there is a new hotkey, which has to be registered.
-- **No run for more than 16 hours.** The weights have lapsed and the miners earn nothing until the next run. The exams go on: a missed
-  night is made up for as long as HYCOM still holds its forecast, about eight days.
+- **No run for more than 16 hours.** The weights have lapsed and the miners earn nothing until the next run. A missed night still counts if the job runs again
+  within 24 hours of its midnight. After that its fingerprint would be too late, and the night does not count.

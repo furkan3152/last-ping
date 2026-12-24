@@ -183,6 +183,7 @@ test("weather buoys that are adrift are shown with tonight's map and, a day late
   assert.equal(await page.locator("#loose").isVisible(), drawn.length > 0);
   if (drawn.length) {
     assert.match(await page.textContent("#loose-text"), marks[24].n ? /marked by the buoys so far/ : /have not marked them yet/);
+    for (const b of now) assert.equal((await page.textContent("#loose-text")).includes(`No map for buoy ${b.code}, `), b.i === null);
     await page.waitForSelector("#tool-chart .tint");                         // the first one is there before anybody asks
     assert.equal(await page.evaluate(() => scrollY), 0);
   }

@@ -12,6 +12,7 @@ const $ = id => document.getElementById(id);
 const date = (d, more = {}) => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC", ...more });
 const number = n => n.toLocaleString("en-US");
 const FASTEST = 260;                              // km a day, nothing drifts faster
+const NO_MAP = { stranded: "it hardly moves", aboard: "it moves like a ship", frozen: "its position never changes", short: "too little of its track is known" };
 const dist = v => v < 10 ? v.toFixed(1) : Math.round(v).toString();
 const median = a => { const s = a.filter(v => v !== null).sort((x, y) => x - y); return s.length ? s[s.length >> 1] : null; };
 
@@ -245,14 +246,15 @@ async function silent() {
     return button;
   }
 
-  // Anchored weather buoys that broke loose and still report: src/lastping/adrift.py draws and marks one map a night for each of them.
+  // Anchored buoys that broke loose and still report: src/lastping/adrift.py draws and marks one map a night for each of them that moves.
   function loose() {
     const s = sources.find(v => v.index.adrift?.now.length);
     if (!s) return;
     const { now, marks } = s.index.adrift, day = marks[24], one = now.length === 1;
     const drawn = now.filter(b => b.i !== null).sort((a, b) => (b.since ?? "").localeCompare(a.since ?? ""));           // the latest loss first
     $("loose-text").textContent = `${now.length} anchored ${one ? "buoy" : "buoys"} of the US National Data Buoy Center tore loose and ${one ? "is" : "are"} adrift today. They still report, so that somebody can go and get them. But a ship needs a day or two, and by then they are somewhere else. Every night the best file draws where. `
-      + (day.n ? `${day.n} of these maps have been marked by the buoys so far. After a day a buoy had typically drifted ${dist(day.stayed)} km, and the middle of the map was ${dist(day.miss)} km off. ${day.inside} of ${day.n} were inside the 90% area.` : "The first maps are drawn, the buoys have not marked them yet.");
+      + now.filter(b => b.i === null).map(b => `No map for buoy ${b.code}, ${NO_MAP[b.why] ?? "it does not fit the rules of the exam"}. `).join("")
+      + (day.n ? `${day.n} of these maps ${day.n === 1 ? "has" : "have"} been marked by the buoys so far. After a day a buoy had typically drifted ${dist(day.stayed)} km, and the middle of the map was ${dist(day.miss)} km off. ${day.inside} of ${day.n} ${day.inside === 1 ? "was" : "were"} inside the 90% area.` : "The first maps are drawn, the buoys have not marked them yet.");
     $("loose-list").replaceChildren(...drawn.map(b => choice(`Buoy ${b.code}`, `${number(b.far)} km from its anchor${loosened(b)}`, () => adrift(s, b))));
     $("loose").hidden = !drawn.length;
     if (drawn.length) { pressed($("loose-list").firstChild); adrift(s, drawn[0], false); }                                // so that the chart shows a real case at once

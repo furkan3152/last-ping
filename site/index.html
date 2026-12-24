@@ -87,9 +87,9 @@
       </figure>
     </div>
     <div class="gone" id="loose" hidden>
-      <h3>Weather buoys adrift right now</h3>
+      <h3>Weather and tsunami buoys adrift right now</h3>
       <p class="wide" id="loose-text"></p>
-      <div class="nights" id="loose-list" role="group" aria-label="Weather buoys adrift right now"></div>
+      <div class="nights" id="loose-list" role="group" aria-label="Weather and tsunami buoys adrift right now"></div>
     </div>
     <div class="gone" id="gone" hidden>
       <h3>Buoys that really went silent</h3>
@@ -125,7 +125,7 @@
 
   <section id="champions" aria-labelledby="champions-title">
     <h2 id="champions-title">Champions</h2>
-    <p class="wide">A new file must need at least 2% less sea than the best file before it, five nights in a row. Then that step is paid: the more sea it saves, the more it earns, and a quarter less sea earns everything. The pay for a step halves with every 30 days of pay, and the same step is never paid twice. Nobody lives on old work.</p>
+    <p class="wide">A new file must need at least 2% less sea than the best file before it, measured over five nights in a row. Then that step is paid: the more sea it saves, the more it earns, and a quarter less sea earns everything. The pay for a step halves with every 30 days of pay, and the same step is never paid twice. Nobody lives on old work.</p>
     <div id="lines"></div>
   </section>
 
@@ -145,7 +145,7 @@
     <p><button type="button" id="check-run" class="main" hidden>Recompute a night here</button></p>
     <div id="check-out"></div>
     <p class="wide">The command line does the same. With <code>--rebuild</code> it also compares every buoy with the list that NOAA keeps, and with <code>--chain</code> every lock and payment with the Bittensor chain:</p>
-    <pre><code>pip install git+https://github.com/furkan3152/last-ping
+    <pre><code>pip install https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip
 lastping verify <span id="check-night">2026-12-23</span></code></pre>
     <p class="wide">Think you can beat the champion? A laptop is enough. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/miner.md">How to compete</a></p>
   </section>

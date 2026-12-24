@@ -14,7 +14,7 @@ At 00:00 UTC every buoy that is drifting somewhere on Earth is treated as if it 
 - the ocean current around it, measured and forecast, and the current seen by satellite
 - its latitude and longitude
 
-It is not told which buoy it is, or the date. Everything it is told was public before midnight.
+It is not told which buoy it is, or the date. Everything it is told was measured or forecast before midnight.
 
 The question is frozen from 06:00 UTC on, as soon as NOAA's list covers the whole night. Six rules decide which buoys are asked about, and they are applied before anybody knows the
 answer:
@@ -58,15 +58,19 @@ three times.
 **Getting in: a race without an end.** A miner locks a file. From the next midnight on it answers every night. As soon as it needs at
 least 2% less sea than the best file before it on the line, measured over the latest five nights in a row, it is on the line too. Until then it
 stays in the race and is compared again every night. The order is the order on the chain: block, then place inside the block. What stands on
-the chain at the last block before midnight UTC counts for the coming night, so every validator sees the same locks, whenever it looks. A miner can
-have three files in the race, the newest three, and add one a day.
+the chain at the last block before midnight UTC counts for the coming night, so every validator sees the same locks, whenever it looks.
+
+**Three files at most.** A miner can have three files in the race, the newest three. A file needs about eight days until its five nights are known. So whoever
+locks more often than every third day throws out their own files before they can get in. A newer lock counts from the next midnight on here too, and it never touches a race
+that is already decided.
 
 A night without a valid answer starts the row again, because even a good file can be too slow once on a busy machine. Five such nights
 in a row, and the file is out.
 
-**A missed night lets no copy past.** A file that would be in, if it had not missed a night, keeps its place while it waits. Whoever was locked later has to beat it
-as if it were on the line. For this it must have answered at least three of the last five nights. Until 24 December this rule was missing. An exact copy that did
-answer on that night would have got in first, and would have been [paid for the work of the original](evidence.md#two-more-holes).
+**A missed night lets no copy past.** A file that has missed a night waits for five good ones in a row, and keeps its place while it waits. A file that was locked later has to beat it as well.
+The two are compared on the nights that both have answered, and a missed night counts as if the waiting file had done as well there as the one that wants to pass. For an exact copy that is
+the truth, so it never passes its original. Whoever misses three nights of five holds no place, or it would do so without working. Until 24 December this rule was missing: an exact copy that did
+answer on that night would have got in first, and would have been [paid for the work of the original](evidence.md#four-attacks-that-got-through).
 
 **Getting paid.** Every day all champions are measured again on the same nights, at most the latest 14, all of them after the newest
 champion's lock. The step of a file is how much better it is than the best file before it. A quarter less sea earns the whole pool:
@@ -98,12 +102,15 @@ second time.
 *Can the same step be sold twice in another way?* It could, until 24 December. Then we attacked our own rule with a chain of twins. A miner has one good
 file and locks it anew every three days, as a slightly different file. Each twin can tell from the places of the buoys how old it is, and goes bad on
 purpose after its fifth night, just when the next one gets in. Under our first rule the pay of every new twin began in full: over a year such a chain would have
-taken [91 days of the whole pool for one step that is worth 14](evidence.md#which-rule-stops-what). Now not the file has a clock, but the way. Think of a road
+taken [91 days of the whole pool for one step that is worth 14](evidence.md#four-attacks-that-got-through). Now not the file has a clock, but the way. Think of a road
 with a meter beside every metre. The meter runs on each day on which somebody is paid for that metre, and nobody can set it back. Whoever brings the line back
 to an old place finds the meters where they had stopped. The same chain of twins now gets 13.5 days, no more than the honest file.
 
 *And if somebody leads for a week and then falls back?* Then the meters have run for a week and stand still. Whoever comes to the same place later and stays there is paid
 nearly in full. Our second rule got this wrong for a few hours: its clock ran on while nobody was there, so a short lead could spoil the pay of the next good file.
+
+*And if somebody is paid and then throws the file out?* That was the hole in our third rule. A lock at three in the morning was seen only on the next day, after the payment of six o'clock. Then it
+threw the older file of that miner out of a race that it had already won. The payment was forgotten, and the meters with it. Now what is decided stays decided: nothing that happens later can change it.
 
 From this follows a promise that can be checked with a pencil: **all miners together never receive more for progress than its size.** If the best file ever paid needs a
 quarter less sea than ours, all payments to everybody, for all time, add up to 44 days of the pool at most.
@@ -135,7 +142,7 @@ at home says it plainly: below 2%, do not lock.
 | Attempt | What stops it | Tried |
 |---|---|---|
 | Copy the champion | The step is zero | Rehearsal: +0.0%, unpaid. Also on a private chain |
-| Copy a file that is about to get in, and hope that it misses a night | It keeps its place, so the step is zero again | [Two more holes](evidence.md#two-more-holes): 0. Before 24 December the copy would have been paid |
+| Copy a file that is about to get in, and hope that it misses a night | It keeps its place, so the step is zero again | [table](evidence.md#four-attacks-that-got-through): 0. Before 24 December the copy would have been paid |
 | Change every number by 1%, so that it looks like a new file | The step is zero | Rehearsal: +0.3%, unpaid |
 | Train the published recipe again and hope | 2% over five nights | Rehearsal: +0.3%, unpaid. In the [luck race](evidence.md#luck) none of 23 got in |
 | Join several published files into one | 2% is asked, and joining gives 1.4% | Rehearsal: -1.4%, unpaid |
@@ -143,7 +150,8 @@ at home says it plainly: below 2%, do not lock.
 | Copy somebody's lock and be first | The lock holds `sha256(hotkey : sha256(file))`. It is worthless under any other hotkey | [tests/test_locks.py](../tests/test_locks.py) |
 | Many accounts of one person | Sixty more copies of the best file change no payment at all. Under the usual rule, "pay everybody for how good the file is", they would take 97% | [table](evidence.md#which-rule-stops-what) |
 | Cut one step into slices, or hold it back | The slices add up to the same sum. Whoever waits earns later or loses the step to somebody else | [tests/test_line.py](../tests/test_line.py) |
-| Sell the same step again: a file that goes bad on purpose, and a twin that takes over | Every bit of the way has a meter that is never set back | [table](evidence.md#the-attack-that-got-through): 13.5 days of the pool in a year, the honest file gets 13.7. Under our first rule it was 91 |
+| Sell the same step again: a file that goes bad on purpose, and a twin that takes over | Every bit of the way has a meter that is never set back | [table](evidence.md#four-attacks-that-got-through): 13.5 days of the pool in a year, the honest file gets 13.7. Under our first rule it was 91 |
+| Get paid, and throw the own file out right after it, so that the payment is forgotten | A newer lock counts from the next midnight on, and what is decided stays decided | [Sixteen accounts in turn](evidence.md#four-attacks-that-got-through): 13.7 days of the pool in a year, as much as one honest file. Under our third rule it was 113 |
 | Bet on broken GPS that never moves | Frozen buoys are not asked about, a position identical to the last one is no truth, and nothing under 1 km counts | tests |
 | Hide something harmful in the file | It runs as an unprivileged process that cannot open a single file or connection, with a limit on time and memory. Only standard ONNX operators are accepted | tests |
 | Fill the record with junk | A file has 3 MB at most, a miner has three files in the race, and files that are out leave the folder after 16 days | tests |
@@ -152,7 +160,7 @@ at home says it plainly: below 2%, do not lock.
 | Own a buoy and steer it | See below | |
 | A validator that lies to the others | Validators who agree with nobody are not heard | [Four validators](evidence.md#four-validators-one-copies-one-lies): trust in its vote 0.00 |
 | A validator that copies the votes of others | Nothing, it is free. [Why we live with it](#on-the-chain) | the same table: the chain trusts the copier like the original |
-| A validator that favours a friend, or cheats a rival | What it writes can be compared with something that it does not control, see below | [13 lies](../tests/test_lies.py), all noticed. On 24 December our first check had missed 11 of them |
+| A validator that favours a friend, or cheats a rival | What it writes can be compared with something that it does not control, see below | [35 lies](../tests/test_lies.py), all noticed. On 24 December [30 of them had got through](evidence.md#a-validator-that-lies) |
 
 **The trick with an own buoy.** Somebody could put a buoy to sea, tow it to a place that only the own file knows, and win on that question. What stands
 against it is the limit per question. A night has about 3,400 known places. Two towed buoys are six of them, and even if the own file hits all six and everybody else misses
@@ -162,24 +170,35 @@ out: all of its gain comes from the same few questions.
 
 **The validator is the one who could cheat best**, because it asks, marks and pays. So what it does can be checked against something that it does not
 control. On 24 December we played a validator that lies, in 13 ways, and our own check missed 11 of them. The simplest lie was the worst one: write "too slow" beside the file of a
-rival. The check is new since then, and [a test](../tests/test_lies.py) tries all 13 after every change. This is what `lastping verify --rebuild --chain` compares:
+rival. We repaired the check and told it 22 more lies, and 19 of those got through. Now it notices all 35, and [a test](../tests/test_lies.py) tells every one of them again after every change. This is what
+`lastping verify 5 --rebuild --chain` compares:
 
 | A validator could | It is noticed because |
 |---|---|
 | change an answer or a score afterwards | the fingerprint of all answers stands on the chain before anybody knows the truth, in a block with a time |
 | invent, move or leave out a buoy | every buoy of the night is fetched again from NOAA's list, in both directions |
 | write down a wrong place, a little is enough to help a friend | the places are compared one by one, and what the differences do to every file's lead is worked out |
+| ask with other winds or currents than the public ones, and tell a friend | the winds are always downloaded again. The currents are compared with HYCOM for as long as HYCOM keeps them, and the satellite map with NOAA's |
 | call a rival's file too slow or broken | the file is run again, on your computer, right after our strong formula. What counts as slow is a number of times as long as that formula, so it doesn't matter whose computer is faster |
 | run another file than the one that was locked | the file must have the hash that is sealed in its lock |
+| take away a file that would prove it wrong | every file that was asked has to stay in the record, and may leave it only 16 days after it is out |
 | not ask a file at all, or say that its miner has left | everybody whose lock was there in time has to be asked, and the chain knows who was registered on that morning |
-| leave out a lock, or date it back | the locks of that midnight are read from the chain again |
+| leave out a lock, invent one or date it back | the locks of that midnight are read from the chain again, one by one |
 | write one payment into the record and send another | the weights are read from the chain, as they stood after that very block |
 | send other weights an hour later and keep quiet about it | the chain knows the block of the last weights, and it has to be the one in the record |
 | throw away a night that went badly | a night counts or not by fixed rules, a payment has to count every finished night, and a night that was thrown away left its fingerprint on the chain |
+| ask nothing any more as soon as it likes the result, and pay on | every night since the start has to be in the record, for as long as the chain shows weights of this validator |
+| leave out the first nights, so that every step is new and is paid in full again | the chain must hold no weights that are older than the first payment in the record |
+| show something else on the page than there is in the record | the page's numbers, tracks and maps are worked out again |
 
-**Two things remain the word of the validator:** that a file was *not at its address in time*, and that a night was finished too late to be counted on a certain day. Nobody can look that up
-afterwards. `lastping verify` doesn't hide it but names every such case after its result. Against it helps a second validator, which looks for the file itself, and the miner: the public record
-shows on the same morning whether the file has arrived. So this gap closes only on the day on which somebody else validates too.
+**What remains the word of the validator.** Three things that nobody can look up afterwards: that a file was *not at its address in time*, that a source did not answer and a night was *never asked*, and that the
+places of a night came *too late to be counted on a certain day*. And two that can be looked up only for some days: HYCOM deletes its currents after about nine days, and NOAA replaces each satellite map
+after about four. The new map may differ from our copy by 30%. So far it was up to 10%, and the map of the next day differs by a third.
+
+`lastping verify` doesn't hide any of this but names every such case after its result. Against it helps a second validator, which looks for everything itself, and the miner: the public record shows on the
+same morning whether the file has arrived. So this gap closes only on the day on which somebody else validates too.
+
+**What it does not compare:** the lists of buoys that are silent or adrift, and the map of winds and currents that the page uses for a visitor's own track. Nobody is paid for these.
 
 [A job on GitHub](../.github/workflows/check.yml) is set up to do this check once a day, on a machine that is not ours. Our browser button does the part without the chain.
 
@@ -230,9 +249,12 @@ The chain does not punish a copier by itself. It repeats the truth, so its vote 
 
 ## When something breaks
 
-- **A public source is late.** The steps that need it wait for the next start of the job, up to eight days. The rest goes on.
+- **A public source is late.** The steps that need it wait for the next start of the job, and the rest goes on. A question can wait until 24 hours after its midnight. Later its fingerprint would
+  come after the first truth, so that night does not count. (As long as nobody is paid yet, it can wait for eight days.)
 - **A public source is there, but not complete.** That is worse, because nothing fails. On our first live night, at 06:01 UTC, NOAA's list still ended an hour before midnight, and the job
   took it. We noticed because [a second system ran the same night](evidence.md#a-second-validator-with-its-own-downloads). Now a night waits until the hour after midnight is nearly as full as the hour before.
+- **A public source has a hole that nobody ever fills.** On 15 January 2026 NOAA's list has reports of only 68 and 66 buoys in the last two hours before midnight, and of more than 1,100 in the hours around them.
+  A night that waits for the rest would wait for ever. So from 18:00 UTC on it is asked with what is there, if one side of midnight has at least 500 buoys.
 - **A report is corrected later.** We built the same question twice, 34 minutes apart. NOAA had changed the positions of 2 of 1,173 buoys
   in between. So a question is frozen once, and the reports it was made from stay in the record.
 - **A file crashes or takes too long.** While it is in the race, its row starts again. Once it is a champion, it is given the starter's
@@ -260,10 +282,10 @@ The data is free and public: buoys from NOAA OSMC, winds from NOAA GFS, satellit
 busy for a good hour a night. If all of them were too slow on purpose, the job would try each one three times and need about four hours. It has eighteen, until
 the first truth is known. Storage is the limit.
 
-**What grows is the record**, by 12 MB a night. Three quarters of it are copies of the ocean currents, which their owner deletes after nine
-days, and a map of the world's winds and currents for the page. After 16 days both leave the folder and stay in its history. What remains of a
+**What grows is the record**, by 15 MB a night. Four fifths of it are copies of the maps of ocean currents, which their owners delete or replace after
+some days, and a map of the world's winds and currents for the page. After 16 days they leave the folder and stay in its history. What remains of a
 night is 2.4 MB, and 60 to 280 kB for the answers of each file. The free host of the page holds 1 GB. With ten files in the race that is enough for
-about half a year, with forty for about three months. Then old nights move to plain file storage, which costs cents a month, and the record keeps
+about five months, with forty for about three. Then old nights move to plain file storage, which costs cents a month, and the record keeps
 their fingerprints.
 
 ## What we know to be weak

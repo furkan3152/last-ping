@@ -28,13 +28,14 @@ In the browser, without installing anything: [open the notebook in Colab](https:
 On your own computer, Windows, macOS or Linux with Python 3.11 or newer:
 
 ```bash
-pip install "lastping[train] @ git+https://github.com/furkan3152/last-ping"
+python3 -m venv lp && . lp/bin/activate          # on Windows: py -m venv lp, then lp\Scripts\activate
+pip install "lastping[train] @ https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip"
 
 lastping train my.onnx --kind wind --until exam           # downloads the training set (55 MB) once, then learns for a minute
 lastping exam my.onnx                                     # the last 14 finished nights, scored exactly as the subnet does it
 ```
 
-On Linux add `--extra-index-url https://download.pytorch.org/whl/cpu` to the first line. Otherwise pip also downloads several gigabytes of
+On Linux add `--extra-index-url https://download.pytorch.org/whl/cpu` to the second line. Otherwise pip also downloads several gigabytes of
 graphics card software that nobody needs here.
 
 `--until exam` keeps the newest nights out of the training: your file learns from no later night than the file you compare it with, so the comparison is fair. A date works too. `lastping exam` prints for every
@@ -54,7 +55,7 @@ The kit makes everything that stands on the line unpaid:
 | Command | What it is | Search area |
 |---|---|--:|
 | `--kind plain` | formula: the last movement, current and wind, weighted | |
-| `--kind starter` | small network on a few features made by hand | 26% less than `plain` |
+| `--kind starter` | small network on a few features made by hand | 25% less than `plain` |
 | `--kind strong` | formula with 8,710 inputs | 12% less than `starter` |
 | `--kind wind` | network that also sees how this very object followed the wind on the days before | 4% less than `strong` |
 | `--kind wind --networks 5`, with four times the examples | five of them, averaged | 5% less than `wind` |
@@ -74,7 +75,8 @@ class Idea(torch.nn.Module):
 ```
 
 ```bash
-lastping train my.onnx --kind wind --idea examples/where.py --until exam
+curl -O https://raw.githubusercontent.com/furkan3152/last-ping/main/examples/where.py       # in PowerShell: curl.exe
+lastping train my.onnx --kind wind --idea where.py --until exam
 ```
 
 [examples/where.py](../examples/where.py) tells the network where on Earth it is. That saves half a percent of sea: too little to get in, but it
@@ -100,11 +102,13 @@ everything up to 22 December too.
 
 ## 3. Enter
 
+**The subnet is not open yet.** Its number will stand in the [README](../README.md#what-is-not-there-yet), and `lastping join` finds it by itself. Everything above works today.
+
 This part needs Linux, macOS or [WSL 2](https://learn.microsoft.com/windows/wsl/install), because the Bittensor library has no
 Windows version.
 
 ```bash
-pip install "lastping[chain] @ git+https://github.com/furkan3152/last-ping"
+pip install "lastping[chain] @ https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip"
 btcli wallet create -w miner -H default           # write the words down, they are the only way back
 btcli wallet balance -w miner -n test             # shows your address
 ```
@@ -137,8 +141,12 @@ And `lastping lock` refuses a file that breaks a rule or takes too long.
 | 8 | five nights are finished. If your file needed at least 2% less sea than the best file before it, it is on the line and paid |
 | later | not yet? It stays in the race. Every new night the last five count again |
 
-What stands on the chain at midnight UTC counts for the coming night. If you write two locks on one day, only the later one takes part. Your newest
-three files stay in the race. A night on which your file gives no valid answer starts your row again, and after five of those in a row the file is out. If your file would have been
+What stands on the chain at midnight UTC counts for the coming night. If you write two locks on one day, only the later one takes part.
+
+**Do not lock too often.** Your newest three files stay in the race, and a file needs eight days until it is decided. So whoever locks every day or every second day throws out
+each file before it can get in. One every three days is the fastest that works. `lastping lock` stops you before you make this mistake, and `--force` does it all the same.
+
+A night on which your file gives no valid answer starts your row again, and after five of those in a row the file is out. If your file would have been
 in without that night, it keeps its place: a copy cannot overtake it while you wait.
 
 `lastping status` shows how everybody stands. The same is on the [page](https://furkan3152.github.io/last-ping/#champions).
