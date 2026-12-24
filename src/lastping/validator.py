@@ -367,7 +367,7 @@ def standing(record, nights=None):
     return {"nights": [str(d) for d in days], "best": best(entries, verdicts, scores, days), "window": [str(d) for d in window],
             "reached": {"less": 1 - math.exp(-lead), "night": str(night)} if lead else None,
             "verdicts": {k: {"status": v.status, "days": [str(d) for d in v.days], "ratio": v.ratio, "against": v.against, "asks": v.asks,
-                             "note": f"{v.note}: {why[k]}" if why.get(k) else v.note} for k, v in verdicts.items()},
+                             "silent": v.silent and str(v.silent), "note": f"{v.note}: {why[k]}" if why.get(k) else v.note} for k, v in verdicts.items()},
             "shares": shares, "burned": 1 - math.fsum(shares.values())}
 
 

@@ -93,7 +93,8 @@ class Record:
         oldest, gone, needed = f"{now - dt.timedelta(days=KEEP_DAYS):%Y%m%d}", set(), set()
         for e in self.entries():
             v = verdicts.get(e["key"], {"status": "new"})
-            last = v["days"][-1].replace("-", "") if v.get("days") else f"{dt.datetime.fromtimestamp(e['locked_at'], dt.timezone.utc):%Y%m%d}"
+            nights = [n for n in (*v.get("days", ()), v.get("silent")) if n]           # with and without an answer
+            last = max(nights).replace("-", "") if nights else f"{dt.datetime.fromtimestamp(e['locked_at'], dt.timezone.utc):%Y%m%d}"
             (gone if v["status"] == "failed" and last < oldest else needed).add(e["sha256"])
         return gone - needed
 
