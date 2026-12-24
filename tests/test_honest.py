@@ -13,8 +13,9 @@ import types
 
 import numpy as np
 import pytest
+from onnx import helper
 from test_lies import quick  # noqa: F401
-from test_runner import simple
+from test_runner import model, simple
 from test_validator import FIRST, Ocean, Shared, lock, quiet, run_once, when, world  # noqa: F401
 
 from lastping import check, cli, locks, sources, validator, view
@@ -246,7 +247,7 @@ def test_a_file_that_answers_otherwise_on_another_machine(world, quick, monkeypa
         faces["good"] = face
         assert words in look(record, chain, when(0, 7))[0]                           # on the same kind of machine it is a lie
         with monkeypatch.context() as m:
-            m.setattr(check, "machine", lambda: "Linux x86_64 AVX2 FMA3, onnxruntime 1.32.0")
+            m.setattr(check, "machine", lambda: "another kind of machine")
             assert look(record, chain, when(0, 7)) == ([], doubt)
             faces["strong"] = other                                                  # and our own files give the same answers everywhere
             assert "strong: answers" in look(record, chain, when(0, 7))[0]
@@ -317,18 +318,90 @@ def test_a_rehearsal_may_hold_a_file_back(world, quick):
     assert look(record, None, when(8, 7)) == ([], ["alice-100: its file is not in the record, so its answers cannot be run again"])
 
 
-@pytest.mark.parametrize("change, wrong, doubt", [
-    (0.0, [], None), (0.09, [], "NOAA replaces its satellite maps after some days, so for older nights the copies in the record have to be believed"),
-    (0.5, ["the satellite map is the one NOAA publishes"], None)])
-def test_a_satellite_map_that_was_replaced(world, quick, change, wrong, doubt):
-    """NOAA does that some days later, and then the old map is nowhere but in the record. A map of another day differs much more."""
+REPLACED = "NOAA replaces each satellite map once a day for about five days, so for older nights the copies in the record have to be believed"
+
+
+def another_map(change, gaps=0):
+    """The public data of today, in which NOAA has replaced the satellite map, which is 1 everywhere."""
+    today, values = Ocean(), Ocean().grid().values * np.float32(1 + change)
+    values.reshape(-1)[:gaps] = np.nan
+    today.satellite = lambda *a, **k: dataclasses.replace(today.grid(), values=values)
+    return today
+
+
+@pytest.mark.parametrize("change, gaps, wrong, doubts", [
+    (0, 0, [], []), (0.3, 0, [], [REPLACED]), (0.3, 2, [], [REPLACED]), (0, 1, [], [REPLACED]),
+    (2, 0, ["the satellite map is the one NOAA publishes"], []), (0, 20, ["the satellite map is the one NOAA publishes"], [])])
+def test_a_satellite_map_that_was_replaced(world, quick, change, gaps, wrong, doubts):
+    """NOAA does that already six hours after the question, and then the old map is nowhere but in the record. On 24 December 2026 the new one
+    differed by 24%, and a few places had a value in only one of the two."""
     record, ocean, chain, _ = world
     run_once(when(0, 6.5), record, ocean, chain, quiet)
     publish(record, None, "test", 7)
-    today = Ocean()
-    today.satellite = lambda *a, **k: dataclasses.replace(today.grid(), values=today.grid().values + np.float32(change))
-    found, doubts = look(record, chain, when(0, 7), ocean, today)
-    assert found == wrong and doubts == [x for x in [doubt] if x]
+    assert look(record, chain, when(0, 7), ocean, another_map(change, gaps)) == (wrong, doubts)
+
+
+def eyes(path, pull, size=24):
+    """A file that looks at the satellite map. For every metre a second to the east beyond 1 it moves its map by `pull` km."""
+    see = np.zeros((50, 6), "f4")
+    see[::2, 1] = pull / 25
+    nodes = [helper.make_node("Reshape", ["satellite", "flat"], ["row"]), helper.make_node("MatMul", ["row", "see"], ["way"]),
+             helper.make_node("Reshape", ["way", "shape"], ["w4"]), helper.make_node("Add", ["base", "w4"], ["maps"])]
+    base = np.tile(np.array([1, 5 - pull, 0, size, size, 0], "f4"), (1, 3, 1, 1))
+    return model(path, nodes, [("see", see), ("flat", np.array([1, 50])), ("shape", np.array([1, 1, 1, 6])), ("base", base)], inputs=("satellite",)).read_bytes()
+
+
+@pytest.mark.parametrize("copy, today, pull, words", [
+    (1, 0.3, 1.5, "doubt"),                                                 # it moves by 2% against the others, because its satellite map was replaced
+    (1, 0.3, 0.3, None),                                                    # and that one by less than half a percent
+    (1.4, 0.0, 20, "wrong"),                                                # a friend knew what a map says that nobody else has ever seen
+    (0.6, 0.0, 20, "doubt")])                                               # and here a file stays out by it. Nobody can tell whether that was bad luck
+def test_a_file_that_uses_a_satellite_map_that_was_replaced(world, quick, copy, today, pull, words):
+    """The copy in the record is believed, as long as nobody wins or loses more by it than by the changes of NOAA."""
+    record, ocean, chain, _ = world
+    file = eyes(record.root.parent / "eyes.onnx", pull)
+    chain.web["https://example.org/good"], chain.now = file, [lock("alice", file, -1, 20, 100)]
+    ocean.satellite = lambda *a, **k: dataclasses.replace(ocean.grid(), values=ocean.grid().values * np.float32(copy))
+    for day in range(9):
+        run_once(when(day, 6.5), record, ocean, chain, quiet)
+    publish(record, None, "test", 7)
+    wrong, doubts = look(record, chain, when(8, 7), ocean, another_map(today))
+    assert doubts[0] == REPLACED and (record.read("line.json")["verdicts"]["alice-100"]["status"] == "champion") == (copy >= 1)
+    assert set(wrong) == ({"every file keeps its lead when this night is asked again with the public data of today"} if words == "wrong" else set())
+    assert len(doubts[1:]) == (0 if words is None else 6 if words == "doubt" else len(doubts[1:])) and all("did better with the question of the validator" in x for x in doubts[1:])
+    late = another_map(today)                                               # after sixteen days there is no copy any more, only what the questions hold
+    late.kept = lambda name: not name.startswith("satellite/")
+    assert bool(check.verify(record, FIRST, late, quiet, None, late, now=when(25, 7))) == (words == "wrong")
+
+
+@pytest.mark.parametrize("size, named", [(25, 0), (20, 6)])
+def test_nobody_can_make_the_validator_look_like_a_liar(world, quick, size, named):
+    """A file can be bad on purpose as long as NOAA has not replaced its map, and good afterwards. It never earns anything, so it accuses nobody.
+    Only if it would have been good enough for the line it is named."""
+    record, ocean, chain, good = world
+    trap = eyes(record.root.parent / "trap.onnx", -200, size)               # with the first map of NOAA it looks 60 km too far west
+    ocean.satellite = lambda *a, **k: dataclasses.replace(ocean.grid(), values=ocean.grid().values * np.float32(1.3))
+    chain.web["https://example.org/trap"], chain.members["mallory"] = trap, 6
+    chain.now = [lock("alice", good, -1, 20, 100), lock("mallory", trap, -1, 21, 200, "https://example.org/trap")]
+    for day in range(9):
+        run_once(when(day, 6.5), record, ocean, chain, quiet)
+    publish(record, None, "test", 7)
+    wrong, doubts = look(record, chain, when(8, 7), ocean, another_map(0))
+    assert wrong == [] and doubts[0] == REPLACED and len(doubts[1:]) == named and all(x.endswith("against mallory-200") for x in doubts[1:])
+
+
+def test_a_file_that_was_kept_out_is_seen_beside_a_better_one(world, quick):
+    """It has to be better than the files before it, not than those that came later."""
+    record, ocean, chain, good = world
+    file, better = eyes(record.root.parent / "eyes.onnx", 20), simple(record.root.parent / "better.onnx", (1, 5, 0, 20, 20, 0)).read_bytes()
+    ocean.satellite = lambda *a, **k: dataclasses.replace(ocean.grid(), values=ocean.grid().values * np.float32(0.6))
+    chain.web.update({"https://example.org/good": file, "https://example.org/better": better})
+    chain.members["bob"], chain.now = 6, [lock("alice", file, -1, 20, 100), lock("bob", better, -1, 21, 200, "https://example.org/better")]
+    for day in range(9):
+        run_once(when(day, 6.5), record, ocean, chain, quiet)
+    publish(record, None, "test", 7)
+    wrong, doubts = look(record, chain, when(8, 7), ocean, another_map(0))
+    assert wrong == [] and doubts[0] == REPLACED and len(doubts) == 7 and all(x.endswith("against alice-100") for x in doubts[1:])
 
 
 def test_forecasts_that_are_deleted(world, quick):

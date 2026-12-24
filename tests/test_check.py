@@ -202,7 +202,7 @@ def test_places_that_change_a_result_are_noticed(world):
     record, ocean, chain, _ = world
     for day in (0, 4):
         run_once(when(day, 6.5), record, ocean, chain, quiet)
-    for moved, words in (Corrected(1, 0.4), "no file moves by more than 0.00%"), (Corrected(1, 60, 30), "no file moves by more than 0."), (Corrected(2, 60, 30), "did better"):
+    for moved, words in (Corrected(1, 0.4), "no file that counts moves by more than 0.00%"), (Corrected(1, 60, 30), "no file that counts moves by more than 0."), (Corrected(2, 60, 30), "did better"):
         said = []
         assert verify(record, FIRST, ocean, said.append, fresh=moved) == [] and any(words in x for x in said), said
 

@@ -262,7 +262,8 @@ registrations, the owner and the weights from the chain itself, never from what 
 after each change.
 
 It must not call an honest validator a liar either. That happened too. On the same day we looked for bad luck that seems to be a lie, and found seven kinds of it, for example a machine that dies after it has signed and before it has published.
-All seven are repaired, and `tests/test_honest.py` plays such days again after each change: a source that is late, a payment whose record got lost, a map that was replaced, a second validator that takes over.
+An eighth one found us: at midday NOAA replaced its satellite maps, and in the afternoon our own check called both of our live nights wrong. All eight are repaired, and `tests/test_honest.py` plays such days again after each change: a source that is
+late, a payment whose record got lost, a map that was replaced, a second validator that takes over.
 
 What only the validator can know, one by one: [the whole list](design.md#what-a-cheat-would-try). A second validator would see it, and so does the miner, on the same morning.
 
@@ -538,5 +539,6 @@ pay of the other files is worked out over a few more nights.
 - Little about closed seas. In the Mediterranean there are only about twenty buoys.
 - We chose our ideas while looking at some of the same nights. The real proof is the live exam, where files are locked before the
   night exists.
-- Buoy reports for the rehearsal were read weeks later. A live night misses the few that come in late, or are corrected afterwards.
+- Buoy reports for the rehearsal were read weeks later. A live night misses the few that come in late, or are corrected afterwards. And a live night sees the first version of NOAA's satellite map, which is replaced five times
+  in the days after. We gave eight nights of the rehearsal a map that was off by as much as the first one of 24 December. The search areas of our files changed by -0.2% to +0.7%, and with one and a half times that error by up to +1.2%.
 - No miner from outside has taken part yet. All cheats are the ones that we could think of ourselves.

@@ -1,10 +1,11 @@
-# Once a day a machine of GitHub recomputes the newest 30 nights of the live record: every answer, every score, every share.
+# Every morning a machine of GitHub recomputes the newest 30 nights of the live record: every answer, every score, every share.
 # The newest five it also compares with NOAA's own list and with what stands on the chain: locks, fingerprints and weights.
+# At this hour NOAA still has the satellite map that the newest night was asked with. It replaces it later in the morning.
 # This only checks. The nightly job itself runs elsewhere (deploy/).
 name: check
 on:
   schedule:
-    - cron: "40 9 * * *"
+    - cron: "10 8 * * *"
   workflow_dispatch:
 permissions:
   contents: read

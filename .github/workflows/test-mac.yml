@@ -1,0 +1,20 @@
+# The same tests on a Mac. GitHub has few of these machines and at times gives none for a quarter of an hour, so nothing waits for this one.
+name: tests on a Mac
+on:
+  schedule:
+    - cron: "20 2 * * 0"
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -e ".[train,dev]"
+      - run: pytest

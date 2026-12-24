@@ -47,13 +47,14 @@ lastping verify all --chain              # all nights against the Bittensor chai
 Old nights can be compared too: NOAA has an archive of these reports that goes back for years. It corrects a few positions later on. The command
 says how many buoys are others now, and lets up to 3% of them pass, as long as they move no file by 1% against another, half of what it takes to get in. From half a percent on it names the file.
 
-**The maps of the currents can be compared for some days only.** HYCOM deletes its forecasts after about nine days and keeps only the first hour of each. NOAA replaces each satellite map after about four, and the new one may differ from our copy by
-30%: so far it was up to 10%, and the map of the next day differs by a third. So run it on the newest nights. After that the copies in the record have to be believed.
+**The maps of the currents can be compared for some days only.** HYCOM deletes its forecasts after about nine days and keeps only the first hour of each. NOAA replaces each satellite map once a day, around midday UTC, for about five days. On
+24 December the first new version differed by 24% from the one that our night had been asked with, and the maps of two neighbouring days differ by a third. So only on the same morning the copy has to be NOAA's to the last digit. Later the command
+says how much the new map differs, and asks the night again with it. If that moves a file on the line by 3% against another, it is called wrong. From 1% on it is named.
 
 **What only the validator knows.** That a file was not at its address in time, for example, or that a source did not answer and a night was never asked.
 The command names every such case below its result. [What it compares and what not](design.md#what-a-cheat-would-try), and [against which lies it was tried](../tests/test_lies.py).
 
-A job on GitHub does both checks [once a day](https://github.com/furkan3152/last-ping/actions/workflows/check.yml), on a machine that is not ours. You can also press
+A job on GitHub does both checks [every morning](https://github.com/furkan3152/last-ping/actions/workflows/check.yml), before NOAA replaces the map of that night, on a machine that is not ours. You can also press
 [one button on the page](https://furkan3152.github.io/last-ping/#check), and your own browser recomputes a night without installing anything.
 
 Differences are printed line by line. If you find one, please open an issue: it is the most useful thing you can do for us.

@@ -16,7 +16,7 @@ import numpy as np
 from .config import BUILD_DELAY_H, COMPONENTS, CURRENT_LEADS, FIELDS, HORIZONS, KEEP_DAYS, LOCK_PREFIX, MAX_PACE, MIN_CASES, TRUTH_DELAY_H, YARDSTICK
 from . import validator, view
 from .geo import content_hash
-from .line import KNOWN_AFTER, decide
+from .line import KNOWN_AFTER, decide, in_order
 from .locks import BadLock, parse, seal
 from .package import build, pick, truth
 from .record import fingerprint
@@ -32,7 +32,9 @@ LONGEST_PASS = 6 * 3600                # seconds from the start of a pass, which
 CORRECTED = 0.03                       # so many buoys may be others in NOAA's list of today, because it was late or has been corrected. So far it was 5 of 1,164 at most
 SAME_LEAD = 0.01                       # asked again with the public data of today, no file moves by so much against another: half of what an exam asks for
 TOLD_LEAD = 0.005                      # and from here on the check says by how much
-SAME_MAP = 0.3                         # NOAA replaces a satellite map some days later. So far that changed up to a tenth of it, and the map of the next day differs by a third
+SAME_MAP = 0.6                         # NOAA replaces a satellite map five days in a row. The first new one was another by 24%, the next by 10, 6, 5 and 5% more
+SAME_GAPS = 0.01                       # and one of 2,000 places had a value in only one of the two
+MAP_LEAD = 0.03                        # so much a file on the line may move by such a new map alone. So far it was 0.8% at most, and 1.9% with the map of another day
 SAME_ANSWER = np.array([1e-4, 1e-2, 1e-2, 1e-2, 1e-2, 1e-2])     # weight, km, km, km, km, angle: so far answers may differ between two machines
 REPEATS = 100                          # so often the right weights may be sent again without a word in the record
 LOOKS = 8                              # so many moments before the first payment, chosen by chance, show whether somebody else had paid miners by then
@@ -74,6 +76,7 @@ class Check:
         self.start, self.page = record.read("start.json") or {}, record.read("index.json") or {}
         self.replay = bool(self.start.get("replay")) and chain is None and not self.paid
         self.kept = getattr(sources, "kept", lambda name: True)                         # is there still a copy in the record?
+        self.replaced = set()                                                           # the nights whose satellite map is another one today
         self.uids, self.owner, self.votes = (functools.cache(getattr(chain, name, None) or (lambda block: None)) for name in ("uids", "owner_uid", "weights"))
 
     def say(self, ok, what):
@@ -367,9 +370,11 @@ class Check:
         reports = all(self.kept(n) for n in copies(night) if n.startswith("reports/"))
         i, j = _as_then(p, q)
         part = {k: slice(None) if self.replay or not old or not k.startswith("current") else slice(1) for k in p.inputs}
-        other = [k for k in p.inputs if not np.array_equal(p.inputs[k][i][:, part[k]], q.inputs[k][j][:, part[k]])]
-        replaced = other == ["satellite"] and not self.kept(f"satellite/{day:%Y%m%d}.npz") and _apart(q.inputs["satellite"][j], p.inputs["satellite"][i]) < SAME_MAP
+        other = {k for k in p.inputs if not np.array_equal(p.inputs[k][i][:, part[k]], q.inputs[k][j][:, part[k]])}
+        seen = lambda x, k: np.where(x.inputs["satellite_ok"][k][..., None] > 0, x.inputs["satellite"][k], np.nan)
+        replaced = set() < other <= {"satellite", "satellite_ok"} and not self.kept(f"satellite/{day:%Y%m%d}.npz") and _apart(seen(q, j), seen(p, i)) < SAME_MAP
         if replaced:
+            self.replaced.add(night)
             self.doubt(f"NOAA has replaced the satellite map of {day}, and the record no longer holds a copy of the old one")
         self.say((replaced or not other) and (not reports or len(i) == len(p) == len(q)), what)
         if not reports:
@@ -394,9 +399,11 @@ class Check:
             gap = _apart(a.values, b.values) if _axes(a) == _axes(b) else 1.0
         except SourceNotReady as e:
             return self.log(f"-     the satellite map cannot be compared now: {e}")
-        if self.say(gap < SAME_MAP, "the satellite map is the one NOAA publishes") and gap:
-            self.doubt("NOAA replaces its satellite maps after some days, so for older nights the copies in the record have to be believed",
-                       f"NOAA has replaced this satellite map since. The new one differs by {gap:.1%}")
+        if not 0 < gap < SAME_MAP:
+            return self.say(not gap, "the satellite map is the one NOAA publishes")
+        self.replaced.add(night)
+        self.doubt("NOAA replaces each satellite map once a day for about five days, so for older nights the copies in the record have to be believed",
+                   f"NOAA has replaced this satellite map since. The new one differs by {gap:.1%}")
 
     def _hole(self, night):
         """Did NOAA's list have a hole on that evening, when the job could wait no longer? The copy in the record says so."""
@@ -440,7 +447,25 @@ class Check:
 
     def _again(self, night, note, p, scores, hole):
         """Ask the night once more, with the public data as they are today. Whatever a validator has changed in its question, left out or hidden in it: no file
-        may do better with that than with what everybody can download."""
+        may do better with that than with what everybody can download.
+
+        When NOAA has replaced the satellite map, the honest old one moves the files as well. So it may move those on the line a little, and nothing else may.
+        A file that would have come in with the new map is only named: that may be bad luck, and anybody could lock one that is made for it. It would earn
+        nothing, and make an honest validator look like a liar."""
+        far, won, others, words = self._lead(night, note, p, scores)
+        fine, new = far < SAME_LEAD or hole, night in self.replaced
+        if not fine and new and won < MAP_LEAD:
+            fine = self._lead(night, note, p, scores, old_map=True)[0] < SAME_LEAD
+        self.say(fine, "every file keeps its lead when this night is asked again with the public data of today")
+        self.log(f"      {others} questions are others today, and no file that counts moves by more than {far:.2%} against another")
+        if far >= (SAME_LEAD if new else TOLD_LEAD):
+            self.doubt(words)
+
+    def _lead(self, night, note, p, scores, old_map=False):
+        """(how far one file gets ahead of another by the question of the validator, the same without those that only the data of today would let in,
+        how many questions are others today, the first one in words). With `old_map` every question keeps what it said about the satellite map.
+
+        A file counts if it was ever on the line or paid, or if with one of the two questions it does better than those on the line that were locked before it."""
         today = types.SimpleNamespace(track_reports=self.fresh.track_reports, wind=self.sources.wind,
                                       **{k: _either(getattr(self.fresh, k), getattr(self.sources, k)) for k in ("current", "satellite")})
         try:
@@ -448,6 +473,8 @@ class Check:
         except SourceNotReady:                                              # the maps are gone for good, the places are not
             q = p
         i, j = _as_then(p, q)
+        for k in ("satellite", "satellite_ok") if old_map else ():
+            q.inputs[k][j] = p.inputs[k][i]
         same = np.all([_rows(p.inputs[k][i], q.inputs[k][j]) for k in p.inputs], 0)
         i, j = i[same], j[same]
         new, maps = np.setdiff1d(np.arange(len(q)), j), {}
@@ -465,14 +492,17 @@ class Check:
         ours = loss(maps[YARDSTICK], xy)
         now = {k: float(np.nanmean(limited(loss(m, xy), ours)) - np.nanmean(ours)) for k, m in maps.items()}
         then = {k: scores[k]["score"] - scores[YARDSTICK]["score"] for k in now}
-        moved = {k: now[k] - then[k] for k in now}
-        friend, other = max(moved, key=moved.get), min(moved, key=moved.get)
-        far = moved[friend] - moved[other]
-        self.say(far < SAME_LEAD or hole, "every file keeps its lead when this night is asked again with the public data of today")
-        self.log(f"      {len(new)} questions are others today, and no file moves by more than {far:.2%} against another")
-        if far >= TOLD_LEAD:
-            self.doubt(f"on {night} {friend} did better with the question of the validator than with the public data of today: "
-                       f"{then[friend] - then[other]:+.1%} and {now[friend] - now[other]:+.1%} against {other}")
+        moved, verdicts = {k: now[k] - then[k] for k in now}, self.line()["verdicts"]
+        order = [e.key for e in in_order(self.record.locks()) if e.key in now]
+        line = {k for k, v in verdicts.items() if v["status"] in ("base", "champion")} | {k for r in self.rows for k, v in r["shares"].items() if v > 0}
+        good = lambda x, n: x[order[n]] < min((x[k] for k in order[:n] if k in line), default=np.inf)
+        won = [k for n, k in enumerate(order) if k in line or good(then, n)]
+        all_of_them = won + [k for n, k in enumerate(order) if k not in won and good(now, n)]
+        apart = lambda keys: max(moved[k] for k in keys) - min(moved[k] for k in keys)
+        friend, other = max(all_of_them, key=moved.get), min(all_of_them, key=moved.get)
+        return apart(all_of_them), apart(won), len(new), (
+            f"on {night} {friend} did better with the question of the validator than with the public data of today: "
+            f"{then[friend] - then[other]:+.1%} and {now[friend] - now[other]:+.1%} against {other}")
 
     def _locks(self, night):
         """Every lock that stood on the chain when the night began is in the record. Whether those in the record are right is said once, for all nights."""
@@ -773,10 +803,12 @@ def _sealed(entry):
 
 
 def _apart(a, b):
-    """How much two maps differ, as a part of how strong they are."""
-    if a.shape != b.shape or not np.array_equal(np.isfinite(a), np.isfinite(b)):
+    """How much two maps differ where both have a value, as a part of how strong they are. 0 only if they are the same, gaps included."""
+    if a.shape != b.shape or (np.isfinite(a) != np.isfinite(b)).mean() > SAME_GAPS:
         return 1.0
-    return float(np.sqrt(np.nanmean((a.astype(float) - b) ** 2) / max(np.nanmean(a.astype(float) ** 2), 1e-12)))
+    both = np.isfinite(a) & np.isfinite(b)
+    x, y = a[both].astype(float), b[both].astype(float)
+    return 0.0 if np.array_equal(a, b, equal_nan=True) else max(1e-9, float(np.sqrt(np.sum((x - y) ** 2) / max(np.sum(x ** 2), 1e-12))))
 
 
 def _same(a, b, by=1e-4):

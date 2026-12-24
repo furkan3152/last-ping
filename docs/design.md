@@ -193,7 +193,7 @@ the file of a rival. Now all 66 are noticed, and [a test](../tests/test_lies.py)
 | change an answer or a score afterwards | the fingerprint of all answers stands on the chain before anybody knows the truth, in a block with a time |
 | invent, move or leave out a buoy | every buoy of the night is fetched again from NOAA's list, in both directions |
 | write down a wrong place, a little is enough to help a friend | the places are compared one by one, and what the differences do to every file's lead is worked out |
-| ask with other winds or currents than the public ones, and tell a friend | the winds are always downloaded again. The currents are compared with HYCOM for as long as HYCOM keeps them, and the satellite map with NOAA's, the numbers as well as the place where the map begins |
+| ask with other winds or currents than the public ones, and tell a friend | the winds are always downloaded again. The currents are compared with HYCOM for as long as HYCOM keeps them. The satellite map is compared with NOAA's, on the same morning to the last digit, the place where it begins too |
 | hide a message for a friend's file in the question, in the last digits of a place or in the hours at which a buoy was not heard | every track is compared with NOAA's list to the last digit, gaps included |
 | leave out just the two buoys that speak against a friend | the whole night is asked again with the public data of today, and every file has to keep its lead |
 | call a rival's file too slow or broken, or a friend's slow file fast enough | the file is run again, on your computer, right after our strong formula. What counts as slow is a number of times as long as that formula, so it doesn't matter whose computer is faster. Between two and four times the check cannot be sure, because computers differ, and says so below its result |
@@ -217,19 +217,22 @@ the file of a rival. Now all 66 are noticed, and [a test](../tests/test_lies.py)
 - *A few buoys or places were not in NOAA's list yet, or NOAA has corrected them since.* That happens to honest validators too: on our second live night it was 5 buoys of 1,164. So up to 3% may be others. We tried what a liar
   could do with it: whoever knows where the buoys have gone and leaves out just the right ones moves the lead of a file by half a percent with 1% of the buoys, and by 1.4% with 3%. An exam asks for 2%. So the check asks the
   whole night again, with the public data as it is today. If that moves a file by 1% against another, it is called wrong. From half a percent on it is named.
+- *NOAA has replaced the satellite map since.* It does so once a day for about five days, and the old map is then nowhere but in the record. On 24 December the first new one differed by 24% from the one that we had asked with, and the maps of two
+  neighbouring days differ by a third. So a small change of our own would not show any more in the afternoon. The check asks the night again with the new map. If that moves a file on the line by 3% against
+  another, it is called wrong. From 1% on it is named. We gave six nights of the rehearsal a map that was off by as much as the one of 24 December, and by one and a half times as much: no file moved by more than 0.8% against another. In the
+  morning, before the map is replaced, it is compared to the last digit.
 - A file takes *between two and four times* as long as our strong formula, or it is too slow only on another kind of machine.
 - A file gives *other answers on another kind of machine*, because processors round differently. The record says which kind it was. On the same kind the difference is a lie.
 - Another name has paid miners before, or gives its weights beside this record to somebody else, or a payment was sent without a line in the record.
 
-Two things can be looked up only for some days. HYCOM deletes its forecasts after about nine days and keeps the first hour of each for years. NOAA replaces each satellite map
-after about four. The new map may differ from our copy by 30%. So far it was up to 10%, and the map of the next day differs by a third.
+HYCOM's currents can be looked up only for some days. It deletes its forecasts after about nine and keeps the first hour of each for years.
 
 Two things help against all this. A second validator fetches everything itself. And the miner can look into the public record on the same morning and see whether the file has arrived. So this gap closes only on the
 day on which somebody else validates too.
 
 **What it does not compare:** the lists of buoys that are silent or adrift, and the map of winds and currents that the page uses for a visitor's own track. Nobody is paid for these.
 
-[A job on GitHub](../.github/workflows/check.yml) is set up to do this check once a day, on a machine that is not ours. Our browser button does the part without the chain.
+[A job on GitHub](../.github/workflows/check.yml) is set up to do this check every morning, on a machine that is not ours. Our browser button does the part without the chain.
 
 **Where the rules have a gap that we know.** Only a step larger than a quarter would gain by being cut in two, because no day pays more than the
 whole pool. We would be glad to have that problem.
