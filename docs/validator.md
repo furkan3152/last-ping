@@ -18,10 +18,12 @@ If everything is in order, the last line says `everything matches`. Change one d
 For every night this recomputes, from the public record:
 
 1. the hash of the question
-2. the answers of every published file, by running it again. If the record says that a file was too slow or broken, that is tried as well
-3. the fingerprint of the question and all answers
-4. the scores
-5. what each file had earned, and the weights that follow from it
+2. whether everybody who was in the race was asked, with the file whose hash is sealed in the lock
+3. the answers of every published file, by running it again. If the record says that a file was too slow or broken, that is tried as well: too slow means slower than our strong
+   formula by a fixed factor, so your computer can judge it as well as ours
+4. the fingerprint of the question and all answers
+5. the scores
+6. what each file had earned, from every night that was finished by then, and the weights that follow from it
 
 That shows that the record fits itself. Two more checks show that it fits the world:
 
@@ -34,13 +36,16 @@ lastping verify all --chain              # all nights against the Bittensor chai
 
 | With | What is compared |
 |---|---|
-| `--rebuild` | The question is built again from the reports and the maps. The reports themselves are fetched again from NOAA, and every buoy is compared, in both directions: none invented, none left out, none moved. The same for the places after 24, 48 and 72 hours, and what a difference would do to the lead of each file. |
-| `--chain` | Every lock that stood on the chain at that midnight, with its time. The fingerprint, as it stood there before anybody could know the truth. The weights, as the chain held them after the very block of the payment. |
+| `--rebuild` | The question is built again from the reports and the maps. The reports themselves are fetched again from NOAA, and every buoy is compared, in both directions: was one invented, left out or moved? The same for the places after 24, 48 and 72 hours, and what a difference would do to the lead of each file. |
+| `--chain` | Every lock that stood on the chain at that midnight, with its time. Who was registered on that morning. The fingerprint, as it stood there before anybody could know the truth. The weights, as the chain held them after the very block of the payment, and that no others were sent afterwards. |
 
-NOAA lists the reports of the last 30 days, so `--rebuild` compares nights that are not older than three weeks. A few positions are corrected by NOAA later on. The command
-names every buoy that has moved and judges only by the effect on the scores.
+Old nights can be compared too: NOAA has an archive of these reports that goes back for years. It corrects a few positions later on. The command
+names every buoy that has moved. It lets up to 3% of them pass, as long as they move no file by more than 0.2% against the others, a tenth of what it takes to get in.
 
-GitHub does both checks for us [once a day](https://github.com/furkan3152/last-ping/actions/workflows/check.yml), on a machine that is not ours. You can also press
+**What nobody can check.** Two things are only the word of the validator: that a file was not at its address in time, and that a night was finished too late to be counted on a certain day.
+If a night has such a case, the command names it below its result. [Against which lies the check was tried](../tests/test_lies.py).
+
+A job on GitHub does both checks [once a day](https://github.com/furkan3152/last-ping/actions/workflows/check.yml), on a machine that is not ours. You can also press
 [one button on the page](https://furkan3152.github.io/last-ping/#check), and your own browser recomputes a night without installing anything.
 
 Differences are printed line by line. If you find one, please open an issue: it is the most useful thing you can do for us.
@@ -84,7 +89,7 @@ Each start is one pass over everything that is still missing:
 | Step | When | What is written |
 |---|---|---|
 | locks | from the first block after midnight UTC | `entries.json`, a copy of every locked file in `files/` |
-| ask | from 06:00 UTC | `nights/<date>/package.npz` |
+| ask | from 06:00 UTC, once NOAA's list covers the night | `nights/<date>/package.npz` |
 | answer | right after | `nights/<date>/maps/`, `night.json` with the fingerprint, the fingerprint on the chain |
 | learn | 30, 54 and 78 hours after midnight | `truth-24.npz`, `truth-48.npz`, `truth-72.npz` |
 | score | after the last truth | `scores.json` |
@@ -95,10 +100,10 @@ It can be stopped at any moment and started again at any time. Nothing is done t
 
 ### What you should know
 
-- Start it at least every 12 hours. Weights lapse after 5,000 blocks, about 16 hours.
+- Start it every six hours. Weights lapse after 5,000 blocks, about 16 hours. And NOAA's list grows in steps: when it does not cover the night yet, the job waits for its next start.
 - HYCOM deletes its forecasts after about nine days. The job keeps a small copy of what it used in `raw/`.
-- Files of strangers run in a separate process that gives up root, may not open any file or connection, and is stopped after 5
-  seconds of processor time or at 1 GB. They have 3 MB at most. This works on Linux. Do not run a validator on another system.
+- Files of strangers run in a separate process that gives up root, may not open any file or connection, and is stopped when it takes four times as long as our strong formula
+  or needs more than 1 GB. They have 3 MB at most. This works on Linux. Do not run a validator on another system.
 - A second validator that starts later needs the locks of the past, that is why it begins with a copy of the public record. A lock
   disappears from the chain when its owner writes a new one, the record keeps them all.
 - A miner may show its file to one validator and not to the other. Then your job takes the file from our public record, or from any other that you name with `--beside`. You

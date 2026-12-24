@@ -4,7 +4,7 @@ Trains one recipe again and again with other random numbers. All these files kno
 the file to beat, every other one is locked by an account of its own before the first night. Then the real scores of real nights
 decide, by our rules and by weaker ones.
 
-    python tools/luck.py --data training/*.npz --until 2026-11-21 --seeds 24
+    python tools/luck.py --data training/2026-*.npz --until 2026-11-21 --seeds 24
 """
 
 import argparse

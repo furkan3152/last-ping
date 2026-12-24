@@ -18,7 +18,7 @@ does, every night, and lets the buoys mark it.
 "Luckily, at this point, the buoy was still trackable", [writes the Met Office](https://www.metoffice.gov.uk/blog/2025/about-a-buoy-how-three-storms-and-a-missing-marine-buoy-sparked-a-technical-transformation).
 But "just as recovery efforts were being planned", the next storm came, "the buoy capsized, and all communications were lost". It washed ashore in
 Ireland seven weeks later. That is far longer than our maps reach. But in the twelve days before, while a ship could still have gone, the middle of our
-map was typically [17 km away from it a day later. Its last place was 34 km away](evidence.md#weather-buoys-that-tore-loose).
+map was typically [16 km away from it a day later. Its last place was 35 km away](evidence.md#weather-buoys-that-tore-loose).
 
 ## Customers
 
@@ -38,7 +38,7 @@ soon as possible.
 | | Uses the object's own track | Says how sure it is | Shows how good it was |
 |---|---|---|---|
 | Last speed and heading, carried on by hand. [Field teams of NOAA](https://sael-swfsc.github.io/adrift-field-methods/content/Field-Tracking.html) do it that way | yes | no | no |
-| Drift calculators: [SAROPS](https://www.metsci.com/wp-content/uploads/2019/08/Search-and-Rescue-Optimal-Planning-System.pdf) of the US Coast Guard, [Leeway](https://arxiv.org/pdf/1111.1102), the free [OpenDrift](https://opendrift.github.io/) | no, they start from the last place and a table of object types | yes | in studies |
+| Drift calculators: [SAROPS](https://www.metsci.com/wp-content/uploads/2019/08/Search-and-Rescue-Optimal-Planning-System.pdf) of the US Coast Guard, [Leeway](https://arxiv.org/pdf/1111.1102), the free [OpenDrift](https://opendrift.github.io/) | not by themselves, they start from the last place and a table of object types | yes | in studies |
 | Forecasts in the software of buoy makers, for example [Zunibal](https://zunibal.com/en/the-artificial-intelligence-solutions-that-will-revolutionize-the-fishing-sector/) and [Marine Instruments](https://www.marineinstruments.es/products/oceanographic-solution-for-efficient-and-sustainable-fishing/) | we could not find out | we could not find out | we found no published number |
 | **Last Ping** | yes | yes | every night, in public, for every object |
 
@@ -48,9 +48,10 @@ alone. What none of their pages mentions is how good the forecast is, or what ha
 That people pay for drift forecasts also shows the maker of OpenDrift: the Norwegian Meteorological Institute runs a
 [service](https://opendrift.github.io/services.html) with it for oil spills, search and rescue and drifting ships, for governments and companies only.
 
-**The free standard, on the same questions.** We ran OpenDrift on more than a thousand small drifting buoys a night, with the best settings and even with maps that were worked out only afterwards. After a day it misses by
-[15 km, and a ship would have to search 682 km²](evidence.md#against-opendrift). Carrying on the last speed misses by 10 km. The best file that we give away misses by 6 km and leaves 115 km². Nearly all of that comes from looking at the track, which every
-owner of a tracker has, and which the calculators do not ask for.
+**The free standard, on the same questions.** We ran OpenDrift on more than a thousand small drifting buoys a night, with the best settings. After a day it misses by
+[15 km, and a ship would have to search 673 km²](evidence.md#against-opendrift). A careful user who corrects it with the last day of the track gets down to 9.5 km and 287 km². The best file that we give away misses by 6 km and
+leaves 115 km². So most of the way comes from looking at the track, which every owner of a tracker has, and the rest from having learned how such things drift. A team with better maps of its own coast, and somebody
+who has the time to do all this by hand on the day of the loss, will come closer to us than the table says.
 
 ## How big is it, honestly
 

@@ -109,21 +109,22 @@
     <div class="spread">
       <div>
         <h3>What they can use today</h3>
-        <p>The free standard is a drift program called OpenDrift. It starts from the last place and lets wind and current push the object. It never asks how the object has moved until now, and that says more than any map. We put the same questions to both: eleven nights, more than a thousand buoys each.</p>
+        <p>The free standard is a drift program called OpenDrift. It starts from the last place and lets wind and current push the object. It does not ask how the object has moved until now, and that says more than any map. A careful user can correct it with the last day of the track, and that helps a lot. We put the same questions to all three: eleven nights, more than a thousand buoys each.</p>
       </div>
       <figure class="sizes">
-        <svg viewBox="0 0 380 180" role="img" aria-label="Area to search after 24 hours. OpenDrift: 682 square kilometres. Our free file: 115 square kilometres.">
-          <circle cx="86" cy="90" r="76" class="ring"/><path d="M86 14L166 28H180" class="leader"/><text x="186" y="33">OpenDrift, 682 km²</text>
-          <circle cx="86" cy="134.8" r="31.2" class="best"/><path d="M86 103.6H180" class="leader"/><text x="186" y="108.6" class="best">Our free file, 115 km²</text>
+        <svg viewBox="0 0 380 180" role="img" aria-label="Area to search after 24 hours. OpenDrift: 673 square kilometres. OpenDrift corrected with the track: 287 square kilometres. Our free file: 115 square kilometres.">
+          <circle cx="86" cy="90" r="76" class="ring"/><path d="M86 14L166 28H180" class="leader"/><text x="186" y="33">OpenDrift, 673 km²</text>
+          <circle cx="86" cy="116.4" r="49.6" class="ring"/><path d="M86 66.8H180" class="leader"/><text x="186" y="71.8">with the track, 287 km²</text>
+          <circle cx="86" cy="134.6" r="31.4" class="best"/><path d="M86 103.2H180" class="leader"/><text x="186" y="108.2" class="best">Our free file, 115 km²</text>
         </svg>
-        <figcaption>Typical area to search until the buoy is found, 24 hours after its last ping, drawn to scale. OpenDrift got the best settings and even the maps that were worked out only afterwards. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md#against-opendrift">How we compared</a></figcaption>
+        <figcaption>Typical area to search until the buoy is found, 24 hours after its last ping, drawn to scale. OpenDrift got the best settings and the better of two sets of maps. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md#against-opendrift">How we compared</a></figcaption>
       </figure>
     </div>
   </section>
 
   <section id="champions" aria-labelledby="champions-title">
     <h2 id="champions-title">Champions</h2>
-    <p class="wide">A new file must need at least 2% less sea than the best file before it, five nights in a row. Then that step is paid: the more sea it saves, the more it earns, and a quarter less sea earns everything. The pay for a step halves every 30 days, and the same step is never paid twice. Nobody lives on old work.</p>
+    <p class="wide">A new file must need at least 2% less sea than the best file before it, five nights in a row. Then that step is paid: the more sea it saves, the more it earns, and a quarter less sea earns everything. The pay for a step halves with every 30 days of pay, and the same step is never paid twice. Nobody lives on old work.</p>
     <div id="lines"></div>
   </section>
 
@@ -137,7 +138,7 @@
     <figure><canvas id="dots" role="img"></canvas><figcaption id="dots-text"></figcaption></figure></div>
   </section>
 
-  <section class="check" aria-labelledby="check-title">
+  <section id="check" class="check" aria-labelledby="check-title">
     <h2 id="check-title">Do not take our word for it</h2>
     <p class="wide">Every question, answer, truth and payment is published. Press the button, and your own device puts one whole night to the published files again, marks the answers and compares everything with the record.</p>
     <p><button type="button" id="check-run" class="main" hidden>Recompute a night here</button></p>

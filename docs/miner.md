@@ -12,10 +12,11 @@ your computer off.
   and not a promise: [what is it worth?](#what-is-it-worth)
 - **You know where you stand before you enter.** The exam runs on your own computer, with the same code and the same nights.
 - **There is room, and it is hard.** We played the newcomer ourselves. Small changes were not enough. One good idea was, after 48 seconds of
-  training on four ordinary cores. With all that we know we are now stuck ourselves: [the numbers](evidence.md#can-a-newcomer-get-in).
+  training on four ordinary cores. So was a larger network that got enough to learn from, with one command. We leave these steps to you: [the numbers](evidence.md#can-a-newcomer-get-in).
 - **Your step stays yours.** When somebody overtakes you, that miner is paid for what comes on top, and you keep the pay for your own part until
   it has faded.
-- **Nobody decides about you.** The sea says who was right, and everybody can compute your payment again.
+- **No jury.** The sea says who was right, and everybody can compute your payment again. If a validator calls your file too slow, anybody can time it.
+  One thing is only the validator's word: that your file was not at its address in time. So look into the [public record](https://github.com/furkan3152/last-ping-record) on the first morning.
 
 On the testnet the coins have no value. There you do it to be first on the line, or for the fun of beating the sea. The file is yours and stays good: when
 the subnet moves to the main network, the best file known on that day becomes the starting point for everybody, with the name of its maker.
@@ -40,7 +41,11 @@ graphics card software that nobody needs here.
 night your score, the score of the file you have to beat, and the difference in search area. At the end it says in how many windows of five
 nights you would have got in, and it warns you if your file has learned from later nights than the other one.
 
-This first file will not get in. It is one of those that we give to everybody.
+This first file will not get in. It is one of those that we give to everybody. This one would, as long as nobody stands on the line before you:
+
+```bash
+lastping train my.onnx --kind wind --size 384 --autumn --until 2026-11-21     # a larger network, and 59 MB more to learn from: two minutes on four cores
+```
 
 ## 2. Make it better
 
@@ -55,7 +60,7 @@ The kit makes everything that stands on the line unpaid:
 | `--kind wind --networks 5`, with four times the examples | five of them, averaged | 5% less than `wind` |
 
 The last one is the file to beat. For it we made examples for four start hours a day instead of one, straight from the public sources:
-`lastping dataset FIRST LAST more.npz --hours 0,6,12,18`, with two dates. NOAA lists buoy reports for the last 30 days only.
+`lastping dataset FIRST LAST more.npz --hours 0,6,12,18`, with two dates. The sources go back to 14 August 2024. Each night takes a few minutes of downloading and costs nothing.
 
 ### Try an idea of your own
 
@@ -83,8 +88,9 @@ You are free to do something entirely different. Only the file counts. Things th
 - buoys with and without a sea anchor. Their tracks give them away
 - tides, and the daily turn of the wind near a coast
 - **the forecast of the currents.** Every live night has it, for 12, 36 and 60 hours ahead. The training set does not, because nobody keeps old
-  forecasts. A file that learns from live nights can see what ours never saw
-- more seasons. The training set covers ten weeks
+  forecasts. Do not expect too much of it alone: with a perfect forecast one network needed 2.1% less sea
+- **more nights and a larger network, both at once.** `--autumn` adds the nights of October to December 2025, and `--size 384` makes the network larger. Neither of the two got in alone.
+  Together they did, without any idea. Joined to a good idea they saved 11.6%. None of our own files has used them
 
 Live nights become training material as soon as they are finished:
 `lastping dataset FIRST LAST new.npz --from-record https://furkan3152.github.io/last-ping-record`
@@ -120,6 +126,7 @@ The address must be https. The "raw" address of a file in a public GitHub reposi
 next day, and may go as soon as `lastping status` lists it: the public record keeps a copy.
 
 **Below 2%, do not lock.** The file becomes public and earns nothing, and somebody else can add the missing bit to it and take the whole step. `lastping exam` says so too.
+And `lastping lock` refuses a file that breaks a rule or takes too long.
 
 ## 4. The race
 
@@ -131,13 +138,14 @@ next day, and may go as soon as `lastping status` lists it: the public record ke
 | later | not yet? It stays in the race. Every new night the last five count again |
 
 What stands on the chain at midnight UTC counts for the coming night. If you write two locks on one day, only the later one takes part. Your newest
-three files stay in the race. A night on which your file gives no valid answer starts your row again, and after five of those in a row the file is out.
+three files stay in the race. A night on which your file gives no valid answer starts your row again, and after five of those in a row the file is out. If your file would have been
+in without that night, it keeps its place: a copy cannot overtake it while you wait.
 
 `lastping status` shows how everybody stands. The same is on the [page](https://furkan3152.github.io/last-ping/#champions).
 
 ## 5. What you earn
 
-The pool is the miners' part of what the subnet pays out. A step is paid by its size, and its pay halves every 30 days:
+The pool is the miners' part of what the subnet pays out. A step is paid by its size, and its pay halves with every 30 days of pay:
 
 | You need less sea by | 2% | 5% | 10% | 15% | 20% | 25% |
 |---|--:|--:|--:|--:|--:|--:|
@@ -148,8 +156,8 @@ The pool is the miners' part of what the subnet pays out. A step is paid by its 
 It depends only on what the file still saves. It does not depend on how many others there are. If the pool is not enough for everybody, all are
 cut by the same factor. Why the pay fades: [a place on the line is a patent, not a pension](design.md#a-place-on-the-line-is-a-patent-not-a-pension).
 
-One stretch of progress is paid once. If the line has already been ten percent ahead and has fallen back, whoever brings it there again gets what is left on the old
-clock, not a new one. `lastping status` says how far the line has ever been paid.
+One stretch of progress is paid once. If the line has already been ten percent ahead for a while and has fallen back, whoever brings it there again gets what is left of that pay,
+and it does not begin anew. `lastping status` says how far the line has ever been paid.
 
 ### What is it worth?
 
@@ -172,7 +180,7 @@ One ONNX file. `lastping exam` checks all of this.
 |---|---|
 | size | 3 MB, everything inside the file |
 | operators | standard ONNX only |
-| time | 5 seconds of processor time for all questions of a night. Stay below 3 on your own computer, the validator's may be slower |
+| time | four times as long as our strong formula needs for the same questions on the same machine, about 5 seconds on a small server. `lastping exam` measures both. Stay below twice: up to there nobody can call your file too slow without being noticed |
 | memory | 1 GB |
 | output | one, called `maps`, shape `[1, 3, k, 6]` with `k` up to 5 |
 

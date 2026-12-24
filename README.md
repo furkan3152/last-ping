@@ -27,7 +27,7 @@ graphics card.
 A storm tears a weather buoy off its anchor. A fishing raft drifts on with a satellite buoy that has stopped answering. A diving robot loses its
 link. Somebody has to sail out and get it, and needs a day or two to be there. Where will it be by then?
 
-This is not a rare case. On 23 December 2026 the US National Data Buoy Center listed seven of its anchored buoys as adrift, with
+On 23 December 2026 the US National Data Buoy Center listed seven of its anchored buoys as adrift, with
 their transmitters still working. Its list says where they were in the last hours. Last Ping draws every night where they will be in one, two and three days,
 and then lets the buoys mark the map. **[Look at them](https://furkan3152.github.io/last-ping/#silent).**
 
@@ -50,10 +50,10 @@ model file that anybody can download and use when something of theirs goes silen
    the chain before anybody can know the truth.
 4. **Score.** The buoys never really stopped. Where they turn up says how much sea each file would have needed.
 5. **Pay.** A file is paid for its step: how much less sea it needs than the best file before it. It takes 2% to get in, over five
-   nights, and a quarter less earns everything there is. The pay for a step halves every 30 days, and the same stretch of progress is never paid
+   nights, and a quarter less earns everything there is. The pay for a step halves with every 30 days of pay, and no stretch of progress is ever paid
    twice. What nobody has earned is burned.
 
-There is no server to keep online and no graphics card to rent. A miner is a file. A copy of it earns nothing.
+There is no server to keep online and no graphics card to rent. A miner is a file. While that file is in the race, a copy of it earns nothing.
 
 Three words that come back in all our texts. **Less sea**: the area a ship has to search until the object is found is smaller. **The line**: the files that got
 in, in the order in which they were locked. **The pool**: the miners' part of what the subnet pays out, 41% of it.
@@ -66,26 +66,27 @@ older nights. These are the 11 nights that all files have answered, 1,221 buoys 
 | | miss after 24 h | sea to search, 24 h | 48 h | 72 h | part of the pool at the end |
 |---|--:|--:|--:|--:|--:|
 | It stayed where it was | 16.5 km | | | | |
-| [OpenDrift](https://opendrift.github.io/), the free drift program, with winds and currents that were only known afterwards | 14.7 km | 682 km² | 2,285 km² | 4,476 km² | |
+| [OpenDrift](https://opendrift.github.io/), the free drift program, as it is | 14.6 km | 673 km² | 2,228 km² | 4,390 km² | |
 | It kept yesterday's speed | 10.1 km | | | | |
+| OpenDrift, corrected by its user with the last day of the track | 9.5 km | 287 km² | 1,332 km² | 3,353 km² | |
 | Plain formula | 7.7 km | 188 km² | 819 km² | 1,926 km² | unpaid |
 | Starter network, given to every miner | 6.9 km | 151 km² | 628 km² | 1,537 km² | unpaid |
 | Strongest formula we could build | 6.2 km | 119 km² | 546 km² | 1,363 km² | unpaid |
-| Past winds: learns how much this object catches the wind | 6.2 km | 121 km² | 535 km² | 1,338 km² | 8.1% |
-| Five networks, four times the examples | 6.0 km | 115 km² | 510 km² | 1,258 km² | 12.6% |
+| Past winds: learns how much this object catches the wind | 6.2 km | 121 km² | 535 km² | 1,338 km² | 8.2% |
+| Five networks, four times the examples | 6.0 km | 115 km² | 510 km² | 1,258 km² | 12.7% |
 | Currents around: also asks how the current changes nearby | 5.9 km | 108 km² | 461 km² | 1,115 km² | 29.7% |
 | Five cheats, from an exact copy to an average of published files | | | | | 0 |
 
-The other 49.6% would have been burned. Each of the three paid files beat the one before it on every single night. All files are ours, and this was a
-replay without a chain. OpenDrift has no place for the track of the last days, and that is most of the difference: how a thing moved yesterday says more than
-the maps do. How all this was done, and how to repeat it: [docs/evidence.md](docs/evidence.md).
+The other 49.5% would have been burned. By the score that decides about pay, each of the three paid files beat the one before it on every single night. All files are ours, and this was a
+replay without a chain. OpenDrift got its best settings and the better of two sets of maps. It does not ask how a thing moved yesterday, and that says more than the maps do: with it, OpenDrift needs less than half of
+the sea, and the best file that we give away again less than half of that. How all this was done, and how to repeat it: [docs/evidence.md](docs/evidence.md).
 
 ## For the judges
 
 | Criterion | In one sentence | Look at |
 |---|---|---|
-| Incentive mechanism | Pays once for each stretch of search area that nobody removed before, and less from month to month. In our tests copies, crowds of accounts and lucky files earned nothing. One attack of our own did get through on 24 December. We show it, and how the hole was closed. | [design](docs/design.md), [which rule stops what](docs/evidence.md#which-rule-stops-what), [luck](docs/evidence.md#luck) |
-| Technical implementation | A nightly job that can be stopped and started at any moment, model files in a process that can open nothing, and one command that recomputes a night and compares locks, fingerprint and weights with the chain. | [validator.py](src/lastping/validator.py), [check.py](src/lastping/check.py), [runner.py](src/lastping/runner.py), [tests](tests) |
+| Incentive mechanism | Pays once for each stretch of search area that nobody removed before, and less from month to month. In our tests copies, crowds of accounts and lucky files earned nothing. Three attacks of our own did get through on 24 December. We show them, and how each hole was closed. | [design](docs/design.md), [which rule stops what](docs/evidence.md#which-rule-stops-what), [luck](docs/evidence.md#luck) |
+| Technical implementation | A nightly job that can be stopped and started at any moment, model files in a process that can open nothing, and one command that recomputes a night and compares locks, fingerprint and weights with the chain. It notices all 13 lies that we could think of for a validator, and names the two things that it cannot check. | [validator.py](src/lastping/validator.py), [check.py](src/lastping/check.py), [runner.py](src/lastping/runner.py), [a validator that lies](docs/evidence.md#a-validator-that-lies), [tests](tests) |
 | Market | Weather services, tuna fleets and robot teams lose things that are worth a ship. The first market is small, and we say how small. The same exam could ask for ships that go dark, which is a big market, but that is only a plan. | [business](docs/business.md#how-big-is-it-honestly), [weather buoys that tore loose](docs/evidence.md#weather-buoys-that-tore-loose) |
 | Fit with Bittensor | One scarce thing, an honest map, made by open competition. The truth comes from NOAA's public list, so a validator that invents one can be caught by anybody. | [why a subnet](docs/design.md#why-a-subnet) |
 | Scale and staying power | The questions renew themselves for free, a night costs less than half a minute of one processor core, and if progress stops, so does the pay of the miners. | [costs](docs/design.md#costs) |
@@ -100,16 +101,17 @@ the maps do. How all this was done, and how to repeat it: [docs/evidence.md](doc
 | We did not make up the questions | `lastping verify 2026-12-23 --rebuild` ([how](docs/validator.md)) | every buoy and every map compared with NOAA and HYCOM |
 | Cheats earn nothing | `python tools/cheats.py` | 0.0% to the cheats under our rules, and what they would get under others |
 | Two validators that download for themselves pay the same | `python tools/rehearsal.py --joins` ([how](docs/evidence.md#repeat-it)) | no payment more than 0.03% of the pool apart |
-| One liar among four validators moves nothing, and one that copies is seen | `python tools/private_chain.py` ([needs Docker](docs/evidence.md#repeat-it)) | trust 0.00 for the liar, somebody else's fingerprint for the copier |
-| We compared with the free program of today | `python tools/against_opendrift.py` | OpenDrift with its best settings, and our files, on the same questions |
-| A newcomer can start tonight | `lastping train my.onnx --kind wind --until 2026-11-21` and `lastping exam my.onnx` | a file of your own, and how far it is from getting in |
+| A validator that lies is noticed | `pytest tests/test_lies.py` | 13 lies, each one noticed |
+| One liar among four validators moves nothing | `python tools/private_chain.py` ([needs Docker](docs/evidence.md#repeat-it)) | trust 0.00 for the liar |
+| We compared with the free program of today | `python tools/against_opendrift.py` | OpenDrift with its best settings, with and without the track, and our files, on the same questions |
+| A newcomer can win | `lastping train my.onnx --kind wind --size 384 --autumn --until 2026-11-21`, then `lastping exam my.onnx` | after two minutes of training on four cores a file of your own that beats the best one we give away, in ten exams of ten |
 
 ## What people use today
 
 | | Uses the object's own track | Says how sure it is | Shows every day how good it was |
 |---|---|---|---|
 | Last speed and heading, carried on by hand | yes | no | no |
-| Drift calculators, for example SAROPS and OpenDrift | no, only the last place and a table of object types | yes | no |
+| Drift calculators, for example SAROPS and OpenDrift | not by themselves, they start from the last place and a table of object types | yes | no |
 | Forecasts in the software of buoy makers | we could not find out | we could not find out | no |
 | **Last Ping** | yes | yes | yes, in public |
 
@@ -118,7 +120,7 @@ Sources, customers, prices and what could prove us wrong: [docs/business.md](doc
 ## Take part
 
 - **Beat the best file:** [docs/miner.md](docs/miner.md). Three commands to a trained and examined file, on a laptop. Small changes are not enough to
-  get in, one good idea is: [we played the newcomer](docs/evidence.md#can-a-newcomer-get-in).
+  get in. What is, we tried ourselves, and left it open: [we played the newcomer](docs/evidence.md#can-a-newcomer-get-in).
 - **Check us, or validate beside us:** [docs/validator.md](docs/validator.md).
 - **Find something of yours:** open the [page](https://furkan3152.github.io/last-ping/#silent) and drop a CSV or GPX file, or type
   `lastping find track.csv`. The model runs on your side and the track stays with you.
@@ -129,7 +131,7 @@ Sources, customers, prices and what could prove us wrong: [docs/business.md](doc
   without a chain. The number of the subnet will stand here.
 - No miner from outside yet, and one validator, ours. The record is made so that anybody can check it or run a second one.
 - No customer yet. [docs/business.md](docs/business.md) is a plan.
-- Tested on drifting buoys and on [four large weather buoys](docs/evidence.md#weather-buoys-that-tore-loose). Boats and people drift differently, and there is
+- Tested on drifting buoys and on [five large weather buoys](docs/evidence.md#weather-buoys-that-tore-loose). Boats and people drift differently, and there is
   no proof here that it works for them. This is a research tool, not a rescue order.
 
 ## Disclosure

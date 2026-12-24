@@ -33,7 +33,7 @@ import cheats
 
 # name of the file: (kind of network, seeds, also with the questions of 06, 12 and 18 o'clock)
 TRAIN_UNTIL, FIRST, LAST = np.datetime64("2026-11-21"), dt.date(2026, 11, 25), dt.date(2026, 12, 23)
-JOINS = dt.date(2026, 12, 2)         # NOAA lists reports for 30 days, and a track looks back over six of them
+JOINS = dt.date(2026, 12, 2)         # the second validator starts a week later, as a real one would
 BASES = {"starter": ("starter", [0], False), "plain": ("plain", [0], False), "strong": ("strong", [0], False)}
 RECIPES = {"wind": ("wind", [0], False), "wind-seed": ("wind", [1], False), "wind-five": ("wind", [0, 1, 2, 3, 4], True),
            "around": None}           # joins the kit once our own file is locked on the chain. Until then: put the file there, or do without

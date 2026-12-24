@@ -1,6 +1,6 @@
 """Doubts a scientist would raise, answered with the published training set.
 
-    python tools/checks.py --data training/*.npz --anchor training/anchor.csv
+    python tools/checks.py --data training/2026-*.npz --anchor training/anchor.csv
 
 All files learn from nights up to 21 November and are examined from 25 November on, on the same questions.
 """
