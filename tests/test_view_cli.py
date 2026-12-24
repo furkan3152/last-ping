@@ -12,7 +12,7 @@ import pytest
 from test_runner import simple
 from test_validator import FIRST, N, Ocean, quiet, when
 
-from lastping import check, cli, sources, validator
+from lastping import check, cli, config, sources, validator
 from lastping.cli import main
 from lastping.kit.dataset import Dataset
 from lastping.record import Record
@@ -528,8 +528,9 @@ def test_a_kill_while_writing_never_leaves_half_a_file(published, tmp_path, monk
     assert path.exists()
 
 
-def test_verify_names_the_nights_that_do_not_count(published, tmp_path, capsys):
+def test_verify_names_the_nights_that_do_not_count(published, tmp_path, capsys, monkeypatch):
     """And before there is a subnet, the daily check says that there is nothing on a chain to compare."""
+    monkeypatch.setattr(config, "NETUID", None)
     other = Record(shutil.copytree(published[0].root, tmp_path / "copy"))
     other.write(f"nights/{FIRST}/night.json", {"night": str(FIRST), "valid": False, "note": "it could not be asked in time"})
     (other.root / f"nights/{FIRST}/scores.json").unlink()
