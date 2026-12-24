@@ -270,3 +270,17 @@ def test_an_own_idea_is_one_small_class(tmp_path):
     assert np.allclose(got[:, :, :2, 1:5], want[..., 1:5], atol=1e-2)
     with pytest.raises(ValueError, match="network"):
         train("strong", d, idea=Downstream())
+
+
+def test_networks_with_an_own_idea_look_at_the_sea_once(tmp_path):
+    """The heads are small, the features are not. Computed again for every network, they cost a miner most of the five seconds."""
+    import onnx
+
+    from lastping.kit.net import Head, Model
+
+    idea = Downstream()
+    steps = []
+    for n in (1, 3):
+        export([Model("wind", Head("wind", 84, 43), idea).eval() for _ in range(n)], tmp_path / f"{n}.onnx")
+        steps.append(len(onnx.load(tmp_path / f"{n}.onnx").graph.node))
+    assert steps[1] - steps[0] < 2 * 60                                         # two more heads, not two more looks at the sea

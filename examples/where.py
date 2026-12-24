@@ -1,6 +1,6 @@
 """An own idea for the network, in one small class: tell it where on Earth it is.
 
-    lastping train my.onnx --kind wind --idea examples/where.py --until 2026-12-05
+    lastping train my.onnx --kind wind --idea examples/where.py --until 2026-11-21
     lastping exam my.onnx
 
 `f` holds the features we publish. Every input of the exam (docs/miner.md) comes by its own name, here `place`. Give back

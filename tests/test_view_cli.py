@@ -131,6 +131,9 @@ def test_one_command_trains_a_file(tmp_path, capsys):
     assert "300 questions from 1 nights, the last one 2026-12-01" in capsys.readouterr().out
     maps = validator.predict(out, {k: v[:3] for k, v in x.items()}).maps
     assert np.allclose(maps[..., 0], [0.5, 0.5, 0, 0, 0]) and np.abs(maps[:, 2, 0, 1:3] - [36, 15]).max() < 25
+    from lastping.cli import _learned_until
+
+    assert _learned_until(out) == "2026-12-01"
 
 
 def test_an_own_idea_ends_up_in_the_file(tmp_path):
@@ -246,6 +249,32 @@ def test_an_exam_on_rehearsal_nights_uses_the_file_that_has_to_be_beaten_today(p
     assert main(["exam", str(good), "--record", "https://example.org"]) == 0
     said = capsys.readouterr().out
     assert "using the rehearsal nights" in said and "against the file to beat (plain): -" in said
+
+
+def test_a_home_exam_says_when_it_is_too_easy(published, tmp_path, monkeypatch, capsys):
+    """A file that has learned from later nights than the file to beat, or from the exam itself, looks better than it is."""
+    import onnx
+
+    record, folder = published
+    good = simple(folder / "mine.onnx", (1, 12, 0, 24, 24, 0))
+
+    def said(until, where=record):
+        m = onnx.load(good)
+        del m.metadata_props[:]
+        if until:
+            onnx.helper.set_model_props(m, {"learned_until": until})
+        onnx.save(m, tmp_path / "file.onnx")
+        assert main(["exam", str(tmp_path / "file.onnx"), "--record", str(where.root)]) == 0
+        return capsys.readouterr().out
+
+    edge = str(FIRST - dt.timedelta(days=4))                                   # what is asked on the first night comes true three days later
+    assert f"no night after {edge}" in said(None)
+    assert f"Compare with --until {edge}" in said(str(FIRST - dt.timedelta(days=3)))
+    assert "Compare with" not in said(edge) and "no night after" not in said(edge)
+    old = Record(shutil.copytree(record.root, tmp_path / "old"))               # in the rehearsal all files had learned from the same nights
+    old.write("start.json", {"first_night": str(FIRST), "replay": True, "trained_until": "2026-11-21"})
+    assert "Compare with --until 2026-11-21" in said("2026-11-22", old)
+    assert "Compare with" not in said("2026-11-21", old)
 
 
 def test_an_exam_leaves_out_nights_that_the_file_to_beat_has_not_seen(published, monkeypatch, capsys):

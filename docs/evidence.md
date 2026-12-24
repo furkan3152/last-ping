@@ -156,7 +156,7 @@ silent, and a few come back. The service watches for them every night: a buoy th
 file and with nothing that was known only later. If it is heard again within three days, the map is marked.
 
 From 25 November to 21 December 44 buoys went silent for a day or longer. Six of them were heard again within three days, typically after 46 hours
-and 57 km away from the last ping.
+and 57 km away from the last ping. (The list on the page ends one night earlier: 41 and 5.)
 
 | | inside the 90% area | typical miss | typical area until found |
 |---|--:|--:|--:|
@@ -204,21 +204,32 @@ Four buoys are few. `tools/adrift.py` repeats the table.
 
 ## Can a newcomer get in?
 
-The best file that we give away stands on the line unpaid. Whoever wants to be paid has to need 2% less sea than that file. Is there room? We
-played a newcomer who has only what the [miner guide](miner.md) offers: the training set, the kit and one small class for own ideas. All of it was
-trained without the last 18 nights and examined on the last 14 finished ones.
+The best file that we give away stands on the line unpaid. Whoever wants to be paid has to need 2% less sea than that file. Is there room, and for
+whom? We played a newcomer who has only what the [miner guide](miner.md) offers: the public training set, the kit, one small class for an own idea,
+four processor cores and no graphics card. The newcomer's files learned from exactly the same nights as the file to beat, up to 21 November. They were
+examined on the last 14 finished nights. That makes ten different exams of five nights.
 
-| What the newcomer does | Training on four cores | Search area against the file to beat | Gets in |
+| What the newcomer does | Training | Search area against the file to beat | Exams passed |
 |---|--:|--:|--:|
-| `lastping train --kind wind`, no idea | a minute | +2.7% | no |
-| the same with [examples/where.py](../examples/where.py), eight lines | a minute | +1.6% | no |
-| the same with a second idea of that size, about the last hours and the days ahead | a minute | +1.0% | no |
-| both ideas | 82 seconds | +0.1% | no |
-| both ideas, five networks | 5½ minutes | **-3.0%** | in every one of the 10 windows that we could check |
-| an idea that brought nothing: where the coast is | a minute | +3.0% | no |
+| nothing of its own, `lastping train --kind wind` | 42 s | +4.6% | 0 of 10 |
+| a small idea: where on Earth it is, [examples/where.py](../examples/where.py) | 45 s | +4.1% | 0 of 10 |
+| a second small idea | 53 s | +3.1% | 0 of 10 |
+| both small ideas | 58 s | +2.5% | 0 of 10 |
+| both small ideas, five networks | 154 s | -1.0% | 0 of 10 |
+| **a good idea**: how the current changes around the object | 48 s | **-2.7%** | 7 of 10 |
+| the good idea, five networks | 163 s | **-6.1%** | 10 of 10 |
+| all three ideas, five networks, four times as many examples | | **-10.3%** | 10 of 10 |
 
-So there is room, without a graphics card and without special knowledge. Two honest remarks. We thought of these ideas ourselves and tried them on
-the same 14 nights; a stranger has to find them. And as soon as one miner stands on the line, the next one has to be better than that one.
+Turning a knob is not enough, and that is how it should be. One good idea is enough, on a laptop, in less than a minute.
+
+- We had these ideas ourselves and tried them on these very nights. A stranger has to find an own one.
+- The good idea is the one in our file "Currents around" from the rehearsal. We enter it under our own label and publish it on that day. From then on it
+  is part of the bar, and everybody can start from it.
+- **We are stuck ourselves.** Everything that we know, all three ideas together, came only 0.9% further than "Currents around". To get in behind it, a
+  file needs 2%. So the next step has to come from somebody else.
+
+Our first version of this table was too friendly: the newcomer had learned from two more weeks than the file to beat. Since then
+`lastping exam` warns when a comparison is unfair in this way.
 
 ## A tracker that reports rarely
 

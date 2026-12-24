@@ -137,21 +137,22 @@ class Average(nn.Module):
     def __init__(self, models):
         super().__init__()
         self.models = nn.ModuleList(models)
+        first = {}                                    # networks that look at the same things share the look
+        self.look = [first.setdefault((m.features.wind, id(m.features.idea)), i) for i, m in enumerate(models)]
 
     def forward(self, track, track_ok, wind, current, current_ok, satellite, satellite_ok, place):
         x = dict(zip(INPUTS, (track, track_ok, wind, current, current_ok, satellite, satellite_ok, place)))
         shared, maps = {}, []
-        for m in self.models:
-            key = m.features.wind, id(m.features.idea)
-            if key not in shared:
-                shared[key] = m.features(**x)
-            maps.append(to_map(m.head(shared[key]), shared[key]))
+        for m, i in zip(self.models, self.look):
+            if i not in shared:
+                shared[i] = m.features(**x)
+            maps.append(to_map(m.head(shared[i]), shared[i]))
         maps = torch.cat(maps, 2)
         return torch.cat([maps[..., :1] / len(self.models), maps[..., 1:]], -1)
 
 
-def export(models, path):
-    """Write one self-contained ONNX file that answers one case at a time."""
+def export(models, path, until=None):
+    """Write one self-contained ONNX file that answers one case at a time. It carries a note of the last night it has learned from."""
     import logging
 
     import onnx
@@ -167,6 +168,8 @@ def export(models, path):
     for node in m.graph.node:                    # names of files and lines on this computer
         del node.metadata_props[:]
         node.doc_string = ""
+    if until is not None:
+        onnx.helper.set_model_props(m, {"learned_until": str(until)})
     onnx.checker.check_model(m)
     with open(path, "wb") as f:
         f.write(m.SerializeToString())

@@ -180,7 +180,8 @@ protection is that every single weight can be recomputed by anybody.
 
 ## Costs
 
-We measured a full night, started from an empty folder: COST. Each further file adds one to two seconds. There is no graphics card anywhere:
+We measured a full night with five files, started from an empty folder: three and a half minutes, most of it waiting for 100 MB of downloads,
+25 seconds of one processor core and 360 MB of memory. Each further file adds one to two seconds. There is no graphics card anywhere:
 the files of the rehearsal were trained on four ordinary cores within minutes.
 
 The data is free and public: buoys from NOAA OSMC, wind from NOAA GFS, satellite currents from NOAA AOML, ocean currents from HYCOM.

@@ -45,7 +45,7 @@ def main(argv=None):
         (["--kind"], {"default": "starter", "choices": ["starter", "wind", "plain", "strong"]}),
         (["--networks"], {"type": int, "default": 1, "help": "average so many networks, each from another random start"}),
         (["--idea"], {"type": pathlib.Path, "help": "Python file with a class Idea: what your network should know as well (examples/where.py)"}),
-        (["--seed"], {"type": int, "default": 0}), (["--until"], {"help": "last night to learn from, for example 2026-12-05"}))
+        (["--seed"], {"type": int, "default": 0}), (["--until"], {"help": "last night to learn from, for example 2026-11-21"}))
     add("dataset", dataset, "make a training set from the public sources, or from the finished nights of a record",
         (["first"], {"help": "first night, 2026-12-01"}), (["last"], {"help": "last night"}), (["out"], {}),
         (["--from-record"], {"metavar": "RECORD", "help": "take the nights of this record, no other download is needed"}),
@@ -143,6 +143,21 @@ def _to_beat(live, record):
     return twins.get(today, x["best"])
 
 
+def _learned_until(path):
+    """The last night a file has learned from. Only files of this kit tell it."""
+    import onnxruntime
+
+    return onnxruntime.InferenceSession(str(path), providers=["CPUExecutionProvider"]).get_modelmeta().custom_metadata_map.get("learned_until")
+
+
+def _may_know(record, nights):
+    """The last night a file may have learned from, so that its home exam says something about the real one."""
+    start = record.read("start.json") or {}
+    if start.get("replay"):
+        return start["trained_until"]                                       # all files of the rehearsal had learned from the same nights
+    return str(nights[0] - dt.timedelta(days=HORIZONS[-1] // 24 + 1))
+
+
 def exam(a):
     from .record import open_record
     from .runner import BadModel, predict
@@ -176,6 +191,11 @@ def exam(a):
     if ratio:
         got = sum(r <= 1 - MARGIN for r in ratio)
         print(f"to get in, a file needs {-MARGIN:+.0%} or better over {EXAM_DAYS} nights in a row: true for {got} of these {len(ratio)} windows")
+    knows, fair = _learned_until(a.file), _may_know(record, nights)
+    if knows is None:
+        print(f"this counts only if your file has learned from no night after {fair}")
+    elif knows > fair:
+        print(f"too easy: your file has learned from nights up to {knows}. Compare with --until {fair}, and learn from all nights again before you lock")
 
 
 def _local(where):
@@ -203,7 +223,7 @@ def train(a):
         d = d.pick(d.night <= np.datetime64(a.until))
     print(f"{len(d)} questions from {len(np.unique(d.night))} nights, the last one {d.night.max()}")
     idea = runpy.run_path(str(a.idea))["Idea"]() if a.idea else None
-    export(learn(a.kind, d, range(a.seed, a.seed + a.networks), log=print, idea=idea), a.out)
+    export(learn(a.kind, d, range(a.seed, a.seed + a.networks), log=print, idea=idea), a.out, d.night.max())
     print(f"written: {a.out}. Next: lastping exam {a.out}")
 
 
