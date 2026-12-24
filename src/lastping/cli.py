@@ -74,6 +74,7 @@ def main(argv=None):
         (["--beside"], {"nargs": "+", "default": [RECORD_URL], "metavar": "RECORD",
                         "help": "records of other validators, for a file that its miner gave to them and not to us"}),
         (["--unsigned"], {"action": "store_true", "help": "ask, answer and score, but sign nothing, so that the record can be published first"}),
+        (["--exam-only"], {"action": "store_true", "help": "no maps for silent buoys and for visitors of a page, only the exam"}),
         (["--every"], {"type": float, "help": "repeat after so many hours"}))
     a = p.parse_args(argv)
     try:
@@ -447,7 +448,7 @@ def run(a):
             votes = chain and board(chain, record)
         except Exception as e:
             log(f"table of the validators: {type(e).__name__}: {e}")
-        publish(record, sources, a.network if chain else None, chain and chain.netuid, log=log, votes=votes)
+        publish(record, None if a.exam_only else sources, a.network if chain else None, chain and chain.netuid, log=log, votes=votes)
         record.tidy(now)
         return 1 if line["trouble"] else 0
 

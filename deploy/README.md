@@ -33,6 +33,12 @@ docker logs last-ping
 
 Then steps 3 and 4 from above. A second validator registers the printed address with its own coldkey instead of opening a subnet.
 
+| Variable | What it does |
+|---|---|
+| `VALIDATOR=second` | another hotkey out of the same secret, for a second validator of the same owner |
+| `RECORD_BRANCH=second` | keeps the record in this branch. It has to exist: start it as a copy of the record that you want to go on with |
+| `JOB_OPTIONS=--exam-only` | only the exam, without the maps for silent buoys and for visitors of a page |
+
 ## If something goes wrong
 
 - **A run failed.** The next one does what is missing. Nothing has to be repaired by hand.

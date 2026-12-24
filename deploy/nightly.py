@@ -31,9 +31,14 @@ def part(name):
     return hashlib.blake2b(secret.encode(), person=name, digest_size=32).digest()
 
 
+def hotkey():
+    """The key that signs. A second validator can live from the same secret under a name of its own, VALIDATOR."""
+    name = os.environ.get("VALIDATOR")
+    return Keypair.create_from_seed(part(f"hotkey-{name}".encode() if name else b"hotkey"))
+
+
 def write_keys():
-    hotkey = Keypair.create_from_seed(part(b"hotkey"))
-    bt.Wallet(name="validator", hotkey="default").hotkey_file.set_keypair(hotkey, encrypt=False, overwrite=True)
+    bt.Wallet(name="validator", hotkey="default").hotkey_file.set_keypair(hotkey(), encrypt=False, overwrite=True)
     key = Ed25519PrivateKey.from_private_bytes(part(b"record"))
     folder = pathlib.Path.home() / ".ssh"
     folder.mkdir(mode=0o700, exist_ok=True)
@@ -42,7 +47,7 @@ def write_keys():
     file.touch(mode=0o600)
     file.write_bytes(key.private_bytes(form.Encoding.PEM, form.PrivateFormat.OpenSSH, form.NoEncryption()))
     public = key.public_key().public_bytes(form.Encoding.OpenSSH, form.PublicFormat.OpenSSH).decode()
-    print(f"hotkey of this validator: {hotkey.ss58_address}\nkey that must be allowed to write to the record: {public} last-ping", flush=True)
+    print(f"hotkey of this validator: {hotkey().ss58_address}\nkey that must be allowed to write to the record: {public} last-ping", flush=True)
 
 
 def git(*words, tries=1, at=None, quiet=False):
@@ -88,7 +93,8 @@ def ready():
     new = RECORD.with_name(RECORD.name + ".new")                # takes the place of the old one only when it is complete
     shutil.rmtree(new, ignore_errors=True)
     new.mkdir(parents=True)                                     # only what the job reads, not the history
-    git("clone", "--quiet", "--depth", "1", "--filter=blob:none", "--sparse", os.environ["RECORD_REPO"], ".", tries=4, at=new)
+    branch = ["--branch", os.environ["RECORD_BRANCH"]] if os.environ.get("RECORD_BRANCH") else []
+    git("clone", "--quiet", "--depth", "1", "--filter=blob:none", "--sparse", *branch, os.environ["RECORD_REPO"], ".", tries=4, at=new)
     git("sparse-checkout", "set", "--no-cone", "/*", "!/rehearsal/", "!/training/", tries=4, at=new)
     shutil.rmtree(RECORD, ignore_errors=True)
     new.rename(RECORD)
@@ -97,7 +103,8 @@ def ready():
 def job(*more):
     netuid = os.environ.get("NETUID")
     chain = ["--network", os.environ.get("NETWORK", "test"), "--netuid", netuid, "--wallet", "validator"] if netuid else ["--no-chain"]
-    return subprocess.run([sys.executable, "-m", "lastping.cli", "run", "--record", str(RECORD), *chain, *more]).returncode
+    options = os.environ.get("JOB_OPTIONS", "").split()
+    return subprocess.run([sys.executable, "-m", "lastping.cli", "run", "--record", str(RECORD), *chain, *options, *more]).returncode
 
 
 def send():

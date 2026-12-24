@@ -112,3 +112,12 @@ def test_the_nightly_job_writes_the_table_and_goes_on_without_it(record, monkeyp
     assert cli.main(call) == 0 and table() == before
     assert "table of the validators: ZeroDivisionError" in capsys.readouterr().out
     assert cli.main([*call[:3], "--no-chain"]) == 0 and table() is None
+
+
+def test_a_job_that_only_does_the_exam_draws_no_maps_for_others(record, monkeypatch):
+    seen = []
+    monkeypatch.setattr(validator, "run_once", lambda *a, **k: {"trouble": []})
+    monkeypatch.setattr("lastping.view.publish", lambda record, sources, *a, **k: seen.append(sources))
+    for more in ([], ["--exam-only"]):
+        assert cli.main(["run", "--record", str(record.root), "--no-chain", *more]) == 0
+    assert seen[0] is not None and seen[1] is None

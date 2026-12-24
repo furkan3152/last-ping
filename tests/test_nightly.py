@@ -134,3 +134,26 @@ def test_without_a_connection_the_folder_is_kept(server, monkeypatch):
     with pytest.raises(RuntimeError):
         nightly.one_pass()
     assert (nightly.RECORD / "payments.jsonl").read_text() == "paid"
+
+
+def test_a_second_validator_has_a_key_and_a_branch_of_its_own(server, monkeypatch):
+    """It works from the same secret, but it signs with another key and writes into another branch."""
+    nightly, person = server
+    git(person, "push", "--quiet", "origin", "main:second")
+    monkeypatch.setenv("SECRET", "0123456789" * 4)
+    first = nightly.hotkey().ss58_address, nightly.part(b"record")
+    monkeypatch.setenv("VALIDATOR", "second"), monkeypatch.setenv("RECORD_BRANCH", "second")
+    assert nightly.hotkey().ss58_address != first[0] and nightly.part(b"record") == first[1]
+    work(nightly, monkeypatch, lambda r: (r / "index.json").write_text("mine") and None)
+    assert nightly.one_pass() == 0 and nightly.one_pass() == 0
+    git(person, "fetch", "--quiet", "origin")
+    assert git(person, "show", "origin/second:index.json") == "mine" and git(person, "show", "origin/main:index.json") == "0"
+
+
+def test_the_options_of_the_job_reach_it(server, monkeypatch):
+    nightly, _ = server
+    seen = []
+    monkeypatch.setattr(nightly.subprocess, "run", lambda words, **k: seen.append(words[3:]) or type("R", (), {"returncode": 0}))
+    monkeypatch.setenv("JOB_OPTIONS", "--exam-only"), monkeypatch.setenv("NETUID", "7")
+    nightly.job("--unsigned")
+    assert seen[0][-2:] == ["--exam-only", "--unsigned"] and "7" in seen[0]
