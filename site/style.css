@@ -170,3 +170,7 @@ footer { max-width: 88rem; margin: clamp(4rem, 9vw, 7rem) auto 0; padding: 1.6re
   tr { border-bottom: 1px solid var(--line); padding: .8rem 0; } tbody th, td { border: 0; padding: .1rem 0; } td { display: inline; } td.by::after { content: ". "; } td.n, td.n:last-child { display: block; text-align: left; font-weight: 650; } td.n::before { content: "Earns "; font-weight: 400; } td.n[title]::before { content: attr(title) " "; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .ping .ring { animation: none; opacity: 0; } }
+
+/* the page with the film */
+.film { padding-top: clamp(1.4rem, 3vw, 2.4rem) !important; }
+.film video { width: 100%; max-height: 78vh; aspect-ratio: 16 / 9; background: var(--t3); border: 1.5px solid var(--ink); }

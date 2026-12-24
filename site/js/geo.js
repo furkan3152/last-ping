@@ -43,8 +43,8 @@ export const km = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 export function place(lat, lon) {
   const one = (v, pos, neg) => {
-    const a = Math.abs(v), d = Math.floor(a), m = (a - d) * 60;
-    return `${d}°${m.toFixed(1).padStart(4, "0")}′${v < 0 ? neg : pos}`;
+    const tenths = Math.round(Math.abs(v) * 600);                      // of a minute, rounded first: 21.99999 is 22°00.0′
+    return `${Math.floor(tenths / 600)}°${(tenths % 600 / 10).toFixed(1).padStart(4, "0")}′${v < 0 ? neg : pos}`;
   };
   return `${one(lat, "N", "S")} ${one(lon, "E", "W")}`;
 }

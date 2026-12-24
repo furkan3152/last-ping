@@ -6,6 +6,8 @@
 
 - **Live page:** https://furkan3152.github.io/last-ping/ (guess where a buoy went, see where the weather buoys that are adrift tonight will be tomorrow, or load a track of your own)
 - **Public record:** https://github.com/furkan3152/last-ping-record (every question, answer, truth and payment)
+- **Film, under three minutes:** https://furkan3152.github.io/last-ping/video.html
+- **Slides:** [docs/pitch.pdf](docs/pitch.pdf)
 
 Built for Track 1 of the 2026 Bittensor Global Hackathon.
 
@@ -92,7 +94,7 @@ replay without a chain. How it was done, and how to repeat it: [docs/evidence.md
 | We did not make up the questions | `lastping verify 2026-12-23 --rebuild` ([how](docs/validator.md)) | every buoy and every map compared with NOAA and HYCOM |
 | Cheats earn nothing | `python tools/cheats.py --record ../record/rehearsal` | 0.0% to the cheats under our rules, and what they would get under others |
 | A validator that lies moves nothing | `python tools/private_chain.py --record ../record/rehearsal` | its trust falls to 0.00 |
-| A newcomer can start tonight | `lastping train my.onnx --kind wind` and `lastping exam my.onnx` | a file of your own, and how far it is from getting in |
+| A newcomer can start tonight | `lastping train my.onnx --kind wind --until 2026-11-21` and `lastping exam my.onnx` | a file of your own, and how far it is from getting in |
 
 ## What people use today
 
@@ -107,7 +109,8 @@ Sources, customers, prices and what could prove us wrong: [docs/business.md](doc
 
 ## Take part
 
-- **Beat the best file:** [docs/miner.md](docs/miner.md). Three commands to a trained and examined file, on a laptop.
+- **Beat the best file:** [docs/miner.md](docs/miner.md). Three commands to a trained and examined file, on a laptop. Small changes are not enough to
+  get in, one good idea is: [we played the newcomer](docs/evidence.md#can-a-newcomer-get-in).
 - **Check us, or validate beside us:** [docs/validator.md](docs/validator.md).
 - **Find something of yours:** open the [page](https://furkan3152.github.io/last-ping/#silent) and drop a CSV or GPX file, or type
   `lastping find track.csv`. The model runs on your side and the track stays with you.
@@ -137,7 +140,7 @@ src/lastping/files/  the five unpaid files every miner starts from
 examples/            an idea of your own for the network, in one small class
 site/                the page, plain JavaScript without a build step
 tests/  tools/       tests, and the scripts behind every number above
-docs/                design, evidence, miner, validator, business
+docs/                design, evidence, miner, validator, business, slides
 deploy/              how the nightly job runs on a small server
 ```
 
