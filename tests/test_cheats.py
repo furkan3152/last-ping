@@ -52,14 +52,13 @@ def test_nobody_can_erase_the_meter_of_a_step():
 
 
 def test_a_weak_file_that_waits_stops_nobody_who_is_better():
-    """A cheat keeps a file waiting that is silent now and then. It stopped an honest file, and the cheat locked that one again."""
+    """A cheat keeps a file waiting that is silent now and then."""
     game = cheats.guard(60)
     earned = lambda: [cheats.pool_days(*game, cheats.line.pay, k) for k in ("guard", "honest", "taken")]
     guard, honest, taken = earned()
     assert guard == taken == 0 and honest > 2.5
     with cheats.other_rules(TWIN=cheats.line.MARGIN):
-        guard, honest, taken = earned()
-        assert guard == honest == 0 and taken > 2.5                                         # the hole in our repair
+        assert earned()[1] == 0                                                             # the hole in our repair
 
 
 def test_a_file_that_is_nearly_good_enough_stops_only_its_own_copies():
@@ -75,7 +74,7 @@ def test_the_best_file_gains_nothing_by_stepping_aside():
     earned = lambda *game: [cheats.pool_days(*cheats.aside(80, *game), cheats.line.pay, k) for k in ("honest", "taken")]
     honest, taken = earned()
     assert taken == 0 and honest > 0.55 * earned(False)[0]                                  # 1.3% of the 3.2% belong to the other file
-    with cheats.other_rules(_bars=cheats.full_price):
+    with cheats.other_rules(_asks=cheats.full_price):
         assert earned()[0] == 0 and earned()[1] > 1
 
 
@@ -86,8 +85,18 @@ def test_part_time_copies_of_the_best_file_do_not_raise_the_bar():
         assert all(sum(v.status == "champion" for k, v in cheats.line.decide(*game).items() if k != "honest") == 21 for game in games)
         return [cheats.waited(*game) for game in games]
     assert sum(n == 5 for n in nights()) >= 8                                               # five nights are the least
-    with cheats.other_rules(_bars=cheats.full_price):
+    with cheats.other_rules(_asks=cheats.full_price, PRESENT=0):
         assert sum(n == 5 for n in nights()) <= 5
+
+
+def test_a_file_that_is_too_small_gains_nothing_by_waiting():
+    """The latest five nights come round again every night. A file with 1.4% got in on a lucky one, in front of the honest file that had come before."""
+    games = [cheats.sleeper(60, seed) for seed in range(12)]
+    inside = lambda: sum(cheats.line.decide(*game)["small"].status == "champion" for game in games)
+    honest = lambda: sum(cheats.pool_days(*game, cheats.line.pay, "honest") for game in games)
+    now, earned = inside(), honest()
+    with cheats.other_rules(_race=cheats.latest_five):
+        assert now <= 2 and inside() >= 9 and honest() < 0.85 * earned                      # the hole in our eighth rule
 
 
 def test_luck_behind_a_small_step_earns_little():

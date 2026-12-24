@@ -7,6 +7,7 @@ with every night. And no bit of the way is paid twice: each has a meter that run
 is never set back.
 """
 
+import bisect
 import dataclasses
 import math
 
@@ -16,6 +17,7 @@ from .sources import midnight
 LAST_TRUTH = HORIZONS[-1] * 3600                             # seconds from the midnight of a night to its last truth, a midnight again
 KNOWN_AFTER = LAST_TRUTH + TRUTH_DELAY_H * 3600              # and to its scores
 TWIN = 0.002                                                 # files that differ by less than this much sea may be copies of each other
+PRESENT = 0.5                                                # who has answered on a smaller part of the nights holds up nobody
 
 
 @dataclasses.dataclass(frozen=True)
@@ -32,12 +34,12 @@ class Entry:
 @dataclasses.dataclass(frozen=True)
 class Verdict:
     status: str             # "base", "waiting", "champion" or "failed"
-    days: tuple = ()        # the last nights in the race, five at most. For a champion: those that opened the line
+    days: tuple = ()        # the nights since its lock on which it has answered. For a champion: those that opened the line
     ratio: float = None     # search area compared with the best file before it
     against: str = None     # key of that file
     asks: float = None      # so much less sea has to be there
     note: str = ""
-    silent: object = None   # the last night without a valid answer, as long as it holds the file back
+    silent: object = None   # the last night without a valid answer, as long as the file is not on the line
 
 
 def _place(e):
@@ -62,16 +64,17 @@ def decide(entries, scores, days, late=()):
     six in the morning, and at that time nobody has seen the locks of that day.
     """
     order, days = in_order(entries), sorted(days)
+    midnights = [midnight(d).timestamp() for d in days]
     out = {e.key: _pushed_out(e, order) for e in order if e.here and not e.base}
     order = [e for e in order if e.here]
     verdicts = {e.key: Verdict("base" if e.base else "waiting") for e in order}
-    for k, today in enumerate(days):
-        nights, start, before = days[max(0, k + 1 - EXAM_DAYS):k + 1], midnight(today).timestamp(), []
+    for k, start in enumerate(midnights):
+        before = []
         for e in order:
             if verdicts[e.key].status == "waiting":
                 if e.locked_at >= start or start + LAST_TRUTH > out[e.key]:
                     continue
-                verdicts[e.key] = _race(e, before, scores, nights)
+                verdicts[e.key] = _race(e.key, before, scores, days[bisect.bisect_right(midnights, e.locked_at):k + 1])
             if verdicts[e.key].status != "failed":
                 before.append((e.key, verdicts[e.key].status))
     for key, time in out.items():
@@ -80,62 +83,63 @@ def decide(entries, scores, days, late=()):
     return verdicts
 
 
-def _race(e, before, scores, days):
-    """Where a file stands after the last of `days`, five at most.
+def _race(key, before, scores, days):
+    """Where a file stands after `days`, the nights since its lock.
 
-    Five nights in a row with 2% less sea than the best file before it, and it is in. A night without a valid answer starts the row
-    again, because even a good file can be too slow once on a busy machine. Five such nights in a row, and it is out."""
-    days = tuple(d for d in days if midnight(d).timestamp() > e.locked_at)
-    silent = [d for d in days if e.key not in scores[d]]
-    if len(silent) == EXAM_DAYS:
-        return Verdict("failed", days, note=f"no valid answer for {EXAM_DAYS} nights, the last on {silent[-1]}", silent=silent[-1])
-    if silent:
-        return Verdict("waiting", days[days.index(silent[-1]) + 1:], note=f"no valid answer on {silent[-1]}", silent=silent[-1])
-    if len(days) < EXAM_DAYS:
-        return Verdict("waiting", days)
-    mine = {d: scores[d][e.key] for d in days}
-    missing, _, gap, against = max(_gaps(mine, _bars(mine, before, scores), scores))
-    return Verdict("champion" if missing <= 0 else "waiting", days, math.exp(gap), against, 1 - math.exp(gap - missing))
+    It is in when it needs 2% less sea than the best file before it, over all these nights and five at least. Not over the latest five: they
+    come round again every night, and a file that is too small would only have to wait until it is lucky.
 
-
-def _gaps(mine, bars, scores):
-    """[(what is missing, place, distance, key), ...] for each bar. A bar counts on the nights that its file has answered, so a night that it missed
-    makes it neither weaker nor stronger."""
-    found = []
-    for i, (key, asks) in enumerate(bars):
-        gaps = [v - scores[d][key] for d, v in mine.items() if key in scores[d]]
-        if gaps:
-            gap = math.fsum(gaps) / len(gaps)
-            found.append((gap - asks, -i, gap, key))
-    return found
+    A night without a valid answer does not count, because even a good file can be too slow once on a busy machine. Five of them in a row, and
+    it is out."""
+    nights = [d for d in days if key in scores[d]]
+    silent = max(set(days) - set(nights), default=None)
+    if len(days) >= EXAM_DAYS and not set(days[-EXAM_DAYS:]) & set(nights):
+        return Verdict("failed", tuple(nights), note=f"no valid answer for {EXAM_DAYS} nights, the last on {silent}", silent=silent)
+    ratio = against = asks = None
+    if len(nights) >= EXAM_DAYS:
+        missing, gap, against = _bar(key, before, scores, nights)
+        ratio, asks = math.exp(gap), 1 - math.exp(gap - missing)
+        if missing <= 0 and silent != days[-1]:
+            return Verdict("champion", tuple(nights), ratio, against, asks)
+    return Verdict("waiting", tuple(nights), ratio, against, asks, f"no valid answer on {silent}" if silent else "", silent)
 
 
-def _bars(mine, before, scores):
-    """[(key, asks), ...]: what a file has to beat, and by how much. `before` holds (key, status) of all files that were locked earlier.
+def _bar(key, before, scores, nights):
+    """(what is missing, distance, file) for the best file that `key` has to beat and does not. If it beats them all, for the best one.
+    `before` holds (key, status) of all files that were locked earlier. Two files are compared on the nights that both have answered.
 
     Our own files ask for 2%. A file on the line asks for as much as it brings itself on the same nights, and for 2% at most. So neither copies, nor a
     lucky file, nor one that came in while the best one was silent hold up anybody who brings more.
 
-    Whoever would be on the line but for a missed night or two has to wait for five good ones in a row. Nobody overtakes it meanwhile who is not
-    better: a missed night counts as if it had done as well as the file that wants to pass. For a copy that is the truth, so it never passes its original.
-    But whoever has the 2% only because of the nights that were filled in stops nobody but a twin, because a better file is no copy.
+    A file that still waits asks for 0.2%, and only those who would be in without it. A copy that was locked a day later has a day less behind it. If that
+    was a bad one, it has the 2% sooner than its original. A better file is no copy, so it passes.
 
-    And whoever misses most of the nights holds up nobody, or it would do so without working."""
-    all_of_it, bars = math.log(1 - MARGIN), []
-    for key, status in before:
-        own, asks = {d: scores[d][key] for d in mine if key in scores[d]}, all_of_it
-        if status != "base":
-            if len(own) <= EXAM_DAYS / 2:
-                continue
-            gaps = _gaps(own, bars, scores)
-            if status == "champion":
-                asks = min(0.0, max(all_of_it, max(gap for _, _, gap, _ in gaps)))
-            elif len(own) == EXAM_DAYS or max(_gaps({**mine, **own}, bars, scores))[0] > 0:
-                continue
-            elif max(gaps)[0] > 0:
-                asks = math.log(1 - TWIN)
-        bars.append((key, asks))
-    return bars
+    And whoever has answered on fewer than half of these nights holds up nobody, or it would do so without working."""
+    there = {k: [d for d in nights if k in scores[d]] for k, status in before if status != "waiting"}
+    on = [k for k, status in before if status == "base" and there[k] or status == "champion" and len(there[k]) >= len(nights) * PRESENT]
+    base, best = {k for k, status in before if status == "base"}, None
+    for gap, _, k in sorted(((_gap(key, k, scores, there[k]), -on.index(k), k) for k in on), reverse=True):
+        missing = gap - (math.log(1 - MARGIN) if k in base else _asks(k, on[:on.index(k)], scores, there[k]))
+        best = best or (missing, gap, k)
+        if missing > 0:
+            return missing, gap, k
+    for k, status in before:
+        if status == "waiting" and sum(k in scores[d] for d in nights) >= len(nights) * PRESENT:
+            gap = _gap(key, k, scores, nights)
+            if gap > math.log(1 - TWIN):
+                return gap - math.log(1 - TWIN), gap, k
+    return best
+
+
+def _asks(key, before, scores, nights):
+    """What a file on the line asks for: as much as it brings itself on these nights, and 2% at most."""
+    return min(0.0, max(math.log(1 - MARGIN), max((_gap(key, k, scores, nights) for k in before), default=-math.inf)))
+
+
+def _gap(key, other, scores, nights):
+    """How far `key` is behind `other`, on the nights that `other` has answered too. Below zero, and it is ahead."""
+    gaps = [scores[d][key] - scores[d][other] for d in nights if other in scores[d]]
+    return math.fsum(gaps) / len(gaps) if gaps else -math.inf
 
 
 def pay_window(entries, verdicts, days):

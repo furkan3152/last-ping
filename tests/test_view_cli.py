@@ -125,6 +125,16 @@ def test_status_exam_and_verify(published, capsys):
     record.write("index.json", index)
 
 
+def test_the_last_line_of_the_check_says_when_something_cannot_be_proven(published, monkeypatch, capsys):
+    from lastping import check
+
+    here, whole = ["verify", "1", "--record", str(published[0].root)], check.whole
+    assert main(here) == 0 and capsys.readouterr().out.splitlines()[-1] == "everything matches"
+    monkeypatch.setattr(check, "whole", lambda *a, doubts=None, **k: doubts.append("x was not at its address in time") or whole(*a, doubts=doubts, **k))
+    assert main(here) == 0
+    assert capsys.readouterr().out.splitlines()[-2:] == ["everything that can be proven matches", "      only the word of the validator: x was not at its address in time"]
+
+
 def test_a_check_with_new_downloads_leaves_the_record_as_it_was(published, tmp_path, monkeypatch):
     """What an old night needs has left the record. It is fetched again, but not into the folder that is being checked."""
     record, calm = Record(shutil.copytree(published[0].root, tmp_path / "record")), Grid(np.ones((2, 10, 10), "f4"), -90, 20, 0, 36, "https://example.org/map", "00")

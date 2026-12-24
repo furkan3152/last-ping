@@ -16,10 +16,11 @@ your computer off.
 - **Your step stays yours.** When somebody overtakes you, that miner is paid for what comes on top, and you keep the pay for your own part until
   it has faded.
 - **No jury.** The sea says who was right, and everybody can compute your payment again. If a validator calls your file too slow, anybody can time it.
-  One thing is only the validator's word: that your file was not at its address in time. So look into the [public record](https://github.com/furkan3152/last-ping-record) on the first morning.
+  Some things stay the validator's word, above all that your file was not at its address in time ([the whole list](design.md#what-a-cheat-would-try)). So look into the [public record](https://github.com/furkan3152/last-ping-record) on the first morning.
 
-On the testnet the coins have no value. There you do it to be first on the line, or for the fun of beating the sea. The file is yours and stays good: when
-the subnet moves to the main network, the best file known on that day becomes the starting point for everybody, with the name of its maker.
+**What you win on the testnet counts later.** The coins of the testnet have no value. But when the subnet moves to the main network, the line moves along: every file on it that is not ours keeps its place and its step, and is paid
+there as if it had just got in, with unused meters. Its maker only has to register there. Our own files on the line do not come along as entries. They become free starting points, unpaid. This is a promise: when we move is not
+decided yet, and nothing for it is built yet.
 
 ## 1. Train and examine
 
@@ -39,13 +40,13 @@ On Linux add `--extra-index-url https://download.pytorch.org/whl/cpu` to the sec
 graphics card software that nobody needs here.
 
 `--until exam` keeps the newest nights out of the training: your file learns from no later night than the file you compare it with, so the comparison is fair. A date works too. `lastping exam` prints for every
-night your score, the score of the file you have to beat, and the difference in search area. At the end it says in how many windows of five
-nights you would have got in, and it warns you if your file has learned from later nights than the other one.
+night your score, the score of the file you have to beat, and the difference in search area. A file gets in when it needs 2% less sea over all its nights,
+five at least. At the end you read how often five nights would have been enough, and it warns you if your file has learned from later nights than the other one.
 
 This first file will not get in. It is one of those that we give to everybody. This one would, as long as nobody stands on the line before you:
 
 ```bash
-lastping train my.onnx --kind wind --size 384 --autumn --until exam     # a larger network, and 59 MB more to learn from: two minutes on four cores
+lastping train my.onnx --kind wind --size 384 --autumn --until exam     # a larger network, and 59 MB more to learn from: a few minutes on four cores
 ```
 
 ## 2. Make it better
@@ -139,15 +140,15 @@ And `lastping lock` refuses a file that breaks a rule or takes too long.
 | 0 | you lock |
 | 1 | your file answers its first night |
 | 8 | five nights are finished. If your file needed at least 2% less sea than the best file before it, it is on the line and paid ([the exact rule](design.md#the-line-of-champions)) |
-| later | not yet? It stays in the race. Every new night the last five count again |
+| later | not yet? It stays in the race. All nights since its lock count, and with every new one luck matters less |
 
 What stands on the chain at midnight UTC counts for the coming night. If you write two locks on one day, only the later one takes part.
 
 **Do not lock too often.** Your newest three files stay in the race, and a file needs eight days until it is decided. So whoever locks every day or every second day throws out
 each file before it can get in. One every three days is the fastest that works. `lastping lock` stops you before you make this mistake, and `--force` does it all the same.
 
-A night on which your file gives no valid answer starts your row again, and after five of those in a row the file is out. If your file would have been
-in without that night, or without two of them, it keeps its place while you wait, and a copy cannot overtake it. A better file can: if yours has not needed 2% less sea on the nights that it did answer, 0.2% is enough to pass it.
+A night on which your file gives no valid answer does not count, so it costs you one day. After five of those in a row the file is out. No copy can overtake your file while it waits:
+whoever comes later has to need at least 0.2% less sea than it, on the nights that both have answered. A better file can pass.
 
 Once your file is on the line it stays there. On a night without a valid answer it adds nothing, so that costs you one night of pay.
 

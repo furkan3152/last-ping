@@ -47,7 +47,7 @@ DOWNLOAD_SECONDS = 60
 MAX_UNANSWERED = 0.01          # so many questions of a night may stay without a valid map
 
 # --- the line of champions ---------------------------------------------------------
-EXAM_DAYS = 5                  # so many nights in a row decide who gets in
+EXAM_DAYS = 5                  # all nights since its lock decide whether a file gets in, and there have to be so many
 MARGIN = 0.02                  # a new champion needs a 2% smaller search area
 RACE_FILES = 3                 # so many files of one miner can wait for their turn
 PAY_DAYS = 14

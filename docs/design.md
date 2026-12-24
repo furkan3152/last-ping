@@ -55,30 +55,28 @@ three times.
 
 ## The line of champions
 
-**Getting in: a race without an end.** A miner locks a file. From the next midnight on it answers every night. As soon as it needs at
-least 2% less sea than the best file before it on the line, measured over the latest five nights in a row, it is on the line too. Until then it
-stays in the race and is compared again every night. The order is the order on the chain: block, then place inside the block. What stands on
-the chain at the last block before midnight UTC counts for the coming night, so every validator sees the same locks, whenever it looks.
+**Getting in.** A miner locks a file. From the next midnight on it answers every night. It is on the line as soon as it has five nights behind it and needs at
+least 2% less sea than the best file before it, over all nights since its lock. Until then it stays in the race and is compared again every night.
+The order is the order on the chain: block, then place inside the block. What stands on the chain at the last block before midnight UTC counts for the
+coming night, so every validator sees the same locks, whenever it looks.
 
-**No file is a wall.** Our own files ask for the whole 2%. A miner's file on the line asks the next one for as much as it brings itself on the same five nights, and for 2% at most. So a copy that slipped in while its
-original was silent holds up nobody who brings more, and neither does a lucky file. A file that answered on fewer than three of the five nights asks for nothing at all. Until 24 December every file on the
-line asked for 2%, and [two attacks](evidence.md#attacks-that-got-through) made use of it.
+**Waiting brings no luck.** Why all nights, and not the latest five? Those are new ones every night. A file that is a little too small would only have to be locked early and to wait for five lucky nights.
+Then it would stand in front of everybody who came after it, and take a part of their pay. That was our rule until the evening of 24 December, and it was
+[the ninth attack](evidence.md#attacks-that-got-through). Over all nights, luck wears off.
+
+**No file is a wall.** Our own files ask for the whole 2%. A miner's file on the line asks the next one for as much as it brings itself on the same nights, and for 2% at most. So a copy that slipped in while its
+original was silent holds up nobody who brings more, and neither does a lucky file. A file that has answered on fewer than half of these nights asks for nothing at all, or it would hold up others without working.
+
+**No copy gets in before its original.** Whoever wants to be on the line also has to need 0.2% less sea than every file that is still waiting before it, on the nights that both have answered. A copy cannot do that.
+Without this rule it would have a chance: a copy that was locked a day later has a day less behind it, and if that day was a bad one, it has its 2% sooner than the original. A better file is no copy, so it passes.
+That is why a file that waits stops nobody but its own copies.
 
 **Three files at most.** A miner can have three files in the race, the newest three. A file needs about eight days until its five nights are known. So whoever
 locks more often than every third day throws out their own files before they can get in. A newer lock counts from the next midnight on here too, and it never touches a race
 that is already decided.
 
-A night without a valid answer starts the row again, because even a good file can be too slow once on a busy machine. Five such nights
+A night without a valid answer does not count, because even a good file can be too slow once on a busy machine. So a missed night costs a file that is waiting one day, and no more. Five such nights
 in a row, and the file is out.
-
-**A missed night lets no copy past.** A file that has missed a night waits for five good ones in a row, and keeps its place while it waits. A file that was locked later has to beat it as well.
-The two are compared on the nights that both have answered, and a missed night counts as if the waiting file had done as well there as the one that wants to pass. For an exact copy that is
-the truth, so it does not pass its original. Whoever misses three nights of five holds no place, or it would do so without working. Until 24 December this rule was missing: an exact copy that did
-answer on that night would have got in first, and would have been [paid for the work of the original](evidence.md#attacks-that-got-through).
-
-The place has a limit, or a file that is not good enough could hold up a better one by staying silent now and then. If the waiting file has its 2% only thanks to the nights that were filled in,
-it stops nobody who needs 0.2% less sea than it on the nights that both have answered. That one is no copy. For some hours on 24 December this limit was missing too, and then it was too wide:
-[a weak file could stand guard against a better one](evidence.md#attacks-that-got-through).
 
 **Getting paid.** Every day all champions are measured again on the same nights, at most the latest 14, all of them after the newest
 champion's lock. The step of a file is how much better it is than the best file before it. A quarter less sea earns the whole pool:
@@ -124,19 +122,21 @@ nearly in full. Our second rule got this wrong for a few hours: its clock ran on
 *And if somebody is paid and then throws the file out?* That was the hole in our third rule. A lock at three in the morning was seen only on the next day, after the payment of six o'clock. Then it
 threw the older file of that miner out of a race that it had already won. The payment was forgotten, and the meters with it. Now what is decided stays decided: nothing that happens later can change it.
 
-From this follows a promise that can be checked with a pencil: **all miners together never receive more for progress than its size.** If the best file ever paid needs a
-quarter less sea than ours, all payments to everybody, for all time, add up to 44 days of the pool at most.
+From this follows a promise that can be checked with a pencil: **all miners together never receive more for progress than its size.** The size is the furthest that the line has ever been ahead of our own
+free files. If that was a quarter less sea, all payments to everybody, for all time, add up to 44 days of the pool at most.
 
 *Does the maker of a step lose it when somebody overtakes?* No. The next file is paid for what it adds, and the older step keeps its own pay
 until that has faded.
 
 *And if nobody brings a step for months?* Then the pay of the old steps fades, and nearly all of the miners' part is burned. The nights go on, because they cost about a dollar a
-month, and the map stays as good as it was. We would rather burn the pay than hand it out for standing still. But a competition in which nothing moves is of no use for long. Then the
-question has to change, openly and with a date: longer maps, or a [private exam](business.md#monetization) for a new kind of object.
+month, and the map stays as good as it was. We would rather burn the pay than hand it out for standing still. But a competition in which nothing moves is of no use for long. So this is what we plan: if no new file
+has got onto the line for 60 nights, we announce the next question, at least two weeks before it begins: longer maps, or a [private exam](business.md#monetization) for a new kind of object.
+It gets a line of its own, with unused meters. That is not built yet.
 
 *And if the sea changes?* A step is measured every day anew. One that no longer saves any sea earns nothing on that day. This has a price that we know: if
 all files grow old together, because the sea or the maps have changed, then whoever only brings the old quality back gets what is left on the meters, and that can be little.
-The owner would then have to put a new starting point on the line, openly, with a date.
+The owner would then have to put a new free file on the line, openly, with a date. Such a file has to count only for those who lock after it, or it would take away the steps of the miners who are there already.
+That is not built yet either. Until it is, nobody can do it quietly: `lastping verify` calls a record wrong that holds any other file of ours than the published ones.
 
 *What about a file that just misses the 2%?* It earns nothing, and it is public. Somebody else can add the missing bit and get in with the whole step. So the exam
 at home says it plainly: below 2%, do not lock.
@@ -154,14 +154,15 @@ at home says it plainly: below 2%, do not lock.
 | Attempt | What stops it | Tried |
 |---|---|---|
 | Copy the champion | The step is zero | Rehearsal: +0.0%, unpaid. Also on a private chain |
-| Copy a file that is about to get in, and hope that it misses a night | It keeps its place, so the step is zero again | [table](evidence.md#attacks-that-got-through): 0. Before 24 December the copy would have been paid |
-| Keep a weak file waiting that stays silent now and then, so that a better one of somebody else does not get past it | A waiting file that has its 2% only thanks to the nights that were filled in stops nobody but its own copies | [two tables](evidence.md#attacks-that-got-through): 0. For some hours on 24 December a cheat got the whole pay of an honest file this way |
+| Lock a file early that is a little too small, and wait until it is lucky | All nights since the lock count, so waiting brings no luck | [table](evidence.md#attacks-that-got-through): a file with 1.4% gets in 4 times in 40. Until the evening of 24 December it was 40 |
+| Copy a file that is about to get in, and hope that it misses a night | Whoever comes later has to be better than every file that waits before it | [table](evidence.md#attacks-that-got-through): 0. Before 24 December the copy would have been paid |
+| Keep a weak file waiting, so that a better one of somebody else does not get past it | A file that waits stops nobody but its own copies | [table](evidence.md#attacks-that-got-through): the better one gets its whole pay |
 | Let the best file miss five nights, and bring a weak one onto the line meanwhile, as a wall against better ones | A file on the line asks for no more than it brings itself | [table](evidence.md#attacks-that-got-through): 0. Before 24 December the cheat would have got the pay of an honest file |
-| Bring twenty copies onto the line that answer on one night of five each, so that a newcomer has to beat twenty lucky nights | Whoever answered on fewer than three of the five nights holds up nobody | [table](evidence.md#attacks-that-got-through): an honest file gets in after 5 nights instead of 7 |
+| Bring twenty copies onto the line that answer on one night of five each, so that a newcomer has to beat twenty lucky nights | A file asks for as much as it brings itself, and for nothing if it was silent on most nights | [table](evidence.md#attacks-that-got-through): an honest file gets in after 5 nights instead of 11 |
 | Change every number by 1%, so that it looks like a new file | The step is zero | Rehearsal: +0.3%, unpaid |
-| Train the published recipe again and hope | 2% over five nights | Rehearsal: +0.3%, unpaid. In the [luck race](evidence.md#luck) none of 23 got in |
-| Join several published files into one | 2% is asked, and joining gives 1.4% | Rehearsal: -1.4%, unpaid |
-| Draw smaller areas than the file believes | The score | Rehearsal: +2.1%, unpaid |
+| Train the published recipe again and hope | 2% over all nights since the lock, five at least | Rehearsal: +0.0%, unpaid. In the [luck race](evidence.md#luck) none of 23 got in |
+| Join several published files into one | 2% is asked, and joining gives about 1% | Rehearsal: -0.9%, unpaid |
+| Draw smaller areas than the file believes | The score | Rehearsal: +1.9%, unpaid |
 | Copy somebody's lock and be first | The lock holds `sha256(hotkey : sha256(file))`. It is worthless under any other hotkey | [tests/test_locks.py](../tests/test_locks.py) |
 | Many accounts of one person | Sixty more copies of the best file change no payment at all. Under the usual rule, "pay everybody for how good the file is", they would take 97% | [table](evidence.md#which-rule-stops-what) |
 | Cut one step into slices, or hold it back | The slices add up to the same sum. Whoever waits earns later or loses the step to somebody else | [tests/test_line.py](../tests/test_line.py) |
@@ -266,8 +267,8 @@ Everything else follows the chain's defaults, except three settings. New miners 
 because an exam takes eight. The owner's part is burned. And weights are set openly, without commit-reveal.
 
 **Why not hide the weights from copiers?** Commit-reveal hides them for about an hour, and that helps where the right answer changes from hour to hour.
-Ours changes a little once a day, so an old vote is nearly as good as a new one, and hiding would only make checking harder. Copying also saves next to
-nothing here: the honest work of a night is half a minute of computing on a server for about a dollar a month.
+Ours changes a little once a day. In the [rehearsal](evidence.md#the-rehearsal) half a percent of the pool moved from one day to the next, 1.8% at most, except on the three days on which a new champion got in. So a vote of yesterday
+is nearly as good as one of today, and hiding it for an hour would only make checking harder. Copying also saves next to nothing here: the honest work of a night is half a minute of computing on a server for about a dollar a month.
 
 What remains is a danger. If everybody copies one validator, nobody checks it. So a validator can prove that it did the work itself. Before the truth is
 known it writes a fingerprint of the night's questions and answers to the chain, sealed to its own hotkey as a miner seals a file. Somebody else's fingerprint is
@@ -320,7 +321,8 @@ the first truth is known. Storage is the limit.
 some days, and a map of the world's winds and currents for the page. After 16 days they leave the folder and stay in its history. What remains of a
 night is 3 MB, and 60 to 280 kB for the answers of each file. The free host of the page holds 1 GB. With ten files in the race that is enough for
 about five months, with forty for about three. Then old nights move to plain file storage, which costs cents a month, and the record keeps
-their fingerprints.
+their fingerprints. Somebody who wants to do harm could get there sooner: a useless file of 3 MB stays for 16 days as well, so 21 accounts that lock one every day fill the free host in that time. Each account has to be
+paid for, and the price rises with every new one. If it happens, the files move first.
 
 ## What we know to be weak
 
@@ -335,7 +337,7 @@ their fingerprints.
   the whole way from a lock to a payment can be seen. The files that anybody can make with our own kit stand on the line unpaid. On mainnet the
   owner enters nothing.
 - **Heavy things.** On [five weather buoys that really tore loose](evidence.md#weather-buoys-that-tore-loose) our strongest formula was as good as the networks, and for two of them a simple guess
-  was as good or better. The exam asks about small buoys, so that is what the files learn. What helps is a [private exam](business.md#monetization) on a customer's own kind of object.
+  was as good or better. The exam asks about small buoys, so that is what the files learn. What could help is a [private exam](business.md#monetization) on a customer's own kind of object, with many old tracks: five were too few to learn from.
 - **One validator.** A second one can start from the public code and the public sources today, and [we have tried it](evidence.md#a-second-validator-with-its-own-downloads).
   But nobody except us does it so far.
 - **Three days.** The map ends after 72 hours. Longer times are the first extension.

@@ -67,7 +67,7 @@ def main():
     print(f"\n{len(days)} nights, {len(table)} equal files. If each one had to beat each other one: {(exams >= MARGIN).sum()} of {len(exams):,} "
           f"exams passed. The luckiest file needed {exams.max():.2%} less sea, {MARGIN:.0%} is asked for.\n")
     print(f"| {len(table) - 1} accounts, equal files | get in | of the pool, average day | luckiest day |\n|---|--:|--:|--:|")
-    for name, rules in (("**Our rules**: five nights in a row, 2% less sea", {}), ("One night is enough", {"exam": 1}),
+    for name, rules in (("**Our rules**: all nights, five at least, 2% less sea", {}), ("One night is enough", {"exam": 1}),
                         ("Any step counts", {"margin": 0.0}), ("One night is enough and any step counts", {"exam": 1, "margin": 0.0})):
         n, mean, most = race(table, days, **rules)
         print(f"| {name} | {n} | {mean:.2%} | {most:.2%} |")

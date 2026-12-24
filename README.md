@@ -49,13 +49,13 @@ model file that anybody can download and use when something of theirs goes silen
 ## How it works
 
 1. **Lock.** A miner writes the fingerprint of a model file to the chain. After that the file cannot change.
-2. **Ask.** At midnight UTC every drifting buoy becomes a question: this was its last ping, where will it be? The model gets the
+2. **Ask.** At midnight UTC more than a thousand drifting buoys become questions: this was its last ping, where will it be? The model gets the
    last five days of its track and the public maps of wind and current.
 3. **Answer.** Every locked file draws a probability map for 24, 48 and 72 hours later. The fingerprint of all answers goes to
    the chain before anybody can know the truth.
 4. **Score.** The buoys never really stopped. Where they turn up says how much sea each file would have needed.
-5. **Pay.** A file is paid for its step: how much less sea it needs than the best file before it. It takes 2% to get in, over five
-   nights, and a quarter less earns everything there is. The pay for a step halves with every 30 days of pay, and no stretch of progress is ever paid
+5. **Pay.** A file is paid for its step: how much less sea it needs than the best file before it. It takes 2% to get in, over all its
+   nights and five at least, and a quarter less earns everything there is. The pay for a step halves with every 30 days of pay, and no stretch of progress is ever paid
    twice. What nobody has earned is burned.
 
 There is no server to keep online and no graphics card to rent. A miner is a file. While that file is in the race, a copy of it earns nothing.
@@ -82,16 +82,17 @@ older nights. These are the 11 nights that all files have answered, 1,221 buoys 
 | Currents around: also asks how the current changes nearby | 5.9 km | 108 km² | 461 km² | 1,115 km² | 29.7% |
 | Five cheats, from an exact copy to an average of published files | | | | | 0 |
 
-The other 49.5% would have been burned. By the score that decides about pay, each of the three paid files beat the one before it on every single night. All files are ours, and this was a
-replay without a chain. OpenDrift got its best settings, and in each row the set of maps that did better after one day. It does not ask how a thing moved yesterday, and that says more than the maps
-do: with it, OpenDrift needs 57% less sea after one day, 40% less after two and 24% less after three. The best file that we give away needs less than half of what is then left, on all three days.
+The other 49.5% would have been burned. The kilometres stand for the typical buoy. The score that decides about pay counts every buoy and all three maps, and by that each of the three paid files beat the one before it
+on every single night. All files are ours, and this was a replay without a chain. OpenDrift got its best settings, and in each row the set of maps that did better after one day. It does not ask how a thing moved yesterday,
+and that says more than the maps do: with it, OpenDrift needs 57% less sea after one day, 40% less after two and 24% less after three. The best file that we give away needs less than half of what is then left, on all three days.
+With maps for every three hours, which we tried on one night, OpenDrift comes closer: our file then needed 49 to 56% of its area.
 How all this was done, and how to repeat it: [docs/evidence.md](docs/evidence.md).
 
 ## For the judges
 
 | Criterion | In one sentence | Look at |
 |---|---|---|
-| Incentive mechanism | Pays once for each stretch of search area that nobody removed before, and less from month to month. In our tests copies and crowds of accounts earned nothing. Eight attacks of our own did get through on 24 December. We show them, how each hole was closed, and what the last repair costs. | [design](docs/design.md), [which rule stops what](docs/evidence.md#which-rule-stops-what), [the attacks](docs/evidence.md#attacks-that-got-through), [luck](docs/evidence.md#luck) |
+| Incentive mechanism | Pays once for each stretch of search area that nobody removed before, and less from month to month. In our tests copies and crowds of accounts earned nothing. Nine attacks of our own did get through on 24 December, before anybody was paid. We show them, and how each hole was closed. | [design](docs/design.md), [which rule stops what](docs/evidence.md#which-rule-stops-what), [the attacks](docs/evidence.md#attacks-that-got-through), [luck](docs/evidence.md#luck) |
 | Technical implementation | A nightly job that can be stopped and started at any moment, model files in a process that can open nothing, and one command that recomputes the record and compares locks, fingerprints and weights with the chain. We told it all 66 lies of a validator that we could think of. It calls 58 of them wrong, and names the other eight as what nobody can prove afterwards. | [validator.py](src/lastping/validator.py), [check.py](src/lastping/check.py), [runner.py](src/lastping/runner.py), [a validator that lies](docs/evidence.md#a-validator-that-lies), [tests](tests) |
 | Market | Weather services, tuna fleets and robot teams lose things that are worth a ship. The first market is small, and we say how small. The same exam could ask for ships that go dark, which is a big market, but that is only a plan. | [business](docs/business.md#how-big-is-it-honestly), [weather buoys that tore loose](docs/evidence.md#weather-buoys-that-tore-loose) |
 | Fit with Bittensor | One scarce thing, an honest map, made by open competition. The [organisers](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon) ask for subnets that "score forecasts accurately against delayed ground truth". Ours comes one to three days later from NOAA's public list, so a validator that invents one can be caught by anybody. | [why a subnet](docs/design.md#why-a-subnet) |
@@ -106,14 +107,14 @@ On Windows leave out `chain`, because the Bittensor library has no Windows versi
 | We say | You do | You should see |
 |---|---|---|
 | Every answer, score and share can be recomputed | the three lines above | `everything matches` |
-| It works without installing anything | press [the button on the page](https://furkan3152.github.io/last-ping/#check) | your browser runs the published files over a night with more than a thousand questions, in under a minute |
+| It works without installing anything | press [the button on the page](https://furkan3152.github.io/last-ping/#check) | your browser runs the published files over a night with more than a thousand questions, in about a minute |
 | We did not make up the questions | `lastping verify 1 --rebuild` ([how](docs/validator.md#you-do-not-believe-us-check)) | every buoy of the newest night compared with NOAA's own list, and the maps with the ones that NOAA and HYCOM publish |
 | Cheats earn nothing | `python tools/cheats.py` | 0.0% to the cheats under our rules, and what they would get under others |
-| Two validators that download for themselves pay the same | [two commands, an hour](docs/evidence.md#repeat-it) | the same questions, truths and scores. In our own test no payment was more than 0.03% of the pool apart. Until our file "Currents around" is public yours will differ, because it is missing there |
+| Two validators that download for themselves pay the same | [two commands, an hour](docs/evidence.md#repeat-it) | the same questions, truths and scores. In our own test no payment was more than 0.03% of the pool apart. Until our file "Currents around" is public yours will differ, because it is missing there ([why](docs/evidence.md#repeat-it)) |
 | A validator that lies is noticed | `pytest tests/test_lies.py` | 66 lies, each one noticed |
 | One liar among four validators moves nothing | `python tools/private_chain.py` ([needs Docker](docs/evidence.md#repeat-it)) | trust 0.00 for the liar |
 | We compared with the free program of today | `pip install opendrift`, then `python tools/against_opendrift.py` | OpenDrift with its best settings, with and without the track, and our files, on the same questions |
-| A newcomer can win | `lastping train my.onnx --kind wind --size 384 --autumn --until exam`, then `lastping exam my.onnx` | after two minutes of training on four cores a file of your own that beats the best one we give away. On 24 December: 3.8% less sea, ten exams of ten |
+| A newcomer can win | `lastping train my.onnx --kind wind --size 384 --autumn --until exam`, then `lastping exam my.onnx` | after a few minutes of training on four cores a file of your own that beats the best one we give away. On 24 December: 3.8% less sea, ten exams of ten |
 
 ## What people use today
 

@@ -226,7 +226,7 @@ def exam(a):
     print(f"\nagainst the file to beat ({best}): {ahead - 1:+.1%} search area")
     if ratio:
         got = sum(r <= 1 - MARGIN for r in ratio)
-        print(f"to get in, a file needs {-MARGIN:+.0%} or better over {EXAM_DAYS} nights in a row: true for {got} of these {len(ratio)} windows")
+        print(f"to get in, a file needs {-MARGIN:+.0%} or better over all its nights, {EXAM_DAYS} at least: {EXAM_DAYS} were enough in {got} of {len(ratio)} tries")
     if ahead > 1 - MARGIN:
         print("do not lock this file: it would become public without earning anything, and somebody else could build on it")
     print(f"your file takes {times:.1f} times as long as our strong formula on this computer, {MAX_PACE:g} times are allowed"
@@ -409,7 +409,7 @@ def verify(a):
         for n in nights:
             print(n)
             bad += len(check.verify(record, n, sources, chain=chain, fresh=fresh, now=now, doubts=doubts))
-    print("everything matches" if not bad else f"does not match in {bad} place{'s' * (bad > 1)}")
+    print(f"does not match in {bad} place{'s' * (bad > 1)}" if bad else "everything that can be proven matches" if doubts else "everything matches")
     for x in dict.fromkeys(doubts):
         print(f"      only the word of the validator: {x}")
     return 1 if bad else 0

@@ -46,7 +46,7 @@ def run(entries, scores, today=39):
     return v, pay([e for e in entries if e.here], v, scores, days)
 
 
-def test_five_good_nights_in_a_row_after_the_lock_open_the_line():
+def test_five_good_nights_after_the_lock_open_the_line():
     s = flat(starter=8.0, a=7.9)
     v, _ = run([START, entry("a", 2)], s, today=6)
     assert v["a"].status == "waiting" and list(v["a"].days) == DAYS[3:7] and v["a"].ratio is None
@@ -70,18 +70,37 @@ def test_a_quarter_less_sea_earns_everything():
 
 
 def test_less_than_two_percent_does_not_get_in():
-    v, p = run([START, entry("a")], flat(starter=8.0, a=8.0 - 0.0200))
+    v, p = run([START, entry("a")], flat(starter=8.0, a=8.0 - 0.0200), today=25)
     assert v["a"].status == "waiting" and v["a"].against == "starter" and v["a"].ratio == pytest.approx(math.exp(-0.02)) and p == {}
     v, _ = run([START, entry("a")], flat(starter=8.0, a=8.0 - 0.0203))
     assert v["a"].status == "champion"
 
 
-def test_a_file_stays_in_the_race_until_it_gets_in():
-    s = {d: {"starter": 8.0, "a": 7.99 if i < 20 else 7.95} for i, d in enumerate(DAYS)}
-    v, _ = run([START, entry("a")], s, today=20)
-    assert v["a"].status == "waiting" and list(v["a"].days) == DAYS[16:21]
+def test_all_nights_since_the_lock_count():
+    s = {d: {"starter": 8.0, "a": 7.99 if i < 10 else 7.95} for i, d in enumerate(DAYS)}
+    v, _ = run([START, entry("a")], s, today=12)
+    assert v["a"].status == "waiting" and list(v["a"].days) == DAYS[:13] and v["a"].ratio == pytest.approx(math.exp(-0.25 / 13))
     v, _ = run([START, entry("a")], s)
-    assert v["a"].status == "champion" and list(v["a"].days) == DAYS[17:22]            # 3 old nights and 2 new ones were enough
+    assert v["a"].status == "champion" and list(v["a"].days) == DAYS[:14]                # ten nights with 1% and four with 5% are 2.1%
+
+
+def test_a_file_that_is_too_small_does_not_get_in_by_waiting_for_five_lucky_nights():
+    """The ninth attack. It would stand in front of `honest`, which was locked later and got in long before, and take a part of its pay."""
+    s = {d: {"starter": 8.0, "small": 7.986 if not 15 <= i < 20 else 7.97, "honest": 7.96} for i, d in enumerate(DAYS)}
+    race = [START, entry("small", 0), entry("honest", 4)]
+    v, p = run(race, s)
+    assert v["honest"].status == "champion" and v["small"].status == "waiting" and p == {"honest": pytest.approx(0.04 / FULL)}
+
+
+def test_waiting_brings_no_luck():
+    """1.4% better, and that changes by 1% from night to night. Sixty nights help it no more than ten."""
+    r, long, inside = np.random.default_rng(4), [DAYS[0] + dt.timedelta(days=k) for k in range(60)], {10: 0, 60: 0}
+    for _ in range(300):
+        lead = 0.0141 + r.normal(0, 0.0103, 60)
+        for n in inside:
+            v = decide([START, entry("a")], {d: {"starter": 8.0, "a": 8.0 - x} for d, x in zip(long[:n], lead)}, long[:n])
+            inside[n] += v["a"].status == "champion"
+    assert inside[10] < 60 and inside[60] <= inside[10] + 12
 
 
 def test_who_is_on_the_line_stays_there():
@@ -91,9 +110,13 @@ def test_who_is_on_the_line_stays_there():
 
 
 def test_the_copy_of_a_near_miss_never_gets_in():
-    """It sees the same nights as its original, and the original stands in front of it."""
-    s = {d: {"starter": 8.0, "a": 7.981 if i < 12 else 7.97, "copy": 7.981 if i < 12 else 7.97} for i, d in enumerate(DAYS)}
-    v, p = run([START, entry("a", 0), entry("copy", 6)], s)
+    """The original has had a bad night before the copy was locked. The copy has not, so it would have the 2% first."""
+    s = {d: {"starter": 8.0, **dict.fromkeys(("a", "copy", "better"), 8.0 if i == 1 else 7.977)} for i, d in enumerate(DAYS)}
+    s = {d: {**x, "better": x["better"] - 0.003} for d, x in s.items()}
+    v, _ = run([START, entry("a", 0), entry("copy", 1), entry("better", 1, index=1)], s, today=6)
+    assert v["a"].status == v["copy"].status == "waiting" and v["copy"].against == "a" and v["copy"].asks == pytest.approx(0.002)
+    assert v["better"].status == "champion" and v["better"].against == "starter"          # it holds up its copies, and nobody who is better
+    v, p = run([START, entry("a", 0), entry("copy", 1)], s, today=25)
     assert v["a"].status == "champion" and v["copy"].status == "waiting" and list(p) == ["a"]
 
 
@@ -101,7 +124,7 @@ def test_the_copy_of_a_near_miss_never_gets_in():
 def test_a_night_that_the_champion_missed_opens_no_door_for_its_copy(missed):
     s = {d: {"starter": 8.0 + 0.05 * (i % 3), "a": 7.8 + 0.05 * (i % 3), "copy": 7.8 + 0.05 * (i % 3), "better": 7.7} for i, d in enumerate(DAYS)}
     del s[DAYS[missed]]["a"]
-    v, p = run([START, entry("a", 0), entry("copy", 3)], s)
+    v, p = run([START, entry("a", 0), entry("copy", 3)], s, today=25)
     assert v["a"].status == "champion" and v["copy"].status == "waiting" and list(p) == ["a"]
     v, _ = run([START, entry("a", 0), entry("copy", 3), entry("better", 4)], s)
     assert v["better"].status == "champion" and v["better"].against == "a"
@@ -109,7 +132,7 @@ def test_a_night_that_the_champion_missed_opens_no_door_for_its_copy(missed):
 
 @pytest.mark.parametrize("missed", [[3], [5], [1, 4], [3, 8]])
 def test_a_night_that_the_original_missed_in_the_race_does_not_let_its_copy_overtake(missed):
-    """The original has to start its row again and the copy, locked a minute later, has not. It has to wait all the same."""
+    """The copy, locked a minute later, has its five nights first. It has to wait all the same."""
     s = {d: {"starter": 8.0 + 0.05 * (i % 3), "a": 7.9 + 0.05 * (i % 3), "copy": 7.899 + 0.05 * (i % 3)} for i, d in enumerate(DAYS)}
     for k in missed:
         del s[DAYS[k]]["a"]
@@ -120,20 +143,20 @@ def test_a_night_that_the_original_missed_in_the_race_does_not_let_its_copy_over
     assert v["a"].status == "champion" and list(p) == ["a"]
 
 
-def test_no_copy_ever_overtakes_an_original_that_answers_on_most_nights():
+def test_no_copy_ever_overtakes_an_original_that_misses_up_to_every_third_night():
     """The lead of a file changes from night to night, and it may have missed just the good ones."""
     r, got_in = np.random.default_rng(5), 0
     for _ in range(400):
         lead, s, missed = 0.0205 + r.normal(0, 0.012, 40), {}, set()
         for i in range(40):
-            if r.random() < 0.4 and len(missed & set(range(i - 4, i))) < 2:                # two of any five nights at most
+            if r.random() < 0.4 and not missed & {i - 1, i - 2}:
                 missed.add(i)
         for i, d in enumerate(DAYS):
             s[d] = {"starter": 8.0, "copy": 8.0 - lead[i], **({} if i in missed else {"a": 8.0 - lead[i]})}
         race = [START, entry("a", 0), entry("copy", int(r.integers(0, 4)), index=1)]
         for today in range(5, 40):
             v = decide(race, s, DAYS[:today + 1])
-            assert v["copy"].status == "waiting"
+            assert v["copy"].status != "champion"
         got_in += v["a"].status == "champion"
     assert got_in > 200
 
@@ -156,9 +179,10 @@ def test_a_file_on_the_line_asks_for_as_much_as_it_brings_itself():
     s = {d: {"starter": 8.0, "a": 7.9, "weak": 7.888, "short": 7.8772, "good": 7.8755} for d in DAYS}
     for d in DAYS[10:15]:
         del s[d]["a"]
-    v, _ = run([START, entry("a", 0), entry("weak", 9), entry("short", 20), entry("good", 20, index=1)], s)
+    v, _ = run([START, entry("a", 0), entry("weak", 9), entry("short", 20)], s)
     assert v["weak"].status == "champion" and v["weak"].against == "starter"
     assert v["short"].status == "waiting" and v["short"].against == "weak" and v["short"].asks == pytest.approx(0.012, abs=1e-4)
+    v, _ = run([START, entry("a", 0), entry("weak", 9), entry("good", 20)], s)
     assert v["good"].status == "champion" and v["good"].against == "weak" and v["good"].ratio == pytest.approx(math.exp(-0.0125))
     v, _ = run([START, entry("a", 0), entry("good", 20), entry("better", 30)], {d: {**x, "better": 7.856} for d, x in s.items()})
     assert v["better"].status == "waiting" and v["better"].asks == pytest.approx(0.02)                # and never for more than 2%
@@ -200,7 +224,7 @@ def test_the_three_newest_files_of_a_miner_are_in_the_race():
     v, _ = run([START, *mine], s, today=2)
     assert v["a"].status == "failed" and v["a"].days == ()                             # known at once
     v, _ = run([START, *mine[:3], entry("d", 12, "me")], s, today=20)
-    assert v["a"].status == "failed" and list(v["a"].days) == DAYS[5:10]              # the last nights it was in the race
+    assert v["a"].status == "failed" and list(v["a"].days) == DAYS[1:10]              # the nights it was in the race
 
 
 def test_a_newer_file_does_not_undo_what_was_already_decided():
@@ -253,13 +277,13 @@ def test_nothing_that_comes_later_changes_what_was_decided_or_paid():
 
 
 def test_a_copy_earns_nothing_and_takes_nothing():
-    v, p = run([START, entry("a"), entry("copy", 3)], flat(starter=8.0, a=7.8, copy=7.8))
+    v, p = run([START, entry("a"), entry("copy", 3)], flat(starter=8.0, a=7.8, copy=7.8), today=25)
     assert v["copy"].status == "waiting" and v["copy"].ratio == 1 and v["copy"].against == "a"
     assert p == {"a": pytest.approx(0.2 / FULL)}
 
 
 def test_our_own_published_formula_earns_nothing():
-    v, p = run([START, FORMULA, entry("a")], flat(starter=8.0, formula=7.9, a=7.9))
+    v, p = run([START, FORMULA, entry("a")], flat(starter=8.0, formula=7.9, a=7.9), today=25)
     assert v["a"].status == "waiting" and p == {}
     _, p = run([START, FORMULA, entry("a")], flat(starter=8.0, formula=7.9, a=7.8))
     assert p == {"a": pytest.approx(0.1 / FULL)}
@@ -408,16 +432,24 @@ def test_more_than_everything_is_scaled_down():
     assert sum(p.values()) == pytest.approx(1.0) and p["a"] == pytest.approx(0.5)
 
 
-def test_a_night_without_an_answer_starts_the_row_again():
-    """A busy machine can make a good file too slow for one night. That must not throw it out."""
+def test_a_night_without_an_answer_does_not_count():
+    """A busy machine can make a good file too slow for one night. That costs it a night, and no more."""
     s = flat(starter=8.0, a=7.5)
     del s[DAYS[2]]["a"]
     v, _ = run([START, entry("a")], s, today=2)
-    assert v["a"].status == "waiting" and v["a"].days == () and v["a"].silent == DAYS[2]
-    v, p = run([START, entry("a")], s, today=6)
-    assert v["a"].status == "waiting" and list(v["a"].days) == DAYS[3:7] and v["a"].note == f"no valid answer on {DAYS[2]}" and p == {}
-    v, p = run([START, entry("a")], s, today=7)
-    assert v["a"].status == "champion" and list(v["a"].days) == DAYS[3:8] and v["a"].note == "" and p["a"] > 0
+    assert v["a"].status == "waiting" and list(v["a"].days) == DAYS[:2] and v["a"].silent == DAYS[2]
+    v, p = run([START, entry("a")], s, today=4)
+    assert v["a"].status == "waiting" and list(v["a"].days) == [*DAYS[:2], *DAYS[3:5]] and v["a"].note == f"no valid answer on {DAYS[2]}" and p == {}
+    v, p = run([START, entry("a")], s, today=5)
+    assert v["a"].status == "champion" and list(v["a"].days) == [*DAYS[:2], *DAYS[3:6]] and v["a"].note == "" and p["a"] > 0
+
+
+def test_nobody_gets_in_on_a_night_without_an_answer():
+    """The file before it is out after five silent nights, so nothing holds up its copy any more. The line begins on a night that it has answered."""
+    s = {d: {"starter": 8.0, "copy": 7.977, **({"a": 8.0 if i < 5 else 7.977} if i < 10 else {})} for i, d in enumerate(DAYS)}
+    del s[DAYS[14]]["copy"]
+    race = [START, entry("a"), entry("copy", 4)]
+    assert [run(race, s, today=k)[0]["copy"].status for k in (13, 14, 15)] == ["waiting", "waiting", "champion"]
 
 
 def test_five_nights_without_an_answer_and_a_file_is_out():
@@ -425,7 +457,7 @@ def test_five_nights_without_an_answer_and_a_file_is_out():
     for d in DAYS[2:7]:
         del s[d]["a"]
     v, p = run([START, entry("a")], s)
-    assert v["a"].status == "failed" and list(v["a"].days) == DAYS[2:7] and v["a"].silent == DAYS[6] and p == {}
+    assert v["a"].status == "failed" and list(v["a"].days) == DAYS[:2] and v["a"].silent == DAYS[6] and p == {}
     assert v["a"].note == f"no valid answer for 5 nights, the last on {DAYS[6]}"
     s[DAYS[6]]["a"] = 7.5
     assert run([START, entry("a")], s)[0]["a"].status == "champion"
@@ -448,20 +480,20 @@ def test_a_file_that_could_never_get_in_blocks_nobody_by_staying_silent(w):
     s = {d: {"starter": 8.0, "c": 8 + math.log(1 - 0.032), "d": 8 + math.log(1 - 0.037), **({} if i % 5 in (0, 2) else {"w": 8 + math.log(1 - w)})}
          for i, d in enumerate(DAYS)}
     v, p = run([START, entry("w", 0), entry("c", 3), entry("d", 4)], s)
-    assert v["c"].status == "champion" and v["d"].status == "waiting" and list(p) == ["c"]
+    assert v["c"].status == "champion" and v["d"].status != "champion" and list(p) == ["c"]
 
 
 def test_a_copy_with_a_hair_changed_does_not_overtake_either():
-    """The original is about as good as it has to be, and misses up to two nights of five."""
+    """The original is about as good as it has to be, and misses up to every third night."""
     r = np.random.default_rng(5)
     for _ in range(200):
         lead, missed = 0.0205 + r.normal(0, 0.012, len(DAYS)), set()
         for i in range(len(DAYS)):
-            if r.random() < 0.4 and len(missed & set(range(i - 4, i))) < 2:
+            if r.random() < 0.4 and not missed & {i - 1, i - 2}:
                 missed.add(i)
         s = {d: {"starter": 8.0, "copy": 8 - lead[i] - 1e-7, **({} if i in missed else {"a": 8 - lead[i]})} for i, d in enumerate(DAYS)}
         v = decide([START, entry("a", 0), entry("copy", int(r.integers(0, 4)), index=1)], s, DAYS)
-        assert v["copy"].status == "waiting" or v["a"].status == "champion" and v["a"].days[-1] <= v["copy"].days[-1]
+        assert v["copy"].status != "champion" or v["a"].status == "champion" and v["a"].days[-1] <= v["copy"].days[-1]
 
 
 def test_nobody_better_burns_everything():

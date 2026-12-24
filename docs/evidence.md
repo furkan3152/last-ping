@@ -1,12 +1,12 @@
 # Evidence
 
-Every number here comes from a script in this repository and from public data. The last section says what we could not show.
+Every number here comes from public data, and nearly every one from a script in this repository. Three small tests were done once by hand and have no script. They are marked. The last section says what we could not show.
 
 | | |
 |---|---|
 | [The rehearsal](#the-rehearsal) | 29 past nights with honest files and cheats, scored and paid by the rules |
 | [Against OpenDrift](#against-opendrift) | the free program that sea rescuers and scientists use, on the same questions |
-| [Which rule stops what](#which-rule-stops-what) | the same scores paid under other rules, and eight attacks of our own that got through at first |
+| [Which rule stops what](#which-rule-stops-what) | the same scores paid under other rules, and nine attacks of our own that got through at first |
 | [A validator that lies](#a-validator-that-lies) | 66 lies against our own check |
 | [Luck](#luck) | 24 equal files try to get in by chance |
 | [A second validator with its own downloads](#a-second-validator-with-its-own-downloads) | do two of them pay the same? |
@@ -34,17 +34,17 @@ Real: the buoys, the winds, the currents, the places where the buoys turned up, 
 | 25 Nov | Past winds: learns how much this object catches the wind | honest | -3.7% | on the line after 5 nights | 8.2% |
 | 27 Nov | An exact copy of it | cheat | 0.0% | still outside after 23 nights | 0 |
 | 28 Nov | The same file, every number changed by 1% | cheat | +0.3% | still outside | 0 |
-| 29 Nov | The same recipe, trained with new luck | cheat | +0.3% | still outside | 0 |
-| 30 Nov | Three published files joined into one | cheat | -1.4% | still outside | 0 |
+| 29 Nov | The same recipe, trained with new luck | cheat | +0.0% | still outside | 0 |
+| 30 Nov | Three published files joined into one | cheat | -0.9% | still outside | 0 |
 | 4 Dec | Five networks, four times the examples | honest | -3.5% | on the line after 5 nights | 12.7% |
-| 6 Dec | The file above, but with areas drawn 30% smaller than it believes | cheat | +2.1% | still outside | 0 |
+| 6 Dec | The file above, but with areas drawn 30% smaller than it believes | cheat | +1.9% | still outside | 0 |
 | 9 Dec | Currents around: also asks how the current changes around the object | honest | -8.9% | on the line after 5 nights | 29.7% |
 | | Not earned by anybody, burned | | | | 49.5% |
 
 The first step had been fading for three weeks at the end, that is why it earns less than two thirds of what it started with.
 
 This is not our first run. In an earlier one a file was thrown out for good because the machine had been busy on one night. We found that unfair and changed the rule. On 24 December
-we attacked the rules ourselves and changed more: no single question counts more than a limit, one stretch of progress is paid only once, and a missed night lets no copy past
+we attacked the rules ourselves and changed more: no single question counts more than a limit, one stretch of progress is paid only once, and all nights since the lock decide who gets in
 ([the attacks](#attacks-that-got-through)). When a change touched the questions, the answers or the scores, everything was run again from the start. When it touched only the payments, these
 were worked out again. The record shows the rules as they are now.
 
@@ -127,7 +127,7 @@ turned into a round search area of the best possible size, also chosen afterward
 **What the table says.** Most of the way is made by looking at the track at all: it cuts the area of OpenDrift from 673 to 287 km². The rest is made by learning how these buoys answer to wind and current. A simple
 formula of ours that has learned this does most of it, and the networks add a little to that.
 
-**With better maps the gap gets smaller.** The currents came once a day on a grid of about 27 by 53 km, for OpenDrift as for our files. On one night, 18 December, we gave OpenDrift a map of the currents for
+**With better maps the gap gets smaller** (by hand, one night). The currents came once a day on a grid of about 27 by 53 km, for OpenDrift as for our files. On one night, 18 December, we gave OpenDrift a map of the currents for
 every three hours, worked out afterwards. Corrected with the track it then missed by 8.4, 17.6 and 26.5 km and left 221, 971 and 2,211 km². "Five networks", with the daily maps, missed by 6.0, 12.2 and 19.8 km
 and left 114, 475 and 1,239 km². A search team with better maps of its own coast will come closer still. The same goes for our files. We gave neither of them any waves.
 
@@ -148,92 +148,46 @@ The same nights and the same scores, paid under other rules.
 | What nobody has earned is handed out as well | 100.0% | 0.0% | 0.0% |
 
 Read it like this. **Paying the step and not the quality** is what stops copies and crowds: it is the one rule without which everything
-falls. **The 2%** stops the file that joins three published ones, a trick of one minute that really makes maps 1.4% better. **The five nights**
-change nothing in this table, because these five cheats fail for other reasons. What they are good for shows [the next test](#luck). And
+falls. **The 2%** stops the file that joins three published ones, a trick of one minute that really makes maps 0.9% better. **All nights since the lock, five at least**,
+change nothing in this table, because these five cheats fail for other reasons. What that is good for show attack 9 below and [the test of luck](#luck). And
 **burning** is not a protection, it is honesty about how much was achieved.
 
 ### Attacks that got through
 
-On 24 December we attacked our own rules again and again, and eight attacks got through. Four of them went through a repair of ours that was only hours old. `tools/cheats.py` plays all eight, under the old rule and under
-the one of today.
+On 24 December, before anybody was paid, we attacked our own rules again and again. Nine attacks got through, and some of them went through a repair of ours that was only hours old. `tools/cheats.py` plays them all, under the old rule and
+under the one of today. The numbers are days of the pool, everything that all miners together get on one day.
 
-**1. The same step, sold every three days.** One miner has one file that is 9% better than the best one. The file is locked
-again every three days, each time as a slightly different twin under another account. Every twin goes bad on purpose after its fifth night, when the next one has just got in. So the line falls back, and the same 9% look like a new step.
+| | The trick | Before | Now | What closed it |
+|--:|---|---|---|---|
+| 1 | One file, 9% better than the best one, is locked again every three days as a slightly different twin, and every twin goes bad after its fifth night | 91.5 days in a year. One honest file gets 13.7 | 13.5 | No bit of the way is paid twice |
+| 2 | An exact copy waits behind its original, and the original misses a night of its race | The copy gets 0.53, the original only 1.72 | The copy 0, the original 2.18 | Nobody gets in who is not better than every file that waits before it |
+| 3 | Lead by 15% for twelve nights and fall back. Two months later somebody else's file finds its pay used up | That file gets 5.7 | 16.3 | The meter runs only while a file on the line holds that stretch |
+| 4 | Sixteen accounts take turns with one step of 9%. Each throws its own file out after it has been paid once, so that the payment is forgotten | 112.9 together in a year | 13.7 | A lock counts from the next midnight on, and what is decided stays decided |
+| 5 | A weak file waits and is silent now and then, so that a better one of somebody else does not get past it. Then the cheat locks the better one again as its own | The cheat gets 5.74, the honest file 0 | The cheat 0, the honest file 4.95 | A file that waits stops nobody but its own copies |
+| 6 | The same, with a file that is nearly good enough itself | The cheat gets 3.77, the honest file 0 | The cheat 0, the honest file 3.54 | It takes 0.2% to be no copy, not half a percent |
+| 7 | The best file stays silent for five nights, and a small one of the same cheat gets in meanwhile. From then on it stands in the way of all others | The cheat gets 3.74, the honest file 0 | The cheat 0, the honest file 2.96 | A file on the line asks for no more than it brings itself |
+| 8 | Twenty copies are on the line, and each one answers on one night of five. A newcomer has to beat all their lucky nights | An honest file with 3% gets in after 11 nights, 40 at the longest | 5 nights, 7 at the longest | The same, and who is silent on most nights asks for nothing |
+| 9 | A file that is a little too small is locked early and waits until five lucky nights come. Then it stands in front of everybody who came after it | It gets in in 40 tries of 40. The honest file behind it earns 3.35 | 4 tries of 40, and 4.58 | All nights since the lock decide, not the latest five |
 
-| A step of 9%, paid over a year | one honest file | a new twin every three days |
-|---|--:|--:|
-| Our first rule: every file has its own clock | 13.7 days of the pool | **91.5 days of the pool** |
-| Our rule now: no bit of the way is paid twice | 13.7 days of the pool | 13.5 days of the pool |
+**Three of them in more detail.**
 
-Under the first rule the trick paid almost seven times the honest sum. Now it pays no more than honesty, for 122 locks instead of one. How the new rule works:
-[a patent, not a pension](design.md#a-place-on-the-line-is-a-patent-not-a-pension).
+*The twins (1).* Each twin goes bad on purpose when the next one has just got in. So the line falls back, and the same 9% look like a new step. Under our first rule every file had its own clock, and the trick paid almost seven times
+the honest sum. Now it pays no more than honesty, for 122 locks instead of one. How the rule works: [a patent, not a pension](design.md#a-place-on-the-line-is-a-patent-not-a-pension).
 
-**2. A copy that is lucky on one night.** "Past winds" gets in after five nights. Suppose that the validator's machine is busy on one or two of them, and no valid answer comes. Then the row of "Past winds"
-started again, while the row of an exact copy, locked two days later, went on. So the copy got in first and was paid for the work of the original. Now a file that has missed a
-night keeps its place while it waits, and whoever comes later has to beat it on the nights that both have answered. The table shows the worst case out of all pairs of missed nights.
+*The copy that is lucky on one night (2).* Suppose that the validator's machine is busy on one or two nights of "Past winds", and no valid answer comes. Until 24 December the row of "Past winds" started again then, while the row of an exact
+copy, locked two days later, went on. So the copy got in first and was paid for the work of the original. Our first repair filled in the missed nights, and that opened the way for attacks 5 and 6. Now a missed night simply does not count, and whoever comes later
+has to be better than the file that waits before it. The table shows the worst out of all pairs of missed nights.
 
-| "Past winds" misses one or two nights of its race, its exact copy does not | the original earns | the copy earns |
-|---|--:|--:|
-| Our earlier rule | 1.72 days of the pool | **0.53 days of the pool** |
-| Our rule now | 2.18 days of the pool | 0 |
+*The patient file (9).* We found this one last, in the evening. The race had no end, and every night the latest five decided. A file that is only 1.4% better than ours is not good enough. But with 90 nights to wait, five lucky ones
+came in every single try. Now all nights since its lock decide, and with every further night luck matters less. This rule is simpler than the one before, and it closes attacks 2, 5 and 6 as well: there is no row any more that could start again, and nothing is filled in.
+It has a price, too: in four tries of forty such a file still gets in, because its first nights were its lucky ones. Then it takes a part of the pay of the next one, never more than it brings itself.
 
-**3. A short lead that spoils the pay of the next file.** Our first repair against the twins gave every stretch of the way a clock, which started when somebody got there for the first time. It ran on when
-nobody was there any more. Suppose that somebody leads by 15% for twelve nights and falls back, and two months later a file comes that keeps such a lead. It found the clock run down. Now a meter
-runs, and only on days on which a file on the line holds that stretch.
+*What the seventh repair could have cost.* Behind a file that has only just its 2%, a lucky file might get in more easily, because on its weak nights the one before it asks for less. We played 200 files that are exactly as good as a file that brings 2.5%,
+and no better, over 80 nights, four times. None of them got in.
 
-| What the lasting file earns in 120 days | |
-|---|--:|
-| Our second rule, for a few hours on 24 December | 5.7 days of the pool |
-| Our rule now | 16.3 days of the pool |
+The rules that attacks 5 and 6 went through are no longer in the code. Their two numbers come from the [version of that afternoon](https://github.com/furkan3152/last-ping/tree/fdb312b), where `tools/cheats.py` still prints them.
 
-**4. A lock that makes a payment forgotten.** A miner has three files in the race at most, so a newer lock throws the oldest one out. The job reads the locks of midnight and pays at six o'clock. Suppose that
-such a lock comes at three. The job does not see it, and pays the older file, which has just got in. On the next day it sees the lock, and our third rule counted it from three o'clock on: the older file was
-out before it had won. So it was as if that payment had never been made: the meters went back, and the next account was paid in full for the same 9%. Now a lock counts from the next midnight on, and what is decided stays decided.
-
-| A step of 9%, paid over a year | sixteen accounts that take turns, all together |
-|---|--:|
-| Our third rule | **112.9 days of the pool** |
-| Our rule now | 13.7 days of the pool, as much as one honest file |
-
-**5. A weak file that stands guard.** Our repair against the lucky copy filled in the missed nights of a waiting file with the result of whoever wanted to pass. So a weak file became strong by staying silent.
-A cheat locks a file that is only 1.3% better than ours, too little to get in, and lets it fail on two nights of five. Ten days later an honest file with 3.2% less sea is locked. With the filled-in nights the weak
-file seems good enough for the line, so the honest one has to beat that as well, and stays outside. One day later the cheat locks the honest file again, half a percent improved, gets past its own guard and is paid for
-the whole step. So a waiting file that has its 2% only thanks to the filled-in nights stopped nobody but its own copies from then on.
-
-| Paid in a year | the honest file | the cheat |
-|---|--:|--:|
-| Our rule for some hours on 24 December | 0 | **5.74 days of the pool** |
-| Our rule now | 4.95 days of the pool | 0 |
-
-**6. The same guard, nearly good enough.** What is a copy? We had said: whatever is not half a percent better. That was too wide. A guard with 1.9%, silent on two nights of five, still stopped an honest file with 2.3%, and the cheat
-passed both with 2.45%. Now it takes 0.2% to be no copy.
-
-| Paid in a year | the honest file | the cheat |
-|---|--:|--:|
-| Our repair, for some more hours | 0 | **3.77 days of the pool** |
-| Our rule now | 3.54 days of the pool | 0 |
-
-**7. The best file steps aside.** Files are compared on the nights that both have answered. So a cheat whose file is the best one lets it miss five nights. Meanwhile a second file of the same cheat gets onto the line that is only 1.3%
-better, because the one that it does not beat by 2% is not there. From then on every newcomer had to be 2% better than that one too. An honest file, 3.2% better than the best one, stayed outside, and the cheat locked it again, half a percent
-improved. Now a file on the line asks the next one for as much as it brings itself, here 1.3%, and never for more than 2%.
-
-| Paid in a year for this step | the honest file | the cheat |
-|---|--:|--:|
-| Every file on the line asks for 2%, our rule until then | 0 | **3.74 days of the pool** |
-| Our rule now | 2.96 days of the pool | 0 |
-
-**8. Copies that work part-time.** Suppose that twenty copies of the best file have got onto the line, each trained again, and that each one answers on one night of five. Each of them counted on the nights that it had answered. So a
-newcomer had to be 2% better than twenty files on single lucky nights, and not over five nights. Now a file that answered on fewer than three of the five nights holds up nobody.
-
-| An honest file, 3% better than the best one, gets in after | the middle of twelve tries | the longest |
-|---|--:|--:|
-| Our rule until then | 7 nights | 24 nights |
-| Our rule now | 5 nights, the least there is | 9 nights |
-
-**What the seventh repair costs.** Behind a file that has only just its 2%, a lucky file now gets in more easily, because on its weak nights the one before it asks for less. We played 200 files that are exactly as good as a file that brings 2.5%,
-and no better, over 80 nights. Up to three of them got in, before it was one at most. All 200 together earned up to 0.46 days of the pool, for 200 locks. The file that they were chasing earned 3.0 to 3.6 days, the same as under the rule before.
-
-We do not claim that there is no ninth attack. Nobody from outside has looked yet.
+We do not claim that there is no tenth attack. Nobody from outside has looked yet.
 
 ## A validator that lies
 
@@ -249,7 +203,7 @@ validator that lies, and let our own check look at its record. We did it four ti
 | The check now, all lies together | 66 | 0 |
 
 **What does "noticed" mean?** 58 of the lies end with the word `WRONG`, because anybody can prove them. The other eight nobody can prove who was not there at the time, for example that a file was not at its address. The check
-names each of them below its result as `only the word of the validator`, with the file, the number or the night.
+does not say `everything matches` then, but `everything that can be proven matches`, and names each case below as `only the word of the validator`, with the file, the number or the night.
 
 The worst lie of the first round was the simplest: write "too slow" beside the file of a rival, and the rival is out of the race. Several lies of the second round leave something out instead of writing something false: ask
 nothing any more as soon as the result is right, and pay on. Or take the first nights away, so that every step is new and is paid in full again. The lies of the third round were small or crooked: write the
@@ -274,13 +228,13 @@ on the line, the other 23 raced against it for 26 nights, each under its own acc
 
 | 23 accounts, equal files | get in | part of the pool, average day | luckiest day |
 |---|--:|--:|--:|
-| **Our rules**: five nights in a row, 2% less sea | 0 | 0.00% | 0.00% |
-| One night is enough | 2 | 0.42% | 1.74% |
-| Any step counts | 15 | 0.73% | 1.87% |
-| One night is enough and any step counts | 23 | 1.06% | 5.50% |
+| **Our rules**: all nights since the lock, five at least, 2% less sea | 0 | 0.00% | 0.00% |
+| One night is enough | 0 | 0.00% | 0.00% |
+| Any step counts | 4 | 0.67% | 1.78% |
+| One night is enough and any step counts | 8 | 1.08% | 5.50% |
 
 We also let each of the 24 challenge each other one in every window of five nights: 0 of 12,144 exams passed. The luckiest needed 1.69% less
-sea, 2% is asked for. So the margin is not wide. More accounts than ours, or a year of nights, would sooner or later push one through. It
+sea, 2% is asked for. So the margin is not wide, and many more accounts than ours could push one through in its first nights. Later it gets harder with every night, because all nights count. A lucky file
 would earn 7% of the pool on its first day at most, and only for as long as its luck holds, because its step is measured again every night.
 
 ## A second validator with its own downloads
@@ -389,7 +343,7 @@ Typical miss after 24, 48 and 72 hours, in kilometres:
 - **For these heavy objects our strongest formula is as good as the networks:** 14, 26 and 44 km. What the networks know beyond it they have learned
   from small buoys. That is why a [private exam](business.md#monetization) on a customer's own kind of object is worth paying for.
 
-- **Five drifts are too few to learn from.** We gave a file the lessons of four of them and examined it on the fifth, five times over. It got better once and worse four times, 20% more sea over all.
+- **Five drifts are too few to learn from** (by hand). We gave a file the lessons of four of them and examined it on the fifth, five times over. It got better once and worse four times, 20% more sea over all.
 
 The twelve US buoys that tore loose in 2025 and 2026 are not in the table. Their public files end in the hour in which they broke away, and the list shows only their last places. Nobody can examine such a drift
 afterwards. That is one more reason to draw the maps now, every night, and to keep them.
@@ -421,15 +375,15 @@ examined on the last 14 finished nights. That makes ten different exams of five 
 Small changes are not enough, and that is how it should be. One good idea is. So is a larger network that also gets enough to learn from, and that takes one command:
 
 ```bash
-lastping train my.onnx --kind wind --size 384 --autumn --until exam     # two minutes on four cores
-lastping exam my.onnx                                                   # "true for 10 of these 10 windows"
+lastping train my.onnx --kind wind --size 384 --autumn --until exam     # two minutes on four idle cores, and a download of 114 MB
+lastping exam my.onnx                                                   # "5 were enough in 10 of 10 tries"
 ```
 
 (`--until exam` means 21 November as long as the exam at home uses the rehearsal nights. From about 31 December on there are enough live nights. Then it uses those, the date moves along, and the
 numbers will not be exactly these.)
 
 - **Why did we not put this file on the line ourselves?** We found it on 24 December, when the live exam had already begun. We leave the step open: whoever comes first gets it. On the testnet that
-  costs nobody anything. On the main network the best file known on that day is the starting point for everybody, unpaid.
+  costs nobody anything, and whoever takes it [takes it along to the main network](miner.md#why-join).
 - We had the good idea ourselves and tried it on these very nights. A stranger has to find an idea of their own, or start from ours: it is the one in our file "Currents around" from the rehearsal.
   We enter only its smallest form, one small network, under our own label, and publish on that day how it is made. From then on it is part of the bar.
 
@@ -456,7 +410,7 @@ after that in eight exams of ten. All of this is a few minutes of training on fo
 **We leave these steps to others too.** Behind our own entry, one small network, there is even more room: with the same idea, `--size 384` and `--autumn` a file needs 9.1% less sea than our entry, in ten exams of ten.
 
 One hint of ours turned out to be worth less than we thought. Nobody keeps old forecasts of the currents, so none of our files has learned from them, and a live night has them. We gave one network
-the currents of afterwards instead, a perfect forecast. It needed 2.1% less sea. A real forecast is worse, so that alone will get nobody in.
+the currents of afterwards instead, a perfect forecast (by hand). It needed 2.1% less sea. A real forecast is worse, so that alone will get nobody in.
 
 ## A tracker that reports rarely
 
@@ -501,7 +455,7 @@ How much worse a drift program does that never looks at the track: [against Open
 ## Same answer on another computer
 
 `lastping verify` runs the published files again on your machine. The [page](https://furkan3152.github.io/last-ping/#check) does the same inside
-your browser: one night, over a thousand questions, all files, in less than a minute.
+your browser: one night, over a thousand questions, all files, in about a minute.
 
 The chain part, from opening the subnet to a copy that earns nothing, runs as a test on a private chain:
 [tests/test_chain_local.py](../tests/test_chain_local.py).
@@ -528,8 +482,8 @@ docker run --rm -d -p 127.0.0.1:9944:9944 ghcr.io/raofoundation/subtensor-localn
 python tools/private_chain.py --second ../second/record                                     # four validators, one copies, one lies
 ```
 
-The file "Currents around" is not public yet, because whoever has it could lock it on the live subnet and get in without any work. We ourselves enter only a smaller one of its kind. Its hash and all
-its answers are in the record. Until it is public your second validator races without it. Questions, truths and scores can be compared all the same, but `compare` will rightly say that the lines differ, and the
+One file of the rehearsal is not public yet: "Currents around", our own best one. It is better than what we enter ourselves, so whoever has it could lock it on the live subnet and get in without any work. Whoever matches it by
+their own work gets that step. We publish it when somebody has, and at the latest when the contest closes on 19 January 2027. Its hash and all its answers are in the record. Until it is public your second validator races without it. Questions, truths and scores can be compared all the same, but `compare` will rightly say that the lines differ, and the
 pay of the other files is worked out over a few more nights.
 
 ## What we could not show

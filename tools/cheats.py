@@ -224,9 +224,28 @@ def lucky(nights, lead, files=200, seed=0):
     return [line.Entry("ours", "ours", 0, 0, 0, True), *(line.Entry(k, k, noon(5 * (i > 0)), 1 + i, 0) for i, k in enumerate(names))], scores, days
 
 
-def full_price(mine, before, scores):
-    """What a file had to beat until 24 December: every file on the line by 2%, on the nights that it has answered."""
-    return [(key, math.log(1 - line.MARGIN)) for key, status in before if status != "waiting"]
+def sleeper(nights, seed, less=0.014, good=0.035):
+    """A file that is only 1.4% better than ours is locked first and waits, because that is not enough. Four days later comes an honest one that is 3.5%
+    better. Each has its own luck, about 0.7% from night to night. Three published files joined into one are 1.4% better than the best of them."""
+    import numpy as np
+
+    dice, days = np.random.default_rng(seed), [dt.date(2027, 1, 1) + dt.timedelta(days=k) for k in range(nights)]
+    noon = lambda k: dt.datetime(2026, 12, 31, 12, tzinfo=dt.timezone.utc).timestamp() + 86400 * k
+    files = {"small": (0, less), "honest": (4, good)}
+    luck = dice.normal(0, 0.0073, (nights, 3))
+    scores = {d: {"ours": 8.0 + luck[n, 0], **{k: 8.0 + math.log(1 - lead) + luck[n, i] for i, (k, (start, lead)) in enumerate(files.items(), 1) if n >= start}}
+              for n, d in enumerate(days)}
+    return [line.Entry("ours", "ours", 0, 0, 0, True), *(line.Entry(k, k, noon(n), n + 1, 0) for k, (n, _) in files.items())], scores, days
+
+
+def full_price(key, before, scores, nights):
+    """What a file on the line asked for until 24 December: 2%, whatever it brings itself."""
+    return math.log(1 - line.MARGIN)
+
+
+def latest_five(key, before, scores, days, race=line._race):
+    """The exam until the evening of 24 December: only the latest five nights count, and so there is a new one every night."""
+    return race(key, before, scores, days[-EXAM_DAYS:])
 
 
 def pool_days(entries, scores, days, pay, of=None):
@@ -280,7 +299,7 @@ def main():
     many, more = crowd(entries, scores, best.hotkey, a.crowd)
     print(f"{len(days)} nights, {days[0]} to {days[-1]}\n")
 
-    print("| Cheat | search area against the best file before it, last five nights | paid |\n|---|--:|--:|")
+    print("| Cheat | search area against the best file before it, all nights since its lock | paid |\n|---|--:|--:|")
     verdicts, paid = line.decide(entries, scores, days), shares(entries, scores, days)
     for e in entries:
         if is_cheat(e):
@@ -323,14 +342,14 @@ def main():
     copy = next((e for e in entries if e.hotkey == "exact-copy"), None)
     if copy:
         print(f"\n| {names[first_file.key]} has no valid answer on one or two nights of its race. Its exact copy has | the original | the copy |\n|---|--:|--:|")
-        for text, bars in ("A missed night costs a file its place, our earlier rule", full_price), ("**It keeps its place, our rule now**", line._bars):
-            with other_rules(_bars=bars):
+        for text, rules in ("A missed night costs a file its place, our earlier rule", {"_race": latest_five, "TWIN": -math.inf}), ("**It keeps its place, our rule now**", {}):
+            with other_rules(**rules):
                 worst = max((missed(entries, scores, days, first_file.hotkey, k) for n in (1, 2) for k in itertools.combinations(range(EXAM_DAYS), n)),
                             key=lambda s: pool_days(entries, s, days, line.pay, copy.key))
                 print(f"| {text} | " + " | ".join(f"{pool_days(entries, worst, days, line.pay, e.key):.2f} days of the pool" for e in (first_file, copy)) + " |")
 
-    for less, text, twin in (((0.013, 0.032, 0.037), "The waiting file stops everybody who does not beat it by 2%, our rule for some hours", line.MARGIN),
-                             ((0.019, 0.023, 0.0245), "It stops everybody who is not half a percent better, our repair of that", 0.005)):
+    for less, text, twin in (((0.013, 0.032, 0.037), "If a file that waits stopped everybody who does not beat it by 2%", line.MARGIN),
+                             ((0.019, 0.023, 0.0245), "If it stopped everybody who is not half a percent better", 0.005)):
         print(f"\n| An honest file with {less[1]:.1%} less sea, {a.nights} nights. A cheat has one with {less[0]:.1%} that waits and is silent on two nights of five, "
               f"and locks the honest one again, now with {less[2]:.2%} | the honest file | the cheat |\n|---|--:|--:|")
         for text, twin in (text, twin), ("**It stops only its own copies, our rule now**", line.TWIN):
@@ -340,22 +359,30 @@ def main():
     print("\n| The miner of the best file lets it miss five nights. Meanwhile a file of the same miner gets in that is only 1.3% better. Then comes an honest one, 3.2% better than the best, "
           "and the cheat locks it again with half a percent improved | the honest file | the cheat |\n|---|--:|--:|")
     now = "**It asks for as much as it brings itself, our rule now**"
-    for text, bars in ("Every file on the line asks for 2%, our rule before", full_price), (now, line._bars):
-        with other_rules(_bars=bars):
+    for text, rules in ("Every file on the line asks for 2%, our rule before", {"_asks": full_price}), (now, {}):
+        with other_rules(**rules):
             print(f"| {text} | " + " | ".join(f"{pool_days(*aside(a.nights), line.pay, k):.2f} days of the pool" for k in ("honest", "taken")) + " |")
 
     print("\n| Twenty copies of the best file are on the line, each trained again, and each answers on one night of five. An honest file that is 3% better gets in after "
           "| nights, the middle of 12 tries | the longest |\n|---|--:|--:|")
-    for text, bars in ("Every file on the line asks for 2%, our rule before", full_price), ("**The same, but a file that answered on fewer than three of the five nights holds up nobody**", line._bars):
-        with other_rules(_bars=bars):
+    for text, rules in ("Every file on the line asks for 2%, our rule before", {"_asks": full_price, "PRESENT": 0}), ("**It asks for as much as it brings itself, and for nothing if it was silent on most nights, our rule now**", {}):
+        with other_rules(**rules):
             nights = sorted(waited(*part_time(150, seed=seed)) for seed in range(12))
             print(f"| {text} | {(nights[5] + nights[6]) / 2:g} | {nights[-1]} |")
 
     print("\n| The price of that: 200 files that are exactly as good as the one on the line, which brings 2.5%. 80 nights, four tries | got in | earned together | the first one |\n|---|--:|--:|--:|")
-    for text, bars in ("Every file on the line asks for 2%, our rule before", full_price), (now, line._bars):
-        with other_rules(_bars=bars):
+    for text, rules in ("Every file on the line asks for 2%, our rule before", {"_asks": full_price}), (now, {}):
+        with other_rules(**rules):
             tries = list(zip(*(won_by_luck(*lucky(80, 0.025, seed=seed)) for seed in range(4))))
             print(f"| {text} | " + " | ".join(f"{min(x):.3g} to {max(x):.3g}{unit}" for x, unit in zip(tries, ("", *[" days of the pool"] * 2))) + " |")
+
+    print("\n| A file that is only 1.4% better than ours waits until it is lucky, and stands in front of all who come after it. Four days later comes an honest one, 3.5% better. "
+          "90 nights, 40 tries | the small one gets in | the honest file earns |\n|---|--:|--:|")
+    for text, rules in ("The latest five nights decide, again every night, our rule until that evening", {"_race": latest_five}), ("**All nights since the lock decide, our rule now**", {}):
+        with other_rules(**rules):
+            games = [sleeper(90, seed) for seed in range(40)]
+            inside = sum(line.decide(*game)["small"].status == "champion" for game in games)
+            print(f"| {text} | {inside} times | {sum(pool_days(*game, line.pay, 'honest') for game in games) / len(games):.2f} days of the pool |")
 
 
 if __name__ == "__main__":

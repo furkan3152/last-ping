@@ -15,7 +15,7 @@ lastping verify 1                                                               
 lastping verify 30                                                                               # the newest 30
 ```
 
-If everything is in order, it says `everything matches`. Change one digit in your copy of a night, and it says where. Below that come the cases in which only the validator's word is left, if there are any.
+If everything is in order, it says `everything matches`. Change one digit in your copy of a night, and it says where. If something can only be taken from the validator's word, it says `everything that can be proven matches`, and names each such case below.
 
 It begins with **the whole record**: is every night there since the start, and does each payment belong to a finished night? Do the payments stand in the order in which they were sent? Does the page show the same numbers as the record?
 
