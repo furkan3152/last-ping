@@ -361,12 +361,38 @@ def test_a_home_exam_says_when_it_is_too_easy(published, tmp_path, monkeypatch, 
 
     edge = str(FIRST - dt.timedelta(days=4))                                   # what is asked on the first night comes true three days later
     assert f"no night after {edge}" in said(None)
-    assert f"Compare with --until {edge}" in said(str(FIRST - dt.timedelta(days=3)))
+    assert "Compare with --until exam" in said(str(FIRST - dt.timedelta(days=3)))
     assert "Compare with" not in said(edge) and "no night after" not in said(edge)
     old = Record(shutil.copytree(record.root, tmp_path / "old"))               # in the rehearsal all files had learned from the same nights
     old.write("start.json", {"first_night": str(FIRST), "replay": True, "trained_until": "2026-11-21"})
-    assert "Compare with --until 2026-11-21" in said("2026-11-22", old)
+    assert "Compare with --until exam (2026-11-21)" in said("2026-11-22", old)
     assert "Compare with" not in said("2026-11-21", old)
+
+
+def test_everybody_may_know_the_published_training_set():
+    """The unpaid files of the live line have learned from it too, so knowing it is no advantage."""
+    live = types.SimpleNamespace(read=lambda name: {"first_night": "2026-12-23"})
+    assert cli.TRAINING[-1].endswith("_2026-12-22.npz")
+    assert cli._may_know(live, [dt.date(2026, 12, 23)]) == cli._may_know(live, [dt.date(2026, 12, 26)]) == "2026-12-22"
+    assert cli._may_know(live, [dt.date(2027, 1, 2)]) == "2026-12-29"
+
+
+def test_the_kit_finds_the_fair_date_for_the_home_exam_itself(published, tmp_path, monkeypatch, capsys):
+    """A date in a guide goes out of date. The nights of the exam move on every day."""
+    pytest.importorskip("torch")
+    from test_kit import scene, straight
+
+    monkeypatch.setattr(cli, "RECORD_URL", str(published[0].root))
+    edge, n = FIRST - dt.timedelta(days=4), 30
+    x = {k: v.numpy() for k, v in scene(straight, n=3 * n).items()}
+    night = np.repeat([np.datetime64(edge + dt.timedelta(days=k)) for k in (-1, 0, 1)], n)
+    Dataset(x, np.tile(np.array([[12, 5], [24, 10], [36, 15]], "f4"), (3 * n, 1, 1)), np.arange(3 * n).astype(str), night, np.zeros(3 * n, "i1")).save(tmp_path / "set.npz")
+    call = ["train", str(tmp_path / "x.onnx"), "--data", str(tmp_path / "set.npz"), "--kind", "plain"]
+    assert main([*call, "--until", "exam"]) == 0
+    assert f"60 questions from 2 nights, the last one {edge}" in capsys.readouterr().out
+    assert main(["exam", str(tmp_path / "x.onnx")]) == 0 and "too easy" not in capsys.readouterr().out
+    assert main(call) == 0 and main(["exam", str(tmp_path / "x.onnx")]) == 0
+    assert f"too easy: your file has learned from nights up to {edge + dt.timedelta(days=1)}. Compare with --until exam" in capsys.readouterr().out
 
 
 def test_an_exam_leaves_out_nights_that_the_file_to_beat_has_not_seen(published, monkeypatch, capsys):

@@ -30,21 +30,21 @@ On your own computer, Windows, macOS or Linux with Python 3.11 or newer:
 ```bash
 pip install "lastping[train] @ git+https://github.com/furkan3152/last-ping"
 
-lastping train my.onnx --kind wind --until 2026-11-21     # downloads the training set (55 MB) once, then learns for a minute
+lastping train my.onnx --kind wind --until exam           # downloads the training set (55 MB) once, then learns for a minute
 lastping exam my.onnx                                     # the last 14 finished nights, scored exactly as the subnet does it
 ```
 
 On Linux add `--extra-index-url https://download.pytorch.org/whl/cpu` to the first line. Otherwise pip also downloads several gigabytes of
 graphics card software that nobody needs here.
 
-`--until` keeps the last nights out of the training, because the file you compare with had not seen them either. `lastping exam` prints for every
+`--until exam` keeps the newest nights out of the training: your file learns from no later night than the file you compare it with, so the comparison is fair. A date works too. `lastping exam` prints for every
 night your score, the score of the file you have to beat, and the difference in search area. At the end it says in how many windows of five
 nights you would have got in, and it warns you if your file has learned from later nights than the other one.
 
 This first file will not get in. It is one of those that we give to everybody. This one would, as long as nobody stands on the line before you:
 
 ```bash
-lastping train my.onnx --kind wind --size 384 --autumn --until 2026-11-21     # a larger network, and 59 MB more to learn from: two minutes on four cores
+lastping train my.onnx --kind wind --size 384 --autumn --until exam     # a larger network, and 59 MB more to learn from: two minutes on four cores
 ```
 
 ## 2. Make it better
@@ -74,7 +74,7 @@ class Idea(torch.nn.Module):
 ```
 
 ```bash
-lastping train my.onnx --kind wind --idea examples/where.py --until 2026-11-21
+lastping train my.onnx --kind wind --idea examples/where.py --until exam
 ```
 
 [examples/where.py](../examples/where.py) tells the network where on Earth it is. That saves half a percent of sea: too little to get in, but it

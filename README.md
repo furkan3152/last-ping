@@ -104,7 +104,7 @@ the sea, and the best file that we give away again less than half of that. How a
 | A validator that lies is noticed | `pytest tests/test_lies.py` | 13 lies, each one noticed |
 | One liar among four validators moves nothing | `python tools/private_chain.py` ([needs Docker](docs/evidence.md#repeat-it)) | trust 0.00 for the liar |
 | We compared with the free program of today | `python tools/against_opendrift.py` | OpenDrift with its best settings, with and without the track, and our files, on the same questions |
-| A newcomer can win | `lastping train my.onnx --kind wind --size 384 --autumn --until 2026-11-21`, then `lastping exam my.onnx` | after two minutes of training on four cores a file of your own that beats the best one we give away, in ten exams of ten |
+| A newcomer can win | `lastping train my.onnx --kind wind --size 384 --autumn --until exam`, then `lastping exam my.onnx` | after two minutes of training on four cores a file of your own that beats the best one we give away. On 24 December: 3.8% less sea, ten exams of ten |
 
 ## What people use today
 

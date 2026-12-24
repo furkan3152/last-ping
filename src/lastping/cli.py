@@ -15,6 +15,7 @@ from .config import AUTUMN, BUILD_DELAY_H, EXAM_DAYS, HORIZONS, MARGIN, MAX_PACE
 
 UTC = dt.timezone.utc
 _now = lambda: dt.datetime.now(UTC)
+EXAM_NIGHTS = 14                # nights of the exam at home
 EXTRAS = {"eccodes": "data", "netCDF4": "data", "torch": "train", "onnxscript": "train", "bittensor": "chain"}
 
 
@@ -40,7 +41,7 @@ def main(argv=None):
         (["--file"], {"type": pathlib.Path, "help": "use this model file, not the best one of the record"}),
         (["--out"], {"type": pathlib.Path, "help": "write the maps to this JSON file"}), (["--now"], {"help": "pretend that it is this time (UTC)"}))
     add("exam", exam, "examine a file on recorded nights, exactly as the subnet does", file, record,
-        (["--nights"], {"type": int, "default": 14}))
+        (["--nights"], {"type": int, "default": EXAM_NIGHTS}))
     add("train", train, "train the starter network and write one ONNX file", (["out"], {"type": pathlib.Path}),
         (["--data"], {"nargs": "+", "default": TRAINING, "help": "training set files or addresses, by default the published set"}),
         (["--autumn"], {"action": "store_true", "help": "learn from October to December 2025 too, another 59 MB. None of our own files has"}),
@@ -49,7 +50,8 @@ def main(argv=None):
                            "help": "average so many networks, each from another random start. A map has room for five"}),
         (["--size"], {"type": int, "help": "how wide the two layers of a network are, 128 if you say nothing. A larger one needs more nights to learn from"}),
         (["--idea"], {"type": pathlib.Path, "help": "Python file with a class Idea: what your network should know as well (examples/where.py)"}),
-        (["--seed"], {"type": int, "default": 0}), (["--until"], {"help": "last night to learn from, for example 2026-11-21"}))
+        (["--seed"], {"type": int, "default": 0}), (["--until"], {"help": "last night to learn from, for example 2026-11-21, or the word exam: "
+                                                                                "then your file knows as much as the one it meets in the exam at home, and no more"}))
     add("dataset", dataset, "make a training set from the public sources, or from the finished nights of a record",
         (["first"], {"help": "first night, 2026-12-01"}), (["last"], {"help": "last night"}), (["out"], {}),
         (["--from-record"], {"metavar": "RECORD", "help": "take the nights of this record, no other download is needed"}),
@@ -162,7 +164,24 @@ def _may_know(record, nights):
     start = record.read("start.json") or {}
     if start.get("replay"):
         return start["trained_until"]                                       # all files of the rehearsal had learned from the same nights
-    return str(nights[0] - dt.timedelta(days=HORIZONS[-1] // 24 + 1))
+    published = TRAINING[-1].removesuffix(".npz").rsplit("_", 1)[1]         # everybody has this set, the unpaid files of the line learned from it too
+    return max(published, str(nights[0] - dt.timedelta(days=HORIZONS[-1] // 24 + 1)))
+
+
+def _home_exam(where, count):
+    """The record and the nights of an exam at home, the file to beat, and what it scored."""
+    from .record import open_record
+
+    live = open_record(where)
+    record, nights = _finished(live, count)
+    if not nights:
+        raise ValueError("this record has no finished night yet")
+    best = _to_beat(live, record)
+    bars = {n: record.read(f"nights/{n}/scores.json").get(best) for n in nights}
+    nights = [n for n in nights if bars[n]]
+    if not nights:
+        raise ValueError(f"no finished night yet with an answer of the file to beat ({best})")
+    return record, nights, best, bars
 
 
 def _beside_ours(path, inputs):
@@ -177,19 +196,10 @@ def _beside_ours(path, inputs):
 
 
 def exam(a):
-    from .record import open_record
     from .runner import BadModel, predict
     from .validator import grade, yardstick
 
-    live = open_record(a.record)
-    record, nights = _finished(live, a.nights)
-    if not nights:
-        raise ValueError("this record has no finished night yet")
-    best = _to_beat(live, record)
-    bars = {n: record.read(f"nights/{n}/scores.json").get(best) for n in nights}
-    nights = [n for n in nights if bars[n]]
-    if not nights:
-        raise ValueError(f"no finished night yet with an answer of the file to beat ({best})")
+    record, nights, best, bars = _home_exam(a.record, a.nights)
     print(f"{'night':12}{'yours':>9}{'best':>9}{'area':>9}   km2 to search after 24 / 48 / 72 h, seconds")
     mine, bar, times = [], [], None
     for n in nights:
@@ -220,7 +230,7 @@ def exam(a):
     if knows is None:
         print(f"this counts only if your file has learned from no night after {fair}")
     elif knows > fair:
-        print(f"too easy: your file has learned from nights up to {knows}. Compare with --until {fair}, and learn from all nights again before you lock")
+        print(f"too easy: your file has learned from nights up to {knows}. Compare with --until exam ({fair}), and learn from all nights again before you lock")
 
 
 def _local(where):
@@ -245,7 +255,8 @@ def train(a):
 
     d = Dataset.load(*[_local(x) for x in ([*a.data, AUTUMN] if a.autumn else a.data)])
     if a.until:
-        d = d.pick(d.night <= np.datetime64(a.until))
+        until = _may_know(*_home_exam(RECORD_URL, EXAM_NIGHTS)[:2]) if a.until == "exam" else a.until
+        d = d.pick(d.night <= np.datetime64(until))
     print(f"{len(d)} questions from {len(np.unique(d.night))} nights, the last one {d.night.max()}")
     idea = runpy.run_path(str(a.idea))["Idea"]() if a.idea else None
     export(learn(a.kind, d, range(a.seed, a.seed + a.networks), log=print, idea=idea, size=a.size), a.out, d.night.max())

@@ -355,9 +355,12 @@ examined on the last 14 finished nights. That makes ten different exams of five 
 Small changes are not enough, and that is how it should be. One good idea is. So is a larger network that also gets enough to learn from, and that takes one command:
 
 ```bash
-lastping train my.onnx --kind wind --size 384 --autumn --until 2026-11-21     # two minutes on four cores
-lastping exam my.onnx                                                         # "true for 10 of these 10 windows"
+lastping train my.onnx --kind wind --size 384 --autumn --until exam     # two minutes on four cores
+lastping exam my.onnx                                                   # "true for 10 of these 10 windows"
 ```
+
+(`--until exam` means 21 November as long as the exam at home uses the rehearsal nights. From about 31 December on there are enough live nights. Then it uses those, the date moves along, and the
+numbers will not be exactly these.)
 
 - **Why did we not put this file on the line ourselves?** We found it on 24 December, when the live exam had already begun. We leave the step open: whoever comes first gets it. On the testnet that
   costs nobody anything. On the main network the best file known on that day is the starting point for everybody, unpaid.
