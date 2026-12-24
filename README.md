@@ -2,6 +2,8 @@
 
 **When something drifting at sea goes silent, Last Ping draws where to look. It is a Bittensor subnet, number 775 on the testnet: miners compete for the best map, and every night the sea itself says who was right.**
 
+[![How the nights stand: since when the exam runs, how many nights were asked and finished, and whether one is missing](https://furkan3152.github.io/last-ping-record/status.svg)](https://github.com/furkan3152/last-ping-record)
+
 ![A real buoy: its last five days, a guess, the model's search area and the place where it really was](docs/media/guess.gif)
 
 - **Live page:** https://furkan3152.github.io/last-ping/ (guess where a real buoy went, in half a minute)
@@ -18,7 +20,8 @@ are on the chain. The validator is ours. No miner has locked a file yet, not eve
 A storm tears a weather buoy off its anchor. A fishing raft drifts on with a satellite buoy that has stopped answering. Somebody has to sail out and get it, and needs a day or two to be there. Where should the ship steer?
 
 - **Weather services.** On 23 December 2026 the US National Data Buoy Center [listed](https://www.ndbc.noaa.gov/data/stations/station_table.txt) seven of its anchored buoys as adrift, with their transmitters still working. The list says where
-  they were. Every night Last Ping draws where those that still move will be in one, two and three days. **[Look at them](https://furkan3152.github.io/last-ping/#silent)**
+  they were. Every night Last Ping draws where those that still move will be in one, two and three days. **[Look at them](https://furkan3152.github.io/last-ping/#silent)**, or open
+  the newest map of one buoy in your own map software: each has [an address](https://furkan3152.github.io/last-ping-record/watch/42057.geojson) that never changes.
 - **Tuna fleets.** In 2025 the fleets of the eastern Pacific reported
   [8,136 lost signals](https://www.iattc.org/GetAttachment/32c3df36-e15e-4378-9ace-73f0e6f799e4/FAD-10-01_Floating-object-fishery-indicators-a-2025-report-EN.pdf) of buoys on their rafts, and 1,984 that came back.
 - **Rescue** is where the money is proven: the US Coast Guard committed [17.5 million dollars](https://www.usaspending.gov/award/CONT_IDV_70Z04421D21000200_7008) in five years to its own drift program. We are not there. Last Ping has been

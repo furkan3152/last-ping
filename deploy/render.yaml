@@ -1,4 +1,4 @@
-# The nightly job on Render (https://render.com), about 1 dollar a month. See README.md in this folder.
+# Our three validators on Render (https://render.com), about 1 dollar a month each. See README.md in this folder. For a single one keep the first service.
 services:
   - type: cron
     name: last-ping-nightly
@@ -17,6 +17,70 @@ services:
         value: git@github.com:furkan3152/last-ping-record.git
       - key: AUTHOR
         value: Last Ping nightly job <70746444+furkan3152@users.noreply.github.com>
+      - key: NETWORK
+        value: test
+      - key: NETUID
+        value: "775"
+
+  # Two more validators of ours. Each has a hotkey of its own, starts at another hour, downloads every report and every map itself, and keeps its record in a
+  # branch of its own. So they show that machines that work apart from each other pay the same. They do not show that somebody else agrees with us.
+  - type: cron
+    name: last-ping-second
+    runtime: docker
+    plan: 1c-2g
+    schedule: "20 1,7,13,19 * * *"
+    dockerfilePath: ./deploy/Dockerfile
+    dockerContext: .
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths: [src/**, deploy/**, pyproject.toml]
+    envVars:
+      - key: SECRET                       # the same secret as above, and out of it another hotkey, under the name in VALIDATOR
+        fromService:
+          type: cron
+          name: last-ping-nightly
+          envVarKey: SECRET
+      - key: VALIDATOR
+        value: second
+      - key: RECORD_BRANCH
+        value: second
+      - key: JOB_OPTIONS
+        value: --exam-only
+      - key: RECORD_REPO
+        value: git@github.com:furkan3152/last-ping-record.git
+      - key: AUTHOR
+        value: Last Ping second validator <70746444+furkan3152@users.noreply.github.com>
+      - key: NETWORK
+        value: test
+      - key: NETUID
+        value: "775"
+
+  - type: cron
+    name: last-ping-third
+    runtime: docker
+    plan: 1c-2g
+    schedule: "50 1,7,13,19 * * *"
+    dockerfilePath: ./deploy/Dockerfile
+    dockerContext: .
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths: [src/**, deploy/**, pyproject.toml]
+    envVars:
+      - key: SECRET                       # the same secret as above, and out of it another hotkey, under the name in VALIDATOR
+        fromService:
+          type: cron
+          name: last-ping-nightly
+          envVarKey: SECRET
+      - key: VALIDATOR
+        value: third
+      - key: RECORD_BRANCH
+        value: third
+      - key: JOB_OPTIONS
+        value: --exam-only
+      - key: RECORD_REPO
+        value: git@github.com:furkan3152/last-ping-record.git
+      - key: AUTHOR
+        value: Last Ping third validator <70746444+furkan3152@users.noreply.github.com>
       - key: NETWORK
         value: test
       - key: NETUID

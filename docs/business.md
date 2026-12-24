@@ -98,6 +98,8 @@ the watch, but not yet an exam of its own.
 
 1. **Their own buoy.** The public list says whose buoy is adrift, and since when. The plan is to write to the owner with the map of that very buoy, and three
    days later with the distance by which the map was off. It earns next to nothing, but it can bring a first user who tells us whether a map helped. No letter has been sent yet.
+   The letter can name one address that always holds the newest map of that buoy, for the map software on the owner's own desk ([an example](https://furkan3152.github.io/last-ping-record/watch/42057.geojson)). And a
+   [feed](https://furkan3152.github.io/last-ping-record/watch/feed.xml) tells of every new map, and a day later how far off it was. Both are free and need no account. We know of nobody who uses them yet.
 2. **Recovery teams.** [FAD Watch](https://iotc.org/sites/default/files/documents/2025/08/IOTC-2025-WPEB21AS-32_-_FADWatch_project_paper_rev2.pdf) in the
    Seychelles writes that without the buoy's position a recovery depends on "right time, right place". We would offer a free trial on its own old cases: would
    the map have led the boat to the raft?

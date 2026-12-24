@@ -8,7 +8,9 @@ to the record's repository and nowhere else. The owner's coldkey is never on the
 
 ## Render, about 1 dollar a month
 
-1. New > Blueprint, choose this repository, blueprint path `deploy/render.yaml`.
+`deploy/render.yaml` describes our own three validators. For a single one copy this repository and keep only the first service in that file.
+
+1. New > Blueprint, choose your repository, blueprint path `deploy/render.yaml`.
 2. Press "Trigger Run" once and open the log. The first two lines are the address of the validator and the key for the record.
 3. Record repository on GitHub: Settings > Deploy keys > Add deploy key, paste the key, tick "Allow write access".
 4. Open the subnet with that address: `python tools/open_subnet.py --wallet owner --validator 5...`
@@ -31,7 +33,7 @@ docker run -d --name last-ping --restart unless-stopped --memory 2g --env-file s
 docker logs last-ping
 ```
 
-Then steps 3 and 4 from above. A second validator registers the printed address with its own coldkey instead of opening a subnet.
+Then steps 3 and 4 from above. A second validator registers the printed address with its own coldkey instead of opening a subnet, and puts some stake on it.
 
 | Variable | What it does |
 |---|---|
