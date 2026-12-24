@@ -56,7 +56,7 @@ export function answer(trick, less, { verdict: { status, days, ratio, against },
 export function notes(trick, { file: { key, label, locked_at }, start, ours, last }, best, name) {
   const day = date(new Date(1000 * locked_at).toISOString().slice(0, 10)), it = `${name(best)}, the best file of the rehearsal`;
   return [label ? `This is ${name(key)} from the table above, a cheat we built${label.about ? `: ${label.about}` : ""}. It was locked on ${day}, and its scores are the real ones.`
-    : trick !== "better" ? `${trick === "crowd" ? "Sixty accounts lock" : "You lock"} a copy of ${it}, one block after it, on ${day}.`
+    : trick !== "better" ? `${trick === "crowd" ? "Sixty accounts lock" : "You lock"} a copy of ${it}, one block after it, on ${day}. A copy has the same scores.`
     : `Your file is as good as ${it}, and better by the same amount on every night. It is locked one block after it, on ${day}.`
       + (start ? ` On its first day it earned ${percent(start.you)}. ${full(start) && !full(ours) ? "All steps together were worth more than the whole pay then, so every share was cut alike. " : ""}Its pay halves with every 30 days of pay.` : ""),
   `The bars show how the miners' pay would have been split after the last night, ${date(last)}. In the second one a file is good when it needs no more sea than the best one before it, and it is paid for all the sea that it saves, also for what others saved first.`];
