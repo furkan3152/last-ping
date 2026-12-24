@@ -162,6 +162,14 @@ def test_one_command_maps_the_silent_trackers_of_a_fleet(sea, tmp_path, capsys):
     assert out["id"] == "boat 2" and out["hours"] == 25 and np.allclose([out["lat"], out["lon"]], [lat, lon], atol=1e-3)
 
 
+def test_a_table_straight_from_noaa_is_read(tmp_path):
+    """Its second line holds the units."""
+    (tmp_path / "t.csv").write_text("platform_code,time,latitude,longitude\n,UTC,degrees_north,degrees_east\n"
+                                    "4401,2027-01-01T00:00:00Z,1.5,-2.5\n4402,2027-01-01T01:00:00Z,3,4\n")
+    r = watch.read_trackers(tmp_path / "t.csv")
+    assert list(r.code) == ["4401", "4402"] and r.lat.tolist() == [1.5, 3] and r.lon.tolist() == [-2.5, 4]
+
+
 @pytest.mark.parametrize("text, said", [
     ("a,b\n1,2", "first line has to name the columns"),
     ("time,latitude,longitude\n2027-01-02 00:00,91,0", "line 2 is not clear"),

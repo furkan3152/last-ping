@@ -283,13 +283,15 @@ def read_trackers(path):
     """A table with the columns time (UTC), latitude, longitude and, for more than one tracker, id."""
     with open(path, newline="", encoding="utf-8-sig") as f:
         rows = [{(k or "").strip().lower(): (v or "").strip() for k, v in row.items() if not isinstance(v, list)} for row in csv.DictReader(f)]
-    names = {"id": ("id", "code", "name", "tracker"), "time": ("time", "date", "utc"), "lat": ("lat",), "lon": ("lon", "lng")}
+    names = {"id": ("id", "code", "name", "tracker", "platform", "buoy"), "time": ("time", "date", "utc"), "lat": ("lat",), "lon": ("lon", "lng")}
     there = list(rows[0]) if rows else []
     column = {k: next((c for c in there if any(c.startswith(s) for s in starts)), None) for k, starts in names.items()}
     if any(column[k] is None for k in ("time", "lat", "lon")):
         raise ValueError(f"{path}: the first line has to name the columns: time, latitude, longitude, and id if there is more than one tracker")
     out = []
     for n, row in enumerate(rows, 2):
+        if n == 2 and row[column["lat"]].lower().startswith("degree"):          # NOAA writes the units into the second line
+            continue
         try:
             t = dt.datetime.fromisoformat(row[column["time"]].replace("Z", "+00:00"))
             t = t.replace(tzinfo=t.tzinfo or dt.timezone.utc).timestamp()

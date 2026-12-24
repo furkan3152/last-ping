@@ -279,14 +279,16 @@ test("a table is read the way people write it", async () => {
       line, columns: table("Date;Time;Latitude;Longitude", k => `${day(k)};${hour(k)};40,0;${(-30 + k * 0.01).toFixed(3).replace(".", ",")}`),
       stamp: table("date,time,lat,lon", k => `${day(k)},${Date.parse(`${day(k)}T${hour(k)}:00Z`) / 1000},40,${(-30 + k * 0.01).toFixed(3)}`),
       daily: table("time,lat,lon", k => `${day(k)} ${two(k % 24)}:0${k % 7},40,${(-30 + k * 0.01).toFixed(3)}`, 24),
-      odd: table("time,lat,lon", k => `${day(k)} ${hour(k)},40,${(-30 + k * 0.01).toFixed(3)}`, 7) };
+      odd: table("time,lat,lon", k => `${day(k)} ${hour(k)},40,${(-30 + k * 0.01).toFixed(3)}`, 7),
+      quoted: table("time,lat,lon", k => `${day(k)} ${hour(k)},"40,0","${(-30 + k * 0.01).toFixed(3).replace(".", ",")}"`),
+      dotted: table("Date;Time;Lat;Lon", k => `${20 + Math.floor(k / 24)}.12.2026;${hour(k)};40,0;${(-30 + k * 0.01).toFixed(3).replace(".", ",")}`),
+      noaa: table("platform_code,time,latitude,longitude\n,UTC,degrees_north,degrees_east", k => `4401,${day(k)}T${hour(k)}:00Z,40,${(-30 + k * 0.01).toFixed(3)}`) };
     const read = Object.fromEntries(Object.entries(cases).map(([k, v]) => { const c = toCase(parseTrack(v)); return [k, [new Date(c.time * 1000).toISOString(), c.every, c.ok.flatMap((v, h) => v ? [h] : []), c.track[24].map(v => Math.round(v))]]; }));
     return { read, areas: [96, 104, 1996, 12340, 99600].map(km2),
       cut: cutAtDateLine([[[179, 0], [182, 0], [182, 1], [179, 1], [179, 0]]]), whole: cutAtDateLine([[[1, 0], [2, 0], [2, 1], [1, 0]]]).length };
   });
-  const { line, columns, stamp, daily, odd } = seen.read;
-  assert.deepEqual(columns, line);
-  assert.deepEqual(stamp, line);
+  const { line, daily, odd, ...same } = seen.read;
+  for (const [name, got] of Object.entries(same)) assert.deepEqual(got, line, name);
   assert.deepEqual(line, ["2026-12-23T00:00:00.000Z", 1, Array.from({ length: 73 }, (_, k) => k), [-20, 0]]);
   assert.deepEqual(daily.slice(2, 3), [[0, 24, 48, 72]]);
   assert.ok(Math.abs(daily[1] - 24) < 0.1);
