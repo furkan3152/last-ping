@@ -97,38 +97,68 @@ def _race(key, before, scores, days):
         return Verdict("failed", tuple(nights), note=f"no valid answer for {EXAM_DAYS} nights, the last on {silent}", silent=silent)
     nights, ratio, against, asks = nights[-RACE_NIGHTS:], None, None, None
     if len(nights) >= EXAM_DAYS:
-        missing, gap, against = _bar(key, before, scores, nights)
-        ratio, asks = math.exp(gap), 1 - math.exp(gap - missing)
-        if missing <= 0 and silent != days[-1]:
+        hurdle = _bar(key, before, scores, nights)
+        ratio, against, asks = math.exp(hurdle.gap), hurdle.key, 1 - math.exp(hurdle.gap - hurdle.missing)
+        if hurdle.missing <= 0 and silent != days[-1]:
             return Verdict("champion", tuple(nights), ratio, against, asks)
     return Verdict("waiting", tuple(nights), ratio, against, asks, f"no valid answer on {silent}" if silent else "", silent)
 
 
+@dataclasses.dataclass(frozen=True)
+class Hurdle:
+    """An earlier file, seen by one that has to get past it. Both numbers are differences of mean losses."""
+
+    key: str
+    gap: float              # so far the new file is behind this one. Below zero: it is ahead
+    missing: float          # so much it lacks of what this one asks for. Above zero: this one holds it up
+
+
 def _bar(key, before, scores, nights):
-    """(what is missing, distance, file) for the best file that `key` has to beat and does not. If it beats them all, for the best one.
-    `before` holds (key, status) of all files that were locked earlier. Two files are compared on the nights that both have answered.
-
-    Our own files ask for 2%. A file on the line asks for as much as it brings itself on the same nights, and for 2% at most. So neither copies, nor a
-    lucky file, nor one that came in while the best one was silent hold up anybody who brings more.
-
-    A file that still waits asks for 0.2%, and only those who would be in without it. A copy that was locked a day later has a day less behind it. If that
-    was a bad one, it has the 2% sooner than its original. A better file is no copy, so it passes.
-
-    And whoever has answered on fewer than half of these nights holds up nobody, or it would do so without working."""
-    there = {k: [d for d in nights if k in scores[d]] for k, status in before if status != "waiting"}
-    on = [k for k, status in before if status == "base" and there[k] or status == "champion" and len(there[k]) >= len(nights) * PRESENT]
-    base, best = {k for k, status in before if status == "base"}, None
-    for gap, _, k in sorted(((_gap(key, k, scores, there[k]), -on.index(k), k) for k in on), reverse=True):
-        missing = gap - (math.log(1 - MARGIN) if k in base else _asks(k, on[:on.index(k)], scores, there[k]))
-        best = best or (missing, gap, k)
-        if missing > 0:
-            return missing, gap, k
-    for k, status in before:
-        if status == "waiting" and sum(k in scores[d] for d in nights) >= len(nights) * PRESENT:
-            gap = _gap(key, k, scores, nights)
-            if gap > math.log(1 - TWIN):
-                return gap - math.log(1 - TWIN), gap, k
+    """The hurdle that decides about `key`: the best file on the line that holds it up, or else the first of those still
+    waiting that does. If none does, the best file on the line. `before` holds (key, status) of all files that were
+    locked earlier."""
+    best = None
+    for hurdle in _on_the_line(key, before, scores, nights):
+        if hurdle.missing > 0:
+            return hurdle
+        best = best or hurdle
+    for hurdle in _still_waiting(key, before, scores, nights):
+        if hurdle.missing > 0:
+            return hurdle
+    if best is None:
+        raise ValueError("none of our own files has answered on these nights, so there is no bar")
     return best
+
+
+def _on_the_line(key, before, scores, nights):
+    """The files on the line, the best one first. One by one, because mostly the first of them decides already.
+
+    Our own files ask for 2%. A miner's file asks for as much as it brings itself on the same nights, and for 2% at
+    most. So neither copies, nor a lucky file, nor one that came in while the best one was silent hold up anybody who
+    brings more."""
+    ours = [k for k, status in before if status == "base" and any(k in scores[d] for d in nights)]
+    on = ours + [k for k, status in before if status == "champion" and _present(k, scores, nights)]
+    gaps = {k: _gap(key, k, scores, nights) for k in on}
+    for k in sorted(on, key=gaps.get, reverse=True):              # of two that are equally good the older one comes first
+        asks = math.log(1 - MARGIN) if k in ours else _asks(k, on[:on.index(k)], scores, nights)
+        yield Hurdle(k, gaps[k], gaps[k] - asks)
+
+
+def _still_waiting(key, before, scores, nights):
+    """The files that still wait, the oldest one first. Only those who would be in without them get as far as here.
+
+    They ask for 0.2%. A copy that was locked a day later has a day less behind it. If that was a bad one, it has the 2%
+    sooner than its original. A better file is no copy, so it passes."""
+    for k, status in before:
+        if status == "waiting" and _present(k, scores, nights):
+            gap = _gap(key, k, scores, nights)
+            yield Hurdle(k, gap, gap - math.log(1 - TWIN))
+
+
+def _present(key, scores, nights):
+    """A miner's file that has answered on fewer than half of these nights holds up nobody. Otherwise it would do so
+    without working."""
+    return sum(key in scores[d] for d in nights) >= len(nights) * PRESENT
 
 
 def _asks(key, before, scores, nights):
@@ -137,8 +167,8 @@ def _asks(key, before, scores, nights):
 
 
 def _gap(key, other, scores, nights):
-    """How far `key` is behind `other`, on the nights that `other` has answered too. Below zero, and it is ahead."""
-    gaps = [scores[d][key] - scores[d][other] for d in nights if other in scores[d]]
+    """How far `key` is behind `other`, on the nights that both have answered. Below zero, and it is ahead."""
+    gaps = [scores[d][key] - scores[d][other] for d in nights if key in scores[d] and other in scores[d]]
     return math.fsum(gaps) / len(gaps) if gaps else -math.inf
 
 

@@ -533,6 +533,14 @@ def test_a_copy_with_a_hair_changed_does_not_overtake_either():
         assert v["copy"].status != "champion" or v["a"].status == "champion" and v["a"].days[-1] <= v["copy"].days[-1]
 
 
+def test_without_an_answer_of_our_own_files_nobody_gets_in():
+    """The validator never judges such a night. If a strange record holds five of them, a file that still waits must not
+    become the bar."""
+    s = {d: {"b": 7.9, **({"a": 7.99} if d != DAYS[2] else {})} for d in DAYS}
+    with pytest.raises(ValueError, match="none of our own files"):
+        run([START, entry("a"), entry("b", index=1)], s, today=4)
+
+
 def test_nobody_better_burns_everything():
     assert run([START], flat(starter=8.0))[1] == {}
     assert run([START, entry("a")], {}, today=-1)[1] == {}
