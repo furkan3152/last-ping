@@ -292,6 +292,8 @@ such a buoy can use them on their own desk, the job also writes two kinds of fil
   that hold 50% and 90% of the chance. Land is not cut out of them. When the buoy leaves the list, moves no more or has sent nothing for three days, its last map stays there and says so.
 - `watch/feed.xml` is a feed (Atom). It tells of every new map, and a day later how far off the map was.
 
+The addresses in them are those of our record. A second validator goes on from a copy of it, so these files lie in its record too, and there they still send their readers to ours.
+
 In the same pass the job makes `status.svg`, a small picture for the top of a README: since when the exam runs, how many nights were asked and finished, and whether one is missing.
 `lastping verify` works it out again as well.
 

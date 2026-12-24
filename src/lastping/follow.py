@@ -5,6 +5,7 @@
     status.svg                a small picture for the top of a README
 
 All of it follows from the record, so anybody can work it out again. Nobody is paid for this part.
+The addresses in these files are those of our record. A second validator goes on from a copy of it and leaves them so, or every check would call them wrong.
 """
 
 import datetime as dt
