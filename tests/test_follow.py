@@ -11,6 +11,7 @@ from test_validator import FIRST, quiet, when
 
 from lastping import follow
 from lastping.check import whole
+from lastping.config import COMPONENTS
 from lastping.geo import move_km, offset_km
 from lastping.validator import UNASKED
 from lastping.view import publish
@@ -262,13 +263,17 @@ def test_an_hour_without_an_answer_is_left_out(sea):
 
 
 def test_verify_draws_no_map_of_a_thousand_ellipses(sea, monkeypatch):
-    """A file may draw five. A stranger's record that claims more would fill the memory of whoever checks it."""
+    """A file may draw five. A stranger's record that claims more would fill the memory of whoever checks it. The feed tells of older maps too."""
     record, ocean = sea
-    one_pass(record, ocean, 0)
-    row, = record.read(f"nights/{FIRST}/adrift.json")
-    record.write(f"nights/{FIRST}/adrift.json", [{**row, "maps": [m * 200 for m in row["maps"]]}])
-    monkeypatch.setattr(follow, "outline", lambda one, *a: pytest.fail(f"{len(one)} ellipses were drawn"))
-    assert any("what others can follow" in x for x in whole(record, log=quiet))
+    for day in (0, 1):
+        one_pass(record, ocean, day)
+    for name in ("outline", "area"):
+        monkeypatch.setattr(follow, name, lambda one, *a, real=getattr(follow, name): real(one, *a) if len(one) <= COMPONENTS else pytest.fail(f"{len(one)} ellipses were drawn"))
+    for name in (f"nights/{FIRST + dt.timedelta(days=day)}/adrift.json" for day in (0, 1)):
+        row, = rows = record.read(name)
+        record.write(name, [{**row, "maps": [m * 1000 for m in row["maps"]]}])
+        assert any("what others can follow" in x for x in whole(record, log=quiet))
+        record.write(name, rows)
 
 
 def test_verify_sees_when_these_files_say_something_else(sea):

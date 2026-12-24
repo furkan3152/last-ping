@@ -286,8 +286,6 @@ class Check:
     def _followed(self):
         """The maps and the feed of the buoys adrift, which the software of others reads, follow from the record."""
         now, newest = self.record.read("adrift/now.json", []), follow.newest(self.record)
-        if any(np.shape(row["maps"])[1] > COMPONENTS for _, row in newest.values()):
-            raise ValueError("a map has more ellipses than a file can draw")                # and drawing it would fill the memory of the reader
         other = [code for code, (_, row) in newest.items()
                  if not _alike(json.loads(follow.geojson(row, now)), self.record.read(f"watch/{code}.geojson"), 2e-5)]
         if self.record.body("watch/feed.xml").decode() != follow.feed(self.record):

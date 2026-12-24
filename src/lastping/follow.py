@@ -15,7 +15,7 @@ from xml.sax.saxutils import escape
 import numpy as np
 
 from .adrift import from_anchor
-from .config import HORIZONS, MIN_SIZE_KM, NU, PAGE_URL, RECORD_URL
+from .config import COMPONENTS, HORIZONS, MIN_SIZE_KM, NU, PAGE_URL, RECORD_URL
 from .geo import EARTH_KM, move_km, offset_km
 from .score import density, rim
 from .validator import UNASKED
@@ -56,6 +56,8 @@ def _nights(record):
     for night in record.nights():
         rows = record.read(f"nights/{night}/adrift.json")
         if rows:
+            if any(np.shape(row["maps"])[1] > COMPONENTS for row in rows):
+                raise ValueError("a map has more ellipses than a file can draw")           # it would fill the memory of whoever checks a stranger's record
             yield night, rows
 
 
