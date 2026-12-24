@@ -100,6 +100,27 @@ def test_too_few_buoys_near_midnight_means_not_ready(tmp_path, monkeypatch):
     assert not list(tmp_path.rglob("*.gz"))
 
 
+def listed(last, some=1.0, buoys=600):
+    """NOAA's list when it goes up to `last` hours after midnight. In its newest hour only some of the buoys are there."""
+    rows = [f"{c},{sources.midnight(NIGHT) + dt.timedelta(hours=h):%Y-%m-%dT%H:%M:%SZ},1.0,2.0"
+            for h in range(-3, last + 1) for c in range(int(buoys * some) if h == last else buoys)]
+    return "\n".join(["platform_code,time,latitude,longitude", ",UTC,degrees_north,degrees_east", *rows]).encode()
+
+
+@pytest.mark.parametrize("last,some", [(-1, 1.0), (0, 1.0), (1, 0.1)])
+def test_a_list_that_does_not_cover_the_night_yet_is_not_ready(tmp_path, monkeypatch, last, some):
+    """NOAA fills its list in large steps. On 24 December 2026 it still ended an hour before midnight at 06:01 UTC, and at 06:42 it was complete.
+    Read too early, the places of 496 of 1,131 buoys were an hour old and wrong by more than a kilometre."""
+    page = [listed(last, some)]
+    monkeypatch.setattr(sources, "_get", lambda url, **kw: page[0])
+    s = Sources(tmp_path, clock=hours_later(6))
+    with pytest.raises(SourceNotReady, match="does not cover"):
+        s.reports(NIGHT)
+    assert not list(tmp_path.rglob("*.gz"))
+    page[0] = listed(1)
+    assert len(s.reports(NIGHT).code) == 5 * 600
+
+
 def test_a_poor_day_does_not_block_the_nights_that_look_back_at_it(tmp_path, monkeypatch):
     monkeypatch.setattr(sources, "_get", lambda url, **kw: CSV.encode())
     assert len(Sources(tmp_path, clock=hours_later(30)).reports(NIGHT).code) == 4

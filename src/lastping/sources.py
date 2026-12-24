@@ -28,6 +28,7 @@ AGENT = {"User-Agent": "lastping"}
 OSMC = "https://osmc.noaa.gov/erddap/tabledap/OSMC_30day.csv"                 # the last weeks: what every exam reads
 OSMC_YEARS = "https://osmc.noaa.gov/erddap/tabledap/OSMC_flattened.csv"       # the same rows, years back: for lessons and late checks
 SHORT_LIST = dt.timedelta(days=25)
+COVERED = 0.8                  # so many of the buoys heard just before midnight must be there just after it as well. On normal nights it is 0.94 to 1.0
 AOML = "https://cwcgom.aoml.noaa.gov/erddap/griddap/miamicurrents.nc"
 GFS = "https://noaa-gfs-bdp-pds.s3.amazonaws.com"
 HYCOM_RUN = "https://ncss.hycom.org/thredds/ncss/FMRC_ESPC-D-V02_{c}3z/runs/FMRC_ESPC-D-V02_{c}3z_RUN_{run}T12:00:00Z"
@@ -323,6 +324,9 @@ class Sources:
         old = self.clock() - midnight(night) > dt.timedelta(days=1)     # what is missing after a day never comes
         if fresh < (1 if old else MIN_CASES):
             raise SourceNotReady(f"only {fresh} buoys have reported the last hour before {night}")
+        after = len(set(r.code[r.time > t0]))
+        if after < COVERED * fresh and not old:                         # the list grows in large steps, read too early it holds places that are hours old
+            raise SourceNotReady(f"NOAA's list does not cover the night yet: {fresh} buoys before midnight, {after} after it")
         body = dump_reports(r)
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(".part")
