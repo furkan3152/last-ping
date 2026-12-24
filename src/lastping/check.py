@@ -2,6 +2,7 @@
 
 import datetime as dt
 import hashlib
+import pathlib
 
 import numpy as np
 
@@ -14,7 +15,7 @@ from .package import build, pick, truth
 from .record import fingerprint
 from .runner import BadModel, TooSlow, pace, predict
 from .score import limited, loss
-from .sources import SourceNotReady, midnight
+from .sources import Sources, SourceNotReady, midnight
 from .validator import GONE, SLOW, TRIES, grade, needs_fingerprint, standing, to_weights, yardstick
 
 OVERDUE_DAYS = 2                       # a truth that comes later than this has to be explained
@@ -178,6 +179,19 @@ def _payment(record, rows, i, chain, now, say, log, doubts):
         log("-     new weights were sent a moment ago, the record with them is on its way")
     else:
         say(last == block, f"no other weights were sent after the payment at {what}")
+
+
+def borrowed(record, folder):
+    """The copies in the record, and the public sources for what has left it. All of it goes into `folder`: a check changes nothing that it checks."""
+    folder = pathlib.Path(folder)
+
+    def have(name):
+        if not (folder / name).exists() and record.has("raw/" + name):
+            (folder / name).parent.mkdir(parents=True, exist_ok=True)
+            (folder / name).write_bytes(record.body("raw/" + name))
+        return (folder / name).exists()
+
+    return Sources(folder, have=have)
 
 
 def verify(record, night, sources=None, log=print, chain=None, fresh=None, now=None, doubts=None):

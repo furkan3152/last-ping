@@ -12,10 +12,11 @@ import pytest
 from test_runner import simple
 from test_validator import FIRST, N, Ocean, quiet, when
 
-from lastping import cli, validator
+from lastping import cli, sources, validator
 from lastping.cli import main
 from lastping.kit.dataset import Dataset
 from lastping.record import Record
+from lastping.sources import Grid, SourceNotReady, Sources
 from lastping.validator import run_once
 from lastping.view import publish
 
@@ -118,6 +119,20 @@ def test_status_exam_and_verify(published, capsys):
     nights = lambda: [x for x in capsys.readouterr().out.splitlines() if x.startswith("20")]
     assert main(["verify", "all", *here]) == 0 and nights() == [str(FIRST + dt.timedelta(days=k)) for k in range(4)]
     assert main(["verify", "2", *here]) == 0 and nights() == [str(FIRST + dt.timedelta(days=k)) for k in (2, 3)]
+
+
+def test_a_check_with_new_downloads_leaves_the_record_as_it_was(published, tmp_path, monkeypatch):
+    """What an old night needs has left the record. It is fetched again, but not into the folder that is being checked."""
+    record, calm = Record(shutil.copytree(published[0].root, tmp_path / "record")), Grid(np.ones((2, 10, 10), "f4"), -90, 20, 0, 36, "https://example.org/map", "00")
+    for kind in "wind", "current", "satellite":
+        monkeypatch.setattr(Sources, f"_fetch_{kind}", staticmethod(lambda *a: calm))
+    monkeypatch.setattr(sources, "_get", lambda *a, **k: (_ for _ in ()).throw(SourceNotReady("no web in a test")))
+    for day in range(-6, 4):                                                 # the reports are still there
+        night = FIRST + dt.timedelta(days=day)
+        record.save_bytes(f"raw/reports/{night}.csv.gz", gzip.compress(sources.dump_reports(Ocean().reports(night))))
+    before = {str(p) for p in record.root.rglob("*")}
+    main(["verify", str(FIRST), "--rebuild", "--record", str(record.root)])
+    assert {str(p) for p in record.root.rglob("*")} == before
 
 
 def test_exam_and_lock_say_how_long_a_file_takes_beside_ours(published, monkeypatch, capsys):

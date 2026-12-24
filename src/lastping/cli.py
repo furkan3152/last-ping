@@ -361,17 +361,16 @@ def verify(a):
         nights = [dt.date.fromisoformat(a.night)]
         if nights[0] not in there:
             raise ValueError(f"this record has no night {nights[0]}, only {there[0]} to {there[-1]}")
-    sources = Sources(record.root / "raw", have=lambda name: record.has("raw/" + name)) if a.rebuild else None
     bad, doubts, now, chain = 0, [], _now(), None
     if a.chain and a.netuid is None and (record.read("index.json") or {}).get("netuid") is None:
         print("-     this record is not on a chain yet, so there is nothing to compare")
     elif a.chain:
         chain = _chain(a, sign=False)
     over = (record.read("start.json") or {}).get("replay")                # a rehearsal has ended, its last truths do not come
-    with tempfile.TemporaryDirectory() as empty:                       # nothing of ours is in there
+    with tempfile.TemporaryDirectory() as empty, tempfile.TemporaryDirectory() as copies:              # nothing of ours is in the first one
+        sources, fresh = (check.borrowed(record, copies), Sources(empty)) if a.rebuild else (None, None)
         for n in nights:
             print(n)
-            fresh = Sources(empty) if a.rebuild else None
             bad += len(check.verify(record, n, sources, chain=chain, fresh=fresh, now=None if over else now, doubts=doubts))
     print("everything matches" if not bad else f"does not match in {bad} place{'s' * (bad > 1)}")
     for x in dict.fromkeys(doubts):
