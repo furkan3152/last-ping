@@ -187,6 +187,32 @@ def test_one_command_trains_a_file(tmp_path, capsys):
     assert _learned_until(out) == "2026-12-01"
 
 
+def test_the_size_of_the_network_ends_up_in_the_file(tmp_path):
+    pytest.importorskip("torch")
+    from test_kit import scene, straight
+
+    x = {k: v.numpy() for k, v in scene(straight, n=60).items()}
+    Dataset(x, np.tile(np.array([[12, 5], [24, 10], [36, 15]], "f4"), (60, 1, 1)), np.arange(60).astype(str),
+            np.repeat(np.datetime64("2026-12-01"), 60), np.zeros(60, "i1")).save(tmp_path / "set.npz")
+    for size in "16", "256":
+        assert main(["train", str(tmp_path / size), "--data", str(tmp_path / "set.npz"), "--kind", "starter", "--size", size]) == 0
+    weights = 4 * (256 * 256 - 16 * 16)                                         # bytes of the middle layer alone
+    assert (tmp_path / "256").stat().st_size - (tmp_path / "16").stat().st_size > weights
+
+
+def test_the_autumn_of_last_year_is_one_option_away(tmp_path, monkeypatch, capsys):
+    pytest.importorskip("torch")
+    from test_kit import scene, straight
+
+    for name, night, n in ("now", "2026-11-01", 40), ("autumn", "2025-11-01", 60):
+        x = {k: v.numpy() for k, v in scene(straight, n=n).items()}
+        Dataset(x, np.tile(np.array([[12, 5], [24, 10], [36, 15]], "f4"), (n, 1, 1)), np.arange(n).astype(str),
+                np.repeat(np.datetime64(night), n), np.zeros(n, "i1")).save(tmp_path / f"{name}.npz")
+    monkeypatch.setattr("lastping.cli.AUTUMN", str(tmp_path / "autumn.npz"))
+    assert main(["train", str(tmp_path / "x.onnx"), "--data", str(tmp_path / "now.npz"), "--kind", "plain", "--autumn"]) == 0
+    assert "100 questions from 2 nights, the last one 2026-11-01" in capsys.readouterr().out
+
+
 def test_an_own_idea_ends_up_in_the_file(tmp_path):
     pytest.importorskip("torch")
     from test_kit import scene, straight

@@ -11,7 +11,7 @@ import tempfile
 import time
 
 from . import config
-from .config import BUILD_DELAY_H, EXAM_DAYS, HORIZONS, MARGIN, MAX_PACE, NETWORK, RECORD_URL, TRAINING, TRUTH_DELAY_H
+from .config import AUTUMN, BUILD_DELAY_H, EXAM_DAYS, HORIZONS, MARGIN, MAX_PACE, NETWORK, RECORD_URL, TRAINING, TRUTH_DELAY_H
 
 UTC = dt.timezone.utc
 _now = lambda: dt.datetime.now(UTC)
@@ -43,9 +43,11 @@ def main(argv=None):
         (["--nights"], {"type": int, "default": 14}))
     add("train", train, "train the starter network and write one ONNX file", (["out"], {"type": pathlib.Path}),
         (["--data"], {"nargs": "+", "default": TRAINING, "help": "training set files or addresses, by default the published set"}),
+        (["--autumn"], {"action": "store_true", "help": "learn from October to December 2025 too, another 59 MB. None of our own files has"}),
         (["--kind"], {"default": "starter", "choices": ["starter", "wind", "plain", "strong"]}),
         (["--networks"], {"type": int, "default": 1, "choices": range(1, config.COMPONENTS + 1), "metavar": "N",
                            "help": "average so many networks, each from another random start. A map has room for five"}),
+        (["--size"], {"type": int, "help": "how wide the two layers of a network are, 128 if you say nothing. A larger one needs more nights to learn from"}),
         (["--idea"], {"type": pathlib.Path, "help": "Python file with a class Idea: what your network should know as well (examples/where.py)"}),
         (["--seed"], {"type": int, "default": 0}), (["--until"], {"help": "last night to learn from, for example 2026-11-21"}))
     add("dataset", dataset, "make a training set from the public sources, or from the finished nights of a record",
@@ -241,12 +243,12 @@ def train(a):
     from .kit.net import export
     from .kit.train import train as learn
 
-    d = Dataset.load(*[_local(x) for x in a.data])
+    d = Dataset.load(*[_local(x) for x in ([*a.data, AUTUMN] if a.autumn else a.data)])
     if a.until:
         d = d.pick(d.night <= np.datetime64(a.until))
     print(f"{len(d)} questions from {len(np.unique(d.night))} nights, the last one {d.night.max()}")
     idea = runpy.run_path(str(a.idea))["Idea"]() if a.idea else None
-    export(learn(a.kind, d, range(a.seed, a.seed + a.networks), log=print, idea=idea), a.out, d.night.max())
+    export(learn(a.kind, d, range(a.seed, a.seed + a.networks), log=print, idea=idea, size=a.size), a.out, d.night.max())
     print(f"written: {a.out}. Next: lastping exam {a.out}")
 
 

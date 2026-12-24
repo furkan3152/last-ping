@@ -273,7 +273,7 @@ def test_an_own_idea_is_one_small_class(tmp_path):
 
 
 def test_networks_with_an_own_idea_look_at_the_sea_once(tmp_path):
-    """The heads are small, the features are not. Computed again for every network, they cost a miner most of the five seconds."""
+    """The heads are small, the features are not. Computed again for every network, they cost a miner most of the time that the file has."""
     import onnx
 
     from lastping.kit.net import Head, Model
@@ -284,6 +284,22 @@ def test_networks_with_an_own_idea_look_at_the_sea_once(tmp_path):
         export([Model("wind", Head("wind", 84, 43), idea).eval() for _ in range(n)], tmp_path / f"{n}.onnx")
         steps.append(len(onnx.load(tmp_path / f"{n}.onnx").graph.node))
     assert steps[1] - steps[0] < 2 * 60                                         # two more heads, not two more looks at the sea
+
+
+def test_a_larger_network_is_one_number():
+    def layers(kind, **more):
+        return [m.out_features for m in Head(kind, **more).net if isinstance(m, torch.nn.Linear)]
+
+    assert layers("wind") == [128, 128, 12] and layers("wind", size=32) == [32, 32, 12]
+    assert layers("strong", size=32) == [12]                                    # a formula has no such layers
+
+
+def test_a_file_that_would_be_too_large_is_refused_before_the_training(monkeypatch):
+    from lastping.kit import train as kit
+
+    monkeypatch.setattr(kit, "fit", lambda *a, **k: pytest.fail("it was trained first"))
+    with pytest.raises(ValueError, match="3 MB"):
+        kit.train("wind", small_set(), seeds=range(5), size=384)
 
 
 class Careless(torch.nn.Module):

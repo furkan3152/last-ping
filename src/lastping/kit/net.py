@@ -58,10 +58,11 @@ class Products(nn.Module):
 class Head(nn.Module):
     """Standardise, a small network (or none: then it is a formula), and four numbers per horizon."""
 
-    def __init__(self, kind, vectors=None, numbers=None):
+    def __init__(self, kind, vectors=None, numbers=None, size=None):
         super().__init__()
         self.kind = kind
         wind, hidden, products = KINDS[kind]
+        hidden = [size or h for h in hidden]
         self.products = Products() if products else None
         f = {"vectors": torch.zeros(1, vectors or (83 if wind else 62), 2),
              "numbers": torch.zeros(1, numbers or (NUMBERS + 2 if wind else NUMBERS - 5))}

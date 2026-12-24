@@ -67,3 +67,4 @@ NETWORK = "test"                # Bittensor testnet
 NETUID = None                   # number of our subnet there, set when it is open
 RECORD_URL = "https://furkan3152.github.io/last-ping-record"
 TRAINING = tuple(f"{RECORD_URL}/training/{part}.npz" for part in ("2026-10-14_2026-11-17", "2026-11-18_2026-12-22"))
+AUTUMN = f"{RECORD_URL}/training/2025-10-01_2025-12-31.npz"      # the same season a year before. None of our files has learned from it

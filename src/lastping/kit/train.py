@@ -5,6 +5,7 @@ import math
 import numpy as np
 import torch
 
+from ..config import MAX_FILE_BYTES
 from ..score import area90_km2, loss, swept_km2
 from .dataset import thin
 from .net import KINDS, Head, Model, aim, surprise, to_map
@@ -50,14 +51,14 @@ def rows(f, i):
     return {k: v[i] for k, v in f.items()}
 
 
-def fit(kind, f, xy, seed=0, lr=None, decay=None, epochs=None, batch=512, log=None):
+def fit(kind, f, xy, seed=0, lr=None, decay=None, epochs=None, batch=512, log=None, size=None):
     """Fit one network or formula on features `f` and true places `xy` [N, 3, 2]."""
     d = DEFAULTS[kind]
     lr, decay, batch = lr or d[0], d[1] if decay is None else decay, min(batch, len(xy))
     epochs = epochs or (min(d[2], max(8, round(LOOKS / len(xy)))) if KINDS[kind][1] else d[2])
     torch.manual_seed(seed)
     order = torch.Generator().manual_seed(seed)
-    head = Head(kind, f["vectors"].shape[1], f["numbers"].shape[1])
+    head = Head(kind, f["vectors"].shape[1], f["numbers"].shape[1], size)
     y = aim(torch.from_numpy(np.asarray(xy, "f4")), f)
     few = torch.randperm(len(y), generator=order)[:40000]
     head.fit_scale(rows(f, few))
@@ -111,10 +112,14 @@ def assemble(kind, head, idea=None):
     return Model(kind, head, idea).eval()
 
 
-def train(kind, d, seeds=(0,), log=None, idea=None):
-    """From a training set to finished networks, one per seed. Ready for `export`."""
+def train(kind, d, seeds=(0,), log=None, idea=None, size=None):
+    """From a training set to finished networks, one per seed. Ready for `export`. `size` is how wide the two layers of a network are."""
+    few = features(KINDS[kind][0], rows(d.inputs, slice(1)), idea)
+    weights = sum(p.numel() for p in Head(kind, few["vectors"].shape[1], few["numbers"].shape[1], size).parameters())
+    if 4 * weights * len(seeds) + 200_000 > MAX_FILE_BYTES:            # what else is in a file takes 175 kB
+        raise ValueError(f"the file would be larger than {MAX_FILE_BYTES >> 20} MB. Take fewer or smaller networks")
     f, xy = lessons(kind, d.inputs, d.xy, seeds[0], idea)
-    return [assemble(kind, fit(kind, f, xy, s, log=log), idea) for s in seeds]
+    return [assemble(kind, fit(kind, f, xy, s, log=log, size=size), idea) for s in seeds]
 
 
 __all__ = ["KINDS", "assemble", "draw", "features", "fit", "lessons", "report", "train"]
