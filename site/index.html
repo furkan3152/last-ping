@@ -41,6 +41,7 @@
 
 <main>
   <section class="how" aria-labelledby="how-title">
+    <p class="note" id="so-far"></p>
     <h2 id="how-title">Every night the sea marks the exam</h2>
     <p class="wide">More than a thousand buoys drift on the oceans and report where they are. Last Ping treats each one as if it had just gone silent, and pays only for models that make the search area smaller.</p>
     <ol>
@@ -63,7 +64,7 @@
 
   <section id="silent" aria-labelledby="silent-title">
     <h2 id="silent-title">Mine went silent</h2>
-    <p class="wide">Give the last days of its track. The best file runs here in your browser and draws where to look. Your track never leaves this page.</p>
+    <p class="wide">Give the last days of its track. The best public file runs here in your browser and draws where to look. Your track never leaves this page.</p>
     <div class="spread tool">
       <form id="tool">
         <label class="drop" id="drop"><input type="file" id="file" accept=".csv,.txt,.tsv,.gpx"><b>Drop a CSV or GPX file</b><span>or tap to choose one. It needs time (UTC), latitude and longitude, and at least one day of track.</span></label>
@@ -84,11 +85,13 @@
           <li><i class="s2"></i>3 in 4</li>
           <li><i class="s3"></i>9 in 10</li>
         </ul>
+        <p class="note" id="watch" hidden>For whoever goes to fetch it: <a id="watch-map">the newest map of this buoy</a> as GeoJSON, always at this address, and <a id="watch-feed">a feed</a> that tells of every new map.</p>
       </figure>
     </div>
     <div class="gone" id="loose" hidden>
       <h3>Weather and tsunami buoys adrift right now</h3>
       <p class="wide" id="loose-text"></p>
+      <p class="wide"><span id="loose-marks"></span> In five older cases with 531 questions our map typically missed the buoy by 14 km after a day, its speed of the day before by 17 km and its last place by 36 km. In two of the five a simple guess was as good as our map or better. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md#weather-buoys-that-tore-loose">The five cases</a></p>
       <div class="nights" id="loose-list" role="group" aria-label="Weather and tsunami buoys adrift right now"></div>
     </div>
     <div class="gone" id="gone" hidden>

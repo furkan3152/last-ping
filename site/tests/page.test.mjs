@@ -89,6 +89,10 @@ for (const phone of [false, true]) {
     assert.match(await page.textContent("#hero-text"), /72 hours later/);
     await page.locator("#hero-show").click();
     assert.match(await page.textContent("#hero-text"), /^The model's best single guess/);
+    await page.locator("#hero-hours button").first().click();
+    await page.locator("#hero-chart .seachart").click({ position: { x: box.width * 0.6, y: box.height * 0.3 } });
+    await page.waitForSelector("#hero-chart .found");
+    assert.match(await page.textContent("#hero-score"), /^After 2 tries you were [\d.]+ km off on average, the model [\d.]+ km\.$/);
     assert.deepEqual(problems, []);
     await close();
   });
@@ -121,6 +125,9 @@ for (const phone of [false, true]) {
     };
     const [a, b, c] = [await area(6), await area(24), await area(72)];
     assert.ok(a < b && b < c, `${a} ${b} ${c}`);
+    assert.match(await page.textContent("#elapsed-label"), /^72 hours after the last ping/);
+    await page.locator("#elapsed").fill("1");
+    assert.match(await page.textContent("#elapsed-label"), /^1 hour after the last ping/);
     const [file] = await Promise.all([page.waitForEvent("download"), page.locator("#save").click()]);
     const geo = JSON.parse(await readFile(await file.path(), "utf8"));
     assert.deepEqual(geo.features.map(f => f.properties.probability), [0.9, 0.75, 0.5, 0.25]);
@@ -287,8 +294,14 @@ test("weather buoys that are adrift are shown with tonight's map and, a day late
   assert.equal(buttons.length, drawn.length);
   assert.equal(await page.locator("#loose").isVisible(), drawn.length > 0);
   if (drawn.length) {
-    assert.match(await page.textContent("#loose-text"), marks[24].n ? /marked by the buoys so far/ : /have not marked them yet/);
-    for (const b of now) assert.equal((await page.textContent("#loose-text")).includes(`No map for buoy ${b.code}, `), b.i === null);
+    await page.waitForFunction(() => document.querySelector("#loose-marks").textContent);
+    const text = await page.textContent("#loose-text"), how = await page.textContent("#loose-marks");
+    assert.match(how, !marks[24].n ? /have not marked them yet/ : marks[24].n < 5 ? /prove(s)? nothing\.$/ : /marked by the buoys so far\. After a day a buoy was typically/);
+    assert.equal(/typical/.test(how), marks[24].n >= 5, how);
+    assert.equal(how.split("After a day").length - 1, marks[24].n < 5 ? marks[24].n : 1);
+    for (const b of now) assert.equal(new RegExp(`No map for buoy ${b.code}( tonight)?: (it|when) `).test(text), b.i === null, text);
+    assert.doesNotMatch(text + how, /undefined|NaN|null/);
+    assert.equal(await page.locator("#loose a[href$='evidence.md#weather-buoys-that-tore-loose']").count(), 1);
     await page.waitForSelector("#tool-chart .tint");                         // the first one is there before anybody asks
     assert.equal(await page.evaluate(() => scrollY), 0);
   }
@@ -301,6 +314,48 @@ test("weather buoys that are adrift are shown with tonight's map and, a day late
     assert.ok(!/undefined|NaN|null/.test(said), said);
   }
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+  assert.deepEqual(problems, []);
+  await close();
+});
+
+test("the newest map of a buoy adrift and the feed of all maps are linked as soon as the record has them, and not before", async () => {
+  for (const watch of [undefined, true]) {
+    const { page, problems, close } = await open(true, page => page.route(/record\/index\.json/, async route => {
+      const response = await route.fetch(), json = await response.json();
+      json.adrift.watch = watch;
+      await route.fulfill({ response, json });
+    }));
+    await page.waitForSelector("#tool-chart .tint");
+    const buttons = await page.locator("#loose-list button").all(), base = await page.evaluate(async () => (await import("./js/data.js")).RECORD);
+    for (const b of buttons.slice(0, 3)) {
+      await b.click();
+      const code = (await b.locator("b").textContent()).replace("Buoy ", "");
+      await page.waitForFunction(code => document.querySelector("#tool-text").textContent.startsWith(`Buoy ${code}`), code);
+      assert.equal(await page.locator("#watch").isVisible(), Boolean(watch));
+      if (watch) assert.deepEqual(await page.locator("#watch a").evaluateAll(a => a.map(v => v.href)), [`${base}watch/${code}.geojson`, `${base}watch/feed.xml`]);
+    }
+    const silent = page.locator("#gone-list button");
+    if (await silent.count()) {
+      await silent.first().click();                                          // this one is not on the list of the buoys adrift
+      await page.waitForFunction(() => /sent its last ping on/.test(document.querySelector("#tool-text").textContent));
+      assert.equal(await page.locator("#watch").isVisible(), false);
+    }
+    assert.deepEqual(problems, []);
+    await close();
+  }
+});
+
+test("what has happened so far stands near the top, worked out from the record", async () => {
+  const { page, problems, close } = await open(true);
+  const [line, right, top, first] = await page.evaluate(async () => {
+    const [{ RECORD, Source }, { soFar }] = [await import("./js/data.js"), await import("./js/words.js")], at = id => document.querySelector(id).getBoundingClientRect().top;
+    return [document.querySelector("#so-far").textContent, soFar((await Source.open(RECORD)).index), at("#so-far"), at("#how-title")];
+  });
+  assert.equal(line, right);
+  assert.match(line, /^The nightly exam has run since \d+ \w+ 20\d\d.* asked, /);
+  assert.ok(top < first);
+  assert.match(await page.textContent("#gone-text"), /found silent since|fell silent in our rehearsal/);
+  assert.doesNotMatch(await page.textContent("#gone-text"), /fallen silent since/);
   assert.deepEqual(problems, []);
   await close();
 });
@@ -323,6 +378,54 @@ test("a tracker that seldom reports is given to a file that knows such tracks", 
   const said = await page.textContent("#tool-text");
   assert.ok(said.startsWith(`${ours}, answered in`), said);
   assert.match(said, /This tracker reports about every 6 hours, so the area is larger/);
+  assert.deepEqual(problems, []);
+  await close();
+});
+
+test("no label of the guessing chart is cut or lies on another one", async () => {
+  for (const phone of [true, false]) {
+    const { page, problems, close } = await open(phone);
+    await page.waitForSelector("#hero-chart .ring");
+    await page.evaluate(() => { let v = 7; Math.random = () => (v = v * 16807 % 2147483647) / 2147483647; });
+    const box = await page.locator("#hero-chart").boundingBox(), wrong = [];
+    for (let k = 0; k < 36; k++) {
+      const before = await page.getAttribute("#hero-chart .seachart", "aria-label");
+      await page.locator("#hero-next").click();
+      await page.waitForFunction(before => document.querySelector("#hero-chart .seachart").getAttribute("aria-label") !== before && !document.querySelector("#hero-chart .found"), before);
+      await page.locator("#hero-hours button").nth(k % 3).click();
+      const at = [box.width * (phone ? 0.15 + 0.7 * (k % 7) / 6 : 0.5 + 0.35 * (k % 7) / 6), box.height * (0.25 + 0.5 * (k % 5) / 4)];
+      await page.locator("#hero-chart .seachart").click({ position: { x: at[0], y: at[1] } });
+      await page.waitForSelector("#hero-chart .found");
+      wrong.push(...await page.evaluate(() => {
+        const svg = document.querySelector("#hero-chart .seachart"), { width } = svg.viewBox.baseVal;
+        const all = [...svg.querySelectorAll(".way text, .found text, .guess text, .degree")].map(t => [t.textContent, t.getBBox()]);
+        const over = (a, b) => Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > 1 && Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > 1;
+        return [...all.filter(([, b]) => b.x < 13 || b.x + b.width > width - 13).map(([t]) => `${t} is cut`),
+          ...all.flatMap(([t, a], i) => all.slice(i + 1).filter(([, b]) => over(a, b)).map(([u]) => `${t} lies on ${u}`))];
+      }));
+    }
+    assert.deepEqual(wrong, [], phone ? "phone" : "desktop");
+    assert.deepEqual(problems, []);
+    await close();
+  }
+});
+
+test("every circle of the champions has its whole label, on a small phone too", async () => {
+  const { page, problems, close } = await open(true);
+  for (const width of [320, 390, 640, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.reload();
+    await page.waitForSelector("#lines .sizes svg");
+    for (const button of await page.locator("#lines .sizes button").all()) {
+      await button.click();
+      const cut = await page.evaluate(() => [...document.querySelectorAll("#lines .sizes text")].filter(t => {
+        const { width, height } = t.ownerSVGElement.viewBox.baseVal, b = t.getBBox();
+        return b.x + b.width > width || b.y < 0 || b.y + b.height > height;
+      }).map(t => t.textContent));
+      assert.deepEqual(cut, [], `${width} px, ${await button.textContent()}`);
+    }
+  }
+  assert.match(await page.textContent("#lines .sizes figcaption"), /every buoy and all three maps together/);
   assert.deepEqual(problems, []);
   await close();
 });
@@ -520,12 +623,19 @@ test("a table is read the way people write it", async () => {
 });
 
 test("the browser recomputes a whole night and notices a changed score", { skip: online }, async () => {
-  const { page, problems, close } = await open(false);
+  const { page, problems, close } = await open(false), missing = [];
+  page.on("response", r => r.status() >= 400 && missing.push(r.url()));
+  const [closed, why] = await page.evaluate(async () => { const { CLOSED, WHY_CLOSED } = await import("./js/data.js"); return [CLOSED, WHY_CLOSED]; });
+  await assert.rejects(readFile(path.join(record, "rehearsal/files", `${closed}.onnx`)), "this file is public now, so the page must not call it closed any more");
+  assert.equal((await page.textContent("#lines")).split(why).length, 2);
   await page.locator("#check-run").click();
   await page.waitForSelector("#check-out .good, #check-out .bad[role=status]", { timeout: 170000 });
   assert.match(await page.textContent("#check-out p"), /[\d,]+ questions, \d+ files, [\d,]+ maps in \d+ seconds on this device\. Questions, answers, scores and shares are the published ones\./);
   assert.ok(await page.locator("#check-out tbody tr").count() >= 3);
   assert.equal(await page.locator("#check-out tr.bad").count(), 0);
+  assert.equal((await page.textContent("#check-out table")).split(why).length, 2);
+  assert.match(await page.textContent("#check-out"), /[Ll]ower/);
+  assert.deepEqual(missing, []);
   const [key] = await page.evaluate(async () => {
     const { check } = await import("./js/check.js"), { Source, RECORD } = await import("./js/data.js");
     window.lie = null;

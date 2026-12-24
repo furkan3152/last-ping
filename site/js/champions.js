@@ -1,6 +1,6 @@
 // The line of champions: how much sea each file still needs, who earns, who does not.
-import { HOURS } from "./data.js";
-import { el } from "./seachart.js";
+import { CLOSED, HOURS, WHY_CLOSED } from "./data.js";
+import { el, widthOf } from "./seachart.js";
 import { km2 } from "./area.js";
 
 const node = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
@@ -41,7 +41,8 @@ function sizes(x, nights, names, h) {
   const on = x.line.filter(e => e.status === "base" || e.status === "champion").map(e => e.key);
   const window = nights.filter(n => on.every(k => x.scores[n][k])).slice(-14);
   const rows = on.map(k => ({ k, area: window.reduce((s, n) => s + x.scores[n][k][1 + h], 0) / window.length })).sort((a, b) => b.area - a.area);
-  const small = innerWidth < 600, W = small ? 360 : 560, R = small ? 72 : 150, H = 2 * R + 30, k = R / Math.sqrt(rows[0].area), base = H - 14, cx = R + 10;
+  const small = innerWidth < 600, R = small ? 72 : 150, H = 2 * R + 30, k = R / Math.sqrt(rows[0].area), base = H - 14, cx = R + 10, from = cx + R + 28;
+  const said = r => `${names[r.k]}, ${Math.round(r.area).toLocaleString("en-US")} km²`, W = Math.max(small ? 360 : 560, from + 4 + Math.max(...rows.map(r => widthOf(said(r), "680 15px"))));
   const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": rows.map(r => `${names[r.k]}: ${km2(r.area)} square kilometres`).join(", ") });
   let label = 0;
   rows.forEach((r, i) => {
@@ -49,9 +50,9 @@ function sizes(x, nights, names, h) {
     label = y;
     svg.append(el("circle", { cx, cy: base - q, r: q, class: best ? "best" : "ring" }),
       el("path", { d: `M${cx} ${top}L${cx + R + 6} ${y}H${cx + R + 22}`, class: "leader" }),
-      el("text", { x: cx + R + 28, y: y + 5, class: best ? "best" : "" }, `${names[r.k]}, ${Math.round(r.area).toLocaleString("en-US")} km²`));
+      el("text", { x: from, y: y + 5, class: best ? "best" : "" }, said(r)));
   });
-  return [svg, node("figcaption", {}, `Typical area to search until the buoy is found, ${HOURS[h]} hours after its last ping, drawn to scale. Average of ${window.length} nights, ${date(window[0])} to ${date(window.at(-1))}. The exam counts every buoy and all three maps, not only the typical one. For comparison, Manhattan is 59 km².`)];
+  return [svg, node("figcaption", {}, `Typical area to search until the buoy is found, ${HOURS[h]} hours after its last ping, drawn to scale. Average of ${window.length} nights, ${date(window[0])} to ${date(window.at(-1))}. The exam below counts every buoy and all three maps together, so its percentages differ from what these circles show for the typical buoy. For comparison, Manhattan is 59 km².`)];
 }
 
 function pay(x, names) {
@@ -75,7 +76,8 @@ function table(x, names, nights) {
       : e.status === "failed" ? `Out: ${e.why}`
       : e.status === "new" ? `Waiting for its file. ${e.note ?? ""}` : `Void: ${e.note}`;
     const who = e.base ? "Last Ping" : e.label.ours ? "Last Ping, labelled" : short(e.hotkey);
-    return node("tr", {}, node("th", { scope: "row" }, names[e.key], ...(e.label.about ? [node("small", {}, `${e.label.cheat ? "A cheat we built: " : ""}${e.label.about}`)] : [])), node("td", { className: "by" }, who), node("td", {}, how),
+    const more = [e.label.about && `${e.label.cheat ? "A cheat we built: " : ""}${e.label.about}`, e.sha256 === CLOSED && WHY_CLOSED].filter(Boolean);
+    return node("tr", {}, node("th", { scope: "row" }, names[e.key], ...more.map(t => node("small", {}, t))), node("td", { className: "by" }, who), node("td", {}, how),
       node("td", { className: "n" }, e.base ? "–" : percent(e.share)));
   });
   return node("div", { className: "scroll" }, node("table", {}, node("thead", {}, node("tr", {}, ...["File", "Made by", "Exam", "Earns"].map(t => node("th", { scope: "col" }, t)))), node("tbody", {}, ...body)));

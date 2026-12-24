@@ -1,6 +1,6 @@
 // One whole night once more, on the visitor's own device: every question to every file, every answer, score and share compared
 // with the record. The same steps as `lastping verify`.
-import { HOURS } from "./data.js";
+import { CLOSED, HOURS, WHY_CLOSED } from "./data.js";
 import { density } from "./area.js";
 import { session } from "./model.js";
 import { shares } from "./pay.js";
@@ -101,15 +101,16 @@ export async function check(source, night, tell) {
   const sealed = await contentHash(asked) === note.package
     && await contentHash({ package: words([note.package]), keys: words(Object.keys(note.answers).sort()), answers: words(Object.keys(note.answers).sort().map(k => note.answers[k])) }) === note.fingerprint;
   for (const e of files) {
-    const { maps: was } = await npz(`${at}maps/${e.key}.npz`), k = was.shape[2], row = { key: e.key, recorded: old[e.key].score, far: 0, ran: true };
+    const { maps: was } = await npz(`${at}maps/${e.key}.npz`), k = was.shape[2], row = { key: e.key, recorded: old[e.key].score, far: 0, ran: true, closed: note.files[e.key] === CLOSED };
     let maps = was.values, own = k;
-    try {
+    if (row.closed) row.ran = false;                                                     // no use asking for it
+    else try {
       tell({ key: e.key, done: 0, of: n });
       maps = await answer(source, note.files[e.key], asked, n, i => tell({ key: e.key, done: i, of: n }));
       own = maps.length / n / HOURS.length / 6;
     } catch (problem) {
       if (!/^404/.test(problem.message)) throw problem;
-      row.ran = false;                                                                   // its owner has not shown the file yet
+      row.ran = false;                                                                   // files out of the race leave the record after some days
     }
     row.same = await contentHash({ maps: was }) === note.answers[e.key];
     for (let i = 0; i < n * HOURS.length; i++) for (let j = 0; j < Math.min(k, own) * 6; j++) {
@@ -133,12 +134,12 @@ export function checker(button, box, source, night) {
     const state = node("p", { role: "status" }, "Fetching the questions…"), body = node("tbody"), number = v => v.toLocaleString("en-US");
     const head = ["File", "Answers on your device", "Score here", "In the record"].map((t, i) => node("th", { scope: "col", className: i > 1 ? "n" : "" }, t));
     button.disabled = true;
-    box.replaceChildren(state, node("div", { className: "scroll" }, node("table", {}, node("thead", {}, node("tr", {}, ...head)), body)));
+    box.replaceChildren(state, node("p", { className: "note" }, "A lower score is better. 0.69 less means half the sea to search."), node("div", { className: "scroll" }, node("table", {}, node("thead", {}, node("tr", {}, ...head)), body)));
     try {
       const r = await check(source, night, ({ key, done, of, row }) => {
         if (!row) { state.textContent = `${source.name(key)}: ${number(done)} of ${number(of)} buoys`; return; }
         body.append(node("tr", { className: row.right ? "" : "bad" }, node("th", { scope: "row" }, source.name(row.key)),
-          node("td", {}, row.ran ? (row.same ? "the same" : `different, up to ${row.far.toFixed(1)} km`) : "its owner has not shown the file yet, so its published answers were marked"),
+          node("td", {}, row.ran ? (row.same ? "the same" : `different, up to ${row.far.toFixed(1)} km`) : `not run, its published answers were marked. ${row.closed ? WHY_CLOSED : "The record does not have the file."}`),
           node("td", { className: "n", title: "Score here" }, row.score.toFixed(4)), node("td", { className: "n", title: "In the record" }, row.recorded.toFixed(4))));
       });
       const ran = r.rows.filter(x => x.ran).length;

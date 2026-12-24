@@ -6,6 +6,9 @@ export const FOREIGN = RECORD !== ours;
 export const HOURS = [24, 48, 72];
 const OURS = { starter: "Starter network", plain: "Plain formula", strong: "Strong formula", "past-winds": "Past winds", "five-networks": "Five networks" };
 const TRACK_HOURS = 121, LAND = -128;
+// The one file of the rehearsal that the record does not have. A test fails as soon as it does, then these three lines go.
+export const CLOSED = "580803dfa2d2f5653e98f229c838d003585cf3a7aa5a7d139963d554205ebf4f";
+export const WHY_CLOSED = "Our own best file of the rehearsal. It is better than what we enter, so whoever matches it first gets that step. We publish it when somebody has, and at the latest when the contest closes on 19 January 2027.";
 
 async function get(url) {
   const r = await fetch(url);
@@ -33,11 +36,12 @@ export class Source {
   row(date) { return this.index.nights.find(n => n.night === date); }
   entry(key) { return this.index.line.find(e => e.key === key); }
   name(key) { return this.entry(key)?.label?.name ?? OURS[key] ?? key; }
-  // These three change when the truth comes in. The date of the index is asked for with them, so that the browser never takes an old copy.
+  // These change when the truth comes in. The date of the index is asked for with them, so that the browser never takes an old copy.
   fresh(date, name) { return get(`${this.base}nights/${date}/${name}.json?${this.index.updated_at}`).then(r => r.json()); }
   night(date) { return this.keep("n" + date, async () => new Night(this, await this.fresh(date, "view"))); }
   silent(date) { return this.keep("s" + date, () => this.fresh(date, "silent")); }
   adrift(date) { return this.keep("a" + date, () => this.fresh(date, "adrift")); }
+  places(code) { return this.keep("p" + code, async () => (await (await get(`${this.base}adrift/${code}.json?${this.index.updated_at}`)).json()).places); }
   tracks(date) { return this.keep("t" + date, async () => new Int16Array(await unzip(await get(`${this.base}nights/${date}/tracks.bin`)))); }
   world(date) { return this.keep("w" + date, async () => new World(await unzip(await get(`${this.base}nights/${date}/world.bin`)))); }
   file(sha) { return this.keep("f" + sha, async () => (await get(`${this.base}files/${sha}.onnx`)).arrayBuffer()); }
