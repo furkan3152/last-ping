@@ -1,6 +1,6 @@
 # Last Ping
 
-**When something drifting at sea goes silent, Last Ping draws where to look. It is built as a Bittensor subnet: miners compete for the best map, and every night the sea itself says who was right.**
+**When something drifting at sea goes silent, Last Ping draws where to look. It is a Bittensor subnet, number 775 on the testnet: miners compete for the best map, and every night the sea itself says who was right.**
 
 ![A real buoy: its last five days, a guess, the model's search area and the place where it really was](docs/media/guess.gif)
 
@@ -138,8 +138,8 @@ On the testnet nobody earns money. What you get there is a public proof that any
 
 ## What is not there yet
 
-- The subnet is not open on the testnet yet, so nobody is paid so far. The nightly exam began on 23 December 2026, for now
-  without a chain. The number of the subnet will stand here.
+- Nobody has been paid yet. The subnet is number 775 on the Bittensor testnet, where coins are worth nothing. It opened on 24 December 2026,
+  and a file has to pass five nights first. The nightly exam began on 23 December 2026.
 - No miner from outside yet, and one validator, ours. The record is made so that anybody can check it or run a second one.
 - No customer yet. [docs/business.md](docs/business.md) is a plan.
 - Tested on drifting buoys and on [five large weather buoys](docs/evidence.md#weather-buoys-that-tore-loose). Boats and people drift differently, and there is

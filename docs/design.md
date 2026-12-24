@@ -274,7 +274,7 @@ known it writes a fingerprint of the night's questions and answers to the chain,
 worthless under another key. And whoever waits for a published record, to make a fingerprint out of that, comes later than the record, and both times are public.
 
 ```bash
-python tools/private_chain.py --show NETUID --network test        # stake, trust and fingerprint of every validator
+python tools/private_chain.py --show 775 --network test        # stake, trust and fingerprint of every validator
 ```
 
 The chain does not punish a copier by itself. It repeats the truth, so its vote is not wrong, only lazy. Whoever stakes can see it here and go elsewhere.

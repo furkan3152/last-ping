@@ -102,7 +102,7 @@ everything up to 22 December too.
 
 ## 3. Enter
 
-**The subnet is not open yet.** Its number will stand in the [README](../README.md#what-is-not-there-yet), and `lastping join` finds it by itself. Everything above works today.
+The subnet is number 775 on the Bittensor testnet, where coins are worth nothing. `lastping join` knows the number.
 
 This part needs Linux, macOS or [WSL 2](https://learn.microsoft.com/windows/wsl/install), because the Bittensor library has no
 Windows version.
