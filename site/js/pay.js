@@ -1,6 +1,6 @@
 // The pay rule once more, for the browser. The same as `pay` in src/lastping/line.py, with the numbers of src/lastping/config.py.
 const sum = list => list.reduce((s, v) => s + v, 0);
-const FULL_PAY = Math.log(4 / 3), HALF_LIFE_DAYS = 30, PAY_DAYS = 14;
+export const FULL_PAY = Math.log(4 / 3), HALF_LIFE_DAYS = 30, PAY_DAYS = 14;
 
 // Only the step below the best earlier file is paid, on the latest 14 nights after the newest champion's lock. And every bit of the way
 // has a meter that runs on the days on which a file on the line holds it, and is never set back. On a night without a valid answer a file adds

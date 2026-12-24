@@ -35,7 +35,7 @@
     <p class="score" id="hero-score"></p>
   </div>
   <nav aria-label="Page">
-    <a href="#tonight">Tonight</a><a href="#silent">Mine went silent</a><a href="#champions">Champions</a><a href="https://github.com/furkan3152/last-ping">GitHub</a>
+    <a href="#tonight">Tonight</a><a href="#silent">Mine went silent</a><a href="#champions">Champions</a><a href="#cheat" id="to-cheat" hidden>Try to cheat</a><a href="https://github.com/furkan3152/last-ping">GitHub</a>
   </nav>
 </header>
 
@@ -131,6 +131,34 @@
     <p class="wide">A new file must need at least 2% less sea than the best file before it, over all nights since it was locked, at least five and at most the newest thirty. It also has to beat every file that still waits before it, so no exact copy gets in ahead of its original. Then the step is paid: the more sea it saves, the more it earns, and a quarter less sea earns everything. The pay for a step halves with every 30 days of pay, and the same step is never paid twice. Nobody lives on old work.</p>
     <div id="lines"></div>
     <div id="voters" class="voters" hidden></div>
+  </section>
+
+  <section id="cheat" aria-labelledby="cheat-title" hidden>
+    <h2 id="cheat-title">Try to cheat</h2>
+    <p class="wide">Pick a trick, and the rules of the exam answer here in your browser. This is the rehearsal from above, a replay of past nights. All files in it are ours, the cheats too. You race against our three honest files, and our own cheats stay out unless you pick one.</p>
+    <div class="spread tool">
+      <div>
+        <fieldset class="tricks">
+          <legend>What do you try?</legend>
+          <label><input type="radio" name="trick" value="copy" checked><span>Copy the best file</span></label>
+          <label><input type="radio" name="trick" value="crowd"><span>Copy it for sixty accounts</span></label>
+          <label><input type="radio" name="trick" value="change"><span>Change every number a little</span></label>
+          <label><input type="radio" name="trick" value="join"><span>Join the best files into one</span></label>
+          <label><input type="radio" name="trick" value="smaller"><span>Draw smaller areas than you believe</span></label>
+          <label><input type="radio" name="trick" value="better"><span>Bring a better file</span></label>
+        </fieldset>
+        <div id="cheat-less" hidden>
+          <label for="less" id="less-label">10% less sea than the best file</label>
+          <input type="range" id="less" min="0" max="25" step="1" value="10">
+        </div>
+      </div>
+      <figure class="pay">
+        <p id="cheat-answer" role="status"></p>
+        <div id="cheat-bars"></div>
+        <figcaption id="cheat-notes"></figcaption>
+      </figure>
+    </div>
+    <p class="wide">In the rehearsal all five of our cheats ran at the same time and got nothing. If every good file were paid, they would have got <span id="cheat-all"></span>. This does not mean that nobody can cheat. Twelve attacks of our own got through, and against eleven of them we changed the rules. The last one is small and still open: a slightly improved copy can sometimes get in before its original. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md#attacks-that-got-through">All twelve, and what else is still open</a></p>
   </section>
 
   <section class="story" aria-labelledby="story-title">
