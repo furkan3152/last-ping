@@ -16,7 +16,7 @@ list](https://www.ndbc.noaa.gov/data/stations/station_table.txt). In April 2010 
 dollars](https://vos.noaa.gov/MWL/apr_10/vandalism.shtml) on average. Where the list gives both dates, twelve times, it took from one day to more than two years
 to get the buoy back, typically seven weeks. In [five drifts of other weather buoys](evidence.md#weather-buoys-that-tore-loose) our map was typically 28 km off
 after two days, the last known place 70 km, and the last speed, carried on by hand, 35 km. In two of the five this simple way was as good as our map or better.
-[Our page](https://furkan3152.github.io/last-ping/#silent) maps those that are adrift now, every night.
+Every night [our page](https://furkan3152.github.io/last-ping/#silent) maps those that still move and report.
 
 **Tuna fleets: which raft next?** Tuna gather under floating rafts with satellite buoys, and all of them move. [A
 study](https://doi.org/10.1016/j.engappai.2018.08.015) ([free manuscript](https://hdl.handle.net/11093/5824)) planned trips by computer, with the real tracks of
