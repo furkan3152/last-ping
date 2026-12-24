@@ -1,7 +1,9 @@
 """The lock: one line on the chain that ties a file to a miner before the exam starts."""
 
 import dataclasses
+import datetime as dt
 import hashlib
+import http.client
 import ipaddress
 import queue
 import re
@@ -29,23 +31,24 @@ class Lock:
     url: str
 
 
-def seal(hotkey, file_sha256):
+def seal(hotkey: str, file_sha256: str) -> str:
     return hashlib.sha256(f"{hotkey}:{file_sha256}".encode()).hexdigest()
 
 
-def mark(night, hotkey, value):
-    """What a validator writes to the chain about a night. Sealed to its very hotkey, as a lock is, so nobody can write down the answers of another one."""
+def mark(night: dt.date, hotkey: str, value: str) -> str:
+    """What a validator writes to the chain about a night. Sealed to its very hotkey, as a lock is, so nobody can write
+    down the answers of another one."""
     return f"{LOCK_PREFIX}:{night}:{seal(hotkey, value)}"
 
 
-def lock_text(hotkey, file_sha256, url):
+def lock_text(hotkey: str, file_sha256: str, url: str) -> str:
     _check_url(url)
     text = f"{LOCK_PREFIX}:{seal(hotkey, file_sha256)}:{url}"
     parse(text)
     return text
 
 
-def parse(text):
+def parse(text: str) -> Lock:
     if len(text.encode()) > MAX_LOCK_BYTES:
         raise BadLock(f"longer than {MAX_LOCK_BYTES} bytes")
     m = re.fullmatch(LOCK_PREFIX + r":([0-9a-f]{64}):(https://[!-~]+)", text)
@@ -55,14 +58,14 @@ def parse(text):
     return Lock(m[1], m[2])
 
 
-def fits(lock, hotkey, body):
+def fits(lock: Lock, hotkey: str, body: bytes) -> bool:
     return lock.seal == seal(hotkey, hashlib.sha256(body).hexdigest())
 
 
 # --- download -------------------------------------------------------------------------
 
 
-def _check_url(url):
+def _check_url(url: str) -> str:
     try:
         u = urllib.parse.urlsplit(url)
         port = u.port
@@ -73,11 +76,11 @@ def _check_url(url):
     return u.hostname
 
 
-def _proxied():
+def _proxied() -> bool:
     return "https" in urllib.request.getproxies()
 
 
-def _check_public(host):
+def _check_public(host: str) -> None:
     """Refuse names that lead into the validator's own network."""
     if _proxied():
         return                                  # the proxy looks the name up, not this machine
@@ -92,11 +95,11 @@ def _check_public(host):
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *a, **k):
+    def redirect_request(self, *a: object, **k: object) -> None:
         return None
 
 
-def _open(url, timeout):
+def _open(url: str, timeout: float) -> http.client.HTTPResponse | urllib.error.HTTPError:
     opener = urllib.request.build_opener(_NoRedirect)
     try:
         return opener.open(urllib.request.Request(url, headers={"User-Agent": "lastping"}), timeout=timeout)
@@ -104,9 +107,10 @@ def _open(url, timeout):
         return e
 
 
-def fetch(url):
-    """The bytes behind a lock, or BadLock. A stranger's server may do what it likes: this ends in time, with one of the two."""
-    result = queue.SimpleQueue()
+def fetch(url: str) -> bytes:
+    """The bytes behind a lock, or BadLock. A stranger's server may do what it likes: this ends in time, with one of the
+    two."""
+    result: queue.SimpleQueue[bytes | BadLock] = queue.SimpleQueue()
     threading.Thread(target=lambda: result.put(_outcome(url)), daemon=True).start()
     try:
         body = result.get(timeout=DOWNLOAD_SECONDS)
@@ -117,8 +121,9 @@ def fetch(url):
     return body
 
 
-def _outcome(url):
-    """What a server says counts at once. A connection that breaks off gets some more tries, because a file that is not there in time is void for ever."""
+def _outcome(url: str) -> bytes | BadLock:
+    """What a server says counts at once. A connection that breaks off gets some more tries, because a file that is not
+    there in time is void for ever."""
     for seconds in 1, 4, 10, None:
         try:
             return _download(url)
@@ -130,7 +135,7 @@ def _outcome(url):
         pause(seconds)
 
 
-def _download(url):
+def _download(url: str) -> bytes:
     """Every hop must be https and public."""
     for _ in range(6):
         _check_public(_check_url(url))
