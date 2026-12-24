@@ -10,7 +10,7 @@ import sys
 import tempfile
 import time
 
-from . import config
+from . import __version__, config
 from .config import (AUTUMN, BUILD_DELAY_H, DOWNLOAD_SECONDS, EXAM_DAYS, HORIZONS, MARGIN, MAX_PACE, NETWORK, RACE_FILES, RECORD_URL, TRAINING,
                      TRUTH_DELAY_H)
 from .line import in_order
@@ -20,10 +20,13 @@ UTC = dt.timezone.utc
 _now = lambda: dt.datetime.now(UTC)
 EXAM_NIGHTS = 14                # nights of the exam at home
 EXTRAS = {"eccodes": "data", "netCDF4": "data", "torch": "train", "onnxscript": "train", "bittensor": "chain"}
+TABLE = "CSV with the columns time (UTC), latitude, longitude, and id for more than one tracker"
+MODEL = "an ONNX file, for example one that `lastping train` has written"
 
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="lastping", description="Where is it now? Find drifting objects after their last signal.")
+    p.add_argument("--version", action="version", version=f"lastping {__version__}, version {config.RULES} of the rules")
     sub = p.add_subparsers(dest="command", required=True, metavar="command")
 
     def add(name, call, text, *options):
@@ -38,7 +41,7 @@ def main(argv=None):
             (["--hotkey"], {"default": "default"}), (["--wallet-path"], {})]
     file = (["file"], {"type": pathlib.Path, "help": "your ONNX file"})
     add("find", find, "map where silent trackers are now, from a table of their positions",
-        (["track"], {"type": pathlib.Path, "help": "CSV with the columns time (UTC), latitude, longitude, and id for more than one tracker"}), record,
+        (["track"], {"type": pathlib.Path, "help": TABLE}), record,
         (["--silent"], {"type": float, "default": 0, "metavar": "HOURS", "help": "only trackers that have sent nothing for so long"}),
         (["--hours"], {"type": float, "help": "hours after the last ping, by default until now"}),
         (["--file"], {"type": pathlib.Path, "help": "use this model file, not the best one of the record"}),
@@ -90,6 +93,13 @@ def main(argv=None):
         return 1
 
 
+def _must_be_there(path, what):
+    """Asked before anything else, so that nobody waits for a download or reads the head of a table because of a wrong
+    file name."""
+    if path.is_dir() or not path.exists():
+        raise ValueError(f"{path}: there is no such file. It has to be {what}")
+
+
 # --- for whoever has lost something -----------------------------------------------------------
 
 
@@ -101,6 +111,9 @@ def find(a):
     from . import watch
     from .record import open_record
 
+    _must_be_there(a.track, f"a {TABLE}")
+    if a.file:
+        _must_be_there(a.file, MODEL)
     now = dt.datetime.fromisoformat(a.now) if a.now else dt.datetime.now(UTC)
     now = now.replace(tzinfo=now.tzinfo or UTC).timestamp()
     record, trackers, out, refused = open_record(a.record), watch.read_trackers(a.track), [], 0
@@ -205,6 +218,7 @@ def exam(a):
     from .runner import BadModel, predict
     from .validator import grade, yardstick
 
+    _must_be_there(a.file, MODEL)
     record, nights, best, bars = _home_exam(a.record, a.nights)
     print(f"{'night':12}{'yours':>9}{'best':>9}{'area':>9}   km2 to search after 24 / 48 / 72 h, seconds")
     mine, bar, times = [], [], None
@@ -327,6 +341,7 @@ def lock(a):
     from . import locks
     from .record import open_record
 
+    _must_be_there(a.file, MODEL)
     body = a.file.read_bytes()
     sha = hashlib.sha256(body).hexdigest()
     if a.check:

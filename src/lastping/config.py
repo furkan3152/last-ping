@@ -2,6 +2,8 @@
 
 import math
 
+RULES = 1                      # the version of these rules
+
 # --- the question ---------------------------------------------------------
 HORIZONS = (24, 48, 72)        # hours after the last night's midnight
 TRACK_HOURS = 120              # hours of track a model is shown

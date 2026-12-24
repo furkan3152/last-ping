@@ -5,6 +5,7 @@ import json
 import pathlib
 import shutil
 import sys
+import tomllib
 import types
 
 import numpy as np
@@ -12,6 +13,7 @@ import pytest
 from test_runner import simple
 from test_validator import FIRST, N, Ocean, quiet, when
 
+import lastping
 from lastping import check, cli, config, sources, validator
 from lastping.cli import main
 from lastping.kit.dataset import Dataset
@@ -328,6 +330,31 @@ def test_mistakes_get_one_sentence(published, tmp_path, capsys, monkeypatch):
     monkeypatch.setitem(sys.modules, "eccodes", None)
     assert main(["dataset", "2026-12-01", "2026-12-01", str(tmp_path / "x.npz"), "--cache", str(tmp_path)]) == 1
     assert capsys.readouterr().err == "error: eccodes is missing. Install it with: pip install \"lastping[data]\"\n"
+
+
+@pytest.mark.parametrize("call, missing, what", [
+    (["find", "track.csv"], "track.csv", "a CSV with the columns time (UTC), latitude, longitude, and id for more than one tracker"),
+    (["find", "fleet.csv", "--file", "mine.onnx"], "mine.onnx", "an ONNX file"),
+    (["exam", "mine.onnx"], "mine.onnx", "an ONNX file"),
+    (["exam", "folder"], "folder", "an ONNX file"),
+    (["lock", "mine.onnx", "--url", "https://example.org/mine.onnx"], "mine.onnx", "an ONNX file")])
+def test_a_wrong_file_name_is_told_before_anything_else(tmp_path, monkeypatch, capsys, call, missing, what):
+    """Before a record is opened, for that can be a download, and before the head of a table."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("lastping.record.open_record", lambda *a, **k: pytest.fail("opened a record for nothing"))
+    (tmp_path / "folder").mkdir()
+    (tmp_path / "fleet.csv").write_text("time,latitude,longitude\n2027-01-02 00:00,1,1\n")
+    assert main(call) == 1
+    said = capsys.readouterr()
+    assert said.out == "" and said.err.startswith(f"error: {missing}: there is no such file. It has to be {what}")
+
+
+def test_the_version_names_the_package_and_the_rules(capsys):
+    with pytest.raises(SystemExit) as end:
+        main(["--version"])
+    assert end.value.code == 0 and capsys.readouterr().out == f"lastping {lastping.__version__}, version {config.RULES} of the rules\n"
+    project = tomllib.loads((pathlib.Path(__file__).parents[1] / "pyproject.toml").read_text())["project"]
+    assert project["version"] == lastping.__version__
 
 
 class OneMiner:
