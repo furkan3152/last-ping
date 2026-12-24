@@ -46,8 +46,11 @@ test("a night that is missing or does not count is named", () => {
 
 test("the first results of a night are announced, and nothing is promised when they are late", () => {
   const tonight = { night: "2027-01-05", files: 5 };
-  assert.equal(waiting(tonight, 1164, at(5, 17) + 30 * 6e4), "1,164 buoys have been asked about and 5 model files have answered. The first results come on 6 January, soon after 06:00 UTC. That is in 12 h 30 min.");
-  assert.equal(waiting({ ...tonight, files: 1 }, 1164, at(6, 9)), "1,164 buoys have been asked about and 1 model file has answered. The first results have been due since 06:00 UTC on 6 January.");
+  assert.equal(waiting(tonight, 1164, at(5, 17) + 30 * 6e4), "1,164 buoys have been asked about and 5 model files have answered. The first results come on 6 January, around 07:00 UTC. That is in 13 h 30 min.");
+  assert.equal(waiting({ ...tonight, files: 1 }, 1164, at(6, 9)), "1,164 buoys have been asked about and 1 model file has answered. The first results have been due since 07:00 UTC on 6 January.");
+  const [, minute, hours] = read("deploy/render.yaml").match(/schedule: "(\d+) ([\d,]+) \* \* \*"/), start = hours.split(",").find(h => h >= 6) * 60 + +minute;       // the truth is frozen six hours after the day
+  assert.match(waiting(tonight, 1164, at(6, 0) + (start + 5) * 6e4), /The first results come on/, "the server is still at it");
+  assert.match(waiting(tonight, 1164, at(6, 0) + (start + 30) * 6e4), /have been due since/);
 });
 
 test("a handful of marked maps is told case by case, and nothing is called typical", () => {

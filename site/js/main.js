@@ -222,7 +222,7 @@ async function silent() {
       const asked = toCase(parseTrack(lines));
       const nights = from.nights(n => n.world).map(n => [n.night, Date.parse(n.night + "T00:00:00Z") / 1000]).reverse();
       const [newest] = nights, first = nights.at(-1);
-      if (asked.time > newest[1] + 36 * 3600) throw new TrackProblem(`The newest maps are from ${date(newest[0])}, and this track ends later. Try again after 06:00 UTC, when the next maps are in.`);
+      if (asked.time > newest[1] + 36 * 3600) throw new TrackProblem(`The newest maps are from ${date(newest[0])}, and this track ends later. Try again after 07:00 UTC, when the next maps are in.`);
       if (asked.time < first[1] - 24 * 3600) throw new TrackProblem(`This track is too old. The oldest wind and current maps that we keep are from ${date(first[0])}.`);
       const own = nights.find(n => n[1] <= asked.time) ?? first;
       const wanted = [...new Set([nights.find(n => n[1] <= asked.time + 72 * 3600) ?? newest, own].map(n => n[0]))];

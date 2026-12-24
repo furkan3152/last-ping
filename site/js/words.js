@@ -44,11 +44,11 @@ export function marked(day, cases) {
       + `a guess from its speed of the day before by ${dist(c.kept)} km.${better(c)} `).join("") + (day.n === 1 ? "One case proves nothing." : "So few cases prove nothing.");
 }
 
-// Tonight's question, as long as nobody knows an answer.
+// Tonight's question, as long as nobody knows an answer. The server begins at 06:50 UTC (deploy/render.yaml) and needs some minutes.
 export function waiting({ night, files }, cases, now = Date.now()) {
-  const due = Date.parse(night) + 30 * HOUR, left = due - now, day = date(new Date(due).toISOString().slice(0, 10));          // a day and six hours after midnight
+  const due = Date.parse(night) + 31 * HOUR, left = due - now, day = date(new Date(due).toISOString().slice(0, 10));          // a day and seven hours after midnight
   return `${cases.toLocaleString("en-US")} buoys have been asked about and ${files} model ${files === 1 ? "file has" : "files have"} answered. `
-    + (left > 0 ? `The first results come on ${day}, soon after 06:00 UTC. That is in ${Math.floor(left / HOUR)} h ${Math.floor(left / 6e4) % 60} min.` : `The first results have been due since 06:00 UTC on ${day}.`);
+    + (left > 0 ? `The first results come on ${day}, around 07:00 UTC. That is in ${Math.floor(left / HOUR)} h ${Math.floor(left / 6e4) % 60} min.` : `The first results have been due since 07:00 UTC on ${day}.`);
 }
 
 // Why has this buoy no map? The record says how things stand now. If it could have one now, its places ([time, latitude, longitude]) tell how things
