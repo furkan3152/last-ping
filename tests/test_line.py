@@ -557,12 +557,17 @@ def test_buying_many_tickets_does_not_help():
 
 @pytest.mark.fading
 def test_the_invented_races_of_the_page():
-    """site/js/pay.js repeats this rule in the browser. site/tests/pay.test.mjs asks it about the very same races."""
+    """site/js/line.js and site/js/pay.js repeat these rules in the browser. site/tests/pay.test.mjs asks them about the very same races."""
     races = json.loads((pathlib.Path(__file__).parents[1] / "site/tests/pay.json").read_text())
     for race in races:
-        entries = [Entry(e["key"], e["key"], e["locked_at"], round(e["locked_at"] / 12), k, e["base"]) for k, e in enumerate(race["line"])]
+        entries = [Entry(e["key"], e["hotkey"], e["locked_at"], round(e["locked_at"] / 12), k, e["base"], e["status"] != "void") for k, e in enumerate(race["line"])]
         scores = {dt.date.fromisoformat(d): {k: v[0] for k, v in s.items()} for d, s in race["scores"].items()}
-        verdicts = decide(entries, scores, sorted(scores))
-        assert [verdicts[e["key"]].status for e in race["line"]] == [e["status"] for e in race["line"]]
-        assert pay(entries, verdicts, scores, sorted(scores)) == pytest.approx(race["shares"], abs=1e-12)
-    assert sum(len(r["shares"]) for r in races) > 5
+        late = [dt.date.fromisoformat(n["night"]) for n in race["nights"] if n["valid"] and n["night"] not in race["scores"]]
+        verdicts = decide(entries, scores, sorted(scores), late)
+        assert [k for k in verdicts] == [e["key"] for e in race["line"] if e["status"] != "void"], race["what"]
+        for e in race["line"]:
+            if v := verdicts.get(e["key"]):
+                assert (v.status, [str(d) for d in v.days], v.against) == (e["status"], e["days"], e["against"]), (race["what"], e["key"])
+                assert (v.ratio, v.asks) == pytest.approx((e["ratio"], e["asks"]), abs=1e-12), (race["what"], e["key"])
+        assert pay([e for e in entries if e.here], verdicts, scores, sorted(scores)) == pytest.approx(race["shares"], abs=1e-12), race["what"]
+    assert sum(len(r["shares"]) for r in races) > 5 and {e["status"] for r in races for e in r["line"]} == {"base", "waiting", "champion", "failed", "void"}
