@@ -7,6 +7,7 @@ import { inTheRace, whoseAnswers } from "./words.js";
 const node = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
 const percent = (v, d = 1) => `${(100 * v).toFixed(d)}%`;
 const date = d => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+const number = (name, text) => { const cell = node("td", { className: "n" }, text); cell.dataset.name = name; return cell; };     // on a phone the name stands before it
 const short = h => h.length > 14 ? `${h.slice(0, 5)}…${h.slice(-4)}` : h;
 
 export function champions(box, live, rehearsal) {
@@ -27,9 +28,9 @@ export function voters(box, live) {
   box.hidden = !x?.rows.length;
   if (box.hidden) return;
   const body = x.rows.map(r => node("tr", {}, node("th", { scope: "row" }, r.label.name ?? short(r.hotkey), node("small", {}, `${r.label.ours ? "Last Ping, " : ""}validator ${r.uid}`)),
-    node("td", { className: "n" }, percent(r.stake, 0)), node("td", { className: "n" }, percent(r.trust, 0)), node("td", {}, whoseAnswers(r))));
+    number("Stake", percent(r.stake, 0)), number("Agrees with the others", percent(r.trust, 0)), node("td", {}, whoseAnswers(r))));
   box.replaceChildren(node("h3", {}, "Who votes"),
-    node("p", { className: "wide" }, `The pay follows from the votes of the validators. Every night each of them seals its answers on the chain with its own key, hours before the sea tells the truth. So whoever copies a vote can be seen here. This is what the chain showed after block ${x.block.toLocaleString("en-GB")}.`),
+    node("p", { className: "wide" }, `The pay follows from the votes of the validators. Every night each of them seals its answers on the chain with its own key, hours before the sea tells the truth. A vote with no answers behind it can be seen here. This is what the chain showed after block ${x.block.toLocaleString("en-GB")}.`),
     node("div", { className: "scroll" }, node("table", {}, node("thead", {}, node("tr", {}, ...["Validator", "Stake", "Agrees with the others", "Its newest seal"].map(t => node("th", { scope: "col" }, t)))), node("tbody", {}, ...body))),
     node("p", { className: "note" }, "A seal shows who had answers in time, not who worked them out: ours are public on the same morning."));
 }
@@ -92,7 +93,7 @@ function table(x, names, nights) {
     const who = e.base ? "Last Ping" : e.label.ours ? "Last Ping, labelled" : short(e.hotkey);
     const more = [e.label.about && `${e.label.cheat ? "A cheat we built: " : ""}${e.label.about}`, e.sha256 === CLOSED && WHY_CLOSED].filter(Boolean);
     return node("tr", {}, node("th", { scope: "row" }, names[e.key], ...more.map(t => node("small", {}, t))), node("td", { className: "by" }, who), node("td", {}, how),
-      node("td", { className: "n" }, e.base ? "–" : percent(e.share)));
+      number("Earns", e.base ? "–" : percent(e.share)));
   });
   return node("div", { className: "scroll" }, node("table", {}, node("thead", {}, node("tr", {}, ...["File", "Made by", "Exam", "Earns"].map(t => node("th", { scope: "col" }, t)))), node("tbody", {}, ...body)));
 }

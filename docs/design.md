@@ -175,7 +175,7 @@ at home says it plainly: below 2%, do not lock.
 | Look up the answer | The truth lies in the future when files are locked and when they answer | |
 | Own a buoy and steer it | See below | |
 | A validator that lies to the others | Validators who agree with nobody are not heard | [Four validators](evidence.md#four-validators-one-copies-one-lies): trust in its vote 0.00 |
-| A validator that copies the votes of others | Nothing, it is free. [Why we live with it](#on-the-chain) | the same table: the chain trusts the copier like the original |
+| A validator that copies the votes of others | Nothing stops it, and it is free. But the page shows for every validator [whose answers stand behind its vote](#on-the-chain), and a copied seal is worth nothing | the same table: the chain trusts the copier like the original. [tests/test_voters.py](../tests/test_voters.py) |
 | A validator that favours a friend, or cheats a rival | What it writes can be compared with something that it does not control, see below | [66 lies](../tests/test_lies.py), all noticed. On 24 December [61 of them had got through](evidence.md#a-validator-that-lies) |
 
 **The trick with a buoy of your own.** Somebody could put a buoy to sea, tow it to a place that only their own file knows, and win on that question. What stands
@@ -231,7 +231,7 @@ HYCOM's currents can be looked up only for some days. It deletes its forecasts a
 Two things help against all this. A second validator fetches everything itself. And the miner can look into the public record on the same morning and see whether the file has arrived. So this gap closes only on the
 day on which somebody else validates too.
 
-**What it does not compare:** the lists and the maps of buoys that are silent or [adrift](#buoys-adrift), and the map of winds and currents that the page uses for a visitor's own track. Nobody is paid for these.
+**What it does not compare:** the lists and the maps of buoys that are silent or [adrift](#buoys-adrift), and the map of winds and currents that the page uses for a visitor's own track, and the table of who votes, which anybody can ask the chain for with the number of its block. Nobody is paid for these.
 
 [A job on GitHub](../.github/workflows/check.yml) is set up to do this check every morning, on a machine that is not ours. Our browser button does the part without the chain.
 
@@ -277,6 +277,8 @@ worthless under another key. And whoever waits for a published record, to make a
 ```bash
 python tools/private_chain.py --show 775 --network test        # stake, trust and fingerprint of every validator
 ```
+
+The nightly job writes the same into the record (`validators` in `index.json`, with the number of the block after which it was read), and the page shows it under the champions. A validator that keeps a record of its own is named with the address of that record in `labels.json`, then its seal is compared with that one.
 
 The chain does not punish a copier by itself. It repeats the truth, so its vote is not wrong, only lazy. Whoever stakes can see it here and go elsewhere.
 

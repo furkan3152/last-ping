@@ -359,6 +359,7 @@ test("who votes, and whose answers stand behind each vote, is shown as soon as t
       const cells = await page.locator("#voters tbody tr").evaluateAll(r => r.map(x => [...x.children].map(c => c.textContent)));
       assert.deepEqual(cells, [["Our nightly jobLast Ping, validator 0", "50%", "100%", "5 January, the answers of this record"], ["5Vali…xxxxvalidator 4", "25%", "98%", "5 January, copied from validator 0 and worth nothing under this key"],
         ["<b>odd</b>Last Ping, validator 5", "25%", "0%", "None"]]);
+      assert.deepEqual(await page.locator("#voters tbody tr").first().locator("td.n").evaluateAll(c => c.map(x => getComputedStyle(x, "::before").content)), ['"Stake "', '"Agrees with the others "']);
       assert.match(await page.locator("#voters").textContent(), /after block 8,733,000/);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
