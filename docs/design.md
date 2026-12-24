@@ -286,12 +286,14 @@ The chain does not punish a copier by itself. It repeats the truth, so its vote 
 
 The exam asks about buoys that never stopped. The same job also looks every night at the anchored weather and tsunami buoys that tore loose and still report, draws a map for each one that moves, and lets the
 buoy mark it later. Nobody is paid for this, and trouble here never stops the exam. The maps stand in the record as ellipses (`nights/<night>/adrift.json`), which only our page can draw. So that the owner of
-such a buoy can use them on their own desk, the job also writes three kinds of files. They follow from the record alone, and `lastping verify` works them out again.
+such a buoy can use them on their own desk, the job also writes two kinds of files. They follow from the record alone, and `lastping verify` works them out again.
 
 - `watch/<code>.geojson` is one fixed address per buoy that always holds its newest map, in a form that many map programs open: the last report, the middle of the map after 24, 48 and 72 hours, and the areas
   that hold 50% and 90% of the chance. Land is not cut out of them. When the buoy leaves the list, moves no more or has sent nothing for three days, its last map stays there and says so.
 - `watch/feed.xml` is a feed (Atom). It tells of every new map, and a day later how far off the map was.
-- `status.svg` is a small picture for the top of a README: since when the exam runs, how many nights were asked and finished, and whether one is missing.
+
+In the same pass the job makes `status.svg`, a small picture for the top of a README: since when the exam runs, how many nights were asked and finished, and whether one is missing.
+`lastping verify` works it out again as well.
 
 ## When something breaks
 
