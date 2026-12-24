@@ -300,7 +300,8 @@ The chain does not punish a copier by itself. It repeats the truth, so its vote 
   written. The server publishes each night and its scores before it signs anything for the chain. So if it is gone a moment later, the next machine finds the same night, and can explain every fingerprint and every payment.
 - **The address of a file does not answer for a moment.** The job tries four times within a quarter of a minute, and once more on the pass that asks the first night of that file. If the server says that there is no such file, it does not
   insist, and only that later pass tries again.
-- **The server sleeps.** Weights stay valid for about 16 hours. The job runs every six.
+- **The server sleeps.** Weights stay valid for about 16 hours. The job runs every six. When no night has been asked for two days, [the public check](../.github/workflows/check.yml) of that morning fails, and everybody can see it.
+- **The server is gone for good.** Its keys come from one secret that nobody has ever seen, so they are gone too. The record is not: a new server gets keys of its own, is registered again, and goes on with the next night.
 - **A buoy never reports again.** Its question is dropped for everybody, with the reason in the record.
 - **Too few buoys are heard again.** With fewer than 500 known places after 24, 48 or 72 hours a night does not count.
 - **The fingerprint does not reach the chain in time.** Then nobody could tell later whether the answers are older than the truth. The night does not count.

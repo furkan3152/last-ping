@@ -1,5 +1,6 @@
 # Every morning a machine of GitHub recomputes the newest 30 nights of the live record: every answer, every score, every share.
 # The newest five it also compares with NOAA's own list and with what stands on the chain: locks, fingerprints and weights.
+# It fails as well when the nightly job has stopped working.
 # At this hour NOAA still has the satellite map that the newest night was asked with. It replaces it later in the morning.
 # This only checks. The nightly job itself runs elsewhere (deploy/).
 name: check
@@ -20,8 +21,18 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-      - run: pip install ".[data,chain]"
+      - name: Is the nightly job still at work?
+        env:
+          INDEX: https://furkan3152.github.io/last-ping-record/index.json
+        shell: bash
+        run: |
+          night=$(curl -fsS --retry 4 "$INDEX" | python -c "import json, sys; print(max(n['night'] for n in json.load(sys.stdin)['nights'] if n['files']))")
+          echo "the newest night that was asked: $night"
+          [[ "$night" > "$(date -u -d '2 days ago' +%F)" ]] || { echo "::error::no night has been asked since $night"; exit 1; }
+      - if: always()
+        run: pip install ".[data,chain]"
       - name: Recompute the newest 30 nights
+        if: always()
         shell: bash
         run: lastping verify 30 | tee check.txt
       - name: Compare the newest five with NOAA and the chain
