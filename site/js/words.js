@@ -65,7 +65,7 @@ export function noMap(b, places, drawn) {
 export function foundSilent({ asked, returned, inside, since }, replay) {
   const good = returned ? `, and ${inside} of those ${inside === 1 ? "was" : "were"} inside the 90% area` : "";
   return replay ? `${asked} fell silent in our rehearsal on past nights, ${returned || "none"} of them ${returned === 1 ? "was" : "were"} heard again within three days${good}`
-    : `${asked} ${asked === 1 ? "has" : "have"} been found silent since ${date(since)}, ${returned || "and none"} of them ${returned > 1 ? "have" : "has"} been heard again so far${good}`;
+    : `Since ${date(since)}, ${asked} ${asked === 1 ? "has" : "have"} been found silent, ${returned || "and none"} of them ${returned > 1 ? "have" : "has"} been heard again so far${good}`;
 }
 
 // A file that waits. All nights since its lock count, a night without an answer does not.

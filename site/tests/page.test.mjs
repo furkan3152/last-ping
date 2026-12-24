@@ -419,7 +419,7 @@ test("what has happened so far stands near the top, worked out from the record",
   assert.match(line, /^The nightly exam has run since \d+ \w+ 20\d\d.* asked, /);
   assert.ok(top < first);
   assert.doesNotMatch(await page.textContent("#lines"), /been asked so far/);           // the nights are counted in one place only, without the missing ones
-  assert.match(await page.textContent("#gone-text"), /found silent since|fell silent in our rehearsal/);
+  assert.match(await page.textContent("#gone-text"), /Since \d+ \w+, \d+ ha(s|ve) been found silent|fell silent in our rehearsal/);
   assert.doesNotMatch(await page.textContent("#gone-text"), /fallen silent since/);
   assert.deepEqual(problems, []);
   await close();

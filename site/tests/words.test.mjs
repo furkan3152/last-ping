@@ -62,6 +62,15 @@ test("a handful of marked maps is told case by case, and nothing is called typic
   assert.match(marked({ n: 5, inside: 4, kept: 14.7, miss: 10.6, stayed: 20.4 }, []), /^5 of these maps .* typically 20 km .* typically missed it by 11 km, .* by 15 km\. 4 of 5 were inside/);
 });
 
+test("the older cases on the page are those of docs/evidence.md", () => {
+  const cases = [...read("docs/evidence.md").matchAll(/^\| .*(?:UK Met Office|PIRATA|RAMA|All five).* \| (\d+) \| ([\d, ]+) \| \**([\d, ]+)\** \| ([\d, ]+) \|/gm)].map(([, n, ...km]) => [+n, ...km.map(v => v.split(", ").map(Number))]);
+  const [questions, stayed, kept, ours] = cases.pop(), asGood = cases.map(([, , kept, ours]) => kept.map((v, k) => v <= ours[k]).join());        // after one, two and three days
+  assert.equal(cases.reduce((s, [n]) => s + n, 0), questions);
+  assert.deepEqual(asGood.sort(), ["false,false,false", "false,false,false", "true,false,false", "true,true,true", "true,true,true"]);
+  assert.ok(read("site/index.html").includes(` In five older cases with ${questions} questions the middle of our map was typically ${ours[0]} km from the buoy after a day, a guess from its speed of the day before ${kept[0]} km and its last place ${stayed[0]} km. `
+    + "In two of the five the guess from its speed was as good as our map or better, in a third one on the first day only. "), "site/index.html says something else");
+});
+
 test("a buoy without a map is told why, also when the reason has gone in the meantime", () => {
   const buoy = { code: "41044", i: null }, places = step => Array.from({ length: 65 }, (_, k) => [k * 3600, 21.7 + Math.max(0, k - 55) * 0.01 + Math.min(k, 55) * step, -58.6]);
   assert.equal(noMap({ ...buoy, why: "stranded" }), "No map for buoy 41044: it hardly moves.");
@@ -80,8 +89,8 @@ test("a buoy without a map is told why, also when the reason has gone in the mea
 
 test("buoys were found silent since a night, they fell silent before", () => {
   const seen = { asked: 3, returned: 0, inside: 0, since: "2026-12-23" };
-  assert.equal(foundSilent(seen, false), "3 have been found silent since 23 December, and none of them has been heard again so far");
-  assert.equal(foundSilent({ ...seen, returned: 1, inside: 1 }, false), "3 have been found silent since 23 December, 1 of them has been heard again so far, and 1 of those was inside the 90% area");
+  assert.equal(foundSilent(seen, false), "Since 23 December, 3 have been found silent, and none of them has been heard again so far");
+  assert.equal(foundSilent({ ...seen, returned: 1, inside: 1 }, false), "Since 23 December, 3 have been found silent, 1 of them has been heard again so far, and 1 of those was inside the 90% area");
   assert.equal(foundSilent({ ...seen, asked: 44, returned: 6, inside: 6 }, true), "44 fell silent in our rehearsal on past nights, 6 of them were heard again within three days, and 6 of those were inside the 90% area");
 });
 
