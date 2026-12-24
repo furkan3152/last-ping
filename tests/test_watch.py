@@ -174,6 +174,7 @@ def test_a_table_straight_from_noaa_is_read(tmp_path):
     ("a,b\n1,2", "first line has to name the columns"),
     ("time,latitude,longitude\n2027-01-02 00:00,91,0", "line 2 is not clear"),
     ("time,latitude,longitude\nyesterday,1,1", "line 2 is not clear"),
+    ("date,latitude,longitude\n2027-01-01,1,1\n2027-01-02,1.05,1", "line 2 has a date but no hour"),
     ("time,latitude,longitude\n2027-01-01 23:00,1,1\n2027-01-02 00:00,1.05,1", "at least one day of track")])
 def test_a_table_that_cannot_be_read_gets_one_sentence(sea, tmp_path, capsys, text, said):
     record, ocean = sea
@@ -182,3 +183,22 @@ def test_a_table_that_cannot_be_read_gets_one_sentence(sea, tmp_path, capsys, te
     code = main(["find", str(tmp_path / "t.csv"), "--record", str(record.root), "--now", "2027-01-02T12:00"])
     out = capsys.readouterr()
     assert said in out.out + out.err and (code == 1 or "tracker" in out.out)
+
+
+def test_one_odd_buoy_does_not_stop_the_other_silent_ones(sea, monkeypatch):
+    record, ocean = sea
+    ocean.gone = {"0005": (31, 1e9), "0006": (31, 1e9)}
+    real = watch.questions
+    monkeypatch.setattr(watch, "questions", lambda c, worlds: (_ for _ in ()).throw(ValueError("no water here")) if c["code"] == "0005" else real(c, worlds))
+    for day in range(4):
+        now = one_night(record, ocean, day)
+    assert [b["code"] for b in now["now"]] == ["0006"]
+
+
+def test_date_and_time_may_stand_in_two_columns(tmp_path):
+    """Read as a date alone, every position of a day would lie at midnight."""
+    (tmp_path / "t.csv").write_text("id,date,time,lat,lon\nb,2026-12-23,18:30,1.5,-2.5\nb,2026-12-24,06:00:00,3,4\n")
+    r = watch.read_trackers(tmp_path / "t.csv")
+    assert [dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime("%d %H:%M") for t in r.time] == ["23 18:30", "24 06:00"]
+    (tmp_path / "t.csv").write_text("day,utc time,lat,lon\n2026-12-23,2026-12-23 18:30,1.5,-2.5\n")          # the time says it all
+    assert dt.datetime.fromtimestamp(watch.read_trackers(tmp_path / "t.csv").time[0], dt.timezone.utc).hour == 18

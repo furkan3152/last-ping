@@ -116,8 +116,11 @@ def test_the_first_reading_is_the_stored_one(tmp_path, monkeypatch):
 
 
 class Broken(io.BytesIO):
-    def read(self, *a):
-        raise http.client.IncompleteRead(b"half", 100)
+    """The connection ends before all is there."""
+
+    def __init__(self):
+        super().__init__(b"half")
+        self.length = 100
 
 
 def test_a_transfer_that_breaks_is_tried_again(monkeypatch):
@@ -166,3 +169,38 @@ def test_live_sources(tmp_path):
         v = g.at([0.0, -40.0, 30.0], [-150.0, 80.0, -40.0])
         assert np.isfinite(v).all() and np.abs(v).max() < 40
     assert len(set(s.reports(night).code)) > 900
+
+
+def test_a_server_that_only_trickles_does_not_hold_the_night(monkeypatch):
+    """The time limit of a connection starts again with every byte."""
+    clock = [0.0]
+
+    class Slow(io.BytesIO):
+        def read1(self, n=-1):
+            clock[0] += 20
+            return b"x"
+
+    monkeypatch.setattr(sources.urllib.request, "urlopen", lambda *a, **kw: Slow())
+    monkeypatch.setattr(sources.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(sources.time, "sleep", lambda s: None)
+    with pytest.raises(SourceNotReady, match="too slow"):
+        sources._get("https://example.org/x", timeout=30, tries=1)
+    assert clock[0] < 1000
+
+
+def test_a_current_map_of_another_shape_is_not_used(monkeypatch):
+    netcdf = pytest.importorskip("netCDF4")
+
+    def body(ny, nx):
+        n = netcdf.Dataset("m", "w", memory=1 << 24)
+        for name, size in ("t", 1), ("z", 1), ("y", ny), ("x", nx):
+            n.createDimension(name, size)
+        for c in "uv":
+            n.createVariable(f"water_{c}", "f4", ("t", "z", "y", "x"))[:] = 0.1
+        return bytes(n.close())
+
+    monkeypatch.setattr(sources, "_get", lambda url, *a, **kw: body(709, 750))
+    assert Sources("/nowhere")._fetch_current(NIGHT, 12).values.shape == (2, 709, 750)
+    monkeypatch.setattr(sources, "_get", lambda url, *a, **kw: body(35, 40))
+    with pytest.raises(SourceNotReady, match="shape"):
+        Sources("/nowhere")._fetch_current(NIGHT, 12)

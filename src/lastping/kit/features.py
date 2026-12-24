@@ -192,7 +192,8 @@ class Features(nn.Module):
         f = {"vectors": torch.cat(vectors, 1), "numbers": torch.cat(numbers, 1), "u": s["u"], "flip": s["flip"],
              "days": (self.ahead + s["age"][:, None]) / 24}
         if self.idea is not None:
-            v, n = self.idea(f, **x)
+            copy = lambda d: {k: v.clone() for k, v in d.items()}                # whatever it does to them stays with it
+            v, n = self.idea(copy(f), **copy(x))
             v = turn(v, s["u"][:, None]) * s["flip"][:, None]
             f = {**f, "vectors": torch.cat([f["vectors"], v], 1), "numbers": torch.cat([f["numbers"], n], 1)}
         return f

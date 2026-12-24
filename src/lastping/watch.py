@@ -166,20 +166,31 @@ def newly_silent(reports, night):
             yield code, last[code]
 
 
-def draw_silent(night, reports, worlds, file, name, since=0):
+def draw_silent(night, reports, worlds, file, name, since=0, log=print):
     """A map for every buoy that has gone silent, from its last ping on."""
-    cases = [c for c in (one_case(code, reports, t) for code, t in newly_silent(reports, night) if t >= since) if c]
+    cases, asked = [], []
+    for code, t in newly_silent(reports, night):
+        try:
+            c = one_case(code, reports, t) if t >= since else None
+            if c:
+                asked.append(questions(c, worlds(c["time"])))
+                cases.append(c)
+        except Exception as e:                                        # one odd buoy must not hide the others
+            log(f"silent buoy {code}: {type(e).__name__}: {e}")
     if not cases:
         return []
     return [{"code": c["code"], "last": round(c["time"]), "lat": round(c["lat"], 4), "lon": round(c["lon"], 4), "file": name,
              "track": [[-int(h), *np.round(c["track"][h], 2).tolist()] for h in np.flatnonzero(c["ok"])], "maps": np.round(m, 4).tolist()}
-            for c, m in zip(cases, draw(file, cases, worlds))]
+            for c, m in zip(cases, _maps(file, asked))]
 
 
 def draw(file, cases, worlds):
     """Maps [cases, 3, K, 6] from the last ping of each object on. `worlds` finds the winds and currents of a moment."""
-    parts = [questions(c, worlds(c["time"])) for c in cases]
-    maps = predict(file, {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}).maps
+    return _maps(file, [questions(c, worlds(c["time"])) for c in cases])
+
+
+def _maps(file, asked):
+    maps = predict(file, {k: np.concatenate([q[k] for q in asked]) for k in asked[0]}).maps
     return maps[:, :, :np.flatnonzero((maps[..., 0] > 0).any((0, 1)))[-1] + 1]
 
 
@@ -209,7 +220,7 @@ def look(record, sources, best, log=print):
         night = nights[-1]
         sha = next(e["sha256"] for e in record.entries() if e["key"] == best)
         rows = draw_silent(night, sources.track_reports(night, days=7), lambda t: worlds_for(record, t), record.file(sha), best,
-                           since=midnight(nights_with_maps(record)[0]).timestamp() - 24 * HOUR)      # older winds are not in the record
+                           since=midnight(nights_with_maps(record)[0]).timestamp() - 24 * HOUR, log=log)      # older winds are not in the record
         record.write(f"nights/{night}/silent.json", rows)
         log(f"{night}: {len(rows)} buoys have really gone silent")
     for night in record.nights():
@@ -279,21 +290,37 @@ def find(record, code, reports, hour, file=None):
             "file": entry["key"] if entry else str(file)}
 
 
+def _is_time(text):
+    try:
+        return bool(dt.datetime.fromisoformat(text))
+    except ValueError:
+        return False
+
+
+def _says_all(text):
+    return len(text) > 10 and _is_time(text)
+
+
 def read_trackers(path):
     """A table with the columns time (UTC), latitude, longitude and, for more than one tracker, id."""
     with open(path, newline="", encoding="utf-8-sig") as f:
         rows = [{(k or "").strip().lower(): (v or "").strip() for k, v in row.items() if not isinstance(v, list)} for row in csv.DictReader(f)]
-    names = {"id": ("id", "code", "name", "tracker", "platform", "buoy"), "time": ("time", "date", "utc"), "lat": ("lat",), "lon": ("lon", "lng")}
+    names = {"id": ("id", "code", "name", "tracker", "platform", "buoy"), "time": ("time", "utc", "hour"), "day": ("date", "day"),
+             "lat": ("lat",), "lon": ("lon", "lng")}
     there = list(rows[0]) if rows else []
     column = {k: next((c for c in there if any(c.startswith(s) for s in starts)), None) for k, starts in names.items()}
-    if any(column[k] is None for k in ("time", "lat", "lon")):
+    when = [column[k] for k in ("day", "time") if column[k]]
+    if not when or not column["lat"] or not column["lon"]:
         raise ValueError(f"{path}: the first line has to name the columns: time, latitude, longitude, and id if there is more than one tracker")
+    units = rows[0][column["lat"]].lower().startswith("degree")                  # NOAA writes the units into the second line
+    alone = next((c for c in reversed(when) for row in rows[units:units + 1] if _says_all(row[c])), None)
     out = []
-    for n, row in enumerate(rows, 2):
-        if n == 2 and row[column["lat"]].lower().startswith("degree"):          # NOAA writes the units into the second line
-            continue
+    for n, row in list(enumerate(rows, 2))[units:]:
+        text = row[alone] if alone else " ".join(row[c] for c in when)            # date and time in two columns, as on the page
+        if len(text) == 10 and _is_time(text):
+            raise ValueError(f"{path}: line {n} has a date but no hour. Write times like 2026-12-24 18:30, in UTC")
         try:
-            t = dt.datetime.fromisoformat(row[column["time"]].replace("Z", "+00:00"))
+            t = dt.datetime.fromisoformat(text.replace("Z", "+00:00"))
             t = t.replace(tzinfo=t.tzinfo or dt.timezone.utc).timestamp()
             lat, lon = float(row[column["lat"]]), float(row[column["lon"]])
             if not (abs(lat) <= 90 and abs(lon) <= 360):

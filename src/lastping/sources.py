@@ -36,12 +36,24 @@ class SourceNotReady(RuntimeError):
     """The server does not have this data (yet). Try again later."""
 
 
+def _whole(r, seconds):
+    """The time limit of a connection starts again with every byte. This one does not."""
+    end, parts = time.monotonic() + seconds, []
+    while part := r.read1(1 << 20):
+        parts.append(part)
+        if time.monotonic() > end:
+            raise TimeoutError("too slow")
+    if getattr(r, "length", None):
+        raise http.client.IncompleteRead(b"", r.length)
+    return b"".join(parts)
+
+
 def _get(url, headers=None, timeout=60, tries=4):
     for attempt in range(tries):
         try:
             req = urllib.request.Request(url, headers={**AGENT, **(headers or {})})
             with urllib.request.urlopen(req, timeout=timeout) as r:
-                return r.read()
+                return _whole(r, 5 * timeout)
         except urllib.error.HTTPError as e:
             if e.code in (400, 403, 404):
                 raise SourceNotReady(f"{e.code} {url}") from e
@@ -50,7 +62,7 @@ def _get(url, headers=None, timeout=60, tries=4):
             last = e
         if attempt + 1 < tries:
             time.sleep(2 * (attempt + 1))
-    raise SourceNotReady(f"{type(last).__name__} {url}") from last
+    raise SourceNotReady(f"{'too slow' if str(last) == 'too slow' else type(last).__name__} {url}") from last
 
 
 # --- grids ------------------------------------------------------------------------
@@ -246,6 +258,8 @@ class Sources:
         with netCDF4.Dataset("satellite", memory=body) as n:
             v = np.stack([np.ma.filled(n[k][0], np.nan) for k in ("u_current", "v_current")])
             la, lo = n["latitude"][:], n["longitude"][:]
+        if max(abs(la[1] - la[0] - 0.2), abs(lo[1] - lo[0] - 0.2)) > 1e-3:
+            raise SourceNotReady(f"a satellite map of another shape: {v.shape[1:]}")
         return Grid(v.astype("f4"), float(la[0]), 0.2, float(lo[0]), 0.2, url, hashlib.sha256(body).hexdigest())
 
     # ocean model currents: HYCOM ESPC-D-V02, surface, every sixth grid point
@@ -278,6 +292,8 @@ class Sources:
                 body = _get(url, timeout=45, tries=2)
                 with netCDF4.Dataset("current", memory=body) as n:
                     v = np.ma.filled(n[f"water_{c}"][0, 0].astype("f4"), np.nan)
+                if v.shape != (709, 750):
+                    raise SourceNotReady(f"a current map of another shape: {v.shape}")
             except SourceNotReady:
                 if step:
                     raise

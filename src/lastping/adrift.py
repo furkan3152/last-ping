@@ -61,26 +61,16 @@ def look(record, sources, best, log=print):
     fresh = night and not record.has(f"nights/{night}/adrift.json")
     rows = [] if fresh else record.read(f"nights/{night}/adrift.json", []) if night else []
     for buoy, seen in sources.loose():
-        name = f"adrift/{buoy['code']}.json"
-        old = record.read(name, {"places": []})
-        track = {t: [t, *p] for t, *p in [*old["places"], *seen]}
-        record.write(name, {**buoy, "places": [track[t] for t in sorted(track)]})
-        r = _reports(buoy["code"], [track[t] for t in sorted(track)])
-        if not len(r.time):
+        try:
+            row, seen_last = _one(record, buoy, seen, best if fresh else None)
+        except Exception as e:                                                   # one odd buoy must not hide the others
+            log(f"weather buoy {buoy['code']}: {type(e).__name__}: {e}")
             continue
-        c = pick(r, r.time[-1])
-        why = None if len(c.code) else next(iter(c.dropped))                     # it does not move, or it was taken aboard
-        if fresh and not why:
-            c = one_case(buoy["code"], r)
-            key = best if np.median(np.diff(r.time)) <= RARE_H * HOUR else BASES[-1]     # the exam is about hourly reports
-            sha = next(e["sha256"] for e in record.entries() if e["key"] == key)
-            m = draw(record.file(sha), [c], lambda t: worlds_for(record, t))[0]
-            rows.append({"code": c["code"], "name": buoy["name"], "since": buoy["since"], "last": round(c["time"]), "lat": round(c["lat"], 4),
-                         "lon": round(c["lon"], 4), "file": key, "maps": np.round(m, 4).tolist(),
-                         "track": [[-int(h), *np.round(c["track"][h], 2).tolist()] for h in np.flatnonzero(c["ok"])]})
-        mine = next((k for k, row in enumerate(rows) if row["code"] == buoy["code"]), None)
-        now.append({**{k: buoy[k] for k in ("code", "name", "since")}, "night": str(night), "i": mine, "why": why,
-                    "last": round(r.time[-1]), "far": round(float(np.hypot(*offset_km(*buoy["anchor"], r.lat[-1], r.lon[-1]))))})
+        if row:
+            rows.append(row)
+        if seen_last:
+            mine = next((k for k, r in enumerate(rows) if r["code"] == buoy["code"]), None)
+            now.append({**{k: buoy[k] for k in ("code", "name", "since")}, "night": str(night), "i": mine, **seen_last})
     if fresh:
         record.write(f"nights/{night}/adrift.json", rows)
         log(f"{night}: {len(rows)} weather buoys are adrift")
@@ -88,6 +78,28 @@ def look(record, sources, best, log=print):
         _mark(record, n)
     record.write("adrift/now.json", now)
     return summary(record)
+
+
+def _one(record, buoy, seen, best):
+    """Keep its places, and draw its map if this night has none yet. `best` is None if it has."""
+    name = f"adrift/{buoy['code']}.json"
+    old = record.read(name, {"places": []})
+    track = {t: [t, *p] for t, *p in [*old["places"], *seen]}
+    record.write(name, {**buoy, "places": [track[t] for t in sorted(track)]})
+    r = _reports(buoy["code"], [track[t] for t in sorted(track)])
+    if not len(r.time):
+        return None, None
+    c, row = pick(r, r.time[-1]), None
+    why = None if len(c.code) else next(iter(c.dropped))                         # it does not move, or it was taken aboard
+    if best and not why:
+        c = one_case(buoy["code"], r)
+        key = best if np.median(np.diff(r.time)) <= RARE_H * HOUR else BASES[-1]         # the exam is about hourly reports
+        sha = next(e["sha256"] for e in record.entries() if e["key"] == key)
+        m = draw(record.file(sha), [c], lambda t: worlds_for(record, t))[0]
+        row = {"code": c["code"], "name": buoy["name"], "since": buoy["since"], "last": round(c["time"]), "lat": round(c["lat"], 4),
+               "lon": round(c["lon"], 4), "file": key, "maps": np.round(m, 4).tolist(),
+               "track": [[-int(h), *np.round(c["track"][h], 2).tolist()] for h in np.flatnonzero(c["ok"])]}
+    return row, {"why": why, "last": round(r.time[-1]), "far": round(float(np.hypot(*offset_km(*buoy["anchor"], r.lat[-1], r.lon[-1]))))}
 
 
 def _reports(code, track):

@@ -284,3 +284,22 @@ def test_networks_with_an_own_idea_look_at_the_sea_once(tmp_path):
         export([Model("wind", Head("wind", 84, 43), idea).eval() for _ in range(n)], tmp_path / f"{n}.onnx")
         steps.append(len(onnx.load(tmp_path / f"{n}.onnx").graph.node))
     assert steps[1] - steps[0] < 2 * 60                                         # two more heads, not two more looks at the sea
+
+
+class Careless(torch.nn.Module):
+    """It changes what it was given."""
+
+    def forward(self, f, track, **x):
+        track.mul_(0)
+        f["numbers"].add_(5)
+        return f["vectors"][:, :0], track[:, 0, :1]
+
+
+def test_an_own_idea_cannot_spoil_what_the_rest_learns_from():
+    from lastping.kit.train import features
+
+    d = small_set(8)
+    x = {k: v.copy() for k, v in d.inputs.items()}
+    want, got = features(True, x), features(True, x, Careless())
+    assert np.array_equal(x["track"], d.inputs["track"])
+    assert torch.equal(got["numbers"][:, :-1], want["numbers"]) and torch.equal(got["vectors"], want["vectors"])

@@ -113,3 +113,15 @@ def test_trouble_with_the_list_never_stops_the_exam(sea):
     record, ocean = sea
     ocean.there = ("gone",)
     assert one_pass(record, ocean, 0)["now"] == [] and record.night(FIRST)["valid"]
+
+
+def test_one_odd_buoy_does_not_stop_the_others(sea, monkeypatch):
+    """A place in the middle of a continent, a file that cannot answer: the other buoys still get their maps."""
+    record, ocean = sea
+    ocean.there, real, said = ("44027", "42057"), adrift.one_case, []
+    monkeypatch.setattr(ocean, "loose", lambda here=ocean.loose: ((({**b, "code": "odd"}, seen) if b["code"] == "44027" else (b, seen)) for b, seen in here()))
+    monkeypatch.setattr(adrift, "pick", lambda r, t, real=adrift.pick: (_ for _ in ()).throw(ValueError("no water here")) if r.code[0] == "odd" else real(r, t))
+    ocean.hour = 6
+    run_once(when(0, 6.5), record, ocean, None, quiet)
+    publish(record, ocean, now=when(0, 6.5), log=said.append)
+    assert [b["code"] for b in record.read("index.json")["adrift"]["now"]] == ["42057"] and any("odd: ValueError: no water here" in x for x in said), said
