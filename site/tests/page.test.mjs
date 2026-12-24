@@ -10,6 +10,8 @@ import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { NODES, key } from "../js/chain.js";
+import { chainOf, reply, weights } from "./node.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -713,6 +715,33 @@ test("a table is read the way people write it", async () => {
   await close();
 });
 
+test("the browser asks a public node what stands on the chain, and says so when none answers", async t => {
+  const { page, problems, close } = await open(false);
+  const live = await page.evaluate(async () => { const { RECORD, Source } = await import("./js/data.js"); return (await Source.open(RECORD)).index; });
+  if (!live.last_payment) { assert.equal(await page.locator("#chain-run").isHidden(), true); await close(); return t.skip("this record has paid nobody yet"); }
+  const nodes = url => NODES[live.network].includes(url.origin), ask = async () => {
+    await page.locator("#chain-run").click();
+    await page.waitForSelector("#chain-out .good[role=status], #chain-out .bad[role=status]");
+    return page.textContent("#chain-out [role=status]");
+  };
+  const answer = change => page.route(nodes, r => r.fulfill({ json: reply(chainOf(live, change), r.request().postDataJSON()) }));
+  await answer({});
+  assert.match(await ask(), /^Your browser asked test\.finney\.opentensor\.ai, a public node of the Bittensor testnet, which stands at block [\d,]+\. The record says what the chain says\.$/);
+  assert.deepEqual(await page.locator("#chain-out td.n").allTextContents(), ["the same", "the same"]);
+  const link = await page.locator("#chain-out a").first().getAttribute("href");
+  assert.ok(link.endsWith(`#/explorer/query/${live.last_payment.extrinsic.split("-")[0]}`), link);
+  await page.unroute(nodes);
+  await answer({ [key("Weights", live.netuid, 0)]: weights([[0, 1], [7, 65534]]) });
+  assert.match(await ask(), /Something in the record is not what the chain says\.$/);
+  assert.deepEqual(await page.locator("#chain-out td.n").allTextContents(), ["something else", "the same"]);
+  assert.match(await page.textContent("#chain-out .bad td"), /100% to number 7, a miner/);
+  assert.deepEqual(problems, []);
+  await page.unroute(nodes);
+  await page.route(nodes, r => r.abort());
+  assert.equal(await ask(), "This did not work here: no public node of the network answers right now.");
+  assert.equal(await page.locator("#chain-run").isEnabled(), true);
+  await close();
+});
 test("the browser recomputes a whole night and notices a changed score", { skip: online }, async () => {
   const { page, problems, close } = await open(false), missing = [];
   page.on("response", r => r.status() >= 400 && missing.push(r.url()));

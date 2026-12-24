@@ -145,10 +145,11 @@
 
   <section id="check" class="check" aria-labelledby="check-title">
     <h2 id="check-title">Do not take our word for it</h2>
-    <p class="wide">Every question, answer, truth and payment is published. Press the button, and your own device puts one whole night to the published files again, marks the answers and compares everything with the record.</p>
-    <p><button type="button" id="check-run" class="main" hidden>Recompute a night here</button></p>
+    <p class="wide">Every question, answer, truth and payment is published. Press the first button, and your own device puts one whole night to the published files again, marks the answers and compares everything with the record. Press the second one, and it asks a public node of the Bittensor network what the validator wrote there.</p>
+    <p class="two"><button type="button" id="check-run" class="main" hidden>Recompute a night here</button><button type="button" id="chain-run" hidden>Ask the chain</button></p>
     <div id="check-out"></div>
-    <p class="wide">The command line does the same. With <code>--rebuild</code> it also compares every buoy with the list that NOAA keeps, and with <code>--chain</code> every lock and payment with the Bittensor chain. Both need <a href="https://github.com/furkan3152/last-ping/blob/main/docs/validator.md#you-do-not-believe-us-check">one more line</a>:</p>
+    <div id="chain-out"></div>
+    <p class="wide">The command line does both. With <code>--rebuild</code> it also compares every buoy with the list that NOAA keeps, and with <code>--chain</code> every lock and payment with the Bittensor chain. Both need <a href="https://github.com/furkan3152/last-ping/blob/main/docs/validator.md#you-do-not-believe-us-check">one more line</a>:</p>
     <pre><code>python3 -m venv lp &amp;&amp; . lp/bin/activate          # on Windows: py -m venv lp, then lp\Scripts\activate
 pip install https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip
 lastping verify <span id="check-night">2026-12-23</span></code></pre>

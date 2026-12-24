@@ -6,6 +6,7 @@ import { cutAtDateLine, km, moveKm, place } from "./geo.js";
 import { parseTrack, toCase, toInputs, TrackProblem } from "./track.js";
 import { ask } from "./model.js";
 import { champions, voters } from "./champions.js";
+import { chainAsker, NODES } from "./chain.js";
 import { checker } from "./check.js";
 import { date, dist, FEW, foundSilent, marked, noMap, soFar, waiting } from "./words.js";
 
@@ -402,4 +403,6 @@ function foot() {
     $("check-run").textContent = `Recompute ${date(night)} here`;
     checker($("check-run"), $("check-out"), from, night);
   }
+  $("chain-run").hidden = !(live?.index.last_payment && NODES[live.index.network]);
+  if (!$("chain-run").hidden) chainAsker($("chain-run"), $("chain-out"), live);
 }
