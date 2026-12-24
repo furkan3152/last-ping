@@ -1,5 +1,7 @@
 import datetime as dt
+import json
 import math
+import pathlib
 
 import numpy as np
 import pytest
@@ -354,3 +356,16 @@ def test_buying_many_tickets_does_not_help():
     s = {d: {"starter": 8.0, **{n: 8.0 + r.normal(0, 0.012) for n in names}} for d in DAYS}
     v, p = run([START, *[entry(n) for n in names]], s)
     assert sum(x.status == "champion" for x in v.values()) <= 2 and sum(p.values()) < 0.02
+
+
+@pytest.mark.fading
+def test_the_invented_races_of_the_page():
+    """site/js/pay.js repeats this rule in the browser. site/tests/pay.test.mjs asks it about the very same races."""
+    races = json.loads((pathlib.Path(__file__).parents[1] / "site/tests/pay.json").read_text())
+    for race in races:
+        entries = [Entry(e["key"], e["key"], e["locked_at"], round(e["locked_at"] / 12), k, e["base"]) for k, e in enumerate(race["line"])]
+        scores = {dt.date.fromisoformat(d): {k: v[0] for k, v in s.items()} for d, s in race["scores"].items()}
+        verdicts = decide(entries, scores, sorted(scores))
+        assert [verdicts[e["key"]].status for e in race["line"]] == [e["status"] for e in race["line"]]
+        assert pay(entries, verdicts, scores, sorted(scores)) == pytest.approx(race["shares"], abs=1e-12)
+    assert sum(len(r["shares"]) for r in races) > 5
