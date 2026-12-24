@@ -435,8 +435,8 @@ the best of the networks that did.
 needed 33% less sea than the plain formula trained in the same way. Knowing the buoys brings another 5%.
 
 **2. Does it work on a kind of object it has never seen?** Partly. A network that had learned only from buoys hanging on a sea anchor was
-examined on buoys that float freely. It needed 30% less sea than the plain formula. A network that had also learned from 394 free buoys needed
-25% less again. So a file made for a kind of object can be worth a lot, if there are enough old tracks. For heavy [weather buoys](#weather-buoys-that-tore-loose) we had four, and it got worse four times out of five.
+examined on buoys that float freely. It needed 30% less sea than the plain formula. A network that had also learned from 913 more
+buoys, 394 of them surely free, needed 25% less again. So a file made for a kind of object can be worth a lot, if there are enough old tracks. For heavy [weather buoys](#weather-buoys-that-tore-loose) we had four, and it got worse four times out of five.
 How many it takes, a [private exam](business.md#monetization) would have to show.
 
 **3. Does it really learn how this object follows the wind?** Yes. The network with past winds needs 15% less sea than the starter

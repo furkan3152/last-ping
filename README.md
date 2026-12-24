@@ -18,7 +18,7 @@ there. Where should the ship steer?
 
 The US Coast Guard committed [17.5 million dollars](https://www.usaspending.gov/award/CONT_IDV_70Z04421D21000200_7008) in five years to its own program for this question. That one is for rescue, and ours is not tested
 on boats or people. We start with things. In 2025 the tuna fleets of the eastern Pacific reported
-[8,136 satellite buoys](https://www.iattc.org/GetAttachment/32c3df36-e15e-4378-9ace-73f0e6f799e4/FAD-10-01_Floating-object-fishery-indicators-a-2025-report-EN.pdf) whose signal was lost. And on 23 December 2026 the US
+[8,136 lost signals](https://www.iattc.org/GetAttachment/32c3df36-e15e-4378-9ace-73f0e6f799e4/FAD-10-01_Floating-object-fishery-indicators-a-2025-report-EN.pdf) of buoys on rafts, and 1,984 that came back. And on 23 December 2026 the US
 National Data Buoy Center listed seven of its anchored buoys as adrift, with their transmitters still working. The list says where they were in the last hours. Last Ping draws every night where those that still move will be
 in one, two and three days, and then lets the buoys mark the map. **[Look at them](https://furkan3152.github.io/last-ping/#silent).**
 
