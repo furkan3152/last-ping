@@ -270,17 +270,18 @@ async function silent() {
   async function loose() {
     const s = sources.find(v => v.index.adrift?.now.length);
     if (!s) return;
-    const { now, marks, since } = s.index.adrift, one = now.length === 1;
+    const { now, marks, since } = s.index.adrift, one = now.length === 1, heard = now.filter(b => b.why !== "silent").length;
     const drawn = now.filter(b => b.i !== null).sort((a, b) => (b.since ?? "").localeCompare(a.since ?? ""));           // the latest loss first
-    $("loose-text").textContent = `${now.length} anchored ${one ? "buoy" : "buoys"} of the US National Data Buoy Center tore loose and ${one ? "is" : "are"} adrift today. They still report, so that somebody can go and get them. But a ship needs a day or two, and by then they are somewhere else. Every night the best public file draws where.`;
+    $("loose-text").textContent = `${now.length} anchored ${one ? "buoy" : "buoys"} of the US National Data Buoy Center tore loose and ${one ? "is" : "are"} adrift today. ${heard === now.length ? "They still report" : `${heard} of them still report${heard === 1 ? "s" : ""}`}, so that somebody can go and get them. But a ship needs a day or two, and by then they are somewhere else. Every night the best public file draws where.`;
     $("loose-list").replaceChildren(...drawn.map(b => choice(`Buoy ${b.code}`, `${number(b.far)} km from its anchor${loosened(b)}`, () => adrift(s, b))));
     $("loose").hidden = !drawn.length;
     if (drawn.length) { pressed($("loose-list").firstChild); adrift(s, drawn[0], false); }                                // so that the chart shows a real case at once
-    const none = await Promise.all(now.filter(b => b.i === null).map(async b => noMap(b, b.why ? [] : await s.places(b.code), Date.parse(s.row(b.night).built_at) / 1000)));
+    const upTo = async b => Math.max(...(await s.adrift(b.night)).map(r => r.last));                                      // what the maps of that night knew. Its built_at moves when the night is written again, the maps stay
+    const none = await Promise.all(now.filter(b => b.i === null).map(async b => noMap(b, ...b.why ? [] : [await s.places(b.code), await upTo(b)])));
     $("loose-text").append(none.map(v => " " + v).join(""));
     const drew = n => s.adrift(n.night).catch(e => { if (!/^404/.test(e.message)) throw e; return []; });                 // the list could not be read that night, so nothing was drawn
-    const nights = marks[24].n < FEW ? s.nights(n => n.night >= since) : [], rows = (await Promise.all(nights.map(drew))).flat();
-    $("loose-marks").textContent = marked(marks[24], rows.filter(r => r.later?.[24]).map(r => ({ code: r.code, ...r.later[24] })));
+    const nights = marks[24].n < FEW ? s.nights(n => n.night >= since) : [], rows = await Promise.all(nights.map(drew));
+    $("loose-marks").textContent = marked(marks[24], rows.flatMap((r, k) => r.filter(v => v.later?.[24]).map(v => ({ code: v.code, night: nights[k].night, ...v.later[24] }))));
   }
 
   function loosened(b) { return b.since ? `, adrift since ${date(b.since, +b.since.slice(0, 4) === new Date().getUTCFullYear() ? {} : { year: "numeric" })}` : ""; }

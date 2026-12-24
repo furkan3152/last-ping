@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { soFar, marked, noMap, foundSilent, waiting, inTheRace, whoseAnswers } from "../js/words.js";
 
+const read = name => readFileSync(new URL(`../../${name}`, import.meta.url), "utf8");
 const night = (d, more = {}) => ({ night: `2027-01-${String(d).padStart(2, "0")}`, valid: true, cases: 1170, files: 5, note: "", ...more });
 const at = (d, hour = 15) => Date.UTC(2027, 0, d, hour), ours = ["starter", "strong"].map(key => ({ key, hotkey: "", base: true, status: "base", share: 0, label: {} }));
 const file = (hotkey, status, share = 0, label = {}) => ({ key: `${hotkey}-1`, hotkey, base: false, status, share, label });
@@ -50,12 +51,12 @@ test("the first results of a night are announced, and nothing is promised when t
 });
 
 test("a handful of marked maps is told case by case, and nothing is called typical", () => {
-  const one = { code: "21413", after: 24, inside: true, kept: 20.2, miss: 13, stayed: 10.7 }, two = { code: "44027", after: 24, inside: false, kept: 9.1, miss: 8.24, stayed: 30 };
+  const one = { code: "21413", night: "2026-12-23", after: 24, inside: true, kept: 20.2, miss: 13, stayed: 10.7 }, two = { code: "44027", night: "2026-12-24", after: 24, inside: false, kept: 9.1, miss: 8.24, stayed: 30 };
   assert.equal(marked({ n: 0, inside: 0, kept: null, miss: null, stayed: null }, []), "The first maps are drawn, the buoys have not marked them yet.");
-  assert.equal(marked({ n: 1, ...one }, [one]), "One of these maps has been marked by its buoy so far. After a day buoy 21413 was 11 km from its last place, inside the 90% area. "
+  assert.equal(marked({ n: 1, ...one }, [one]), "One of these maps has been marked by its buoy so far. Map of 23 December: after a day buoy 21413 was 11 km from its last place, inside the 90% area. "
     + "The middle of the map missed it by 13 km, a guess from its speed of the day before by 20 km. Here its last place was a better guess than the map. One case proves nothing.");
   const said = marked({ n: 2, inside: 1, kept: 14.7, miss: 10.6, stayed: 20.4 }, [one, two]);
-  for (const part of [/^2 of these maps have been marked by the buoys so far\./, /buoy 21413 was 11 km/, /buoy 44027 was 30 km from its last place, outside the 90% area\. .* by 8\.2 km, .* by 9\.1 km\. So few cases prove nothing\.$/]) assert.match(said, part);
+  for (const part of [/^2 of these maps have been marked by the buoys so far\./, /Map of 23 December: after a day buoy 21413 was 11 km/, /Map of 24 December: after a day buoy 44027 was 30 km from its last place, outside the 90% area\. .* by 8\.2 km, .* by 9\.1 km\. So few cases prove nothing\.$/]) assert.match(said, part);
   assert.doesNotMatch(said, /typical/);
   assert.match(marked({ n: 1 }, [{ ...two, kept: 5 }]), /Here its old speed was a better guess than the map\./);
   assert.match(marked({ n: 5, inside: 4, kept: 14.7, miss: 10.6, stayed: 20.4 }, []), /^5 of these maps .* typically 20 km .* typically missed it by 11 km, .* by 15 km\. 4 of 5 were inside/);
@@ -65,9 +66,12 @@ test("a buoy without a map is told why, also when the reason has gone in the mea
   const buoy = { code: "41044", i: null }, places = step => Array.from({ length: 65 }, (_, k) => [k * 3600, 21.7 + Math.max(0, k - 55) * 0.01 + Math.min(k, 55) * step, -58.6]);
   assert.equal(noMap({ ...buoy, why: "stranded" }), "No map for buoy 41044: it hardly moves.");
   assert.equal(noMap({ ...buoy, why: "aboard" }), "No map for buoy 41044: it moves like a ship.");
+  assert.equal(noMap({ ...buoy, why: "silent" }), "No map for buoy 41044: it has sent nothing for three days.");
   assert.equal(noMap({ ...buoy, why: null }, places(0.0002), 54.5 * 3600), "No map for buoy 41044 tonight: when the maps were drawn it hardly moved, only 1.1 km in the 48 hours before.");
-  for (const [track, drawn] of [[places(0.01), 54.5 * 3600], [places(0), -1], [places(0), 0]]) assert.equal(noMap({ ...buoy, why: null }, track, drawn), "No map for buoy 41044 tonight: the record does not say why.");
-  const reasons = [...readFileSync(new URL("../../src/lastping/package.py", import.meta.url), "utf8").matchAll(/return "(\w+)", None/g)];
+  const back = [...places(0.01), [150 * 3600, 23, -58.6]];                              // nothing between hour 64 and hour 150
+  assert.equal(noMap({ ...buoy, why: null }, back, 137 * 3600), "No map for buoy 41044 tonight: when the maps were drawn it had sent nothing for three days.");
+  for (const [track, drawn] of [[places(0.01), 54.5 * 3600], [back, 135 * 3600], [places(0), -1], [places(0), 0]]) assert.equal(noMap({ ...buoy, why: null }, track, drawn), "No map for buoy 41044 tonight: the record does not say why.");
+  const reasons = [...read("src/lastping/package.py").matchAll(/return "(\w+)", None/g), ...read("src/lastping/adrift.py").matchAll(/why = "(\w+)"/g)];
   assert.ok(reasons.length > 3);
   const adrift = [...readFileSync(new URL("../../src/lastping/adrift.py", import.meta.url), "utf8").matchAll(/why = "(\w+)"/g)];
   assert.equal(adrift.length, 1);

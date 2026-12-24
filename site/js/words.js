@@ -4,7 +4,8 @@ import { offsetKm } from "./geo.js";
 export const date = (d, more = {}) => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC", ...more });
 export const dist = v => v < 10 ? v.toFixed(1) : Math.round(v).toString();
 export const FEW = 5;                             // from so many cases on there is a typical one
-const HOUR = 36e5, DAY = 24 * HOUR, NO_MAP = { stranded: "it hardly moves", aboard: "it moves like a ship", frozen: "its position never changes", short: "too little of its track is known", silent: "it has sent nothing for three days" };
+const HOUR = 36e5, DAY = 24 * HOUR;
+const NO_MAP = { stranded: "it hardly moves", aboard: "it moves like a ship", frozen: "its position never changes", short: "too little of its track is known", silent: "it has sent nothing for three days" };
 const nightsOf = days => days.length > 3 ? `${days.length} nights` : `The night${days.length > 1 ? "s" : ""} of ${days.map(d => date(d)).join(", ").replace(/, ([^,]*)$/, " and $1")}`;
 
 // What has really happened so far, in one line.
@@ -39,7 +40,7 @@ export function marked(day, cases) {
     + `a guess from its speed of the day before by ${dist(day.kept)} km. ${day.inside} of ${day.n} ${day.inside === 1 ? "was" : "were"} inside the 90% area.`;
   const better = c => c.stayed < c.miss && c.stayed <= c.kept ? " Here its last place was a better guess than the map." : c.kept < c.miss ? " Here its old speed was a better guess than the map." : "";
   return `${day.n === 1 ? "One of these maps has been marked by its buoy" : `${day.n} of these maps have been marked by the buoys`} so far. `
-    + cases.map(c => `After a day buoy ${c.code} was ${dist(c.stayed)} km from its last place, ${c.inside ? "inside" : "outside"} the 90% area. The middle of the map missed it by ${dist(c.miss)} km, `
+    + cases.map(c => `Map of ${date(c.night)}: after a day buoy ${c.code} was ${dist(c.stayed)} km from its last place, ${c.inside ? "inside" : "outside"} the 90% area. The middle of the map missed it by ${dist(c.miss)} km, `
       + `a guess from its speed of the day before by ${dist(c.kept)} km.${better(c)} `).join("") + (day.n === 1 ? "One case proves nothing." : "So few cases prove nothing.");
 }
 
@@ -51,13 +52,13 @@ export function waiting({ night, files }, cases, now = Date.now()) {
 }
 
 // Why has this buoy no map? The record says how things stand now. If it could have one now, its places ([time, latitude, longitude]) tell how things
-// stood when tonight's maps were drawn. The rule is the one of src/lastping/package.py: at least 3 km in 48 hours.
+// stood when tonight's maps were drawn. The rules are those of src/lastping/adrift.py and package.py: a report in the last three days, and at least 3 km in 48 hours.
 export function noMap(b, places, drawn) {
   if (b.why) return `No map for buoy ${b.code}: ${NO_MAP[b.why]}.`;
   const p = places.filter(([t]) => t <= drawn), [t, lat, lon] = p.at(-1) ?? [], [before, ...from] = p.find(q => q[0] >= t - 48 * 3600) ?? [];
   const hours = (t - before) / 3600, km = hours > 0 ? Math.hypot(...offsetKm(lat, lon, ...from)) : NaN;
-  return `No map for buoy ${b.code} tonight: ` + (km * 48 / hours < 3 ? `when the maps were drawn it hardly moved, only ${dist(km)} km in the ${Math.round(hours)} hours before.`
-    : "the record does not say why.");
+  return `No map for buoy ${b.code} tonight: ` + (drawn - t > 72 * 3600 ? "when the maps were drawn it had sent nothing for three days."
+    : km * 48 / hours < 3 ? `when the maps were drawn it hardly moved, only ${dist(km)} km in the ${Math.round(hours)} hours before.` : "the record does not say why.");
 }
 
 // Buoys of the public list that have really stopped. They fell silent before the night that found them.

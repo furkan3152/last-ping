@@ -298,8 +298,9 @@ test("weather buoys that are adrift are shown with tonight's map and, a day late
     const text = await page.textContent("#loose-text"), how = await page.textContent("#loose-marks");
     assert.match(how, !marks[24].n ? /have not marked them yet/ : marks[24].n < 5 ? /prove(s)? nothing\.$/ : /marked by the buoys so far\. After a day a buoy was typically/);
     assert.equal(/typical/.test(how), marks[24].n >= 5, how);
-    assert.equal(how.split("After a day").length - 1, marks[24].n < 5 ? marks[24].n : 1);
-    for (const b of now) assert.equal(new RegExp(`No map for buoy ${b.code}( tonight)?: (it|when) `).test(text), b.i === null, text);
+    assert.equal(how.match(/after a day/ig)?.length ?? 0, marks[24].n < 5 ? marks[24].n : 1);
+    if (marks[24].n < 5) assert.equal(new Set(how.match(/Map of [^:]+: after a day buoy \w+/g)).size, marks[24].n, "two maps of one buoy are told apart");
+    for (const b of now) assert.equal(new RegExp(`No map for buoy ${b.code}( tonight)?: [a-z]`).test(text), b.i === null, text);
     assert.doesNotMatch(text + how, /undefined|NaN|null/);
     assert.equal(await page.locator("#loose a[href$='evidence.md#weather-buoys-that-tore-loose']").count(), 1);
     await page.waitForSelector("#tool-chart .tint");                         // the first one is there before anybody asks
@@ -314,6 +315,33 @@ test("weather buoys that are adrift are shown with tonight's map and, a day late
     assert.ok(!/undefined|NaN|null/.test(said), said);
   }
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+  assert.deepEqual(problems, []);
+  await close();
+});
+
+test("a buoy adrift that has sent nothing for three days is not said to report still", async () => {
+  const { page, problems, close } = await open(true, page => page.route(/record\/index\.json/, async route => {
+    const response = await route.fetch(), json = await response.json();
+    json.adrift.now = ["silent", "stranded", "aboard"].map((why, k) => ({ code: `9999${k}`, night: json.nights.at(-1).night, i: null, why }));               // made up: nobody knows who is adrift tomorrow
+    await route.fulfill({ response, json });
+  }));
+  await page.waitForFunction(() => /No map for buoy/.test(document.querySelector("#loose-text").textContent));
+  assert.match(await page.textContent("#loose-text"), /^3 anchored buoys .* 2 of them still report, so that somebody can go and get them\. .* No map for buoy 99990: it has sent nothing for three days\./);
+  assert.deepEqual(problems, []);
+  await close();
+});
+
+test("why a buoy has no map is told from the hour of the maps, also when the server wrote the night again later", async () => {
+  const { page, problems, close } = await open(true, page => page.route(/record\/index\.json/, async route => {
+    const response = await route.fetch(), json = await response.json(), row = json.nights.at(-1), day = Date.parse(row.night) / 1000;
+    json.adrift.now = [{ code: "99999", night: row.night, i: null, why: null }];         // made up: it lay still until thirty hours after midnight, and then went 111 km
+    row.built_at = new Date((day + 40 * 3600) * 1000).toISOString();
+    await page.route(`**/nights/${row.night}/adrift.json*`, route => route.fulfill({ json: [{ code: "99998", last: day + 6 * 3600 }] }));
+    await page.route("**/adrift/99999.json*", route => route.fulfill({ json: { places: Array.from({ length: 101 }, (_, k) => [day + (k - 60) * 3600, k > 90 ? 21 : 20, -50]) } }));
+    await route.fulfill({ response, json });
+  }));
+  await page.waitForFunction(() => /No map for buoy/.test(document.querySelector("#loose-text").textContent));
+  assert.match(await page.textContent("#loose-text"), /No map for buoy 99999 tonight: when the maps were drawn it hardly moved, only 0\.0 km in the 48 hours before\./);
   assert.deepEqual(problems, []);
   await close();
 });
