@@ -229,7 +229,7 @@ export class SeaChart {
     const [size, away] = small ? [12.5, 8] : [14, 14], w = widthOf(text, small ? "italic 400 12.5px" : "600 14px"), edge = Math.max(FRAME, this.left());
     const box = ([left, dy]) => { const a = left ? x - away - w : x + away, b = y + Math.round(size / 3) + dy; return [a, b - 0.9 * size, a + w, b + 0.25 * size]; };
     const whole = ([a, b, c, d]) => a > edge + 2 && c < this.box.clientWidth - FRAME - 2 && b > FRAME && d < this.box.clientHeight - FRAME;
-    const free = ([a, b, c, d]) => !this.taken.some(([e, f, g, h]) => a < g && e < c && b < h && f < d);
+    const free = ([a, b, c, d]) => !this.taken.some(([e, f, g, h]) => a < g + 2 && e < c + 2 && b < h && f < d);          // slanted letters lean out on both sides
     const all = (small ? [0] : [0, -17, 17, -34, 34]).flatMap(dy => [[left, dy], [!left, dy]]), at = all.find(p => whole(box(p)) && free(box(p))) ?? (small ? null : all.find(p => whole(box(p))) ?? all[0]);
     if (!at) return "";
     this.taken.push(box(at));

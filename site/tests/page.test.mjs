@@ -449,12 +449,18 @@ test("a tracker that seldom reports is given to a file that knows such tracks", 
 
 test("no label of the guessing chart is cut or lies on another one", async () => {
   for (const phone of [true, false]) {
-    const { page, problems, close } = await open(phone);
+    const { page, problems, close } = await open(phone, async page => {                  // always the same night of the rehearsal, so that this says the same every day
+      await page.route(/record\/index\.json/, route => route.fulfill({ status: 404 }));
+      await page.route(/rehearsal\/index\.json/, async route => {
+        const response = await route.fetch(), index = await response.json();
+        await route.fulfill({ response, json: { ...index, nights: index.nights.filter(n => n.night <= "2026-11-28") } });
+      });
+    });
     await page.waitForSelector("#hero-chart .ring");
-    await page.evaluate(() => { let v = 7; Math.random = () => (v = v * 16807 % 2147483647) / 2147483647; });
     const box = await page.locator("#hero-chart").boundingBox(), wrong = [];
     for (let k = 0; k < 36; k++) {
       const before = await page.getAttribute("#hero-chart .seachart", "aria-label");
+      await page.evaluate(v => { Math.random = () => v; }, 0.049 * k % 1);              // every 57th buoy of the night
       await page.locator("#hero-next").click();
       await page.waitForFunction(before => document.querySelector("#hero-chart .seachart").getAttribute("aria-label") !== before && !document.querySelector("#hero-chart .found"), before);
       await page.locator("#hero-hours button").nth(k % 3).click();
