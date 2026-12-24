@@ -7,7 +7,7 @@ import pytest
 from test_runner import simple
 from test_validator import FIRST, Ocean, quiet, when
 
-from lastping import adrift, validator
+from lastping import adrift, sources, validator
 from lastping.geo import move_km
 from lastping.record import Record
 from lastping.validator import run_once
@@ -39,6 +39,16 @@ def test_the_list_names_the_buoys_that_are_still_adrift():
 def test_places_are_read_oldest_first():
     t = dt.datetime(2027, 1, 2, 4, tzinfo=dt.timezone.utc).timestamp()
     assert adrift.places(PLACES) == [[t, 17.3966, -83.0416], [t + 3600, 17.4037, -83.0494]]
+
+
+def test_a_buoy_stays_on_the_list_when_its_page_fails(monkeypatch):
+    """Its places are missing for an hour. That does not mean that somebody has picked it up."""
+    pages = {adrift.LIST: LIST, adrift.PLACES.format("41044"): PLACES}
+    monkeypatch.setattr(sources, "_get", lambda url, **kw: pages[url].encode() if url in pages else (_ for _ in ()).throw(sources.SourceNotReady(url)))
+    assert [(buoy["code"], len(seen)) for buoy, seen in sources.Sources("unused").loose()] == [("41044", 2), ("43413", 0)]
+    pages[adrift.LIST] = "<html><p>This service is down for maintenance.</p></html>"
+    with pytest.raises(sources.SourceNotReady):                                   # and not that nobody is adrift
+        list(sources.Sources("unused").loose())
 
 
 class Loose(Ocean):
@@ -92,7 +102,7 @@ def test_every_night_gets_one_map_and_the_buoy_marks_it(sea):
     marks = one_pass(record, ocean, 1)["marks"]
     row, = record.read(f"nights/{FIRST}/adrift.json")
     miss = round(abs(row["maps"][0][0][1] - 12), 1)
-    assert row["later"]["24"] == {"after": 24.0, "xy": [12.0, 0.0], "inside": True, "miss": miss, "stayed": 12.0, "kept": 0.0}
+    assert row["later"]["24"] == {"at": f"{FIRST + dt.timedelta(days=1)}T06:30:00Z", "after": 24.0, "xy": [12.0, 0.0], "inside": True, "miss": miss, "stayed": 12.0, "kept": 0.0}
     assert marks["24"] == {"n": 1, "inside": 1, "miss": miss, "stayed": 12.0, "kept": 0.0} and marks["48"]["n"] == 0
     for day in (2, 3):
         end = one_pass(record, ocean, day)
@@ -101,12 +111,30 @@ def test_every_night_gets_one_map_and_the_buoy_marks_it(sea):
     assert len(track) == 48 + 72 and track == sorted(track)
 
 
+def test_an_hour_without_an_answer_gets_no_mark(sea):
+    """A file may leave a question open. That must not stop the marks of the others, nor the list of today."""
+    record, ocean = sea
+    one_pass(record, ocean, 0)
+    row, = record.read(f"nights/{FIRST}/adrift.json")
+    record.write(f"nights/{FIRST}/adrift.json", [{**row, "maps": [[[0.0] * 6], *row["maps"][1:]]}])
+    end = one_pass(record, ocean, 2)
+    assert [end["marks"][h]["n"] for h in ("24", "48")] == [0, 1] and end["now"][0]["last"] == when(2, 5).timestamp()
+
+
 def test_a_buoy_that_was_picked_up_gets_no_new_map(sea):
     record, ocean = sea
     one_pass(record, ocean, 0)
     ocean.there = ()
     end = one_pass(record, ocean, 1)
     assert end["now"] == [] and end["asked"] == 1 and record.read(f"nights/{FIRST + dt.timedelta(days=1)}/adrift.json") == []
+
+
+def test_a_buoy_without_a_page_leaves_no_empty_file(sea, monkeypatch):
+    record, ocean = sea
+    monkeypatch.setattr(ocean, "loose", lambda here=ocean.loose: ((b, seen if b["code"] == "42057" else []) for b, seen in here()))
+    assert [b["code"] for b in one_pass(record, ocean, 0)["now"]] == ["42057"] and not record.has("adrift/44027.json")
+    monkeypatch.setattr(ocean, "loose", lambda here=ocean.loose: ((b, []) for b, _ in here()))
+    assert [(b["code"], b["i"]) for b in one_pass(record, ocean, 0, 12.5)["now"]] == [("42057", 0)]                    # its places are those of this morning
 
 
 def test_trouble_with_the_list_never_stops_the_exam(sea):

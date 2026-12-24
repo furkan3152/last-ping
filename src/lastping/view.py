@@ -21,7 +21,7 @@ LAND = -128
 def publish(record, sources=None, network=None, netuid=None, now=None, log=print):
     """Bring everything the site needs up to date. Nights that did not change are left alone."""
     now = now or dt.datetime.now(dt.timezone.utc)
-    page, oldest = board(record), (now - dt.timedelta(days=KEEP_DAYS)).date()
+    page, oldest, at = board(record), (now - dt.timedelta(days=KEEP_DAYS)).date(), f"{now:%Y-%m-%dT%H:%M:%SZ}"
     best = page["best"] or BASES[-1]
     for row in page["nights"]:
         if not row["valid"]:
@@ -43,11 +43,11 @@ def publish(record, sources=None, network=None, netuid=None, now=None, log=print
         log(f"silent buoys: {type(e).__name__}: {e}")
         silent = watch.summary(record)
     try:
-        loose = adrift.look(record, sources, best, log) if hasattr(sources, "loose") else adrift.summary(record)
+        loose = adrift.look(record, sources, best, at, log) if hasattr(sources, "loose") else adrift.summary(record)
     except Exception as e:
         log(f"buoys adrift: {type(e).__name__}: {e}")
         loose = adrift.summary(record)
-    record.write("index.json", {**page, "updated_at": f"{now:%Y-%m-%dT%H:%M:%SZ}", "network": network, "netuid": netuid, "silent": silent, "adrift": loose})
+    record.write("index.json", {**page, "updated_at": at, "network": network, "netuid": netuid, "silent": silent, "adrift": loose})
 
 
 def board(record):

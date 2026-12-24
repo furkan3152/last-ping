@@ -359,11 +359,15 @@ class Sources:
     def loose(self):
         from . import adrift
 
-        for buoy in adrift.listed(_get(adrift.LIST, timeout=60).decode("utf-8", "replace")):
+        text = _get(adrift.LIST, timeout=60).decode("utf-8", "replace")
+        if "STATION_ID" not in text[:200]:                                 # another page in its place would mean that every buoy was recovered
+            raise SourceNotReady("the list of the US buoy centre cannot be read now")
+        for buoy in adrift.listed(text):
             try:
-                yield buoy, adrift.places(_get(adrift.PLACES.format(buoy["page"]), timeout=30, tries=2).decode("utf-8", "replace"))
+                seen = adrift.places(_get(adrift.PLACES.format(buoy["page"]), timeout=30, tries=2).decode("utf-8", "replace"))
             except (SourceNotReady, urllib.error.URLError, ValueError):
-                continue                                                   # its page is gone or broken, the others are not
+                seen = []                                                  # its page is gone or broken, but it is still on the list
+            yield buoy, seen
 
 
 def _past_current(c, valid):
