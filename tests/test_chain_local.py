@@ -36,7 +36,7 @@ def on_disk(bt, hotkey, path):
 
 def test_open_lock_pay_and_burn(tmp_path):
     from lastping.chain import Chain
-    from lastping.locks import fits, parse
+    from lastping.locks import fits, parse, seal
 
     tool = runpy.run_path(str(pathlib.Path(__file__).parents[1] / "tools" / "open_subnet.py"))
     RULES, NAME, SPLIT = tool["RULES"], tool["NAME"], tool["SPLIT"]
@@ -79,7 +79,7 @@ def test_open_lock_pay_and_burn(tmp_path):
     chain.wallet = on_disk(chain.bt, server.hotkey, tmp_path)
     sent = chain.publish_fingerprint("2027-01-01", "ab" * 32)
     assert sent["ok"] and sent["hotkey"] == server.hotkey.ss58_address
-    assert chain.fingerprint(sent["hotkey"], now()) == f"lastping1:2027-01-01:{'ab' * 32}"
+    assert chain.fingerprint(sent["hotkey"], now()) == f"lastping1:2027-01-01:{seal(sent['hotkey'], 'ab' * 32)}"
     assert chain.fingerprint(sent["hotkey"], midnight) is None and chain.fingerprint(alice.hotkey.ss58_address, now()) is None
 
     uids = chain.uids()

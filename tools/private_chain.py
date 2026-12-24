@@ -6,7 +6,8 @@
 Two validators are honest and work out the shares for themselves: the first from the public record, the second from one of its own if it
 has one (--second, see tools/rehearsal.py --joins), with its own questions, truths and scores. The third is lazy: it copies the vote and
 the fingerprint of the first. The fourth lies: it gives all its weight to one of the cheats. The table shows what the chain made of the
-votes. The keys are made for this run and are worth nothing, the code that joins, votes and burns is the code of the live subnet.
+votes, and whose fingerprint is worth something: each one is sealed to a hotkey, as a lock is. The keys are made for this run and are worth
+nothing, the code that joins, votes and burns is the code of the live subnet.
 
     python tools/private_chain.py --show 7 --network test        # the same table for a subnet that is live
 """
@@ -18,6 +19,7 @@ import time
 
 from lastping.chain import Chain
 from lastping.config import LOCK_PREFIX, RECORD_URL
+from lastping.locks import seal
 from lastping.record import open_record
 from lastping.validator import standing, to_weights
 
@@ -35,41 +37,43 @@ class Wallet:
         self.hotkey = self.hotkeypub = Keypair.create_from_uri(f"//{name}//hot")
 
 
-def table(chain, names):
+def table(chain, names, record):
     """What the chain says about everybody: as a validator, as a miner, and what was paid out in the last epoch."""
     m = chain.s.subnets.metagraph(chain.netuid)
     owner, held, voters = chain.owner_uid(), [n.total_stake.rao for n in m.neurons], chain.weights()
     lines = [f"Block {m.block}, one epoch every {m.tempo} blocks. UID {owner} is the owner: the miners' part it receives is burned.\n",
-             "| UID | who | stake | trust in its vote | fingerprint of a night | miners' part |", "|--:|---|--:|--:|---|--:|"]
+             "| UID | who | stake | trust in its vote | its fingerprint of a night | miners' part |", "|--:|---|--:|--:|---|--:|"]
     trust, marks = chain._state("ValidatorTrust"), {n.uid: chain.fingerprint(n.hotkey) or "" for n in m.neurons if n.uid in voters}
 
-    def work(uid):
-        """Whoever downloads for itself has other questions than anybody else, if only by a few buoys, and so a fingerprint of its own."""
+    def work(uid, hotkey):
         if not marks[uid].startswith(LOCK_PREFIX + ":"):
             return "none"
+        _, night, words = marks[uid].split(":")
+        if words == seal(hotkey, (record.night(night) or {}).get("fingerprint")):
+            return f"{night}, the answers of this record"
         first = min(u for u, x in marks.items() if x == marks[uid])
-        return f"{marks[uid].split(':')[1]}, {'its own' if first == uid else f'the same as UID {first}'}"
+        return f"{night}, " + (f"copied from UID {first}, worthless under this key" if first != uid else "not the answers of this record")
 
     for n in m.neurons:
         votes = n.uid in voters
         lines.append(f"| {n.uid} | {names.get(n.hotkey, n.hotkey)} | {f'{held[n.uid] / sum(held):.0%}' if votes else ''} | "
-                     f"{f'{int(trust[n.uid]) / 65535:.2f}' if votes else ''} | {work(n.uid) if votes else ''} | {n.incentive:.1%} |")
+                     f"{f'{int(trust[n.uid]) / 65535:.2f}' if votes else ''} | {work(n.uid, n.hotkey) if votes else ''} | {n.incentive:.1%} |")
     return "\n".join(lines)
 
 
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("--record", default=RECORD_URL + "/rehearsal", help="folder or web address")
+    a.add_argument("--record", help="folder or web address, by default the public rehearsal, and with --show the public record")
     a.add_argument("--second", metavar="RECORD", help="what the second validator worked out from its own downloads")
     a.add_argument("--network", default=URL)
     a.add_argument("--show", type=int, metavar="NETUID", help="only print the table of this subnet")
     a = a.parse_args()
     if a.show is not None:
-        print(table(Chain(a.network, a.show), {}))
+        print(table(Chain(a.network, a.show), {}, open_record(a.record or RECORD_URL)))
         return
     if not a.network.startswith("ws://127.0.0.1"):
         raise SystemExit("this tool spends test coins of a private chain, it never writes to another one")
-    record = open_record(a.record)
+    record = open_record(a.record or RECORD_URL + "/rehearsal")
     records = record, open_record(a.second) if a.second else record
     tool, tag = runpy.run_path(str(pathlib.Path(__file__).with_name("open_subnet.py"))), str(int(time.time()))
     rich, owner, second, lazy, liar = Wallet("Alice"), *[Wallet(n + tag) for n in ("owner", "second", "lazy", "liar")]
@@ -105,7 +109,9 @@ def main():
         night, me = own.nights()[-1], Chain(a.network, netuid, w)
         assert not lost and me.publish_fingerprint(night, own.night(night)["fingerprint"])["ok"] and me.set_weights(weights)["ok"]
     seen, me = chain.weights()[uids[owner.hotkey.ss58_address]], Chain(a.network, netuid, lazy)
-    assert me.publish_fingerprint(*chain.fingerprint(owner.hotkey.ss58_address).split(":")[1:])["ok"] and me.set_weights(seen)["ok"]
+    text = chain.fingerprint(owner.hotkey.ss58_address).encode()                                # word for word, as anybody can read it there
+    copy = calls.Commitments.set_commitment(netuid=netuid, info={"fields": [[{f"Raw{len(text)}": text}]]})
+    assert me.send("copy", copy, how=lambda c, w: me.s.submit_call(c, w, signer="hotkey"))["ok"] and me.set_weights(seen)["ok"]
     assert Chain(a.network, netuid, liar).set_weights({uids[miners[LIE].hotkey.ss58_address]: 1.0})["ok"]
     start = chain.s.subnets.metagraph(netuid)
     for _ in range(120):
@@ -113,7 +119,7 @@ def main():
         m = chain.s.subnets.metagraph(netuid)
         if m.block > start.block + 2 * m.tempo + 2 and sum(n.incentive for n in m.neurons) > 0.9:
             break
-    print(table(chain, names))
+    print(table(chain, names, record))
 
 
 if __name__ == "__main__":

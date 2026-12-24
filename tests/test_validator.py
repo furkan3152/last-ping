@@ -11,7 +11,7 @@ from lastping import check, validator
 from lastping.check import verify
 from lastping.geo import move_km
 from lastping.line import in_order
-from lastping.locks import BadLock, lock_text
+from lastping.locks import BadLock, lock_text, seal
 from lastping.record import Record
 from lastping.sources import Grid, Reports, SourceNotReady, midnight
 from lastping.validator import to_weights
@@ -86,7 +86,7 @@ class FakeChain:
     def publish_fingerprint(self, night, value):
         if self.down:
             return {"ok": False, "note": "no connection", "hotkey": "owner"}
-        self.marks.append((self.clock, f"lastping1:{night}:{value}"))
+        self.marks.append((self.clock, f"lastping1:{night}:{seal('owner', value)}"))
         return {"ok": True, "extrinsic": f"{len(self.marks)}-1", "hotkey": "owner"}
 
     def fingerprint(self, hotkey, before):
@@ -162,6 +162,7 @@ def test_the_whole_story(world):
     assert states.index({"alice": "champion", "copyc": "waiting"}) == 7
     share = line["shares"]["alice-100"]
     assert 0 < share < 1 and list(line["shares"]) == ["alice-100"]
+    assert line["reached"]["less"] == pytest.approx(1 - v["ratio"], abs=0.01) and line["reached"]["night"] in line["nights"][-3:]
     assert chain.sent[-1] == {3: share, 0: pytest.approx(1 - share)}
     assert chain.sent[0] == {0: 1.0}
     assert len(chain.marks) == 10

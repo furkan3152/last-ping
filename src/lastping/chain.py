@@ -7,7 +7,7 @@ import json
 import time
 
 from .config import LOCK_CHANNEL, LOCK_PREFIX
-from .locks import fetch, lock_text
+from .locks import fetch, lock_text, seal
 
 
 class ChainError(RuntimeError):
@@ -138,8 +138,8 @@ class Chain:
         return self.send("lock", self.bt.SetChannelCommitment(netuid=self.netuid, mechid=0, channel=LOCK_CHANNEL, data=text), wallet)
 
     def publish_fingerprint(self, night, value):
-        """Signed by the hotkey and free, so the validator's machine never needs the coldkey."""
-        text = f"lastping1:{night}:{value}".encode()
+        """Signed by the hotkey and free, so the validator's machine never needs the coldkey. Sealed to this very hotkey, as a lock is."""
+        text = f"{LOCK_PREFIX}:{night}:{seal(self.wallet.hotkey.ss58_address, value)}".encode()
         call = self.bt.calls.Commitments.set_commitment(netuid=self.netuid, info={"fields": [[{f"Raw{len(text)}": text}]]})
         sent = self.send("fingerprint", call, how=lambda c, w: self.s.submit_call(c, w, signer="hotkey"))
         return {**sent, "hotkey": self.wallet.hotkey.ss58_address}

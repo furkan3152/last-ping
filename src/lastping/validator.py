@@ -15,7 +15,7 @@ import numpy as np
 
 from .config import BUILD_DELAY_H, HORIZONS, LOCK_PREFIX, MIN_CASES, PAY_DAYS, TRUTH_DELAY_H, YARDSTICK
 from .geo import content_hash
-from .line import decide, in_order, pay, pay_window
+from .line import decide, in_order, pay, pay_window, reached
 from .locks import BadLock, fits, parse
 from .package import build, truth
 from .record import fingerprint
@@ -303,7 +303,9 @@ def standing(record, nights=None):
     line = [e.key for e in in_order(entries) if verdicts[e.key].status in ("base", "champion")]
     best = min(line, key=lambda k: math.fsum(scores[d].get(k, scores[d][line[0]]) for d in recent)) if line and recent else None
     why = {k: record.night(v.silent)["broken"].get(k) for k, v in verdicts.items() if v.silent}
+    marks = reached(entries, verdicts, scores, days)
     return {"nights": [str(d) for d in days], "best": best, "window": [str(d) for d in window],
+            "reached": {"less": 1 - math.exp(-marks[-1][0]), "night": str(marks[-1][1])} if marks else None,
             "verdicts": {k: {"status": v.status, "days": [str(d) for d in v.days], "ratio": v.ratio, "against": v.against,
                              "note": f"{v.note}: {why[k]}" if why.get(k) else v.note} for k, v in verdicts.items()},
             "shares": shares, "burned": 1 - math.fsum(shares.values())}

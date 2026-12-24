@@ -103,7 +103,7 @@ def crowd(entries, scores, name, count):
 
 
 def own_clocks(entries, verdicts, scores, days):
-    """Our first rule: the pay of a file faded from the night when that file got in. An independent review broke it on 24 December 2026."""
+    """Our first rule: the pay of a file faded from the night when that file got in. We broke it ourselves on 24 December 2026."""
     shares = {k: (high - low) / FULL_PAY * line.fading(verdicts[k].days[-1], days[-1]) for k, low, high in line._held(entries, verdicts, scores, days)}
     return {k: v / max(sum(shares.values()), 1) for k, v in shares.items()}
 

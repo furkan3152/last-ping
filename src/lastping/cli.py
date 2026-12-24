@@ -191,10 +191,13 @@ def exam(a):
               + " / ".join(f"{v:.0f}" for v in g["swept_km2"]) + f", {answer.seconds:.1f}")
     ratio = [math.exp(sum(mine[i:i + EXAM_DAYS]) / EXAM_DAYS - sum(bar[i:i + EXAM_DAYS]) / EXAM_DAYS)
              for i in range(len(nights) - EXAM_DAYS + 1)]
-    print(f"\nagainst the file to beat ({best}): {math.exp((sum(mine) - sum(bar)) / len(mine)) - 1:+.1%} search area")
+    ahead = math.exp((sum(mine) - sum(bar)) / len(mine))
+    print(f"\nagainst the file to beat ({best}): {ahead - 1:+.1%} search area")
     if ratio:
         got = sum(r <= 1 - MARGIN for r in ratio)
         print(f"to get in, a file needs {-MARGIN:+.0%} or better over {EXAM_DAYS} nights in a row: true for {got} of these {len(ratio)} windows")
+    if ahead > 1 - MARGIN:
+        print("do not lock this file: it would become public without earning anything, and somebody else could build on it")
     knows, fair = _learned_until(a.file), _may_know(record, nights)
     if knows is None:
         print(f"this counts only if your file has learned from no night after {fair}")
@@ -320,6 +323,8 @@ def status(a):
         area = "" if r["ratio"] is None else f"{r['ratio'] - 1:+.1%} area"
         print(f"  {name:24}{r['status'] or '':10}{len(r['days'])} nights  {area:14}{r['share']:7.2%}  {r['why'] or r['note'] or ''}")
     print(f"  {'burned':49}{x['burned']:16.2%}")
+    if x.get("reached"):
+        print(f"paid so far: up to {x['reached']['less']:.1%} less sea than our own best file, since {x['reached']['night']}. The clock of that stretch is running")
 
 
 # --- for everyone who does not want to believe us -----------------------------------------------

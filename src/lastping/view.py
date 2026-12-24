@@ -66,7 +66,7 @@ def publish(record, sources=None, network=None, netuid=None, now=None, log=print
     record.write("index.json", {
         "updated_at": f"{now:%Y-%m-%dT%H:%M:%SZ}", "replay": bool(start.get("replay")),
         "network": network, "netuid": netuid, "nights": nights, "line": rows, "best": line["best"], "window": line["window"],
-        "burned": line["burned"], "scores": scores, "last_payment": payments[-1] if payments else None, "silent": silent, "adrift": loose})
+        "burned": line["burned"], "reached": line["reached"], "scores": scores, "last_payment": payments[-1] if payments else None, "silent": silent, "adrift": loose})
 
 
 def _night(record, night, note, show):

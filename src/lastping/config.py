@@ -52,7 +52,7 @@ MARGIN = 0.02                  # a new champion needs a 2% smaller search area
 RACE_FILES = 3                 # so many files of one miner can wait for their turn
 PAY_DAYS = 14
 FULL_PAY = math.log(4 / 3)     # a quarter less sea earns the whole pool
-HALF_LIFE_DAYS = 30            # the pay for a step halves in so many days, the bar stays where it is
+HALF_LIFE_DAYS = 30            # the pay for a step halves in so many days
 
 # --- the lock -------------------------------------------------------------------------
 LOCK_PREFIX = "lastping1"

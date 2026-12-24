@@ -98,11 +98,18 @@ def test_status_exam_and_verify(published, capsys):
     record, folder = published
     here = ["--record", str(record.root)]
     assert main(["status", *here]) == 0
-    assert "subnet 7 on test" in capsys.readouterr().out
+    said, index = capsys.readouterr().out, record.read("index.json")
+    assert "subnet 7 on test" in said and "paid so far" not in said and index["reached"] is None
+    record.write("index.json", {**index, "reached": {"less": 0.263, "night": "2027-01-09"}})
+    assert main(["status", *here]) == 0
+    assert "paid so far: up to 26.3% less sea than our own best file, since 2027-01-09" in capsys.readouterr().out
+    record.write("index.json", index)
     good = simple(folder / "mine.onnx", (1, 12, 0, 24, 24, 0))
     assert main(["exam", str(good), *here]) == 0
     said = capsys.readouterr().out
-    assert str(FIRST) in said and "against the file to beat (strong): -" in said
+    assert str(FIRST) in said and "against the file to beat (strong): -" in said and "do not lock" not in said
+    assert main(["exam", str(simple(folder / "worse.onnx", (1, 0, 0, 25, 25, 0))), *here]) == 0
+    assert "do not lock this file" in capsys.readouterr().out
     assert main(["verify", str(FIRST), *here]) == 0
     capsys.readouterr()
     nights = lambda: [x for x in capsys.readouterr().out.splitlines() if x.startswith("20")]

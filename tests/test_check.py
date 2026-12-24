@@ -11,6 +11,7 @@ from test_validator import FIRST, FakeChain, Ocean, lock, quiet, run_once, when,
 from lastping import check, validator
 from lastping.check import compare, verify
 from lastping.geo import move_km
+from lastping.locks import seal
 from lastping.record import Record
 from lastping.sources import Reports, SourceNotReady
 
@@ -51,9 +52,21 @@ def test_the_fingerprint_reaches_the_chain_before_the_truth(world):
     assert verify(record, FIRST, None, quiet, chain) == ["the fingerprint was on the chain before anybody knew the truth"]
     chain.marks[0] = when(0, 12.5), marks[1][1]
     assert verify(record, FIRST, None, quiet, chain) == ["the fingerprint was on the chain before anybody knew the truth"]
+    for other in note["fingerprint"], seal("somebody else", note["fingerprint"]):          # like a lock, it is worth nothing under another key
+        chain.marks[0] = when(0, 12.5), f"lastping1:{FIRST}:{other}"
+        assert verify(record, FIRST, None, quiet, chain) == ["the fingerprint was on the chain before anybody knew the truth"]
     chain.marks[0] = marks[0]
     record.write(f"nights/{FIRST}/night.json", {k: v for k, v in note.items() if k != "on_chain"})
     assert verify(record, FIRST, None, quiet, chain) == []                       # what the record says about it does not matter
+
+
+def test_a_record_may_go_on_from_the_one_of_another_validator(world):
+    """A second validator starts with a copy of the public record, and signs with a hotkey of its own from then on."""
+    record, ocean, chain, _ = world
+    for day in range(6):
+        run_once(when(day, 6.5), record, ocean, chain, quiet)
+    record.append("payments.jsonl", {**record.lines("payments.jsonl")[-1], "at": "2027-01-07T12:30:00Z", "nights": [], "hotkey": "second"})
+    assert verify(record, FIRST, None, quiet, chain) == []
 
 
 @pytest.mark.parametrize("answer, words", [({"ok": True}, "the payment sent at"), ({"ok": True, "rehearsal": True}, "the shares worked out at"),

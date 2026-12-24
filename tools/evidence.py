@@ -70,10 +70,25 @@ def main():
     for before, k in zip(keys, keys[1:]):
         d = np.array(score[k]) - np.array(score[before])
         print(f"| {names[k]} against {names[before]} | {np.exp(d.mean()) - 1:+.1%} | {(d < 0).sum()} of {len(d)} |")
+    gaps(record, index, names)
     one, five = halves(record, nights, keys[-1])
     print(f"\nOne and the same file on two random halves of the buoys: {one:.1%} apart on a typical night, {five:.1%} over five nights")
     if a.rare:
         rare(record, nights, next(e for e in index["line"] if a.rare in (e["key"], e["hotkey"])))
+
+
+def gaps(record, index, names):
+    """Some buoys of the exam cannot be found after 24 hours and turn up later. Are the maps as honest for them as for the others?"""
+    print("\nNot found after 24 hours, found after 48 or 72\n\n| | how often | inside the area said to hold 90% | all other buoys |\n|---|--:|--:|--:|")
+    for k, name in names.items():
+        quiet, other, times = [], [], 0
+        for n in (n["night"] for n in index["nights"] if k in index["scores"].get(n["night"], {})):
+            m, xy = record.maps(n, k), record.truth(n)
+            s = swept_km2(m, xy)
+            inside, late = np.where(np.isfinite(s), s <= area90_km2(m), np.nan)[:, 1:], np.isnan(xy[:, 0, 0]) & np.isfinite(xy[:, 1:, 0]).any(1)
+            quiet.append(inside[late].ravel()), other.append(inside[~late].ravel())
+            times += late.sum()
+        print(f"| {name} | {times} | {np.nanmean(np.concatenate(quiet)):.0%} | {np.nanmean(np.concatenate(other)):.0%} |")
 
 
 def halves(record, nights, key):

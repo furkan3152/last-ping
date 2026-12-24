@@ -5,8 +5,9 @@ import hashlib
 
 import numpy as np
 
-from .config import HORIZONS, MAX_SECONDS, MIN_CASES, TRUTH_DELAY_H, YARDSTICK
+from .config import HORIZONS, LOCK_PREFIX, MAX_SECONDS, MIN_CASES, TRUTH_DELAY_H, YARDSTICK
 from .geo import content_hash, offset_km
+from .locks import seal
 from .package import build, pick, truth
 from .record import fingerprint
 from .runner import BadModel, predict
@@ -76,10 +77,14 @@ def _locks_on_chain(record, night, chain, say, log):
 
 
 def _announced(record, night, chain):
-    """What this validator had written to the chain about a night before anybody could know its truth."""
-    hotkey = next((r["hotkey"] for r in reversed(record.lines("payments.jsonl")) if r.get("hotkey")), None)
-    text = chain.fingerprint(hotkey, midnight(night) + dt.timedelta(hours=HORIZONS[0])) if hotkey else None
-    return text[len(f"lastping1:{night}:"):] if text and text.startswith(f"lastping1:{night}:") else None
+    """The hotkey that did this night, and what it had written to the chain about it before anybody could know the truth.
+
+    A second validator goes on from a copy of the public record, so the older nights in its record belong to another hotkey."""
+    known, start = midnight(night) + dt.timedelta(hours=HORIZONS[0]), f"{LOCK_PREFIX}:{night}:"
+    rows = (r for r in reversed(record.lines("payments.jsonl")) if r.get("hotkey") and dt.datetime.fromisoformat(r["at"]) < known)
+    hotkey = next(rows, {}).get("hotkey")
+    text = chain.fingerprint(hotkey, known) if hotkey else None
+    return hotkey, text[len(start):] if text and text.startswith(start) else None
 
 
 def _payment(record, row, chain, say, log):
@@ -120,7 +125,7 @@ def verify(record, night, sources=None, log=print, chain=None, fresh=None, now=N
         log(f"-     this night does not count: {note['note']}")
         few = note.get("answers") and record.truth(night) is not None and (np.isfinite(record.truth(night)[..., 0]).sum(0) < MIN_CASES).any()
         if chain is not None and needs_fingerprint(night, record) and not few:
-            say(_announced(record, night, chain) is None, "the chain holds no fingerprint of a night that does not count")
+            say(_announced(record, night, chain)[1] is None, "the chain holds no fingerprint of a night that does not count")
         return bad
     p, scores = record.package(night), record.read(f"nights/{night}/scores.json")
     say(p.sha256() == note["package"], "the package is the one that was announced")
@@ -170,7 +175,8 @@ def verify(record, night, sources=None, log=print, chain=None, fresh=None, now=N
     if chain is not None:
         _locks_on_chain(record, night, chain, say, log)
         if needs_fingerprint(night, record):
-            say(_announced(record, night, chain) == note["fingerprint"], "the fingerprint was on the chain before anybody knew the truth")
+            hotkey, words = _announced(record, night, chain)
+            say(words is not None and words == seal(hotkey, note["fingerprint"]), "the fingerprint was on the chain before anybody knew the truth")
         else:
             log("-     no fingerprint of this night was needed on the chain: it began before this record paid anybody")
     xy = record.truth(night)
@@ -206,7 +212,7 @@ def _equal(a, b):
 
 
 def compare(a, b, log=print):
-    """Each validator downloads for itself, so their questions and truths are never quite the same. Do they pay the same?"""
+    """Each validator downloads for itself, and the public list is corrected all the time. Do they still pay the same?"""
     nights = sorted(set(a.scores()) & set(b.scores()))
     leads, answer = [], {"nights": len(nights), "lead": 0.0, "share": 0.0, "same_line": True}
     for n in nights:
@@ -214,14 +220,15 @@ def compare(a, b, log=print):
         x, y = a.truth(n), b.truth(n)
         shift = max((abs((s[k] - s[YARDSTICK]) - (t[k] - t[YARDSTICK])) for k in set(s) & set(t)), default=0.0)
         leads.append(shift)
-        log(f"{n}: {len(p)} and {len(q)} buoys, {len(set(p.code) & set(q.code))} of them the same, {np.isfinite(x[..., 0]).sum()} and "
-            f"{np.isfinite(y[..., 0]).sum()} places known, no file moved by more than {shift:.2%}")
+        same = "the same question" if a.night(n)["package"] == b.night(n)["package"] else f"{len(set(p.code) & set(q.code))} of them the same"
+        log(f"{n}: {len(p)} and {len(q)} buoys, {same}, {np.isfinite(x[..., 0]).sum()} and {np.isfinite(y[..., 0]).sum()} places known, "
+            f"no file moved by more than {shift:.2%}")
     if not nights:
         log("these two have finished no night in common")
         return answer
     one, two = standing(a, nights), standing(b, nights)
-    status = lambda v: {k: x["status"] for k, x in v["verdicts"].items()}
-    answer.update(lead=max(leads), same_line=status(one) == status(two),
+    line = lambda v: {k for k, x in v["verdicts"].items() if x["status"] == "champion"}
+    answer.update(lead=max(leads), same_line=line(one) == line(two),
                   share=max((abs(one["shares"].get(k, 0) - two["shares"].get(k, 0)) for k in {*one["shares"], *two["shares"]}), default=0.0))
     for k in sorted({*one["shares"], *two["shares"]}):
         log(f"{k}: {one['shares'].get(k, 0):.2%} and {two['shares'].get(k, 0):.2%} of the pool")
