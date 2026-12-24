@@ -22,7 +22,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 
 from lastping import watch
-from lastping.config import HORIZONS
+from lastping.config import HORIZONS, MAX_KM_PER_DAY
 from lastping.geo import offset_km
 from lastping.sources import HYCOM_PAST, Grid, Reports, Sources, SourceNotReady, _dods, _get, midnight
 from lastping.view import world
@@ -34,6 +34,7 @@ CASES = (   # number in the archive, what it is, first and last day of the drift
     ("2300015", "Tropical weather buoy (RAMA), Indian Ocean, equator", "2024-11-05", "2024-12-20"),
     ("2300012", "Tropical weather buoy (RAMA), Arabian Sea", "2025-09-14", "2025-10-14"),
     ("1500009", "Tropical weather buoy (PIRATA), Atlantic, equator", "2025-12-25", "2026-02-07"),
+    ("1500002", "Tropical weather buoy (PIRATA), Atlantic, equator, 10 degrees west", "2026-07-27", "2026-08-10"),
 )
 
 
@@ -84,6 +85,7 @@ def track(code, first, last, cache):
         path.write_bytes(_get(f"{ARCHIVE}?{urllib.parse.quote(ask, safe='=&,()')}", timeout=120))
     rows = [r for r in csv.reader(io.StringIO(path.read_text()))][2:]
     rows = [(dt.datetime.fromisoformat(r[1].replace("Z", "+00:00")).timestamp(), float(r[2]), float(r[3])) for r in rows if "NaN" not in r[2:4]]
+    rows = [r for r in rows if r[0] % 86400]                    # for tropical buoys, midnight often carries the place of the evening after
     t, lat, lon = np.array(sorted(rows)).T
     return Reports(np.full(len(t), code), t, lat, lon)
 
@@ -135,6 +137,8 @@ def ask(code, first, last, files, cache, log=print):
             if abs(r.time[i] - c["time"] - hours * 3600) > 3600 or day is None:
                 continue
             xy = np.array(offset_km(c["lat"], c["lon"], r.lat[i], r.lon[i]), float)
+            if np.hypot(*xy) > MAX_KM_PER_DAY * hours / 24:
+                continue                                                         # nothing drifts so fast: a wrong place
             row = {"time": c["time"], "hours": hours, "stayed": float(np.hypot(*xy)), "same speed": float(np.hypot(*(xy + day * hours)))}
             for n, m in maps.items():
                 one = np.asarray(m[k][j], float)

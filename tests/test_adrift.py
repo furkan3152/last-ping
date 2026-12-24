@@ -125,3 +125,16 @@ def test_one_odd_buoy_does_not_stop_the_others(sea, monkeypatch):
     run_once(when(0, 6.5), record, ocean, None, quiet)
     publish(record, ocean, now=when(0, 6.5), log=said.append)
     assert [b["code"] for b in record.read("index.json")["adrift"]["now"]] == ["42057"] and any("odd: ValueError: no water here" in x for x in said), said
+
+
+def test_the_archive_tells_nothing_from_later_in_the_day(tmp_path):
+    """NOAA's archive has rows of exactly midnight that carry a place of the evening after. A question must not know it."""
+    import pathlib
+    import runpy
+
+    tool = runpy.run_path(str(pathlib.Path(__file__).parents[1] / "tools" / "adrift.py"))
+    rows = ["platform_code,time,latitude,longitude", ",UTC,degrees_north,degrees_east", "1500002,2026-07-28T22:00:00Z,0.517,-10.286",
+            "1500002,2026-07-29T00:00:00Z,0.66,-10.574", "1500002,2026-07-29T01:00:00Z,0.538,-10.318", "1500002,2026-07-29T21:00:00Z,0.66,-10.574"]
+    (tmp_path / "1500002_2026-07-28.csv").write_text("\n".join(rows))
+    r = tool["track"]("1500002", "2026-07-28", "2026-07-30", tmp_path)
+    assert [round(t / 3600) % 24 for t in r.time] == [22, 1, 21]
