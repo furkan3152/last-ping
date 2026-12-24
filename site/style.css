@@ -93,6 +93,7 @@ button.link { border: 0; background: none; padding: 0; text-decoration: underlin
 .how li b { display: block; font-size: 1.2rem; } .how li b::before { content: counter(s) " "; color: var(--note); }
 
 /* tonight */
+#tonight .spread { transition: opacity .15s; } #tonight[aria-busy=true] .spread { opacity: .45; }
 .nights { display: flex; gap: .45rem; overflow-x: auto; padding: 4px 4px .6rem; margin: 0 -4px; }
 .nights button { flex: none; display: grid; text-align: left; padding: .4rem .75rem; border-color: var(--line); }
 .nights span { font-size: .84rem; font-weight: 420; color: var(--soft); }

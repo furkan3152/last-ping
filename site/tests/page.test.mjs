@@ -35,15 +35,28 @@ before(async () => {
 });
 after(async () => { await browser.close(); server.close(); });
 
-async function open(phone, before = "") {
+async function open(phone, prepare = async () => {}) {
   const context = await browser.newContext(phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } });
   const page = await context.newPage(), problems = [];
   page.on("pageerror", e => problems.push(e.message));
   page.on("console", m => m.type() === "error" && !m.text().includes("404") && problems.push(m.text()));
-  if (before) await page.addInitScript(before);
+  await prepare(page);
   await page.goto(address);
   await page.waitForSelector("#world .dots circle", { timeout: 30000 });
-  return { page, problems, close: () => context.close() };
+  return { page, problems, close: async () => { await page.unrouteAll({ behavior: "ignoreErrors" }); await context.close(); } };
+}
+
+// A slow connection: these files of the record arrive only when the test lets them.
+async function hold(page, pattern) {
+  let free;
+  const gate = new Promise(done => { free = done; });
+  await page.route(pattern, async route => { await gate; await route.continue(); });
+  return async () => {
+    const late = page.waitForResponse(pattern);
+    free();
+    await (await late).finished();
+    await page.evaluate(() => new Promise(done => setTimeout(done, 300)));
+  };
 }
 
 for (const phone of [false, true]) {
@@ -51,6 +64,7 @@ for (const phone of [false, true]) {
 
   test(`${where}: a tap on the chart brings the answer`, async () => {
     const { page, problems, close } = await open(phone);
+    await page.waitForSelector("#hero-chart .ring");
     const box = await page.locator("#hero-chart").boundingBox();
     const [x, y] = [box.x + box.width * 0.6, box.y + Math.min(box.height * 0.45, 500)];
     await (phone ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
@@ -74,7 +88,7 @@ for (const phone of [false, true]) {
     assert.deepEqual(names, [...new Set(names)], "a night is listed twice");
     for (const night of await page.locator("#nights button").all()) {
       await night.click();
-      await page.waitForFunction(() => document.querySelector("#nights [aria-pressed=true]") && document.querySelector("#one-chart .way"));
+      await page.waitForSelector("#tonight[aria-busy=false] #one-chart .way");
     }
     assert.match(await page.textContent("#tonight-text"), /buoys/);
     assert.equal(await page.locator("#foreign").isVisible(), online);
@@ -105,6 +119,84 @@ for (const phone of [false, true]) {
   });
 }
 
+test("on a slow connection the night that was pressed last is shown, never another one under its date", async () => {
+  const { page, problems, close } = await open(false);
+  const nights = await page.evaluate(async () => {
+    const { RECORD, Source } = await import("./js/data.js");
+    const all = (await Promise.all([RECORD, RECORD + "rehearsal/"].map(b => Source.open(b)))).filter(Boolean).flatMap(s => s.nights());
+    return all.filter((n, i) => all.findIndex(m => m.night === n.night) === i).sort((a, b) => a.night < b.night ? 1 : -1).slice(0, 14).map(n => [n.night, n.cases]);
+  });
+  const slow = nights.length - 1, quick = nights.findLastIndex(n => n[1] !== nights[slow][1]), buttons = page.locator("#nights button");
+  const free = await hold(page, `**/${nights[slow][0]}/view.json*`);
+  await buttons.nth(slow).click();
+  await buttons.nth(quick).click();
+  await page.waitForFunction(n => document.querySelectorAll("#world .dots circle").length === n, nights[quick][1]);
+  await free();
+  assert.equal(await page.locator("#world .dots circle").count(), nights[quick][1]);
+  assert.equal(await buttons.nth(quick).getAttribute("aria-pressed"), "true");
+  assert.equal(await page.locator("#tonight").getAttribute("aria-busy"), "false");
+  assert.deepEqual(problems, []);
+  await close();
+});
+
+test("a night that does not load is named, and pressing it once more tries again", async () => {
+  const { page, problems, close } = await open(false);
+  const last = page.locator("#nights button").last(), lost = route => route.abort();
+  await page.route("**/view.json*", lost);
+  await last.click();
+  await page.waitForFunction(() => /could not be loaded. Press it once more/.test(document.querySelector("#tonight-text").textContent));
+  await page.unroute("**/view.json*", lost);
+  await last.click();
+  await page.waitForSelector("#tonight[aria-busy=false] #one-chart .way");
+  assert.match(await page.textContent("#tonight-text"), /buoys/);
+  assert.deepEqual(problems.filter(p => !/net::ERR_FAILED/.test(p)), []);
+  await close();
+});
+
+test("on a slow connection the buoy that was pressed last is shown", async () => {
+  const { page, problems, close } = await open(false);
+  const other = page.locator("#loose-list button, #gone-list button").last(), text = () => page.textContent("#tool-text");
+  if (await other.count()) {
+    const free = await hold(page, "**/world.bin");
+    await page.locator("#example").click();
+    await page.waitForFunction(() => document.querySelector("#tool-text").textContent.startsWith("Fetching the winds"));
+    await other.click();
+    await page.waitForFunction(code => document.querySelector("#tool-text").textContent.startsWith(code), await other.locator("b").textContent());
+    const said = await text();
+    await free();
+    assert.equal(await text(), said);
+    assert.equal(await other.getAttribute("aria-pressed"), "true");
+    assert.equal(await page.locator("#tool-out").isVisible(), true);
+  }
+  assert.deepEqual(problems, []);
+  await close();
+});
+
+test("the answer can be asked for before the first track has arrived", async () => {
+  let free;
+  const { page, problems, close } = await open(true, async page => { free = await hold(page, "**/tracks.bin"); });
+  await page.locator("#hero-hours button").nth(1).click();
+  await page.locator("#hero-show").click();
+  await free();
+  await page.waitForSelector("#hero-chart .found");
+  assert.match(await page.textContent("#hero-text"), /^The model's best single guess/);
+  assert.equal(await page.locator("#hero-hours button").nth(1).getAttribute("aria-pressed"), "true");
+  assert.deepEqual(problems, []);
+  await close();
+});
+
+test("an old copy of a night in the browser's memory is never mixed with a newer index", async () => {
+  const asked = [], { page, close } = await open(false, async page => page.on("request", r => asked.push(r.url())));
+  const stamps = await page.evaluate(async () => {
+    const { RECORD, Source } = await import("./js/data.js");
+    return (await Promise.all([RECORD, RECORD + "rehearsal/"].map(b => Source.open(b)))).filter(Boolean).map(s => s.index.updated_at);
+  });
+  const nights = asked.filter(u => /\/(view|silent|adrift)\.json/.test(u));                     // these change when the truth comes in
+  assert.ok(nights.length);
+  for (const u of nights) assert.ok(stamps.includes(decodeURIComponent(new URL(u).search.slice(1))), u);
+  await close();
+});
+
 test("somebody else's record is named on the page, and nothing in it can run here", async () => {
   const real = online ? record : new URL("/last-ping-record/", address).href, foreign = `${new URL(real).protocol}//record.example/`;
   const trap = `<img src=x onerror="window.ran = true">`, context = await browser.newContext(), page = await context.newPage();
@@ -126,12 +218,14 @@ test("somebody else's record is named on the page, and nothing in it can run her
   assert.ok((await page.textContent("#lines")).includes(trap), "the words of the record are shown as words");
   assert.equal(await page.locator("img[src=x]").count(), 0);
   assert.equal(await page.evaluate(() => window.ran), undefined);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
   await context.close();
 });
 
 test("the whole search area lies inside the chart, and the first buoy is a typical one", async () => {
   const { page, problems, close } = await open(false);
   await page.locator("#hero-show").click();
+  await page.waitForSelector("#hero-chart .found");
   assert.doesNotMatch(await page.textContent("#hero-text"), /outside the 90% area/);
   const inside = id => page.evaluate(id => {
     const box = document.querySelector(id), a = box.querySelector(".tint.t3").getBBox();

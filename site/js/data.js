@@ -33,11 +33,13 @@ export class Source {
   row(date) { return this.index.nights.find(n => n.night === date); }
   entry(key) { return this.index.line.find(e => e.key === key); }
   name(key) { return this.entry(key)?.label?.name ?? OURS[key] ?? key; }
-  night(date) { return this.keep("n" + date, async () => new Night(this, await (await get(`${this.base}nights/${date}/view.json`)).json())); }
+  // These three change when the truth comes in. The date of the index is asked for with them, so that the browser never takes an old copy.
+  fresh(date, name) { return get(`${this.base}nights/${date}/${name}.json?${this.index.updated_at}`).then(r => r.json()); }
+  night(date) { return this.keep("n" + date, async () => new Night(this, await this.fresh(date, "view"))); }
+  silent(date) { return this.keep("s" + date, () => this.fresh(date, "silent")); }
+  adrift(date) { return this.keep("a" + date, () => this.fresh(date, "adrift")); }
   tracks(date) { return this.keep("t" + date, async () => new Int16Array(await unzip(await get(`${this.base}nights/${date}/tracks.bin`)))); }
   world(date) { return this.keep("w" + date, async () => new World(await unzip(await get(`${this.base}nights/${date}/world.bin`)))); }
-  silent(date) { return this.keep("s" + date, async () => (await get(`${this.base}nights/${date}/silent.json`)).json()); }
-  adrift(date) { return this.keep("a" + date, async () => (await get(`${this.base}nights/${date}/adrift.json`)).json()); }
   file(sha) { return this.keep("f" + sha, async () => (await get(`${this.base}files/${sha}.onnx`)).arrayBuffer()); }
 }
 

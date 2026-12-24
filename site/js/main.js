@@ -57,7 +57,9 @@ async function hero() {
 
   async function pick(k) {
     i = k; guess = null; open = false;
-    track = await night.track(i);
+    const its = await night.track(k);
+    if (i !== k) return;                                    // another buoy was asked for in the meantime
+    track = its;
     draw(true);
   }
 
@@ -70,6 +72,7 @@ async function hero() {
   }
 
   function draw(ping = false) {
+    if (!track) return;                                     // still on its way, then it is drawn with what was pressed until then
     const map = night.map(i, h), truth = night.truthAt(i, h), start = night.start[i], wind = [0, 0];
     for (let j = 0; j <= h; j++) night.windAt(i, j).forEach((v, c) => { wind[c] += v / (h + 1); });
     let reach = reachOf(track, HOURS[h] / 24);
@@ -118,9 +121,17 @@ async function tonight() {
   $("nights").replaceChildren(...buttons);
 
   async function open(n) {
-    row = n; chosen = null;
+    row = n;
     buttons.forEach((b, k) => b.setAttribute("aria-pressed", nights[k] === n));
-    night = await n.source.night(n.night);
+    $("tonight").setAttribute("aria-busy", true);
+    let its;
+    try { its = await n.source.night(n.night); } catch {
+      if (row === n) $("tonight-text").textContent = `The night of ${date(n.night)} could not be loaded. Press it once more to try again.`;
+      return;
+    }
+    if (row !== n) return;                                  // another night was pressed in the meantime
+    night = its; chosen = null;
+    $("tonight").setAttribute("aria-busy", false);
     h = Math.max(0, n.known.filter(k => k !== null).length - 1);
     if (n.known.every(k => k !== null)) h = 0;
     draw();
@@ -152,11 +163,10 @@ async function tonight() {
   }
 
   async function choose(k) {
-    const busy = night;
-    chosen = k ?? night.swept[h]?.findIndex(v => v !== null) ?? 0;
-    if (chosen < 0) chosen = 0;
-    const track = await night.track(chosen);
-    if (busy !== night) return;
+    if (!night || row.night !== night.night) return;        // the next night is on its way
+    const its = night, mine = chosen = Math.max(0, k ?? night.swept[h]?.findIndex(v => v !== null) ?? 0);
+    const track = await night.track(mine);
+    if (its !== night || mine !== chosen) return;
     world.mark(chosen);
     const map = night.map(chosen, h), truth = night.truthAt(chosen, h), [lat, lon] = [night.lat[chosen], night.lon[chosen]];
     const far = Math.max(reachOf(track, HOURS[h] / 24), truth ? 1.2 * Math.hypot(...truth) : 0, answered(map) ? extent(map) : 0);
@@ -176,7 +186,7 @@ async function silent() {
   const drop = $("drop"), say = (text, bad = false) => { $("tool-text").textContent = text; $("tool-text").classList.toggle("bad", bad); };
   const from = sources.find(s => s.nights(n => n.world).length);
   const ours = from?.index.line.filter(e => e.base).at(-1), leader = from?.entry(from.index.best) ?? ours;
-  let chart, answer, c, ground;
+  let chart, answer, c, ground, turn = 0;                    // `turn` counts what was asked for: only the newest wish is shown
 
   $("file").onchange = e => {
     const [file] = e.target.files;
@@ -201,26 +211,32 @@ async function silent() {
   }, "a real buoy");
 
   async function run(text, name) {
+    const mine = ++turn;
     try {
       if (!from) throw new TrackProblem("No wind and current maps have been published yet.");
       say(`Reading ${name}…`);
       pressed(null);
-      c = toCase(parseTrack(await text()));
+      const lines = await text();
+      if (mine !== turn) return;
+      const asked = toCase(parseTrack(lines));
       const nights = from.nights(n => n.world).map(n => [n.night, Date.parse(n.night + "T00:00:00Z") / 1000]).reverse();
       const [newest] = nights, first = nights.at(-1);
-      if (c.time > newest[1] + 36 * 3600) throw new TrackProblem(`The newest maps are from ${date(newest[0])}, and this track ends later. Try again after 06:00 UTC, when the next maps are in.`);
-      if (c.time < first[1] - 24 * 3600) throw new TrackProblem(`This track is too old. The oldest wind and current maps that we keep are from ${date(first[0])}.`);
-      const own = nights.find(n => n[1] <= c.time) ?? first;
-      const wanted = [...new Set([nights.find(n => n[1] <= c.time + 72 * 3600) ?? newest, own].map(n => n[0]))];
+      if (asked.time > newest[1] + 36 * 3600) throw new TrackProblem(`The newest maps are from ${date(newest[0])}, and this track ends later. Try again after 06:00 UTC, when the next maps are in.`);
+      if (asked.time < first[1] - 24 * 3600) throw new TrackProblem(`This track is too old. The oldest wind and current maps that we keep are from ${date(first[0])}.`);
+      const own = nights.find(n => n[1] <= asked.time) ?? first;
+      const wanted = [...new Set([nights.find(n => n[1] <= asked.time + 72 * 3600) ?? newest, own].map(n => n[0]))];
       say("Fetching the winds and currents…");
       const worlds = await Promise.all(wanted.map(n => from.world(n)));
-      const inputs = toInputs(c, worlds), ahead = [21, 22, 23, 24].map(k => inputs.wind[0].slice(k * 2, k * 2 + 2));
-      c.wind = [0, 1].map(j => ahead.reduce((a, w) => a + w[j], 0) / ahead.length);
+      if (mine !== turn) return;
+      const inputs = toInputs(asked, worlds), ahead = [21, 22, 23, 24].map(k => inputs.wind[0].slice(k * 2, k * 2 + 2));
+      asked.wind = [0, 1].map(j => ahead.reduce((a, w) => a + w[j], 0) / ahead.length);
       say("Starting the model. The first time this takes a few seconds…");
-      const rare = c.every > 3, file = rare ? ours : leader;            // the exam is about trackers that report every hour
-      answer = await ask(from, file.sha256, inputs);
-      if (answer.maps.some((m, k) => !(Math.hypot(...middle(m)) < FASTEST * HOURS[k] / 24)))
+      const rare = asked.every > 3, file = rare ? ours : leader;        // the exam is about trackers that report every hour
+      const got = await ask(from, file.sha256, inputs);
+      if (mine !== turn) return;
+      if (got.maps.some((m, k) => !(Math.hypot(...middle(m)) < FASTEST * HOURS[k] / 24)))
         throw new TrackProblem("The model has no believable answer for this track.");
+      c = asked; answer = got;
       ground = new Path2D(coastline(land50, c.lat, c.lon));
       const since = (Date.now() / 1000 - c.time) / 3600;
       $("elapsed").value = Math.max(1, Math.min(72, Math.round(since)));
@@ -231,6 +247,7 @@ async function silent() {
         + (since > 72 ? " The last ping is more than three days old, which is as far as the model looks." : ""));
       draw();
     } catch (e) {
+      if (mine !== turn) return;
       $("tool-out").hidden = true;
       if (!(e instanceof TrackProblem)) console.error(e);
       say(e instanceof TrackProblem ? e.message : `The model could not run here: ${e.message}`, true);
@@ -263,8 +280,8 @@ async function silent() {
   function loosened(b) { return b.since ? `, adrift since ${date(b.since, +b.since.slice(0, 4) === new Date().getUTCFullYear() ? {} : { year: "numeric" })}` : ""; }
 
   async function adrift(source, b, asked = true) {
-    const row = (await source.adrift(b.night))[b.i];
-    if (!asked && $("loose-list").firstChild.getAttribute("aria-pressed") !== "true") return;                             // the visitor was faster
+    const mine = ++turn, row = (await source.adrift(b.night))[b.i];
+    if (mine !== turn) return;
     const later = Object.values(row.later ?? {}).filter(Boolean), last = later.at(-1);
     say(`Buoy ${row.code}${b.name.startsWith("Adrift") ? "" : ` was anchored ${b.name}. It`} is ${number(b.far)} km from its anchor now${loosened(b)}. The map starts at its report of ${when(row.last)} and was drawn by ${source.name(row.file)} before anyone knew the rest. `
       + (last ? `${Math.round(last.after)} hours later the buoy was ${dist(last.miss)} km from the middle of the map, ${last.inside ? "inside" : "outside"} the 90% area.` : "Tomorrow the buoy itself will tell how good it is."));
@@ -286,7 +303,8 @@ async function silent() {
   }
 
   async function real(b) {
-    const row = (await b.source.silent(b.night))[b.i], back = row.heard, since = (Date.now() / 1000 - row.last) / 3600;
+    const mine = ++turn, row = (await b.source.silent(b.night))[b.i], back = row.heard, since = (Date.now() / 1000 - row.last) / 3600;
+    if (mine !== turn) return;
     say(`Buoy ${row.code} sent its last ping on ${when(row.last)} and then nothing for more than a day. The map is from ${b.source.name(row.file)}, ${b.source.index.replay ? "made later in our rehearsal, but only from what was known at that moment" : "drawn before anyone knew where it was"}. `
       + (back ? `It was heard again ${Math.round(back.after)} hours later, ${dist(back.miss)} km from the middle of the map of that hour, ${back.inside ? "inside" : "outside"} the 90% area.`
         : since > 72 ? "It has not been heard again." : "Where it is now, nobody knows yet."));
