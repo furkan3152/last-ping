@@ -25,7 +25,9 @@ from .config import CURRENT_LEADS, MIN_CASES
 
 UTC = dt.timezone.utc
 AGENT = {"User-Agent": "lastping"}
-OSMC = "https://osmc.noaa.gov/erddap/tabledap/OSMC_30day.csv"
+OSMC = "https://osmc.noaa.gov/erddap/tabledap/OSMC_30day.csv"                 # the last weeks: what every exam reads
+OSMC_YEARS = "https://osmc.noaa.gov/erddap/tabledap/OSMC_flattened.csv"       # the same rows, years back: for lessons and late checks
+SHORT_LIST = dt.timedelta(days=25)
 AOML = "https://cwcgom.aoml.noaa.gov/erddap/griddap/miamicurrents.nc"
 GFS = "https://noaa-gfs-bdp-pds.s3.amazonaws.com"
 HYCOM_RUN = "https://ncss.hycom.org/thredds/ncss/FMRC_ESPC-D-V02_{c}3z/runs/FMRC_ESPC-D-V02_{c}3z_RUN_{run}T12:00:00Z"
@@ -313,8 +315,8 @@ class Sources:
             raise SourceNotReady(f"not in the cache: {path.name}")
         start, end = _window(night)
         stamp = "%Y-%m-%dT%H:%M:%SZ"
-        url = (f"{OSMC}?platform_code,time,latitude,longitude&platform_type=~%22DRIFTING.*%22"
-               f"&time%3E{start:{stamp}}&time%3C={end:{stamp}}")
+        url = (f"{OSMC if self.clock() - midnight(night) < SHORT_LIST else OSMC_YEARS}?platform_code,time,latitude,longitude"
+               f"&platform_type=~%22DRIFTING.*%22&time%3E{start:{stamp}}&time%3C={end:{stamp}}")
         r = _read(lambda: parse_reports(_get(url, timeout=120), night))
         t0 = midnight(night).timestamp()
         fresh = len(set(r.code[(r.time >= t0 - 3600) & (r.time <= t0)]))

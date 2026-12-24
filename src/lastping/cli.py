@@ -344,9 +344,6 @@ def status(a):
 
 # --- for everyone who does not want to believe us -----------------------------------------------
 
-LISTED_DAYS = 23               # NOAA lists 30 days, and a track looks back over six of them
-
-
 def verify(a):
     from . import check
     from .record import open_record
@@ -374,9 +371,7 @@ def verify(a):
     with tempfile.TemporaryDirectory() as empty:                       # nothing of ours is in there
         for n in nights:
             print(n)
-            fresh = Sources(empty) if a.rebuild and (now.date() - n).days <= LISTED_DAYS else None
-            if a.rebuild and not fresh:
-                print("-     NOAA lists reports for 30 days. This night is older, so only the copies in the record are left to check")
+            fresh = Sources(empty) if a.rebuild else None
             bad += len(check.verify(record, n, sources, chain=chain, fresh=fresh, now=None if over else now, doubts=doubts))
     print("everything matches" if not bad else f"does not match in {bad} place{'s' * (bad > 1)}")
     for x in dict.fromkeys(doubts):

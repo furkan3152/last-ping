@@ -115,6 +115,16 @@ def test_the_first_reading_is_the_stored_one(tmp_path, monkeypatch):
     assert (first.lat == again.lat).all() and (first.lon == again.lon).all() and first.lat[-1] == 1.52618
 
 
+def test_old_nights_come_from_the_archive_of_years(tmp_path, monkeypatch):
+    """NOAA keeps a list of the last weeks, and an archive with the same rows that goes back for years. An exam only ever reads the first."""
+    asked = []
+    monkeypatch.setattr(sources, "_get", lambda url, **kw: asked.append(url) or CSV.encode())
+    for name, hours in ("exam", 30), ("lesson", 24 * 400):
+        assert len(Sources(tmp_path / name, clock=hours_later(hours)).reports(NIGHT).code) == 4
+    (exam, same), (lesson, question) = [url.split("?") for url in asked]
+    assert (exam, lesson) == (sources.OSMC, sources.OSMC_YEARS) and same == question
+
+
 class Broken(io.BytesIO):
     """The connection ends before all is there."""
 
