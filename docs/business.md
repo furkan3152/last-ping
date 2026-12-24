@@ -14,22 +14,23 @@ others are our own estimates and sums, or what we read from the chain on 24 Dece
 **Weather services: where should the ship steer?** At least seven US buoys tore off their anchors in 2025 and five more in 2026, says [the public
 list](https://www.ndbc.noaa.gov/data/stations/station_table.txt). In April 2010 NOAA put the damage of a vandalised one at [100,000
 dollars](https://vos.noaa.gov/MWL/apr_10/vandalism.shtml) on average. Where the list gives both dates, twelve times, it took from one day to more than two years
-to get the buoy back, typically seven weeks. On the day a ship leaves, what counts is where the buoy will be when it arrives. In [five such
-drifts](evidence.md#weather-buoys-that-tore-loose) our map was typically 28 km off after two days, the last known place 70 km, and the last speed, carried on by
-hand, 35 km. In two of the five this simple way was as good as our map or better. [Our page](https://furkan3152.github.io/last-ping/#silent) maps those that are
-adrift now, every night.
+to get the buoy back, typically seven weeks. In [five drifts of other weather buoys](evidence.md#weather-buoys-that-tore-loose) our map was typically 28 km off
+after two days, the last known place 70 km, and the last speed, carried on by hand, 35 km. In two of the five this simple way was as good as our map or better.
+[Our page](https://furkan3152.github.io/last-ping/#silent) maps those that are adrift now, every night.
 
 **Tuna fleets: which raft next?** Tuna gather under floating rafts with satellite buoys, and all of them move. [A
-study](https://doi.org/10.1016/j.engappai.2018.08.015) planned trips by computer, with the real tracks of 150 rafts. Even the simplest forecast, every raft goes
-on as it went, made the way shorter in all 15 cases, on average by 6 to 7%. The study reckons with 1,000 dollars per vessel and hour, so for three vessels and
-five days that is more than 20,000 dollars. A better forecast, its authors write, would need currents and winds. Our files use both, but they are not tested on
-rafts yet.
+study](https://doi.org/10.1016/j.engappai.2018.08.015) ([free manuscript](https://hdl.handle.net/11093/5824)) planned trips by computer, with the real tracks of
+150 rafts. Even the simplest forecast, every raft goes on as it went, made the way shorter in all 15 cases, on average by 6 to 7%. The study reckons with 1,000
+dollars per vessel and hour, so for three vessels and five days that is more than 20,000 dollars. For longer forecasts its authors want currents and winds, and
+our files use both. But they call a model made from standard drifting buoys "a futile exercise", because no two rafts drift alike. Our files have learned from
+such buoys only. They look at each object's own track, but whether that is enough for a raft is not tested yet.
 
-**And where is the silent one?** In 2025 the fleets of the eastern Pacific reported [8,136
-buoys](https://www.iattc.org/GetAttachment/32c3df36-e15e-4378-9ace-73f0e6f799e4/FAD-10-01_Floating-object-fishery-indicators-a-2025-report-EN.pdf) whose signal
-was lost, beside 7,456 on stolen rafts, 7,724 outside the area and 12,371 switched off for an unknown reason. A new one costs [800 to 1,000
-dollars](https://iotc.org/sites/default/files/documents/2026/05/IOTC-2026-WGFAD08-06-FAD_stranding.pdf). In the Indian Ocean a vessel has to ["attempt to locate
-and retrieve"](https://iotc.org/sites/default/files/documents/compliance/cmm/iotc_cmm_2402.pdf) a raft before it reports it lost.
+**And where is the silent one?** In 2025 the fleets of the eastern Pacific reported [8,136 lost
+signals](https://www.iattc.org/GetAttachment/32c3df36-e15e-4378-9ace-73f0e6f799e4/FAD-10-01_Floating-object-fishery-indicators-a-2025-report-EN.pdf) of raft
+buoys and 1,984 that came back. Beside them stand 7,456 reports of stolen rafts, 7,724 of rafts outside the area and 12,371 of buoys switched off for an unknown
+reason. A new buoy costs [800 to 1,000 dollars](https://iotc.org/sites/default/files/documents/2026/05/IOTC-2026-WGFAD08-06-FAD_stranding.pdf). In the Indian
+Ocean a vessel has to ["attempt to locate and retrieve"](https://iotc.org/sites/default/files/documents/compliance/cmm/iotc_cmm_2402.pdf) a raft before it
+reports it lost.
 
 **Robot teams** lost [ten gliders in 205 missions](https://nora.nerc.ac.uk/id/eprint/504497/) from 2008 to 2010. We have not tested gliders.
 
@@ -44,13 +45,16 @@ Ireland. Our map reaches three days and sends nobody out. It could have helped t
 | | Uses the object's own track | Says how sure it is | Shows how good it was |
 |---|---|---|---|
 | Last speed and heading, carried on by hand, as [field teams of NOAA](https://sael-swfsc.github.io/adrift-field-methods/content/Field-Tracking.html) do | yes | no | no |
-| The coastguards' [SAROPS](https://www.metsci.com/wp-content/uploads/2019/08/Search-and-Rescue-Optimal-Planning-System.pdf) and [Themis](https://www.gov.uk/algorithmic-transparency-records/maritime-and-coastguard-agency-themis), and the free [OpenDrift](https://opendrift.github.io/) | not by themselves, they start from the last place and the type of object | yes | in studies |
+| The coastguards' [SAROPS](https://www.metsci.com/wp-content/uploads/2019/08/Search-and-Rescue-Optimal-Planning-System.pdf) and [Themis](https://www.gov.uk/algorithmic-transparency-records/maritime-and-coastguard-agency-themis), and the free [OpenDrift](https://opendrift.github.io/) | not by themselves, they start from the last place and the type of object | yes | in studies, for Themis we found none |
 | Buoy makers, for example [Zunibal](https://zunibal.com/en/the-artificial-intelligence-solutions-that-will-revolutionize-the-fishing-sector/): "the trajectory of a buoy for the next seven days" | not said | not said | not said |
 | **Last Ping** | yes | yes | every night, in public, for every object |
 
 **The free standard on the same questions,** more than a thousand small drifting buoys a night: with its best settings OpenDrift was [15 km off after a day and
 left 673 km² to search](evidence.md#against-opendrift). Corrected by hand with the last day of the track, 9.5 km and 287 km². The best file that we give away: 6
 km and 115 km². We have not compared ourselves with SAROPS or Themis.
+
+**Next to other subnets.** Of the 138 that introduce themselves on the chain, one is about the weather: [Zeus](https://github.com/Orpheus-AI/Zeus) forecasts
+wind, temperature and sunlight on a fixed grid. None mentions the sea. Last Ping follows one object, and the object itself tells who was right.
 
 ## How big is it, honestly
 
@@ -59,11 +63,11 @@ Small. The sums are ours, the prices are ideas.
 | | If everybody paid | Our guess |
 |---|---|---|
 | **Live rafts:** 23,000 active buoys in [two](https://iotc.org/sites/default/files/documents/2025/06/IOTC-2025-WGFAD07-05_-_Data_overview_0.pdf) [oceans](https://www.iattc.org/GetAttachment/32c3df36-e15e-4378-9ace-73f0e6f799e4/FAD-10-01_Floating-object-fishery-indicators-a-2025-report-EN.pdf), 5 dollars a month each | 1.4 million dollars a year | one in ten: 140,000 |
-| **Silent rafts:** the 8,136 of 2025, 50 dollars a case | 400,000 dollars a year | one in twenty: 20,000 |
+| **Silent rafts:** the 8,136 lost signals of 2025, 50 dollars a case | 400,000 dollars a year | one in twenty: 20,000 |
 | **Weather buoys:** seven US cases in a year, 50 dollars each | 350 dollars a year | no business, so rather a price per agency and year, for example 5,000 dollars |
-| **Rescue:** the contracts above, and a [British call](https://ted.europa.eu/en/notice/-/detail/549450-2020) of 2020 that reckoned with 950,000 pounds for five years | the only money here that is proven | nothing before boats and people are tested |
+| **Rescue:** the contracts above, and a [British call](https://ted.europa.eu/en/notice/-/detail/549450-2020) of 2020 that reckoned with 950,000 pounds for five years | the contracts are the only money here that is proven | nothing before boats and people are tested |
 
-**It can live on little.** The server costs about a dollar a month, because questions and answers are free. Miners are paid only for progress.
+**It can live on little.** The server costs about a dollar a month, because questions and answers are free.
 
 **The same exam could ask a bigger question: a ship has switched off its transmitter. Where is it now?** Treat every ship as if it had just gone dark, and hours
 later the ships themselves answer. Fishing vessels hid [up to 6% of their activity](https://repository.library.noaa.gov/view/noaa/63172) in this way. In 2024 a
@@ -83,10 +87,10 @@ files know nothing about ships.
 For a vessel with 250 rafts the watch would cost 1,250 dollars a month, little more than one hour at sea in the study above.
 
 The file is open, so nobody has to pay for it. What we want to sell is that nobody has to run it at three in the morning, and a file that knows the customer's
-own kind of object. **That second part worked once and failed once.** A file that had also learned from 394 buoys of the examined kind needed [25% less
-sea](evidence.md#four-doubts). For heavy weather buoys there were only four old drifts to learn from, and the file got [better once and worse four
-times](evidence.md#weather-buoys-that-tore-loose), 20% more sea over all. How many tracks it takes in between, we do not know. So a weather service can get the
-watch, but not yet an exam of its own.
+own kind of object. **That second part worked once and failed once.** A file that had also learned from 913 more buoys, 394 of them surely of the examined kind,
+needed [25% less sea](evidence.md#four-doubts). For heavy weather buoys there were only four old drifts to learn from, and the file got [better once and worse
+four times](evidence.md#weather-buoys-that-tore-loose), 20% more sea over all. How many tracks it takes in between, we do not know. So a weather service can get
+the watch, but not yet an exam of its own.
 
 ## Channels
 
