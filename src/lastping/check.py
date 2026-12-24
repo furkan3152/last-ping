@@ -44,7 +44,7 @@ SAME_VOTE = 0.01                       # two honest validators have copies of th
 UNIT = 1 / 65535                       # the chain keeps weights as whole numbers of these, measured against the largest one
 DELETED = "HYCOM deletes its forecasts after some days, so for older nights the copies in the record have to be believed"
 HOLE = ". The copy of its list in this record had a hole that evening"
-UNREADABLE = LookupError, TypeError, ValueError, AttributeError, FileNotFoundError, EOFError, zipfile.BadZipFile, zlib.error
+UNREADABLE = LookupError, TypeError, ValueError, AttributeError, OverflowError, FileNotFoundError, EOFError, zipfile.BadZipFile, zlib.error
 
 
 def verify(record, night, sources=None, log=print, chain=None, fresh=None, now=None, doubts=None):

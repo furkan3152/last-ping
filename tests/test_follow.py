@@ -276,6 +276,16 @@ def test_verify_draws_no_map_of_a_thousand_ellipses(sea, monkeypatch):
         record.write(name, rows)
 
 
+def test_an_impossible_time_does_not_stop_the_check(sea):
+    """A stranger can write any number into its record."""
+    record, ocean = sea
+    one_pass(record, ocean, 0)
+    row, = record.read(f"nights/{FIRST}/adrift.json")
+    for last in (1e308, -1e20):
+        record.write(f"nights/{FIRST}/adrift.json", [{**row, "last": last}])
+        assert [x.split(" can be read")[0] for x in whole(record, log=quiet)] == ["what others can follow"]
+
+
 def test_verify_sees_when_these_files_say_something_else(sea):
     record, ocean = sea
     for day in (0, 1):
