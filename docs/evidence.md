@@ -1,6 +1,6 @@
 # Evidence
 
-Every number here comes from public data, and nearly every one from a script in this repository. Three small tests were done once by hand and have no script. They are marked. The last section says what we could not show.
+Every number here comes from public data, and nearly every one from a script in this repository. Six small tests were done once by hand and have no script. They are marked. The last section says what we could not show.
 
 | | |
 |---|---|
@@ -13,6 +13,7 @@ Every number here comes from public data, and nearly every one from a script in 
 | [Four validators, one copies, one lies](#four-validators-one-copies-one-lies) | the liar moves nothing, copying is free |
 | [Buoys that really went silent](#buoys-that-really-went-silent) | the service itself, not the exam |
 | [Weather buoys that tore loose](#weather-buoys-that-tore-loose) | objects of several tonnes that no file has ever seen |
+| [A glider that could not dive](#a-glider-that-could-not-dive) | an ocean robot, adrift for four months |
 | [Can a newcomer get in?](#can-a-newcomer-get-in) | what is enough, what is not, and where the next step can come from |
 | [A tracker that reports rarely](#a-tracker-that-reports-rarely) | every 3, 6, 12 or 24 hours instead of every hour |
 | [Four doubts](#four-doubts) | what a scientist would ask |
@@ -351,6 +352,33 @@ afterwards. That is one more reason to draw the maps now, every night, and to ke
 Five buoys are few. `tools/adrift.py` repeats the table. A trap for whoever tries it in another way: for tropical buoys, the archive's rows of exactly midnight often carry a place from later on that day. We leave
 them out. (The buoys of the nightly exam do not have this fault: their midnight rows fit as well as those of any other hour.)
 
+## A glider that could not dive
+
+On 16 January 2026 Redwing, an underwater glider of Rutgers University, surfaced and [was unable to dive again](https://goosocean.org/news/redwing-recovery-a-story-of-global-collaboration-and-coordination-in-ocean-observing).
+It drifted in the North Atlantic for four months, until a ship picked it up on 19 May. [Its positions](https://marine.rutgers.edu/cool/data/gliders/datasets/2025/redwing-20251011T1511/kmz/) are public.
+We wrote down the rules before we drew the first map: the same questions as for the weather buoys, none left out by hand. Our files had never seen a glider, nor a night between January and May.
+
+Typical miss:
+
+| After | Places | It stayed where it was | It kept its speed | Five networks | Inside its 90% area |
+|---|--:|--:|--:|--:|--:|
+| 24 hours | 198 | 17 km | 11 km | 7 km | 92% |
+| 48 hours | 155 | 33 km | 26 km | 16 km | 90% |
+| 72 hours | 61 | 76 km | 43 km | 27 km | 89% |
+
+- **Here our map was better than both simple guesses**, in each of the five months. After a day the lead over the last speed was small in March (8 km against 9) and large in April (7 against 14). `tools/adrift.py` prints
+  every month. For small buoys that report [every 12 hours](#a-tracker-that-reports-rarely), as it did, the typical miss is 7, 14 and 21 km.
+- Neighbouring questions look at the same days, so they prove less than their number. We drew whole weeks instead, 10,000 times (by hand): in nine of ten draws our miss after two days was 29 to 50% smaller than that of the
+  last speed.
+- After 72 hours there are few places, and none from March: there it called every 12.2 hours, and six of these are longer than the 73 hours that our rule allows. With half an hour more there are 150 places. Our map missed them
+  by 23 km, the last speed by 41 and the last place by 44 (by hand).
+- What the five networks know beyond our small starter network hardly helped here: that one missed by 8, 16 and 26 km, and its areas held too. Our strongest formula missed by 8, 18 and 30 km, and its areas were too small:
+  inside 81, 79 and 70%.
+- Five questions fell out, because the archive has no currents for two days in March. And of NOAA's satellite maps only the last version is kept, corrected in the days after. Without any satellite map we missed by 8, 16 and
+  29 km, with 90, 88 and 85% inside (by hand).
+
+This is one glider, one ocean, one winter and spring. A glider moves by diving, so this one could only drift. One that still moves is another case.
+
 ## Can a newcomer get in?
 
 The best file that we give away stands on the line unpaid. Whoever wants to be paid has to need 2% less sea than that file. Is there room, and for
@@ -475,6 +503,7 @@ pytest tests/test_lies.py tests/test_honest.py                                  
 python tools/luck.py --data ../record/training/2026-*.npz                         # luck, over an hour on four cores
 python tools/checks.py --data ../record/training/2026-*.npz --anchor ../record/training/anchor.csv     # the doubts, ten minutes
 python tools/adrift.py --files five-networks=src/lastping/files/five-networks.onnx     # buoys that tore loose, an hour, mostly downloads
+python tools/adrift.py --files five-networks=src/lastping/files/five-networks.onnx --only redwing-20251011T1511     # the glider, ten minutes, mostly downloads
 python tools/worth.py                                                             # what a step would be worth
 python tools/rehearsal.py --cache ../cache --out ../second --joins ../record/rehearsal      # a second validator with its own downloads, an hour
 lastping compare ../record/rehearsal ../second/record                                       # do the two pay the same?
@@ -488,8 +517,8 @@ pay of the other files is worked out over a few more nights.
 
 ## What we could not show
 
-- Nothing about boats, rafts or people, and little about heavy buoys: five cases, and in two of them a simple guess was as good or better.
-- Nothing about spring and summer. All nights that we used for lessons and exams lie between 1 October and 23 December.
+- Nothing about boats, rafts or people, and little about heavy buoys and robots: five buoys, and in two of them a simple guess was as good or better, and one glider.
+- Little about spring and summer. All nights that we used for lessons and exams lie between 1 October and 23 December. The glider drifted from January to May, and one of the weather buoys in July and August.
 - Little about closed seas. In the Mediterranean there are only about twenty buoys.
 - We chose our ideas while looking at some of the same nights. The real proof is the live exam, where files are locked before the
   night exists.

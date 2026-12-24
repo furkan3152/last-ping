@@ -145,8 +145,9 @@ On the testnet nobody earns money. What you get there is a public proof that any
   and a file has to pass five nights first. The nightly exam began on 23 December 2026.
 - No miner from outside yet, and one validator, ours. The record is made so that anybody can check it or run a second one.
 - No customer yet. [docs/business.md](docs/business.md) is a plan.
-- Tested on drifting buoys and on [five large weather buoys](docs/evidence.md#weather-buoys-that-tore-loose). Boats and people drift differently, and there is
-  no proof here that it works for them. This is a research tool, not a rescue order.
+- Tested on drifting buoys, on [five large weather buoys](docs/evidence.md#weather-buoys-that-tore-loose) and on [one underwater
+  glider](docs/evidence.md#a-glider-that-could-not-dive). Boats and people drift differently, and there is no proof here that it works for them. This is a
+  research tool, not a rescue order.
 
 ## Disclosure
 

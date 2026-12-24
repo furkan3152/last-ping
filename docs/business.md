@@ -32,7 +32,9 @@ reason. A new buoy costs [800 to 1,000 dollars](https://iotc.org/sites/default/f
 Ocean a vessel has to ["attempt to locate and retrieve"](https://iotc.org/sites/default/files/documents/compliance/cmm/iotc_cmm_2402.pdf) a raft before it
 reports it lost.
 
-**Robot teams** lost [ten gliders in 205 missions](https://nora.nerc.ac.uk/id/eprint/504497/) from 2008 to 2010. We have not tested gliders.
+**Robot teams** lost [ten gliders in 205 missions](https://nora.nerc.ac.uk/id/eprint/504497/) from 2008 to 2010. We have tested [one that could
+not dive any more and drifted for four months](evidence.md#a-glider-that-could-not-dive): two days ahead our map was typically 16 km off, the last known place
+33 km, and the last speed, carried on by hand, 26 km. One glider proves little.
 
 **What a map cannot do** is replace the ship. In November 2024 a storm tore a buoy of the British Met Office off its anchor. It was "too dangerous to hunt for
 the missing buoy as the storm conditions were unsafe", [it
