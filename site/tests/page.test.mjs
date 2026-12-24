@@ -482,6 +482,22 @@ test("no label of the guessing chart is cut or lies on another one", async () =>
   }
 });
 
+test("after its first finished night the live exam speaks of one night, and of a reward only once there is a subnet", async () => {
+  for (const netuid of [null, 417]) {
+    const { page, problems, close } = await open(true, page => page.route(/record\/index\.json/, async route => {
+      const response = await route.fetch(), json = await response.json();
+      const scores = { [json.nights[0].night]: Object.fromEntries(json.line.map(({ key }, i) => [key, [7.5, 100 + i, 500 + i, 1200 + i]])) };          // made up
+      await route.fulfill({ response, json: { ...json, netuid, scores } });
+    }));
+    const said = await page.locator("#lines > .line").innerText();
+    assert.match(said, /One night so far, \d+ \w+\./);
+    assert.equal(/The subnet itself is not open yet, .* nobody is paid\./.test(said), netuid === null, said);
+    assert.equal(/The miners' reward today/.test(said), netuid !== null, said);
+    assert.deepEqual(problems, []);
+    await close();
+  }
+});
+
 test("every circle of the champions has its whole label, on a small phone too", async () => {
   const { page, problems, close } = await open(true);
   for (const width of [320, 390, 640, 1440]) {

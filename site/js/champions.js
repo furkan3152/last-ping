@@ -9,6 +9,7 @@ const percent = (v, d = 1) => `${(100 * v).toFixed(d)}%`;
 const date = d => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
 const number = (name, text) => { const cell = node("td", { className: "n" }, text); cell.dataset.name = name; return cell; };     // on a phone the name stands before it
 const short = h => h.length > 14 ? `${h.slice(0, 5)}…${h.slice(-4)}` : h;
+const NO_SUBNET = "The subnet itself is not open yet, so the nightly exam runs without a chain and nobody is paid.";
 
 export function champions(box, live, rehearsal) {
   const done = s => s && Object.keys(s.index.scores).length > 0;
@@ -16,7 +17,7 @@ export function champions(box, live, rehearsal) {
   if (done(live)) parts.push(line(live));
   else if (live) {
     const first = live.index.nights[0]?.night;
-    parts.push(node("p", { className: "wide" }, `${live.index.netuid === null ? "The subnet itself is not open yet, so the nightly exam runs without a chain and nobody is paid. " : ""}The live record began on ${date(first)}. A night is finished when we know where its buoys were 72 hours later, so the first live scores come after three days.`));
+    parts.push(node("p", { className: "wide" }, `${live.index.netuid === null ? NO_SUBNET + " " : ""}The live record began on ${date(first)}. A night is finished when we know where its buoys were 72 hours later, so the first live scores come after three days.`));
   }
   if (done(rehearsal)) parts.push(done(live) ? node("details", {}, node("summary", {}, "Our rehearsal on past nights"), line(rehearsal)) : line(rehearsal));
   box.replaceChildren(...parts);
@@ -36,10 +37,11 @@ export function voters(box, live) {
 }
 
 function line(source) {
-  const x = source.index, nights = Object.keys(x.scores).sort(), box = node("div", { className: "line" });
+  const x = source.index, nights = Object.keys(x.scores).sort(), box = node("div", { className: "line" }), paid = x.replay || x.netuid !== null;
   const names = Object.fromEntries(x.line.map(e => [e.key, e.base || e.label.name ? source.name(e.key) : short(e.hotkey)]));
   box.append(node("h3", {}, x.replay ? `Rehearsal, ${date(x.nights[0].night)} to ${date(nights.at(-1))}` : x.netuid ? `Live on testnet, subnet ${x.netuid}` : "Live"));
   if (x.replay) box.append(node("p", { className: "wide" }, "Before going live we ran the same code over past nights. These files had learned only from nights before 22 November. Everything in this part is a replay: real buoys, real maps, no real chain."));
+  if (!paid) box.append(node("p", { className: "wide" }, NO_SUBNET));
   let h = 1;
   const figure = node("figure", { className: "sizes" }), pick = node("div", { className: "choice" });
   HOURS.forEach((v, j) => pick.append(node("button", { type: "button", textContent: `${v} h`, ariaPressed: String(j === h), onclick: e => {
@@ -47,7 +49,7 @@ function line(source) {
   } })));
   const draw = () => figure.replaceChildren(...sizes(x, nights, names, h), pick);
   draw();
-  box.append(figure, pay(x, names), table(x, names, nights));
+  box.append(figure, ...paid ? [pay(x, names)] : [], table(x, names, nights));
   return box;
 }
 
@@ -67,7 +69,7 @@ function sizes(x, nights, names, h) {
       el("path", { d: `M${cx} ${top}L${cx + R + 6} ${y}H${cx + R + 22}`, class: "leader" }),
       el("text", { x: from, y: y + 5, class: best ? "best" : "" }, said(r)));
   });
-  return [svg, node("figcaption", {}, `Typical area to search until the buoy is found, ${HOURS[h]} hours after its last ping, drawn to scale. Average of ${window.length} nights, ${date(window[0])} to ${date(window.at(-1))}. The exam below counts every buoy and all three maps together, so its percentages differ from what these circles show for the typical buoy. For comparison, Manhattan is 59 km².`)];
+  return [svg, node("figcaption", {}, `Typical area to search until the buoy is found, ${HOURS[h]} hours after its last ping, drawn to scale. ${window.length > 1 ? `Average of ${window.length} nights, ${date(window[0])} to ${date(window.at(-1))}` : `One night so far, ${date(window[0])}`}. The exam below counts every buoy and all three maps together, so its percentages differ from what these circles show for the typical buoy. For comparison, Manhattan is 59 km².`)];
 }
 
 function pay(x, names) {
