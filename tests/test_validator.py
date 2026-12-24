@@ -57,7 +57,7 @@ class Ocean:
 
 class FakeChain:
     def __init__(self, web):
-        self.now, self.sent, self.marks, self.web, self.clock = [], [], [], web, when(0, 6.5)
+        self.now, self.sent, self.at, self.marks, self.web, self.clock = [], [], [], [], web, when(0, 6.5)
         self.members = {"owner": 0, "alice": 3, "copycat": 4}
 
     def fetch(self, url):
@@ -77,6 +77,7 @@ class FakeChain:
 
     def set_weights(self, w):
         self.sent.append(w)
+        self.at.append(self.clock)
         return {"ok": True, "extrinsic": f"{len(self.sent)}-1", "hotkey": "owner"}
 
     def last_block_before(self, moment):
@@ -84,11 +85,12 @@ class FakeChain:
 
     def last_vote(self, hotkey, block=None):
         """Every vote is a block of its own here."""
-        return len(self.sent) if block is None else block, self.clock
+        block = len(self.sent) if block is None else block
+        return block, self.at[block - 1]
 
-    def vote(self, hotkey, block):
-        names = {uid: name for name, uid in self.members.items()}
-        return {names[u]: v for u, v in self.sent[block - 1].items()} if hotkey == "owner" else {}
+    def vote(self, hotkey, block=None):
+        block, names = len(self.sent) if block is None else block, {uid: name for name, uid in self.members.items()}
+        return {names[u]: v for u, v in self.sent[block - 1].items()} if hotkey == "owner" and block else {}
 
     down = False
 
@@ -247,6 +249,76 @@ def test_a_night_waits_until_its_locks_are_read(world):
     assert "alice-100" in record.night(FIRST)["answers"]
 
 
+def test_a_lock_between_midnight_and_the_payment_takes_nothing_back(world):
+    """The fifth night of a file is known at six in the morning. A lock of three o'clock is seen a day later. It must not push out what has been
+    paid meanwhile: its miner could sell the same step again and again, each time under another name."""
+    record, ocean, chain, good = world
+    chain.now, paid = [lock("alice", good, day, hour, 100 + k) for k, (day, hour) in enumerate([(-1, 20), (0, 12), (1, 12), (7, 3)])], []
+    for day in range(11):
+        for hour in 0.8, 6.8, 18.8:
+            line = run_once(when(day, hour), record, ocean, chain, quiet)
+            paid.append(line["shares"].get("alice-100", 0) > 0)
+    assert paid.index(True) == 3 * 7 + 1 and all(paid[paid.index(True):])
+    assert not any(verify(record, n, None, quiet, chain) for n in record.nights())
+
+
+def test_a_file_that_comes_late_changes_nothing_that_was_paid(world):
+    """While a night waits for a source, its miners can still bring their files. Their locks count all the same from the first midnight on."""
+    record, ocean, chain, good = world
+    chain.now = [lock("alice", good, day, 20, 100 + k, f"https://example.org/{k}") for k, day in enumerate([-1, 0, 1, 6])]
+    chain.web.update({f"https://example.org/{k}": good for k in range(3)})
+    real, late, seen = ocean.current, FIRST + dt.timedelta(days=7), set()
+    ocean.current = lambda night, *a, **k: (_ for _ in ()).throw(SourceNotReady("late")) if night == late and len(chain.web) < 6 else real(night)
+    for day, hour in [*[(d, 6.8) for d in range(8)], (7, 12.8), (7, 18.8)]:
+        if hour > 12:
+            chain.web["https://example.org/3"] = chain.web["https://example.org/more"] = good
+        seen.add(run_once(when(day, hour), record, ocean, chain, quiet)["verdicts"]["alice-100"]["status"])
+    assert record.entries()[-1]["status"] == "ok" and seen == {"waiting", "failed"}
+
+
+def test_a_night_is_marked_when_the_locks_of_its_last_midnight_are_read(world):
+    """Who is still in the race depends on them. Without them a file could be paid that three newer ones had pushed out."""
+    record, ocean, chain, good = world
+    chain.now = [lock("alice", good, day, 12, 100 + k) for k, day in enumerate([-1, 0, 1, 6])]
+    real, down = chain.locks, midnight(FIRST) + dt.timedelta(days=7)
+    chain.locks = lambda until, seen=(): (_ for _ in ()).throw(ConnectionError("no answer")) if until == down else real(until, seen)
+    for day in range(8):
+        line = run_once(when(day, 6.8), record, ocean, chain, quiet)
+    assert max(record.scores()) == FIRST + dt.timedelta(days=3) and line["shares"] == {}
+    chain.locks = real
+    line = run_once(when(7, 12.8), record, ocean, chain, quiet)
+    assert max(record.scores()) == FIRST + dt.timedelta(days=4) and line["verdicts"]["alice-100"]["status"] == "failed" and line["shares"] == {}
+
+
+def test_a_night_that_began_without_the_chain_is_asked_again_with_its_locks(world):
+    """On the day on which a subnet opens the job learns its number after it has asked. Somebody may have locked a file before."""
+    record, ocean, chain, good = world
+    chain.now = [lock("alice", good, -1, 20, 100)]
+    run_once(when(0, 6.5), record, ocean, None, quiet)
+    assert "alice-100" not in record.night(FIRST)["files"]
+    run_once(when(0, 12.5), record, ocean, chain, quiet)
+    note = record.night(FIRST)
+    assert "alice-100" in note["answers"] and note["on_chain"]["ok"] and chain.marks[0][1].endswith(seal("owner", note["fingerprint"]))
+    run_once(when(0, 18.5), record, ocean, chain, quiet)
+    assert record.night(FIRST) == note and verify(record, FIRST, None, quiet, chain) == []
+
+
+def test_whoever_can_still_get_in_by_a_late_night_is_asked(world):
+    """Three newer locks end the race of a file. But a night that waits for its truth may have brought it in before."""
+    record, ocean, chain, good = world
+    chain.now = [lock("alice", good, day, 12, 100 + k) for k, day in enumerate([-1, 0, 1, 7])]
+    real, ready = ocean.reports, []
+    ocean.reports = lambda night: (_ for _ in ()).throw(SourceNotReady("late")) if night == FIRST + dt.timedelta(days=7) and not ready else real(night)
+    ocean.track_reports = lambda night, days=6: Reports.join([real(night - dt.timedelta(days=k)) for k in range(days)])
+    for day in range(10):
+        line = run_once(when(day, 6.8), record, ocean, chain, quiet)
+    assert max(record.scores()) == FIRST + dt.timedelta(days=3) and line["verdicts"]["alice-100"]["status"] == "waiting"
+    assert all("alice-100" in record.night(n)["answers"] for n in record.nights())
+    ready.append(True)
+    line = run_once(when(9, 12.8), record, ocean, chain, quiet)
+    assert line["verdicts"]["alice-100"]["status"] == "champion"
+
+
 def test_one_slow_night_does_not_throw_a_file_out(world, monkeypatch):
     record, ocean, chain, good = world
     real = validator.predict
@@ -361,7 +433,7 @@ def test_a_late_source_leaves_nothing_half_done(world):
     ocean.late = ()
     run_once(when(0, 12.5), record, ocean, chain, quiet)
     assert record.night(FIRST)["cases"] == N
-    assert [e.key for e in in_order(record.on_the_line())] == ["starter", "plain", "strong"]
+    assert [e.key for e in in_order(record.locks())] == ["starter", "plain", "strong"]
 
 
 def test_running_twice_changes_nothing(world):
@@ -410,7 +482,8 @@ def test_a_night_without_a_fingerprint_in_time_does_not_count(world):
     assert verify(record, FIRST + dt.timedelta(days=2), None, quiet, chain) == []
     lost = FIRST + dt.timedelta(days=3)                                      # thrown away although it had been announced
     record.write(f"nights/{lost}/night.json", {**record.night(lost), "valid": False, "note": "it could not be asked in time"})
-    assert verify(record, lost, None, quiet, chain) == ["the chain holds no fingerprint of a night that does not count"]
+    (record.root / f"nights/{lost}/scores.json").unlink()
+    assert "the chain holds no fingerprint of a night that does not count" in verify(record, lost, None, quiet, chain)
 
 
 def test_a_file_that_never_arrives_is_void(world):

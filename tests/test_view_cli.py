@@ -119,6 +119,9 @@ def test_status_exam_and_verify(published, capsys):
     nights = lambda: [x for x in capsys.readouterr().out.splitlines() if x.startswith("20")]
     assert main(["verify", "all", *here]) == 0 and nights() == [str(FIRST + dt.timedelta(days=k)) for k in range(4)]
     assert main(["verify", "2", *here]) == 0 and nights() == [str(FIRST + dt.timedelta(days=k)) for k in (2, 3)]
+    record.write("index.json", {**index, "burned": 0.5})                       # no single night shows this
+    assert main(["verify", "1", *here]) == 1 and "WRONG the page shows these numbers" in capsys.readouterr().out
+    record.write("index.json", index)
 
 
 def test_a_check_with_new_downloads_leaves_the_record_as_it_was(published, tmp_path, monkeypatch):
@@ -164,8 +167,8 @@ def test_verify_says_when_a_file_is_not_there(published, capsys):
     body = path.read_bytes()
     path.unlink()
     capsys.readouterr()
-    assert main(["verify", str(FIRST), "--record", str(record.root)]) == 0
-    assert "plain: its file is not here" in capsys.readouterr().out
+    assert main(["verify", str(FIRST), "--record", str(record.root)]) == 1
+    assert "WRONG plain: its file is in the record" in capsys.readouterr().out                # nobody could run it again
     path.write_bytes(body)
 
 
@@ -466,7 +469,8 @@ def test_verify_names_the_nights_that_do_not_count(published, tmp_path, capsys):
     """And before there is a subnet, the daily check says that there is nothing on a chain to compare."""
     other = Record(shutil.copytree(published[0].root, tmp_path / "copy"))
     other.write(f"nights/{FIRST}/night.json", {"night": str(FIRST), "valid": False, "note": "it could not be asked in time"})
-    other.write("index.json", {**other.read("index.json"), "netuid": None})
+    (other.root / f"nights/{FIRST}/scores.json").unlink()
+    publish(other, Ocean(), None, None, now=when(3, 6.5))
     assert main(["verify", "all", "--chain", "--record", str(other.root)]) == 0
     said = capsys.readouterr().out
     assert "this night does not count: it could not be asked in time" in said and "not on a chain yet" in said

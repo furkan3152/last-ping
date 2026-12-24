@@ -1,273 +1,572 @@
-"""Anyone can check: recompute a night from the public record, compare it with NOAA's list and with the chain, or compare two validators."""
+"""Anyone can check: recompute a night from the public record, compare it with the public sources and with the chain, or compare two validators."""
 
 import datetime as dt
+import gzip
 import hashlib
 import pathlib
+import zipfile
+import zlib
 
 import numpy as np
 
-from .config import HORIZONS, LOCK_PREFIX, MAX_PACE, MIN_CASES, TRUTH_DELAY_H, YARDSTICK
-from . import validator
+from .config import BUILD_DELAY_H, CURRENT_LEADS, HORIZONS, KEEP_DAYS, LOCK_PREFIX, MAX_PACE, MIN_CASES, TRUTH_DELAY_H, YARDSTICK
+from . import validator, view
 from .geo import content_hash, offset_km
 from .line import KNOWN_AFTER, decide
-from .locks import parse, seal
+from .locks import BadLock, parse, seal
 from .package import build, pick, truth
 from .record import fingerprint
-from .runner import BadModel, TooSlow, pace, predict
+from .runner import BadModel, TooSlow, clean, pace, predict
 from .score import limited, loss
-from .sources import Sources, SourceNotReady, midnight
-from .validator import GONE, SLOW, TRIES, grade, needs_fingerprint, standing, to_weights, yardstick
+from .sources import Sources, SourceNotReady, copies, midnight
+from .validator import GONE, LATE, SLOW, TRIES, grade, needs_fingerprint, newest_night, patience, standing, to_weights, yardstick
 
 OVERDUE_DAYS = 2                       # a truth that comes later than this has to be explained
 ON_ITS_WAY = 3600                      # seconds until a record with a new payment is published
+LONGEST_PASS = 6 * 3600                # seconds from the start of a pass, which the record names, to its payment
 SAME_KM, CORRECTED = 1.0, 0.03         # two copies of the public list agree this well, but for the few places NOAA corrects later
 SAME_LEAD = 0.002                      # and those must not move any file against the others: a tenth of what it takes to get in
+SAME_MAP = 0.3                         # NOAA replaces a satellite map some days later. So far that changed up to a tenth of it, and the map of the next day differs by a third
+REPEATS = 100                          # so often the same weights may be sent again without a word in the record
+UNREADABLE = LookupError, TypeError, ValueError, AttributeError, FileNotFoundError, EOFError, zipfile.BadZipFile, zlib.error
+
+
+def verify(record, night, sources=None, log=print, chain=None, fresh=None, now=None, doubts=None):
+    """Recompute one night from the record. Returns the list of differences, empty if all is right."""
+    c = Check(record, sources, log, chain, fresh, now, doubts)
+    c.night(night)
+    return c.wrong
+
+
+def whole(record, chain=None, log=print, now=None, doubts=None):
+    """What no single night can show. Returns the list of differences."""
+    c = Check(record, None, log, chain, None, now, doubts)
+    c.whole()
+    return c.wrong
+
+
+class Check:
+    """One look at a record. `wrong` collects what does not match, `doubts` what only the validator can know.
+
+    `sources` builds the question and the truth again from the copies in the record and the public winds,
+    `fresh` compares those copies with what the public sources hold today, `chain` compares locks, fingerprints and weights with the chain,
+    `now` tells whether something is overdue."""
+
+    def __init__(self, record, sources=None, log=print, chain=None, fresh=None, now=None, doubts=None):
+        self.record, self.sources, self.chain, self.fresh, self.now = record, sources, chain, fresh, now
+        self.log = lambda text: log(text[:6] + clean(text[6:], 400))                    # the record may come from a stranger
+        self.wrong, self.doubts, self.lines = [], [] if doubts is None else doubts, {}
+        self.rows, self.finished = record.lines("payments.jsonl"), record.scores()
+        self.paid, self.entries = [r for r in self.rows if not r.get("rehearsal")], {e["key"]: e for e in record.entries()}
+        self.start = record.read("start.json") or {}
+        self.replay = bool(self.start.get("replay")) and chain is None and not self.paid
+        self.kept = getattr(sources, "kept", lambda name: True)                         # is there still a copy in the record?
+
+    def say(self, ok, what):
+        self.log(("ok    " if ok else "WRONG ") + what)
+        if not ok:
+            self.wrong.append(clean(what, 400))
+        return ok
+
+    def doubt(self, what, why=None):
+        """Said once at the end, and beside it here, perhaps with the reason of this night."""
+        self.log("-     " + (why or what))
+        if clean(what, 400) not in self.doubts:
+            self.doubts.append(clean(what, 400))
+
+    def careful(self, what, step):
+        """A record with a hole in it is wrong. It must not stop the check of everything else."""
+        try:
+            step()
+        except UNREADABLE as e:
+            self.say(False, f"{what} can be read ({type(e).__name__}: {e})")
+
+    def line(self, nights=None):
+        """The line after some of the nights, worked out once."""
+        key = None if nights is None else tuple(nights)
+        if key not in self.lines:
+            self.lines[key] = standing(self.record, nights)
+        return self.lines[key]
+
+    # --- the record as a whole ------------------------------------------------------------------
+
+    def whole(self):
+        """That no night, no name and no payment is missing, and that the page says the same as the record."""
+        self.careful("the record", self._whole)
+        self.careful("the page", self._page)
+
+    def _whole(self):
+        there, entries = [n for n in self.record.nights() if self.record.night(n)], self.record.entries()
+        locks = [e for e in entries if not e.get("base")]
+        self.say(not self.start.get("replay") or self.replay, "a record that pays is not a rehearsal")
+        self._no_night_is_missing(there)
+        self.say(all(e["key"] == f"{e['hotkey']}-{e['block']}" for e in locks) and len({e["key"] for e in entries}) == len(entries), "every lock has a name of its own")
+        asked = max((midnight(n).timestamp() for n in there if self.record.night(n)["valid"]), default=0)
+        for e in locks:
+            if e["status"] not in ("ok", "void") and e["locked_at"] < asked:
+                self.say(False, f"{e['key']}: its file has come, or the record says why not")
+        self.say(all(not r["nights"] or r["nights"][-1] in {str(n) for n in self.finished} for r in self.rows), "every payment belongs to a finished night")
+        if self.chain is not None:
+            self._before_the_first_payment()
+
+    def _no_night_is_missing(self, there):
+        """Whoever leaves a night away could choose who wins. Whoever asks nothing any more, and pays on, could pay the same files for ever."""
+        first, seen = dt.date.fromisoformat(self.start.get("first_night") or str(there[0])), self._last_pass()
+        last = max(there[-1], newest_night(seen)) if seen else there[-1]
+        gaps = [n for n in (first + dt.timedelta(days=k) for k in range((last - first).days + 1)) if n not in set(there)]
+        waiting = [n for n in gaps if (seen or self.now) and (seen or self.now) - midnight(n) <= patience(n, self.record)]
+        for n in waiting:
+            self.doubt(f"the night of {n} still waits for a source")
+        self.say(first == there[0] and gaps == waiting, f"every night since {first} is in the record")
+
+    def _last_pass(self):
+        """When this validator was last at work, as its newest payment shows, in the record or on the chain."""
+        times = [_time(r["at"]) for r in self.rows[-1:]]
+        if self.chain is not None and self.paid:
+            _, moment = self.chain.last_vote(self.paid[-1]["hotkey"])
+            times += [moment - dt.timedelta(seconds=LONGEST_PASS)] if moment else []
+        return max(times, default=None)
+
+    def _before_the_first_payment(self):
+        """Whoever leaves the beginning away could pay every step in full once more, and whoever leaves everything away could pay anybody."""
+        self.say(bool(self.paid), "the record holds the payments of a validator")
+        for me in dict.fromkeys(r["hotkey"] for r in self.paid):
+            mine = [r for r in self.paid if r["hotkey"] == me]
+            k = next((k for k, r in enumerate(mine) if r.get("ok")), len(mine))
+            until = _block(mine[k]) - 1 if k < len(mine) else None
+            self.say(not self._others(me, 0, until, mine[:k]), f"the chain holds no weights before the first payment of {me} in this record")
+            newest = me == self.paid[-1]["hotkey"]
+            self.log(f"-     this is the record of the validator {me} from {mine[0]['at']} " + ("on" if newest else f"to {mine[-1]['at']}, not of what it did later"))
+
+    def _others(self, me, after, until, rows):
+        """(block, time) of the newest weights that a validator sent between two blocks and that are not those of these `rows`. None if there are none.
+
+        The answer of the chain can get lost, or a whole pass before it was published, and the weights stand there all the same. So sending the same
+        ones once more is nothing to hide."""
+        told = [{r["to"].get(uid, ""): w for uid, w in r["weights"].items()} for r in rows]
+        for again in range(REPEATS):
+            block, moment = self.chain.last_vote(me, until) if until is None or until > after else (0, None)
+            held = self.chain.vote(me, block) if block > after else {}
+            if not held:
+                return None
+            if not any(_same(w, held, 1e-3) for w in told):
+                break
+            until = block - 1
+        return block, moment
+
+    def _page(self):
+        """The numbers of the page follow from the record."""
+        page = self.record.read("index.json")
+        if not page:
+            return self.log("-     this record has no page yet")
+        ours = view.board(self.record)
+        page["nights"] = [{k: v for k, v in row.items() if k not in ("known", "shown", "world")} for row in page.get("nights", [])]
+        other = [k for k in ours if not _alike(ours[k], page.get(k))]
+        if not self.say(not other, "the page shows these numbers"):
+            self.log(f"      it was made at {page.get('updated_at')} and says something else about: {', '.join(other)}")
+
+    # --- one night ----------------------------------------------------------------------------
+
+    def night(self, night):
+        """Recompute one night: the question, who was asked, all answers, the places, the scores and the payments that followed."""
+        note = self.record.night(night)
+        if note:
+            self.careful("this night", lambda: self._night(night, note))
+        else:
+            self.log("-     this night has not been asked yet")
+
+    def _night(self, night, note):
+        first = night == self.record.nights()[0]
+        if self.chain is not None:
+            self._locks(night, first)
+        if not note["valid"]:
+            self._lost(night, note)
+            return self._payments(night, first)
+        p, scores = self.record.package(night), self.record.read(f"nights/{night}/scores.json")
+        self._question(night, note, p, scores)
+        self._asked(night, note)
+        self._answers(night, note, p)
+        self._announced(night, note)
+        self._payments(night, first)
+        self._truth(night, note, p, scores)
+        self._night_on_the_page(night, note, p)
+
+    def _lost(self, night, note):
+        """A night that does not count. Whoever could strike out the nights that he does not like could choose who wins."""
+        why = note.get("note") or "no reason is given"
+        self.log(f"-     this night does not count: {why}")
+        self.say(night not in self.finished, "a night that does not count has no scores")
+        p = self.record.package(night) if note.get("package") else None
+        xy = self.record.truth(night) if p is not None else None
+        few = p is not None and (len(p) < MIN_CASES or xy is not None and (np.isfinite(xy[..., 0]).sum(0) < MIN_CASES).any())
+        if few and self._question(night, note, p, None):                    # its own numbers say it, and they are those of the public list
+            return
+        if self.chain is not None and not few and why != LATE and needs_fingerprint(night, self.record):
+            self.say(not any(words for _, words in self._marks(night)[:1]), "the chain holds no fingerprint of a night that does not count")
+        self.doubt(f"{night} does not count: {why}")
+
+    def _question(self, night, note, p, scores):
+        """The question is made of the copies in the record, and those are what the public sources hold. True if the buoys could be compared."""
+        self.say(p.sha256() == note["package"], "the package is the one that was announced")
+        moment = _time(note["built_at"]) - midnight(night)
+        self.say(dt.timedelta(hours=BUILD_DELAY_H) <= moment <= patience(night, self.record), "the question was frozen in time")
+        if self.sources is not None:
+            self._copies(night)
+            try:
+                self._rebuilt(night, note, p)
+            except SourceNotReady as e:
+                self.log(f"-     the question of this night cannot be built again now: {e}")
+        if self.fresh is not None:
+            try:
+                self._listed(night, p, scores)
+                return True
+            except SourceNotReady as e:
+                self.log(f"-     the reports of this night cannot be compared with the public list now: {e}")
+        return False
+
+    def _copies(self, night):
+        """The copies of the public data are there as long as they have to be, and the maps among them are what their owners publish today.
+        The winds are never taken from the record."""
+        if self.now is not None and not self.replay:
+            oldest = f"{self.now - dt.timedelta(days=KEEP_DAYS):%Y%m%d}"
+            known = [f"reports/{night + dt.timedelta(hours=h)}.csv.gz" for h in HORIZONS if self.record.has(f"nights/{night}/truth-{h}.npz")]
+            gone = [n for n in copies(night) + known if n.split("/")[1].replace("-", "")[:8] >= oldest and not self.kept(n)]
+            if not self.say(not gone, "the record holds copies of the reports and maps of this night"):
+                self.log(f"      not of {', '.join(gone)}")
+        if self.fresh is not None:
+            self._maps(night, night - dt.timedelta(days=2))
+
+    def _rebuilt(self, night, note, p):
+        """What has left the record is downloaded again, and by then NOAA has corrected some places and the satellite map. All the rest has to be the same."""
+        what, day = "the package follows from the buoy reports and the public maps", night - dt.timedelta(days=2)
+        q = build(night, self.sources, archive=self.replay)
+        if q.sha256() == note["package"]:
+            return self.say(True, what)
+        reports = all(self.kept(n) for n in copies(night) if n.startswith("reports/"))
+        i, j = _as_then(p, q)
+        other = [k for k in p.inputs if not np.array_equal(p.inputs[k][i], q.inputs[k][j])]
+        replaced = other == ["satellite"] and not self.kept(f"satellite/{day:%Y%m%d}.npz") and _apart(q.inputs["satellite"][j], p.inputs["satellite"][i]) < SAME_MAP
+        if replaced:
+            self.doubt(f"NOAA has replaced the satellite map of {day}, and the record no longer holds a copy of the old one")
+        self.say((replaced or not other) and (not reports or len(i) == len(p) == len(q)), what)
+        if not reports:
+            self.log(f"      its reports have left the record. NOAA lists {len(i)} of {len(p)} buoys exactly as it did then, and those were compared")
+
+    def _maps(self, night, day):
+        same = []
+        for h in CURRENT_LEADS:
+            if not self.kept(f"current/{day:%Y%m%d}12_{36 + h:03d}.npz"):
+                continue
+            try:
+                same.append(np.array_equal(self.fresh.current(night, h).values, self.sources.current(night, h).values, equal_nan=True))
+            except SourceNotReady as e:
+                self.doubt("HYCOM deletes its forecasts after some days, so for older nights the copies in the record have to be believed",
+                           f"the ocean currents {h:+d} hours from this midnight cannot be compared now: {e}")
+        if same:
+            self.say(all(same), "the ocean currents are the ones HYCOM publishes")
+        if not self.kept(f"satellite/{day:%Y%m%d}.npz"):
+            return
+        try:
+            gap = _apart(self.fresh.satellite(night).values, self.sources.satellite(night).values)
+        except SourceNotReady as e:
+            return self.log(f"-     the satellite map cannot be compared now: {e}")
+        if self.say(gap < SAME_MAP, "the satellite map is the one NOAA publishes") and gap:
+            self.doubt("NOAA replaces its satellite maps after some days, so for older nights the copies in the record have to be believed",
+                       f"NOAA has replaced this satellite map since. The new one differs by {gap:.1%}")
+
+    def _listed(self, night, p, scores):
+        """The buoys of the record against the public list as it is today, so that nobody has to trust our copy of it."""
+        def judge(what, tail, km, codes, more):
+            same = km < SAME_KM
+            self.say(same.mean() >= 1 - CORRECTED and more <= CORRECTED * len(km), f"{what} are the ones NOAA lists")
+            others = ", ".join(f"{c} ({'gone' if np.isnan(d) else f'{d:.0f} km'})" for c, d in list(zip(codes[~same], km[~same]))[:9])
+            self.log(f"      {same.sum()} of {len(km)} {tail}" + (f", not {others}" if others else "") + (f". {more} more are on its list" if more else ""))
+
+        now = pick(self.fresh.track_reports(night), midnight(night).timestamp())
+        at, km = {c: j for j, c in enumerate(now.code)}, np.full(len(p), np.nan)
+        for i, c in enumerate(p.code):
+            if c in at:
+                j = at[c]
+                both = (p.inputs["track_ok"][i] > 0) & now.ok[j]
+                km[i] = max(np.hypot(*offset_km(p.lat[i], p.lon[i], now.lat[j], now.lon[j])),
+                            np.hypot(*(p.inputs["track"][i] - now.track[j])[both].T).mean())
+        judge("the last pings and tracks", "buoys were on this way", km, p.code, len(at.keys() - set(p.code)))
+        today = []
+        for h in HORIZONS:
+            name = f"nights/{night}/truth-{h}.npz"
+            if self.record.has(name):
+                xy = self.record.arrays(name)["xy"]
+                again, _ = truth(p, h, self.fresh.reports(night + dt.timedelta(hours=h)))
+                known = np.isfinite(xy[:, 0])
+                judge(f"the places after {h} hours", f"places after {h} hours", np.hypot(*(again - xy)[known].T), p.code[known],
+                      int((np.isfinite(again[:, 0]) & ~known).sum()))
+                today.append(again)
+        if scores and len(today) == len(HORIZONS):
+            xy, maps = np.stack(today, 1), {k: self.record.maps(night, k) for k in scores}
+            ours = loss(maps[YARDSTICK], xy)
+            lead = {k: float(np.nanmean(limited(loss(m, xy), ours)) - np.nanmean(ours)) for k, m in maps.items()}
+            self.say(_same(lead, {k: v["score"] - scores[YARDSTICK]["score"] for k, v in scores.items()}, SAME_LEAD), "the scores that NOAA's places give today")
+
+    def _locks(self, night, first):
+        """Every lock that stood on the chain when the night began is in the record, with its own text and time, and no other one."""
+        start = midnight(night).timestamp()
+        ours = {(e["hotkey"], e["block"]): e for e in self.entries.values() if not e.get("base")}
+        before = {k for k, e in ours.items() if e["locked_at"] < start - 86400 and not first}            # looked at with the night before
+        there = {(x["hotkey"], x["block"]): x for x in self.chain.locks(midnight(night), before)}
+        for (hotkey, block), x in there.items():
+            e = ours.get((hotkey, block))
+            if self.say(e is not None, f"the lock of {hotkey[:8]} in block {block} is in the record"):
+                self.say(all(e[k] == x[k] for k in ("text", "locked_at", "index")), f"the lock of {hotkey[:8]} in block {block} is in the record as it is on the chain")
+                if e["status"] == "void":
+                    self.doubt(f"{e['key']}: void, because {e['note']}")
+        for k, e in ours.items():
+            if e["locked_at"] < start and k not in there and k not in before:
+                self.say(False, f"{e['key']} stood on the chain at midnight")
+
+    def _asked(self, night, note):
+        """Everybody whose lock was there in time was asked. Or the record gives a reason that others can look at."""
+        start, moment, early = midnight(night).timestamp(), _time(note["built_at"]), not needs_fingerprint(night, self.record)
+        known = {n: s for n, s in self.finished.items() if n < night and midnight(n).timestamp() + KNOWN_AFTER <= moment.timestamp()}
+        verdicts = decide(self.record.locks(start), known, sorted(known))
+        for key, v in verdicts.items():
+            if v.status != "failed" and key not in note["files"] and key not in note["broken"]:
+                if early and v.status == "waiting":                         # the job may have learned the number of its subnet too late
+                    self.doubt(f"{key} was not asked on {night}, before this record paid anybody")
+                else:
+                    self.say(False, f"{key}: it was in the race, so it was asked")
+        for key in sorted(note["broken"].keys() - note["files"].keys()):
+            if self.chain is None:
+                self.doubt(f"{key}: {GONE}")
+            else:
+                members = self.chain.uids(self.chain.last_block_before(moment))
+                self.say(key in verdicts and verdicts[key].status == "waiting" and self.entries[key]["hotkey"] not in members, f"{key}: {GONE}")
+
+    def _answers(self, night, note, p):
+        """Every file is the one it has to be, and gives these answers. Or it breaks the rule that the record names."""
+        if not self.replay:                                                 # the files of a rehearsal have learned less
+            ours = {k: hashlib.sha256((validator.BASE_FILES / f"{k}.onnx").read_bytes()).hexdigest() for k in validator.BASES}
+            self.say({k: e["sha256"] for k, e in self.entries.items() if e.get("base")} == ours, "our own files are the published ones")
+        self.say(note["answers"].keys() <= note["files"].keys(), "only files that were asked have answered")
+        for key, sha in note["files"].items():
+            e, told, old = self.entries.get(key), note["broken"].get(key), self.record.maps(night, key)
+            if e and e.get("base"):
+                self.say(e["sha256"] == sha, f"{key}: the file is the one of every night")
+            else:
+                self.say(bool(e) and _sealed(e) == seal(e["hotkey"], sha), f"{key}: the file is the one in its lock")
+            self.say((key in note["answers"]) != (key in note["broken"]), f"{key}: it gave answers or broke a rule, and not both")
+            if not told:
+                self.say(old is not None and content_hash({"maps": old}) == note["answers"].get(key), f"{key}: answers are the announced ones")
+            if not self.record.has(f"files/{sha}.onnx"):
+                self._missing(key, sha)
+                continue
+            path = self.record.file(sha)
+            if not self.say(hashlib.sha256(path.read_bytes()).hexdigest() == sha, f"{key}: file"):
+                continue
+            try:
+                if told == SLOW and self.record.has(f"files/{note['files'][YARDSTICK]}.onnx"):
+                    times = min(pace(path, self.record.file(note["files"][YARDSTICK]), p.inputs)[0] for _ in range(TRIES))
+                    self.log(f"      {key} takes {times:.1f} times as long as {YARDSTICK} here, {MAX_PACE:g} times are allowed")
+                    self.say(times > MAX_PACE / 2, f"{key}: too slow, as the validator says")
+                    continue
+                run = predict(path, p.inputs)                              # with patience: this machine may be a slower one
+            except TooSlow:
+                self.say(told is not None, f"{key}: too slow")
+            except BadModel as why:
+                self.say(told is not None, f"{key}: breaks a rule ({why})")
+            else:
+                if told and not run.memory_mb and told.startswith(("needs more memory", "crashed")):
+                    self.doubt(f"{key}: {told}. This computer cannot measure that")
+                elif told:
+                    self.say(False, f"{key}: the validator says it gave no valid answer, here it gives one")
+                elif old is not None:                                       # what the record leaves away has to be empty
+                    mine, rest = np.split(run.maps, [old.shape[2]], 2)
+                    if not self.say(np.allclose(mine, old, atol=1e-2, rtol=1e-3) and not rest[..., 0].any(), f"{key}: answers"):
+                        self.log(f"      here they are up to {np.abs(mine[..., 1:5] - old[..., 1:5]).max():.1f} km away from the record")
+
+    def _missing(self, key, sha):
+        """A validator that strikes out a good file, or invents its answers, would like nobody to try that file."""
+        if self.replay:
+            self.doubt(f"{key}: its file is not in the record, so its answers cannot be run again")
+        elif self.now and sha in self.record.leaving(self.now, self.line()["verdicts"]):
+            self.doubt(f"{key}: its file has left the folder, only the history of the record holds it")
+        else:
+            self.say(False, f"{key}: its file is in the record")
+
+    def _marks(self, night):
+        """[(hotkey, seal), ...]: what the validators of this record had written to the chain about a night before anybody knew the truth, the newest first.
+
+        A second validator goes on from a copy of the public record. So the older nights in it belong to another hotkey, and the day of its start to both."""
+        start, known, text = midnight(night), midnight(night) + dt.timedelta(hours=HORIZONS[0]), f"{LOCK_PREFIX}:{night}:"
+        rows = [r for r in reversed(self.paid) if r.get("hotkey") and _time(r["at"]) < known]
+        words = {me: self.chain.fingerprint(me, known) or "" for me in dict.fromkeys(r["hotkey"] for k, r in enumerate(rows) if not k or _time(r["at"]) >= start)}
+        return [(me, said[len(text):] if said.startswith(text) else None) for me, said in words.items()]
+
+    def _announced(self, night, note):
+        self.say(fingerprint(note["package"], note["answers"]) == note["fingerprint"], "the fingerprint")
+        if self.chain is None:
+            return
+        if needs_fingerprint(night, self.record):
+            self.say(any(words == seal(me, note["fingerprint"]) for me, words in self._marks(night)), "the fingerprint was on the chain before anybody knew the truth")
+        else:
+            self.log("-     no fingerprint of this night was needed on the chain: it began before this record paid anybody")
+
+    def _payments(self, night, first):
+        """Those that followed the result of this night. The ones before any result go with the first night."""
+        for i, row in enumerate(self.rows):
+            if row["nights"][-1] == str(night) if row["nights"] else first:
+                self._payment(i, row)
+
+    def _payment(self, i, row):
+        """The shares follow from the scores, the weights from the shares, and the chain held these weights until the next payment."""
+        finished, nights, what = sorted(self.finished), [dt.date.fromisoformat(n) for n in row["nights"]], row["at"]
+        sent = row.get("ok") and not row.get("rehearsal")
+        complete = self.say(nights == [n for n in finished if nights and n <= nights[-1]], f"the payment at {what} counts every finished night")
+        due = _time(what) - dt.timedelta(seconds=KNOWN_AFTER, days=OVERDUE_DAYS)
+        for n in finished if complete else ():
+            if midnight(n) < due and n not in nights:
+                self.doubt(f"the places of {n} were known more than {OVERDUE_DAYS} days late, so some payments do not count this night", f"the payment at {what} does not count {n}")
+        shares, hotkeys = self.line(nights)["shares"], {e.key: e.hotkey for e in self.record.locks()}
+        self.say(set(shares) == set(row["shares"]) and _same(shares, row["shares"]), f"{'the payment sent' if sent else 'the shares worked out'} at {what}")
+        weights, lost = to_weights(shares, hotkeys, {hotkey: int(uid) for uid, hotkey in row["to"].items()}, row["owner"])
+        self.say(_same(weights, {int(uid): w for uid, w in row["weights"].items()}), f"the weights of the payment at {what}")
+        if lost:
+            self.log(f"-     nothing was paid for {', '.join(lost)}: the record says that its miner had left the subnet")
+        if self.chain is None:
+            return
+        self.say(not row.get("rehearsal"), f"the payment at {what} was sent to the chain")
+        if not sent:
+            return
+        block, me = _block(row), row["hotkey"]
+        last, moment = self.chain.last_vote(me, block)
+        self.say(last == block and -3600 < (moment - _time(what)).total_seconds() < LONGEST_PASS, f"the payment at {what} was sent at that time")
+        uids = self.chain.uids(block)
+        names, (weights, _) = {uid: hotkey for hotkey, uid in uids.items()}, to_weights(shares, hotkeys, uids, self.chain.owner_uid(block))
+        self.say(_same({names[uid]: w for uid, w in weights.items()}, self.chain.vote(me, block), 1e-3), f"the chain holds these weights since {what}")
+        after = [r for r in self.rows[i + 1:] if r.get("hotkey") == me]
+        k = next((k for k, r in enumerate(after) if r.get("ok")), len(after))
+        if k == len(after) and self.rows[-1].get("hotkey") != me:
+            return self.log(f"-     from here on this record belongs to another validator, {self.rows[-1].get('hotkey')}")
+        until = _block(after[k]) - 1 if k < len(after) else None
+        other = self._others(me, block, until, [row, *after[:k + 1]])
+        if other and until is None and ((self.now or dt.datetime.now(dt.timezone.utc)) - other[1]).total_seconds() < ON_ITS_WAY:
+            self.log("-     new weights were sent a moment ago, the record with them is on its way")
+        else:
+            self.say(not other, f"no other weights were sent after the payment at {what}")
+
+    def _truth(self, night, note, p, scores):
+        """Where the buoys really were, and the score of every answer."""
+        xy = self.record.truth(night)
+        if xy is None or not scores:
+            self.log("      the truth of this night is not complete yet")
+            if self.now is not None and not self.replay:                    # a rehearsal has ended, its last truths do not come
+                self._overdue(night)
+            return
+        if self.sources is not None:
+            for i, h in enumerate(HORIZONS):
+                if not self.kept(f"reports/{night + dt.timedelta(hours=h)}.csv.gz"):
+                    self.log(f"-     the reports of the places after {h} hours have left the record, so only NOAA's list of today can be compared")
+                    continue
+                try:
+                    again, _ = truth(p, h, self.sources.reports(night + dt.timedelta(hours=h)))
+                    self.say(np.array_equal(again, xy[:, i], equal_nan=True), f"the places after {h} hours")
+                except SourceNotReady as e:
+                    self.log(f"-     the places after {h} hours cannot be built again now: {e}")
+        ours = yardstick(self.record, night, xy)
+        self.say(set(scores) == set(note["answers"]), "scores for the files that answered, and for no others")
+        for key in note["answers"]:
+            self.say(key in scores and _equal(grade(self.record.maps(night, key), xy, ours), scores[key]), f"{key}: score")
+
+    def _overdue(self, night):
+        """Whoever does not like a night could leave it open for ever."""
+        late = self.now >= midnight(night) + dt.timedelta(hours=HORIZONS[-1] + TRUTH_DELAY_H, days=OVERDUE_DAYS)
+        if late and self.fresh is not None:
+            try:
+                for h in HORIZONS:
+                    self.fresh.reports(night + dt.timedelta(hours=h))
+            except SourceNotReady as e:
+                return self.doubt(f"the truth of {night} is overdue, but the public list does not have it either: {e}")
+        self.say(not late, "the truth of this night is not overdue")
+        if late and self.fresh is None:
+            self.log("      with --rebuild you see whether the public list is the reason")
+
+    def _night_on_the_page(self, night, note, p):
+        """What the page draws of a night: places, tracks, and the maps of one file."""
+        if not self.record.has(f"nights/{night}/view.json"):
+            return
+        seen, loose = self.record.read(f"nights/{night}/view.json"), {"area90": 1.0, "swept": 0.11, "wind": 0.11, "maps": 0.011}         # it holds rounded numbers
+        ok = seen.get("shown") in note["answers"] and len(seen.get("truth", ())) == len(HORIZONS)
+        if ok:
+            ours = view.picture(self.record, night, seen["shown"], [h for h, t in zip(HORIZONS, seen["truth"]) if t is not None])
+            ok = ours.keys() == seen.keys() and all(_alike(v, seen[k], loose.get(k, 1e-4), 2e-3 * (k in loose)) for k, v in ours.items())
+        name = f"nights/{night}/tracks.bin"
+        self.say(ok and self.record.has(name) and gzip.decompress(self.record.body(name)) == view.tracks(p), "the page shows this night as it was")
+
+
+def borrowed(record, folder, fresh=None):
+    """The copies in the record, and the public sources for what has left it. All of it goes into `folder`: a check changes nothing that it checks.
+
+    NOAA keeps its winds, so a copy of those is never used. What `fresh` has just downloaded is not downloaded twice."""
+    folder = pathlib.Path(folder)
+
+    def have(name):
+        copy, theirs = folder / name, fresh and fresh.cache / name
+        if not copy.exists() and not name.startswith("wind/"):
+            body = record.body("raw/" + name) if record.has("raw/" + name) else theirs.read_bytes() if theirs and theirs.exists() else None
+            if body:
+                copy.parent.mkdir(parents=True, exist_ok=True)
+                copy.write_bytes(body)
+        return copy.exists()
+
+    sources = Sources(folder, have=have)
+    sources.kept = lambda name: record.has("raw/" + name)
+    return sources
+
+
+def _as_then(p, q):
+    """The places of those buoys in two packages that have the same way in both, hour by hour."""
+    at = {c: j for j, c in enumerate(q.code)}
+    i, j = np.array([(i, at[c]) for i, c in enumerate(p.code) if c in at], int).reshape(-1, 2).T
+    same = (p.start[i] == q.start[j]) & (p.lat[i] == q.lat[j]) & (p.lon[i] == q.lon[j])
+    for k in "track", "track_ok":
+        same &= (p.inputs[k][i] == q.inputs[k][j]).reshape(len(i), -1).all(1)
+    return i[same], j[same]
+
+
+def _time(text):
+    return dt.datetime.fromisoformat(text)
+
+
+def _block(row):
+    return int(row["extrinsic"].split("-")[0])
+
+
+def _sealed(entry):
+    try:
+        return parse(entry["text"]).seal
+    except BadLock:
+        return None
+
+
+def _apart(a, b):
+    """How much two maps differ, as a part of how strong they are."""
+    if a.shape != b.shape or not np.array_equal(np.isfinite(a), np.isfinite(b)):
+        return 1.0
+    return float(np.sqrt(np.nanmean((a.astype(float) - b) ** 2) / max(np.nanmean(a.astype(float) ** 2), 1e-12)))
 
 
 def _same(a, b, by=1e-4):
     return all(abs(a.get(k, 0) - b.get(k, 0)) < by for k in {*a, *b})
 
 
-def _listed(record, night, p, fresh, scores, say, log):
-    """The buoys of the record against the public list as it is today, so that nobody has to trust our copy of it."""
-    def judge(what, tail, km, codes, more):
-        same = km < SAME_KM
-        say(same.mean() >= 1 - CORRECTED and more <= CORRECTED * len(km), f"{what} are the ones NOAA lists")
-        others = ", ".join(f"{c} ({'gone' if np.isnan(d) else f'{d:.0f} km'})" for c, d in list(zip(codes[~same], km[~same]))[:9])
-        log(f"      {same.sum()} of {len(km)} {tail}" + (f", not {others}" if others else "") + (f". {more} more are on its list" if more else ""))
-
-    now = pick(fresh.track_reports(night), midnight(night).timestamp())
-    at, km = {c: j for j, c in enumerate(now.code)}, np.full(len(p), np.nan)
-    for i, c in enumerate(p.code):
-        if c in at:
-            j = at[c]
-            both = (p.inputs["track_ok"][i] > 0) & now.ok[j]
-            km[i] = max(np.hypot(*offset_km(p.lat[i], p.lon[i], now.lat[j], now.lon[j])),
-                        np.hypot(*(p.inputs["track"][i] - now.track[j])[both].T).mean())
-    judge("the last pings and tracks", "buoys were on this way", km, p.code, len(at.keys() - set(p.code)))
-    today = []
-    for h in HORIZONS:
-        name = f"nights/{night}/truth-{h}.npz"
-        if record.has(name):
-            xy = record.arrays(name)["xy"]
-            again, _ = truth(p, h, fresh.reports(night + dt.timedelta(hours=h)))
-            known = np.isfinite(xy[:, 0])
-            judge(f"the places after {h} hours", f"places after {h} hours", np.hypot(*(again - xy)[known].T), p.code[known],
-                  int((np.isfinite(again[:, 0]) & ~known).sum()))
-            today.append(again)
-    if scores and len(today) == len(HORIZONS):
-        xy, maps = np.stack(today, 1), {k: record.maps(night, k) for k in scores}
-        ours = loss(maps[YARDSTICK], xy)
-        lead = {k: float(np.nanmean(limited(loss(m, xy), ours)) - np.nanmean(ours)) for k, m in maps.items()}
-        say(_same(lead, {k: v["score"] - scores[YARDSTICK]["score"] for k, v in scores.items()}, SAME_LEAD), "the scores that NOAA's places give today")
-
-
-def _asked(record, night, note, entries, chain, say, doubts):
-    """Everybody whose lock was there in time was asked. Or the record gives a reason that others can look at."""
-    start, moment = midnight(night).timestamp(), dt.datetime.fromisoformat(note["built_at"])
-    known = {n: s for n, s in record.scores().items() if n < night and midnight(n).timestamp() + KNOWN_AFTER <= moment.timestamp()}
-    verdicts = decide([e for e in record.on_the_line() if e.locked_at < start], known, sorted(known))
-    for key, v in verdicts.items():
-        if v.status != "failed" and key not in note["files"] and key not in note["broken"]:
-            say(False, f"{key}: it was in the race, so it was asked")
-    for key in sorted(note["broken"].keys() - note["files"].keys()):
-        if chain is None:
-            doubts.append(f"{key}: {GONE}")
-        else:
-            members = chain.uids(chain.last_block_before(moment))
-            say(verdicts[key].status == "waiting" and entries[key]["hotkey"] not in members, f"{key}: {GONE}")
-
-
-def _answers(record, night, note, entries, p, say, log):
-    """Every file is the one it has to be, and gives these answers. Or it breaks the rule that the record names."""
-    if not (record.read("start.json") or {}).get("replay"):                # the files of a rehearsal have learned less
-        ours = {k: hashlib.sha256((validator.BASE_FILES / f"{k}.onnx").read_bytes()).hexdigest() for k in validator.BASES}
-        say({k: e["sha256"] for k, e in entries.items() if e.get("base")} == ours, "our own files are the published ones")
-    for key, sha in note["files"].items():
-        e, told, old = entries.get(key), note["broken"].get(key), record.maps(night, key)
-        if e and e.get("base"):
-            say(e["sha256"] == sha, f"{key}: the file is the one of every night")
-        else:
-            say(bool(e) and parse(e["text"]).seal == seal(e["hotkey"], sha), f"{key}: the file is the one in its lock")
-        if not told:
-            say(old is not None and content_hash({"maps": old}) == note["answers"].get(key), f"{key}: answers are the announced ones")
-        if not record.has(f"files/{sha}.onnx"):
-            log(f"-     {key}: its file is not here. Either it is held back, or it left the race long ago and is in the history")
-            continue
-        say(hashlib.sha256(record.file(sha).read_bytes()).hexdigest() == sha, f"{key}: file")
-        try:
-            if told == SLOW and record.has(f"files/{note['files'][YARDSTICK]}.onnx"):
-                times = min(pace(record.file(sha), record.file(note["files"][YARDSTICK]), p.inputs)[0] for _ in range(TRIES))
-                log(f"      {key} takes {times:.1f} times as long as {YARDSTICK} here, {MAX_PACE:g} times are allowed")
-                say(times > MAX_PACE / 2, f"{key}: too slow, as the validator says")
-                continue
-            run = predict(record.file(sha), p.inputs)                      # with patience: this machine may be a slower one
-        except TooSlow:
-            say(told is not None, f"{key}: too slow")
-        except BadModel as why:
-            say(told is not None, f"{key}: breaks a rule ({why})")
-        else:
-            if told:
-                say(False, f"{key}: the validator says it gave no valid answer, here it gives one")
-                continue
-            same = old is not None and np.allclose(run.maps[:, :, :old.shape[2]], old, atol=1e-2, rtol=1e-3)
-            say(same, f"{key}: answers")
-            if old is not None and not same:
-                log(f"      here they are up to {np.abs(run.maps[:, :, :old.shape[2], 1:5] - old[..., 1:5]).max():.1f} km away from the record")
-
-
-def _locks_on_chain(record, night, chain, say, doubts):
-    """Every lock that stood on the chain when the night began is in the record, with its own text and time, and no other one."""
-    start = midnight(night).timestamp()
-    ours = {(e["hotkey"], e["block"]): e for e in record.entries() if not e.get("base")}
-    old = {k for k, e in ours.items() if e["locked_at"] < start - 86400}                    # looked at with the night before
-    there = {(x["hotkey"], x["block"]): x for x in chain.locks(midnight(night), old)}
-    for (hotkey, block), x in there.items():
-        e = ours.get((hotkey, block))
-        if say(e is not None, f"the lock of {hotkey[:8]} in block {block} is in the record"):
-            say(all(e[k] == x[k] for k in ("text", "locked_at", "index")), f"the lock of {hotkey[:8]} in block {block} is in the record as it is on the chain")
-            if e["status"] == "void":
-                doubts.append(f"{e['key']}: void, because {e['note']}")
-    for k, e in ours.items():
-        if start - 86400 <= e["locked_at"] < start and k not in there:
-            say(False, f"{e['key']} stood on the chain at midnight")
-
-
-def _announced(record, night, chain):
-    """The hotkey that did this night, and what it had written to the chain about it before anybody could know the truth.
-
-    A second validator goes on from a copy of the public record, so the older nights in its record belong to another hotkey."""
-    known, start = midnight(night) + dt.timedelta(hours=HORIZONS[0]), f"{LOCK_PREFIX}:{night}:"
-    rows = (r for r in reversed(record.lines("payments.jsonl")) if r.get("hotkey") and dt.datetime.fromisoformat(r["at"]) < known)
-    hotkey = next(rows, {}).get("hotkey")
-    text = chain.fingerprint(hotkey, known) if hotkey else None
-    return hotkey, text[len(start):] if text and text.startswith(start) else None
-
-
-def _payment(record, rows, i, chain, now, say, log, doubts):
-    """The shares follow from the scores, the weights from the shares, and the chain held these weights until the next payment."""
-    row, finished = rows[i], sorted(record.scores())
-    nights, what, sent = [dt.date.fromisoformat(n) for n in row["nights"]], row["at"], row.get("ok") and not row.get("rehearsal")
-    complete = say(nights == [n for n in finished if nights and n <= nights[-1]], f"the payment at {what} counts every finished night")
-    due = dt.datetime.fromisoformat(what) - dt.timedelta(seconds=KNOWN_AFTER, days=OVERDUE_DAYS)
-    late = [n for n in finished if midnight(n) < due and n not in nights]
-    if late and complete:
-        doubts.append(f"the payment at {what} does not count {late[0]}, because that night was finished too late")
-    again, hotkeys = standing(record, nights)["shares"], {e.key: e.hotkey for e in record.on_the_line()}
-    say(set(again) == set(row["shares"]) and _same(again, row["shares"]), f"{'the payment sent' if sent else 'the shares worked out'} at {what}")
-    weights, lost = to_weights(again, hotkeys, {hotkey: int(uid) for uid, hotkey in row["to"].items()}, row["owner"])
-    say(_same(weights, {int(uid): w for uid, w in row["weights"].items()}), f"the weights of the payment at {what}")
-    if lost:
-        log(f"-     nothing was paid for {', '.join(lost)}: the record says that its miner had left the subnet")
-    if chain is None:
-        return
-    say(not row.get("rehearsal"), f"the payment at {what} was sent to the chain")
-    if not sent:
-        return
-    number = lambda r: int(r["extrinsic"].split("-")[0])
-    block, me = number(row), row["hotkey"]
-    uids = chain.uids(block)
-    names, (weights, _) = {uid: hotkey for hotkey, uid in uids.items()}, to_weights(again, hotkeys, uids, chain.owner_uid(block))
-    say(_same({names[uid]: w for uid, w in weights.items()}, chain.vote(me, block), 1e-3), f"the chain holds these weights since {what}")
-    after = [r for r in rows[i + 1:] if r["hotkey"] == me]
-    later = next((k for k, r in enumerate(after) if r.get("ok")), None)
-    last, moment = chain.last_vote(me, None if later is None else number(after[later]) - 1)
-    for r in reversed(after[:later]):                                   # the answer of the chain can get lost, and the weights be there all the same
-        if last > block and _same({r["to"][uid]: w for uid, w in r["weights"].items()}, chain.vote(me, last), 1e-3):
-            last, moment = chain.last_vote(me, last - 1)
-    if later is None and last > block and (now - moment).total_seconds() < ON_ITS_WAY:
-        log("-     new weights were sent a moment ago, the record with them is on its way")
-    else:
-        say(last == block, f"no other weights were sent after the payment at {what}")
-
-
-def borrowed(record, folder):
-    """The copies in the record, and the public sources for what has left it. All of it goes into `folder`: a check changes nothing that it checks."""
-    folder = pathlib.Path(folder)
-
-    def have(name):
-        if not (folder / name).exists() and record.has("raw/" + name):
-            (folder / name).parent.mkdir(parents=True, exist_ok=True)
-            (folder / name).write_bytes(record.body("raw/" + name))
-        return (folder / name).exists()
-
-    return Sources(folder, have=have)
-
-
-def verify(record, night, sources=None, log=print, chain=None, fresh=None, now=None, doubts=None):
-    """Recompute one night from the record. Returns the list of differences, empty if all is right.
-
-    `sources` builds the question and the truth again from the copies of the reports in the record and the public maps,
-    `fresh` compares those copies with the public list, `chain` compares locks, fingerprint and weights with the chain,
-    `now` tells whether the truth of the night is overdue. `doubts` collects what the validator says and nobody else can know."""
-    bad, doubts = [], [] if doubts is None else doubts
-
-    def say(ok, what):
-        log(("ok    " if ok else "WRONG ") + what)
-        if not ok:
-            bad.append(what)
-        return ok
-
-    note, there = record.night(night), record.nights()
-    if not note:
-        say(False, f"this record has no night {night}")
-        return bad
-    say(night == there[0] or night - dt.timedelta(days=1) in there, "the night before is in the record")
-    if not note["valid"]:
-        log(f"-     this night does not count: {note['note']}")
-        few = note.get("answers") and record.truth(night) is not None and (np.isfinite(record.truth(night)[..., 0]).sum(0) < MIN_CASES).any()
-        if chain is not None and needs_fingerprint(night, record) and not few:
-            say(_announced(record, night, chain)[1] is None, "the chain holds no fingerprint of a night that does not count")
-        return bad
-    p, scores, entries = record.package(night), record.read(f"nights/{night}/scores.json"), {e["key"]: e for e in record.entries()}
-    say(p.sha256() == note["package"], "the package is the one that was announced")
-    if sources is not None:
-        try:
-            q = build(night, sources, archive=bool((record.read("start.json") or {}).get("replay")))
-            say(q.sha256() == note["package"], "the package follows from the buoy reports and the public maps")
-        except SourceNotReady as e:
-            log(f"-     the question of this night cannot be built again now: {e}")
-    if fresh is not None:
-        try:
-            _listed(record, night, p, fresh, scores, say, log)
-        except SourceNotReady as e:
-            log(f"-     the reports of this night cannot be compared with the public list now: {e}")
-    _asked(record, night, note, entries, chain, say, doubts)
-    _answers(record, night, note, entries, p, say, log)
-    say(fingerprint(note["package"], note["answers"]) == note["fingerprint"], "the fingerprint")
-    if chain is not None:
-        _locks_on_chain(record, night, chain, say, doubts)
-        if needs_fingerprint(night, record):
-            hotkey, words = _announced(record, night, chain)
-            say(words is not None and words == seal(hotkey, note["fingerprint"]), "the fingerprint was on the chain before anybody knew the truth")
-        else:
-            log("-     no fingerprint of this night was needed on the chain: it began before this record paid anybody")
-    rows = record.lines("payments.jsonl")
-    for i, row in enumerate(rows):                                          # the payments before the first finished night go with the first night
-        if row["nights"][-1] == str(night) if row["nights"] else night == there[0]:
-            _payment(record, rows, i, chain, now or dt.datetime.now(dt.timezone.utc), say, log, doubts)
-    xy = record.truth(night)
-    if xy is None or not scores:
-        log("the truth of this night is not complete yet")
-        if now is not None:
-            say(now < midnight(night) + dt.timedelta(hours=HORIZONS[-1] + TRUTH_DELAY_H, days=OVERDUE_DAYS), "the truth of this night is not overdue")
-        return bad
-    if sources is not None:
-        for i, h in enumerate(HORIZONS):
-            try:
-                again, _ = truth(p, h, sources.reports(night + dt.timedelta(hours=h)))
-                say(np.array_equal(again, xy[:, i], equal_nan=True), f"the places after {h} hours")
-            except SourceNotReady as e:
-                log(f"-     the places after {h} hours cannot be built again now: {e}")
-    ours = yardstick(record, night, xy)
-    say(set(scores) == set(note["answers"]), "scores for the files that answered, and for no others")
-    for key in note["answers"]:
-        say(key in scores and _equal(grade(record.maps(night, key), xy, ours), scores[key]), f"{key}: score")
-    if night == max(record.scores()) and record.has("index.json"):
-        page, line = {r["key"]: r for r in record.read("index.json")["line"]}, standing(record)
-        say(_same({k: r["share"] for k, r in page.items()}, line["shares"])
-            and all(k in page and page[k]["status"] == v["status"] for k, v in line["verdicts"].items()), "the page shows these shares")
-    return bad
+def _alike(ours, shown, by=1e-4, part=0.0):
+    """The same lists, words and numbers, but for the last digits."""
+    if isinstance(ours, dict):
+        return isinstance(shown, dict) and ours.keys() == shown.keys() and all(_alike(v, shown[k], by, part) for k, v in ours.items())
+    if isinstance(ours, (list, tuple)):
+        return isinstance(shown, list) and len(ours) == len(shown) and all(_alike(a, b, by, part) for a, b in zip(ours, shown))
+    if isinstance(ours, float) and isinstance(shown, (int, float)):
+        return abs(ours - shown) <= max(by, part * abs(ours))
+    return ours == shown or part > 0 and isinstance(ours, int) and isinstance(shown, int) and abs(ours - shown) <= max(by, part * abs(ours))
 
 
 def _equal(a, b):

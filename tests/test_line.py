@@ -1,3 +1,4 @@
+import dataclasses
 import datetime as dt
 import json
 import math
@@ -42,7 +43,7 @@ def flat(**s):
 def run(entries, scores, today=39):
     days = DAYS[:today + 1]
     v = decide(entries, scores, days)
-    return v, pay(entries, v, scores, days)
+    return v, pay([e for e in entries if e.here], v, scores, days)
 
 
 def test_five_good_nights_in_a_row_after_the_lock_open_the_line():
@@ -119,6 +120,37 @@ def test_a_night_that_the_original_missed_in_the_race_does_not_let_its_copy_over
     assert v["a"].status == "champion" and list(p) == ["a"]
 
 
+def test_no_copy_ever_overtakes_an_original_that_answers_on_most_nights():
+    """The lead of a file changes from night to night, and it may have missed just the good ones."""
+    r, got_in = np.random.default_rng(5), 0
+    for _ in range(400):
+        lead, s, missed = 0.0205 + r.normal(0, 0.012, 40), {}, set()
+        for i in range(40):
+            if r.random() < 0.4 and len(missed & set(range(i - 4, i))) < 2:                # two of any five nights at most
+                missed.add(i)
+        for i, d in enumerate(DAYS):
+            s[d] = {"starter": 8.0, "copy": 8.0 - lead[i], **({} if i in missed else {"a": 8.0 - lead[i]})}
+        race = [START, entry("a", 0), entry("copy", int(r.integers(0, 4)), index=1)]
+        for today in range(5, 40):
+            v = decide(race, s, DAYS[:today + 1])
+            assert v["copy"].status == "waiting"
+        got_in += v["a"].status == "champion"
+    assert got_in > 200
+
+
+@pytest.mark.parametrize("silent", [lambda k: k % 5 == 0, lambda k: k % 5 < 3, lambda k: k % 5 < 4])
+def test_a_champion_that_is_silent_on_its_weak_nights_does_not_raise_the_bar(silent):
+    """Each file is compared with it on the nights that both have answered, and on no others."""
+    weak = lambda k: 0.04 if silent(k) else 0.0
+    s = {d: {"starter": 8.0, "a": 7.8 + (weak(k) if k > 8 else 0), "better": 7.8 - 0.021 + (weak(k) if k > 8 else 0)} for k, d in enumerate(DAYS)}
+    for k in range(9, 40):
+        if silent(k):
+            del s[DAYS[k]]["a"]
+    v, _ = run([START, entry("a", 0), entry("better", 12)], s, today=18)
+    assert v["a"].status == "champion" and v["better"].status == "champion" and v["better"].against == "a"
+    assert v["better"].ratio == pytest.approx(math.exp(-0.021))
+
+
 def test_only_a_file_that_would_be_in_keeps_its_place_and_only_with_answers_on_most_nights():
     def got_in(a, b, missed):
         s = {d: {"starter": 8.0, "a": a, "b": b} for d in DAYS}
@@ -155,6 +187,45 @@ def test_a_newer_file_does_not_undo_what_was_already_decided():
     early = [entry(k, 7, "me", index=i) for i, k in enumerate("bcd")]
     v, _ = run([START, entry("a", 0, "me"), *early], s)
     assert v["a"].status == "failed"                            # locked while the fifth night was still open
+
+
+def test_a_lock_counts_from_the_next_midnight_on_also_against_the_older_files_of_its_miner():
+    """The scores of a night are known at six in the morning, the locks of that day only at the next midnight. Whoever locked in the hours
+    between took a file off the line that had just been paid, and could sell its step again under another name."""
+    s = {d: {"starter": 8.0, "a": 7.8, "b": 8.0, "c": 8.0, "d": 8.0} for d in DAYS}
+    good, junk = entry("a", 0, "me"), [entry("b", 1, "me"), entry("c", 2, "me")]
+    at_six = DAYS[:6]                                                       # the fifth night of `a` is number 5, and on day 8 it is complete
+    for hour, status in ((-0.1, "failed"), (0, "champion"), (3, "champion"), (5.9, "champion"), (7, "champion")):
+        third = Entry("d", "me", at(8, hour), 8 * 7200, 0)
+        assert decide([START, good, *junk, third], s, at_six)["a"].status == status, hour
+
+
+def test_a_lock_without_a_file_counts_as_one_of_the_newest_three():
+    """Otherwise a miner could push the own champion out later, by bringing the file to an old lock."""
+    s = flat(starter=8.0, a=7.8)
+    mine = [entry("a", 0, "me"), *[dataclasses.replace(entry(k, 1, "me", index=i), here=False) for i, k in enumerate("bcd")]]
+    v, p = run([START, *mine], s)
+    assert v["a"].status == "failed" and set(v) == {"starter", "a"} and p == {}
+
+
+@pytest.mark.fading
+def test_nothing_that_comes_later_changes_what_was_decided_or_paid():
+    """Day by day with what a validator can see on that morning, and once more at the end, when everything is known."""
+    r = np.random.default_rng(8)
+    for race in range(60):
+        miners, level = [f"m{k}" for k in range(4)], {}
+        entries = [START]
+        for k in range(40):
+            when = float(r.choice([r.uniform(-24, 24 * 30), 24 * r.integers(0, 30) + r.uniform(0, 6)]))
+            entries.append(Entry(f"f{k:02d}", str(r.choice(miners)), at(0, when), int(when * 300) + 9000, 0, here=bool(r.random() < 0.9)))
+            level[f"f{k:02d}"] = r.uniform(-0.02, 0.12)
+        s = {d: {"starter": 8.0, **{k: 8.0 - x + r.normal(0, 0.004) for k, x in level.items() if r.random() < 0.95}} for d in DAYS}
+        for today in range(3, 40):
+            seen, nights = [e for e in entries if e.locked_at < at(today)], DAYS[:today - 2]
+            then, later = [decide(x, s, nights) for x in (seen, entries)]
+            on = lambda v: {k for k, x in v.items() if x.status == "champion"}
+            assert on(then) == on(later), (race, today)
+            assert pay([e for e in seen if e.here], then, s, nights) == pay([e for e in entries if e.here], later, s, nights)
 
 
 def test_a_copy_earns_nothing_and_takes_nothing():

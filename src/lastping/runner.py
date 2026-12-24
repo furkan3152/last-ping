@@ -26,6 +26,11 @@ class TooSlow(BadModel):
     """Perhaps only because the machine was busy."""
 
 
+def clean(text, most=200):
+    """Words that came from outside, as one line of plain letters. They end in logs and reports, where other marks could look like ours."""
+    return " ".join("".join(c if " " <= c <= "~" and c != "`" else " " for c in str(text)).split())[:most]
+
+
 @dataclasses.dataclass(frozen=True)
 class Run:
     maps: np.ndarray          # [N, 3, 5, 6], all weights zero where the file gave no valid map
@@ -76,7 +81,7 @@ def predict(path, inputs, seconds=PATIENCE):
     if done.returncode in (-24, -9) or head.get("slow"):
         raise TooSlow(f"needs more than {seconds:g} seconds")
     if "bad" in head:
-        raise BadModel(head["bad"])
+        raise BadModel(clean(head["bad"], 400))
     if done.returncode or len(body) != size:
         raise BadModel(f"crashed (code {done.returncode}), often a sign of too much memory")
     if head["memory"] > MAX_MEMORY_BYTES:

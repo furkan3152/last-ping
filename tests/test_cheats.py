@@ -42,6 +42,15 @@ def test_the_pay_table_switches_off_one_rule():
     assert cheats.line.MARGIN == 0.02
 
 
+def test_nobody_can_erase_the_meter_of_a_step():
+    """A paid file that its own miner threw out seemed never to have been there, and the next account sold the same step at the full price."""
+    honest = cheats.pool_days(*cheats.twins(60, 0), cheats.line.pay)
+    assert cheats.pool_days(*cheats.ring(60), cheats.line.pay) <= honest
+    with cheats.other_rules(LAST_TRUTH=cheats.line.KNOWN_AFTER):
+        assert cheats.pool_days(*cheats.ring(60), cheats.line.pay) > 1.5 * honest             # the hole in our third rule
+    assert cheats.line.LAST_TRUTH == 72 * 3600
+
+
 def test_twins_that_take_turns_sell_a_step_only_once():
     once, again = cheats.twins(90, 0), cheats.twins(90, 3)
     honest = cheats.pool_days(*once, cheats.line.pay)

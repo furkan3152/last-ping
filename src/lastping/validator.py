@@ -29,6 +29,8 @@ BASES = ("starter", "plain", "strong", "past-winds", "five-networks")     # all 
 BASE_FILES = pathlib.Path(__file__).with_name("files")
 SLOW = f"takes more than {MAX_PACE:g} times as long as {YARDSTICK}"
 GONE = "the miner has left the subnet"
+UNASKED = "it could not be asked in time"
+LATE = "it was finished after a later night"
 
 
 def run_once(now, record, sources, chain=None, log=print, others=()):
@@ -52,16 +54,17 @@ def run_once(now, record, sources, chain=None, log=print, others=()):
     careful("our own files", lambda: start_line(record))
     if chain is not None:
         members = careful("members", chain.uids)
-    for k in range((now.date() - first).days + 1):
-        night = first + dt.timedelta(days=k)
-        locked = chain is None or record.night(night) or careful(night, lambda: see_locks(night, record, chain, log, others))
-        if not locked or night > newest_night(now):                   # tonight's locks are known at midnight, its question six hours later
+    nights = [first + dt.timedelta(days=k) for k in range((now.date() - first).days + 1)]
+    locked = {n for n in nights if chain is None or careful(n, lambda: know_locks(n, now, record, chain, log, others))}
+    for night in nights:
+        if night not in locked or night > newest_night(now):          # tonight's locks are known at midnight, its question six hours later
             continue
         careful(night, lambda: ask(night, now, record, sources, members, log))
         careful(night, lambda: announce(night, now, record, chain, log))
         careful(night, lambda: learn(night, now, record, sources, log))
-        careful(night, lambda: judge(night, record, log))
-    asked = max((n for n in record.nights() if record.night(n)), default=first - dt.timedelta(days=1))
+        if night + dt.timedelta(hours=HORIZONS[-1]) in locked:        # who is still in the race depends on the locks of the midnight of its last truth
+            careful(night, lambda: judge(night, record, log))
+    asked = max((n for n in record.nights() if (record.night(n) or {}).get("package")), default=first - dt.timedelta(days=1))
     if (newest_night(now) - asked).days >= 2:
         trouble.append(f"no night has been asked since {asked}")
     line = settle(now, record, chain, log)
@@ -91,8 +94,21 @@ def start_line(record):
     record.write("entries.json", entries)
 
 
+def know_locks(night, now, record, chain, log=print, others=()):
+    """True when the locks of a midnight are in the record. A night that was asked before the job knew its subnet is asked once more, now with
+    the files of the miners, as long as nobody can know the truth."""
+    note = record.night(night)
+    alone = note and note["valid"] and "on_chain" not in note and now < midnight(night) + dt.timedelta(hours=HORIZONS[0])
+    if note and not alone:
+        return True
+    see_locks(night, record, chain, log, others)
+    if alone:
+        (record.root / f"nights/{night}/night.json").unlink()
+    return True
+
+
 def see_locks(night, record, chain, log=print, others=()):
-    """Write down the locks that stood on the chain when the night began, and keep a copy of every file. True when all were read."""
+    """Write down the locks that stood on the chain when the night began, and keep a copy of every file."""
     entries = record.entries()
     for lock in chain.locks(midnight(night), {(e["hotkey"], e["block"]) for e in entries}):
         if lock["text"].startswith(LOCK_PREFIX + ":"):
@@ -105,7 +121,6 @@ def see_locks(night, record, chain, log=print, others=()):
         e.update(sha256=sha, note=note, status="ok" if sha else "new")
         log(f"file of {e['hotkey'][:8]}: {note or 'kept'}")
     record.write("entries.json", entries)
-    return True
 
 
 def _fetch_file(e, record, chain, disk, others):
@@ -156,8 +171,8 @@ def ask(night, now, record, sources, members=None, log=print):
     if record.night(night):
         return
     folder = record.root / f"nights/{night}"
-    if now - midnight(night) > dt.timedelta(days=GIVE_UP_DAYS):
-        record.write(f"nights/{night}/night.json", {"night": str(night), "valid": False, "note": "it could not be asked in time"})
+    if now - midnight(night) > patience(night, record):
+        record.write(f"nights/{night}/night.json", {"night": str(night), "valid": False, "note": UNASKED})
         return
     if not (folder / "package.npz").exists():
         p = build(night, sources, archive=bool((record.read("start.json") or {}).get("replay")))
@@ -170,16 +185,19 @@ def ask(night, now, record, sources, members=None, log=print):
             "sources": p.sources, "built_at": f"{now:%Y-%m-%dT%H:%M:%SZ}", "answers": {}, "files": {}, "broken": {}}
     if note["valid"]:
         _close_late_files(night, record)
-        verdicts = standing(record, [n for n in record.nights() if n < night])["verdicts"]
+        scores = {n: s for n, s in record.scores().items() if n < night}
+        verdicts = decide(record.locks(midnight(night).timestamp()), scores, sorted(scores), record.unfinished(night))
         for e in record.entries():
-            if e["status"] != "ok" or e["locked_at"] >= midnight(night).timestamp():
+            if e["key"] not in verdicts:
                 continue
-            status = verdicts[e["key"]]["status"]
+            status = verdicts[e["key"]].status
             if status == "waiting" and members is not None and e["hotkey"] not in members:
                 note["broken"][e["key"]] = GONE
             elif status != "failed":
                 _answer(night, e, p, note, record, log)
         note["fingerprint"] = fingerprint(note["package"], note["answers"])
+    else:
+        note["note"] = f"only {len(p)} buoys could be asked about"
     record.write(f"nights/{night}/night.json", note)
 
 
@@ -199,9 +217,14 @@ def announce(night, now, record, chain, log=print):
     record.write(f"nights/{night}/night.json", note)
 
 
+def patience(night, record):
+    """So long a night waits for its sources. Later its fingerprint would come after the truth, or its maps are gone for good."""
+    return dt.timedelta(hours=HORIZONS[0]) if needs_fingerprint(night, record) else dt.timedelta(days=GIVE_UP_DAYS)
+
+
 def needs_fingerprint(night, record):
     """Every night does whose truth nobody knew yet when this record first paid."""
-    paid = next((r["at"] for r in record.lines("payments.jsonl") if not r.get("rehearsal")), None)
+    paid = min((r["at"] for r in record.lines("payments.jsonl") if not r.get("rehearsal")), default=None)
     return paid is not None and dt.datetime.fromisoformat(paid) < midnight(night) + dt.timedelta(hours=HORIZONS[0])
 
 
@@ -270,7 +293,7 @@ def judge(night, record, log=print):
         return
     known = np.isfinite(xy[..., 0]).sum(0)
     few = next((f"only {n} of {len(xy)} buoys were heard again after {h} hours" for n, h in zip(known, HORIZONS) if n < MIN_CASES), None)
-    late = "it was finished after a later night" if any(n > night for n in record.scores()) else None       # a payment stays as it was
+    late = LATE if any(n > night for n in record.scores()) else None       # a payment stays as it was
     if few or late:
         record.write(f"nights/{night}/night.json", {**note, "valid": False, "note": few or late})
         log(f"{night} does not count: {few or late}")
@@ -305,7 +328,7 @@ def settle(now, record, chain=None, log=print):
     record.write("line.json", {**line, "updated_at": f"{now:%Y-%m-%dT%H:%M:%SZ}"})
     if chain is not None:
         uids = chain.uids()
-        weights, lost = to_weights(line["shares"], {e.key: e.hotkey for e in record.on_the_line()}, uids, chain.owner_uid())
+        weights, lost = to_weights(line["shares"], {e.key: e.hotkey for e in record.locks()}, uids, chain.owner_uid())
         if lost:
             log(f"no longer registered, share burned: {', '.join(lost)}")
         sent = chain.set_weights(weights)
@@ -322,8 +345,9 @@ def settle(now, record, chain=None, log=print):
 def standing(record, nights=None):
     """The line after the finished nights in the record, or after some of them."""
     scores = {n: s for n, s in record.scores().items() if nights is None or n in nights}
-    entries, days = record.on_the_line(), sorted(scores)
-    verdicts = decide(entries, scores, days)
+    entries, days = record.locks(), sorted(scores)
+    verdicts = decide(entries, scores, days, record.unfinished())
+    entries = [e for e in entries if e.here]
     shares, window = pay(entries, verdicts, scores, days), pay_window(entries, verdicts, days)
     recent = window or days[-PAY_DAYS:]                               # nights that the newest champion has seen
     line = [e.key for e in in_order(entries) if verdicts[e.key].status in ("base", "champion")]

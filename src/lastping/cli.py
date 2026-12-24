@@ -11,7 +11,7 @@ import tempfile
 import time
 
 from . import config
-from .config import AUTUMN, BUILD_DELAY_H, EXAM_DAYS, HORIZONS, MARGIN, MAX_PACE, NETWORK, RECORD_URL, TRAINING, TRUTH_DELAY_H
+from .config import AUTUMN, BUILD_DELAY_H, DOWNLOAD_SECONDS, EXAM_DAYS, HORIZONS, MARGIN, MAX_PACE, NETWORK, RECORD_URL, TRAINING, TRUTH_DELAY_H
 
 UTC = dt.timezone.utc
 _now = lambda: dt.datetime.now(UTC)
@@ -379,12 +379,14 @@ def verify(a):
         print("-     this record is not on a chain yet, so there is nothing to compare")
     elif a.chain:
         chain = _chain(a, sign=False)
-    over = (record.read("start.json") or {}).get("replay")                # a rehearsal has ended, its last truths do not come
     with tempfile.TemporaryDirectory() as empty, tempfile.TemporaryDirectory() as copies:              # nothing of ours is in the first one
-        sources, fresh = (check.borrowed(record, copies), Sources(empty)) if a.rebuild else (None, None)
+        fresh = Sources(empty) if a.rebuild else None
+        sources = check.borrowed(record, copies, fresh) if a.rebuild else None
+        print("the whole record")
+        bad += len(check.whole(record, chain, now=now, doubts=doubts))
         for n in nights:
             print(n)
-            bad += len(check.verify(record, n, sources, chain=chain, fresh=fresh, now=None if over else now, doubts=doubts))
+            bad += len(check.verify(record, n, sources, chain=chain, fresh=fresh, now=now, doubts=doubts))
     print("everything matches" if not bad else f"does not match in {bad} place{'s' * (bad > 1)}")
     for x in dict.fromkeys(doubts):
         print(f"      only the word of the validator: {x}")
@@ -416,7 +418,7 @@ def run(a):
         chain = None if a.no_chain else _chain(a)
         now = dt.datetime.now(UTC)
         log = lambda text: print(f"{dt.datetime.now(UTC):%H:%M:%S} {text}", flush=True)
-        line = run_once(now, record, sources, chain, log, [open_record(x) for x in a.beside])
+        line = run_once(now, record, sources, chain, log, [open_record(x, seconds=DOWNLOAD_SECONDS, most=1 << 25) for x in a.beside])
         publish(record, sources, a.network if chain else None, chain and chain.netuid, log=log)
         record.tidy(now)
         return 1 if line["trouble"] else 0

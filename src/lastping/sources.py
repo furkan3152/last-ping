@@ -39,13 +39,16 @@ class SourceNotReady(RuntimeError):
     """The server does not have this data (yet). Try again later."""
 
 
-def _whole(r, seconds):
-    """The time limit of a connection starts again with every byte. This one does not."""
-    end, parts = time.monotonic() + seconds, []
+def whole(r, seconds, most=1 << 28):
+    """The time limit of a connection starts again with every byte. This one does not, and it counts the bytes too."""
+    end, parts, size = time.monotonic() + seconds, [], 0
     while part := r.read1(1 << 20):
         parts.append(part)
+        size += len(part)
         if time.monotonic() > end:
             raise TimeoutError("too slow")
+        if size > most:
+            raise OSError("too large")
     if getattr(r, "length", None):
         raise http.client.IncompleteRead(b"", r.length)
     return b"".join(parts)
@@ -56,7 +59,7 @@ def _get(url, headers=None, timeout=60, tries=4):
         try:
             req = urllib.request.Request(url, headers={**AGENT, **(headers or {})})
             with urllib.request.urlopen(req, timeout=timeout) as r:
-                return _whole(r, 5 * timeout)
+                return whole(r, 5 * timeout)
         except urllib.error.HTTPError as e:
             if e.code in (400, 403, 404):
                 raise SourceNotReady(f"{e.code} {url}") from e
@@ -189,6 +192,13 @@ def wind_run(night, hour):
     day = min(valid.date(), night)
     step = 6 + int((valid - midnight(day)).total_seconds() // 3600)
     return day - dt.timedelta(days=1), step
+
+
+def copies(night):
+    """What a record keeps of the sources of one night, because their owners delete or correct it. NOAA never changes its winds."""
+    day = night - dt.timedelta(days=2)
+    return ([f"reports/{night - dt.timedelta(days=k)}.csv.gz" for k in range(6)] + [f"satellite/{day:%Y%m%d}.npz"]
+            + [f"current/{day:%Y%m%d}12_{36 + h:03d}.npz" for h in CURRENT_LEADS])
 
 
 def _read(fetch):

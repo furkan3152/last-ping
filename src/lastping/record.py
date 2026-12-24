@@ -9,9 +9,12 @@
 """
 
 import datetime as dt
+import http.client
 import json
 import os
 import pathlib
+import re
+import time
 import urllib.error
 import urllib.request
 
@@ -21,6 +24,7 @@ from .config import HORIZONS, KEEP_DAYS
 from .geo import content_hash
 from .line import Entry
 from .package import Package
+from .sources import AGENT, whole
 
 
 def _replace(path, write):
@@ -79,22 +83,30 @@ class Record:
             day = path.parent.name if path.name == "world.bin" else path.name
             if day.replace("-", "")[:8] < oldest:
                 path.unlink()
-        verdicts, gone, needed = self.read("line.json", {"verdicts": {}})["verdicts"], set(), set()
+        for sha in self.leaving(now, self.read("line.json", {"verdicts": {}})["verdicts"]):
+            self.file(sha).unlink(missing_ok=True)
+
+    def leaving(self, now, verdicts):
+        """The files that nobody can win with any more, and that have been out of the race long enough for everybody to look at them."""
+        oldest, gone, needed = f"{now - dt.timedelta(days=KEEP_DAYS):%Y%m%d}", set(), set()
         for e in self.entries():
             v = verdicts.get(e["key"], {"status": "new"})
             last = v["days"][-1].replace("-", "") if v.get("days") else f"{dt.datetime.fromtimestamp(e['locked_at'], dt.timezone.utc):%Y%m%d}"
             (gone if v["status"] == "failed" and last < oldest else needed).add(e["sha256"])
-        for sha in gone - needed:
-            self.file(sha).unlink(missing_ok=True)
+        return gone - needed
 
     # --- entries -----------------------------------------------------------------------
     def entries(self):
         return self.read("entries.json", [])
 
-    def on_the_line(self):
-        """Entries whose file was downloaded and fits its lock."""
-        return [Entry(e["key"], e["hotkey"], e["locked_at"], e["block"], e["index"], e.get("base", False))
-                for e in self.entries() if e["status"] == "ok"]
+    def locks(self, before=float("inf")):
+        """Every lock as the pay rule sees it, or those from before a moment."""
+        return [Entry(e["key"], e["hotkey"], e["locked_at"], e["block"], e["index"], e.get("base", False), e["status"] == "ok")
+                for e in self.entries() if e["locked_at"] < before]
+
+    def unfinished(self, before=dt.date.max):
+        """The nights that still wait for their truth."""
+        return [n for n in self.nights() if n < before and (self.night(n) or {}).get("valid") and not self.has(f"nights/{n}/scores.json")]
 
     def file(self, sha256):
         self.has(f"files/{sha256}.onnx")
@@ -143,44 +155,51 @@ class Record:
 
 
 class Mirror(Record):
-    """A published record, copied file by file into a folder as it is needed."""
+    """A published record, copied file by file into a folder as it is needed. It changes every day, and it may belong to a stranger."""
 
-    FRESH = ("index.json", "entries.json", "payments.jsonl", "line.json", "start.json")
+    CHANGES = ("index.json", "entries.json", "payments.jsonl", "line.json", "start.json")
+    CHANGES_TILL_THE_END = ("night.json", "view.json")                 # of its night
+    NAME = re.compile(r"[\w.-]+(/[\w.-]+)*")
 
-    def __init__(self, url, folder):
+    def __init__(self, url, folder, seconds=3600, most=1 << 28):
+        """`seconds` and `most` bytes are the limits of one file."""
         super().__init__(folder)
-        self.url, self.missing = url.rstrip("/"), set()
-        for name in self.FRESH:
-            (self.root / name).unlink(missing_ok=True)
+        self.url, self.seconds, self.most, self.failed, self.moment = url.rstrip("/"), seconds, most, {}, int(time.time())
+        unfinished = [n for n in self.root.glob("nights/*") if not (n / "scores.json").exists()]
+        for path in [self.root / name for name in self.CHANGES] + [n / name for n in unfinished for name in self.CHANGES_TILL_THE_END]:
+            path.unlink(missing_ok=True)
 
     def has(self, name):
+        if not self.NAME.fullmatch(name) or ".." in name.split("/"):
+            raise ValueError(f"no name of a file in a record: {name[:100]!r}")
         path = self.root / name
         if path.exists():
             return True
-        if name in self.missing:
+        if name not in self.failed:
+            old = name.endswith((*self.CHANGES, *self.CHANGES_TILL_THE_END))               # a server may go on showing the last one for some minutes
+            request = urllib.request.Request(f"{self.url}/{name}" + f"?{self.moment}" * old, headers=AGENT)
+            try:
+                with urllib.request.urlopen(request, timeout=min(60, self.seconds)) as r:
+                    body = whole(r, self.seconds, self.most)
+                _replace(path, lambda f: f.write(body))
+                return True
+            except (OSError, http.client.HTTPException) as e:
+                self.failed[name] = e
+        why = self.failed[name]
+        if getattr(why, "code", None) == 404:
             return False
-        try:
-            with urllib.request.urlopen(urllib.request.Request(f"{self.url}/{name}", headers={"User-Agent": "lastping"}),
-                                        timeout=60) as r:
-                body = r.read()
-        except urllib.error.HTTPError as e:
-            if e.code != 404:
-                raise
-            self.missing.add(name)
-            return False
-        _replace(path, lambda f: f.write(body))
-        return True
+        raise OSError(f"{name} of {self.url} cannot be read: {type(why).__name__}: {why}")
 
     def nights(self):
         return [dt.date.fromisoformat(n["night"]) for n in (self.read("index.json") or {"nights": []})["nights"]]
 
 
-def open_record(where, cache=None):
+def open_record(where, cache=None, **limits):
     """A folder, or the web address of a published record."""
     if not str(where).startswith(("https://", "http://")):
         return Record(where)
     name = str(where).split("://")[1].strip("/").replace("/", "_").replace(":", "_")
-    return Mirror(str(where), pathlib.Path(cache or pathlib.Path.home() / ".cache" / "lastping") / name)
+    return Mirror(str(where), pathlib.Path(cache or pathlib.Path.home() / ".cache" / "lastping") / name, **limits)
 
 
 def fingerprint(package_sha256, answers):

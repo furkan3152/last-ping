@@ -13,7 +13,8 @@ import math
 from .config import EXAM_DAYS, FULL_PAY, HALF_LIFE_DAYS, HORIZONS, MARGIN, PAY_DAYS, RACE_FILES, TRUTH_DELAY_H
 from .sources import midnight
 
-KNOWN_AFTER = (HORIZONS[-1] + TRUTH_DELAY_H) * 3600          # seconds from the midnight of a night to its scores
+LAST_TRUTH = HORIZONS[-1] * 3600                             # seconds from the midnight of a night to its last truth, a midnight again
+KNOWN_AFTER = LAST_TRUTH + TRUTH_DELAY_H * 3600              # and to its scores
 
 
 @dataclasses.dataclass(frozen=True)
@@ -24,6 +25,7 @@ class Entry:
     block: int
     index: int              # place inside the block
     base: bool = False      # published by us before the start: a bar to beat, never paid
+    here: bool = True       # its file arrived in time
 
 
 @dataclasses.dataclass(frozen=True)
@@ -45,7 +47,7 @@ def in_order(entries):
 
 
 def _pushed_out(e, entries):
-    """The three newest files of a miner are in the race. This is the time of the lock that pushes `e` out."""
+    """The three newest locks of a miner are in the race, whether their files arrive or not. This is the time of the lock that pushes `e` out."""
     newer = sorted(o.locked_at for o in entries if o.hotkey == e.hotkey and _place(o) > _place(e))
     return newer[RACE_FILES - 1] if len(newer) >= RACE_FILES else math.inf
 
@@ -55,44 +57,33 @@ def _mean(scores, key, days, start):
     return math.fsum(scores[d].get(key, scores[d][start]) for d in days) / len(days)
 
 
-def _asked(scores, key, days, start):
-    """What a file asks of those behind it. A night that it missed counts with its usual lead over the starter: otherwise one
-    missed night would open the door for its copy."""
-    leads = [scores[d][start] - scores[d][key] for d in days if key in scores[d]]
-    lead = math.fsum(leads) / max(1, len(leads))
-    return math.fsum(scores[d].get(key, scores[d][start] - lead) for d in days) / len(days)
+def decide(entries, scores, days, late=()):
+    """One verdict per file, worked out night after night as the scores came in. Who is on the line stays there.
 
-
-def _best(line, scores, days):
-    return min((_asked(scores, k, days, line[0]), i, k) for i, k in enumerate(line))
-
-
-def decide(entries, scores, days):
-    """One verdict per entry, worked out night after night as the scores came in. Who is on the line stays there.
-
-    `days` are the nights whose three answers are all known. A copy sees the same nights as its original and stands behind it. And
-    an original that missed a night keeps its place meanwhile. So the copy can never get in first.
+    `days` are the nights whose three answers are all known, `late` those that still wait for them. Nothing that becomes known later changes
+    what was decided. That is why a lock counts from the next midnight on, also against the older files of its miner: the scores come at
+    six in the morning, and at that time nobody has seen the locks of that day.
     """
     order, days = in_order(entries), sorted(days)
+    out = {e.key: _pushed_out(e, order) for e in order if e.here and not e.base}
+    order = [e for e in order if e.here]
     verdicts = {e.key: Verdict("base" if e.base else "waiting") for e in order}
-    out = {e.key: _pushed_out(e, order) for e in order if not e.base}
     for k, today in enumerate(days):
-        ahead, known = [], midnight(today).timestamp() + KNOWN_AFTER
+        nights, start, before = days[max(0, k + 1 - EXAM_DAYS):k + 1], midnight(today).timestamp(), []
         for e in order:
-            keeps = False
-            if verdicts[e.key].status == "waiting" and known <= out[e.key] and midnight(today).timestamp() > e.locked_at:
-                nights = days[max(0, k + 1 - EXAM_DAYS):k + 1]
-                verdicts[e.key] = _race(e, ahead, scores, nights)
-                keeps = verdicts[e.key].status == "waiting" and _keeps_its_place(e, ahead, scores, nights)
-            if keeps or verdicts[e.key].status in ("base", "champion"):
-                ahead.append(e.key)
+            if verdicts[e.key].status == "waiting" and e.locked_at < start and start + LAST_TRUTH <= out[e.key]:
+                verdicts[e.key] = _race(e, before, scores, nights)
+                if verdicts[e.key].status == "waiting" and EXAM_DAYS / 2 < sum(e.key in scores[d] for d in nights) < EXAM_DAYS:
+                    before.append((e.key, False))
+            if verdicts[e.key].status in ("base", "champion"):
+                before.append((e.key, True))
     for key, time in out.items():
-        if verdicts[key].status == "waiting" and time < math.inf:
+        if verdicts[key].status == "waiting" and time < math.inf and not any(midnight(n).timestamp() + LAST_TRUTH <= time for n in late):
             verdicts[key] = Verdict("failed", verdicts[key].days, note=f"the same miner has locked {RACE_FILES} newer files")
     return verdicts
 
 
-def _race(e, line, scores, days):
+def _race(e, before, scores, days):
     """Where a file stands after the last of `days`, five at most.
 
     Five nights in a row with 2% less sea than the best file before it, and it is in. A night without a valid answer starts the row
@@ -105,18 +96,33 @@ def _race(e, line, scores, days):
         return Verdict("waiting", days[days.index(silent[-1]) + 1:], note=f"no valid answer on {silent[-1]}", silent=silent[-1])
     if len(days) < EXAM_DAYS:
         return Verdict("waiting", days)
-    bar, _, against = _best(line, scores, days)
-    ratio = math.exp(_mean(scores, e.key, days, line[0]) - bar)
+    mine = {d: scores[d][e.key] for d in days}
+    ratio, _, against = _hardest(mine, _bars(mine, before, scores), scores)
     return Verdict("champion" if ratio <= 1 - MARGIN else "waiting", days, ratio, against)
 
 
-def _keeps_its_place(e, ahead, scores, days):
-    """True for a file that would be in, but for a missed night. It has to wait for five good nights in a row, but whoever was locked
-    after it has to beat it all the same. It needs answers on most of the last five nights, or it would hold a place without working."""
-    days = [d for d in days if midnight(d).timestamp() > e.locked_at]
-    if len(days) < EXAM_DAYS or 2 * sum(e.key in scores[d] for d in days) <= EXAM_DAYS:
-        return False
-    return math.exp(_asked(scores, e.key, days, ahead[0]) - _best(ahead, scores, days)[0]) <= 1 - MARGIN
+def _hardest(mine, others, scores):
+    """(search area compared with it, place, key) for the file that is hardest to beat. Each counts on the nights that it has answered.
+    So a night that it missed makes it neither weaker nor stronger."""
+    found = []
+    for i, k in enumerate(others):
+        gaps = [v - scores[d][k] for d, v in mine.items() if k in scores[d]]
+        if gaps:
+            found.append((math.exp(math.fsum(gaps) / len(gaps)), -i, k))
+    return max(found)
+
+
+def _bars(mine, before, scores):
+    """What a file has to beat: the line, and whoever would be on it but for a missed night or two.
+
+    `before` holds (key, is it on the line) of the files locked earlier. Those that missed a night have to wait for five good ones in a row. But
+    nobody overtakes them meanwhile who is not better: a missed night counts as if they had done as well as the file that wants to pass. For a
+    copy that is the truth, so it never passes its original. Whoever misses most nights holds no place, or it would do so without working."""
+    bars = []
+    for key, there in before:
+        if there or _hardest({d: scores[d].get(key, v) for d, v in mine.items()}, bars, scores)[0] <= 1 - MARGIN:
+            bars.append(key)
+    return bars
 
 
 def pay_window(entries, verdicts, days):

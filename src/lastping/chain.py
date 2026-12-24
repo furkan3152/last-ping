@@ -110,16 +110,17 @@ class Chain:
             out[int(uid)] = {int(u): w / total for u, w in row}
         return out
 
-    def vote(self, hotkey, block):
+    def vote(self, hotkey, block=None):
         """{hotkey: share}: what the chain held as the weights of one validator after a block."""
         members = self.uids(block)
         names = {uid: name for name, uid in members.items()}
         return {names[u]: share for u, share in self.weights(block).get(members.get(hotkey), {}).items()}
 
     def last_vote(self, hotkey, block=None):
-        """(block, time) of the last weights that one validator had sent, now or after a block."""
-        last = self.s.query(self.bt.storage.SubtensorModule.LastUpdate, [self.netuid], block=block)[self.uids(block)[hotkey]]
-        return int(last), self.s.timestamp(block=int(last))
+        """(block, time) of the last weights that one validator had sent, now or after a block. A hotkey that was not there had sent none."""
+        uid = self.uids(block).get(hotkey)
+        last = 0 if uid is None else int(self.s.query(self.bt.storage.SubtensorModule.LastUpdate, [self.netuid], block=block)[uid])
+        return last, self.s.timestamp(block=last) if last else None
 
     # --- writing ------------------------------------------------------------------------
     def send(self, what, intent, wallet=None, tries=3, how=None):

@@ -6,11 +6,13 @@ The rehearsal holds the real scores of honest files and of the cheats below. Thi
 """
 
 import argparse
+import contextlib
 import datetime as dt
+import itertools
 import math
 
 from lastping import line
-from lastping.config import FULL_PAY, RECORD_URL
+from lastping.config import EXAM_DAYS, FULL_PAY, HORIZONS, RECORD_URL
 from lastping.record import open_record
 
 CHEATS = ("exact-copy", "nearly-a-copy", "same-recipe", "average", "bluff")
@@ -75,21 +77,29 @@ def _scaled(m, name, factors, k, path):
 # --- the same scores, paid under other rules --------------------------------------------------------------------
 
 
+@contextlib.contextmanager
+def other_rules(**parts):
+    """The pay rule with some of its parts exchanged."""
+    kept = {name: getattr(line, name) for name in parts}
+    vars(line).update(parts)
+    try:
+        yield
+    finally:
+        vars(line).update(kept)
+
+
 def shares(entries, scores, days, margin=line.MARGIN, steps=True):
     """Pay after the last night. Without `steps` every file is paid for how good it is, not for what it added to the ones before it."""
-    kept, line.MARGIN = line.MARGIN, margin
-    try:
+    with other_rules(MARGIN=margin):
         verdicts = line.decide(entries, scores, days)
         if steps:
             return line.pay(entries, verdicts, scores, days)
         window = line.pay_window(entries, verdicts, days)
         base = [e.key for e in entries if e.base]
-        bar = line._best(base, scores, window)[0] if window else 0
+        bar = min(line._mean(scores, k, window, base[0]) for k in base) if window else 0
         worth = {e.key: max(0, bar - line._mean(scores, e.key, window, base[0])) / FULL_PAY
                  for e in entries if verdicts[e.key].status == "champion"} if window else {}
         return {k: w / max(sum(worth.values()), 1) for k, w in worth.items()}
-    finally:
-        line.MARGIN = kept
 
 
 def crowd(entries, scores, name, count):
@@ -142,20 +152,34 @@ def twins(nights, every=3, good=5, lead=0.09):
     return [line.Entry("ours", "ours", 0, 0, 0, True), *files], scores, days
 
 
-def missed(entries, scores, days, name, night):
-    """The same nights, but the file called `name` had no valid answer on the `night`-th one of its race. Its copy did."""
+def ring(nights, accounts=16, lead=0.09):
+    """The same good file every day under another account. Eight days later that account throws it out again with its third newer lock, three
+    hours after the midnight at which the job has read the locks of the day, and three hours before the job pays."""
+    days = [dt.date(2027, 1, 1) + dt.timedelta(days=k) for k in range(nights)]
+    at = lambda k, hour: line.midnight(days[0]).timestamp() + 86400 * k + 3600 * hour
+    good = [line.Entry(f"good-{k}", f"account-{k % accounts}", at(k - 1, 20), 10 * k + 10, 0) for k in range(nights)]
+    junk = [line.Entry(f"junk-{k}-{later}", f"account-{k % accounts}", at(k - 1 + later, hour), 10 * (k + later) + 10 + place, 0, here=False)
+            for k in range(nights) for place, (later, hour) in enumerate([(1, 21), (2, 22), (EXAM_DAYS + 3, 3)], 1)]
+    scores = {d: {"ours": 8.0, **{f"good-{k}": 8.0 - lead for k in range(n + 1)}} for n, d in enumerate(days)}
+    return [line.Entry("ours", "ours", 0, 0, 0, True), *good, *junk], scores, days
+
+
+def missed(entries, scores, days, name, nights):
+    """The same scores, but the file called `name` had no valid answer on some `nights` of its race, counted from 0. Its copy did."""
     e = next(x for x in entries if x.hotkey == name)
-    first = [d for d in days if line.midnight(d).timestamp() > e.locked_at]
-    return {d: {k: v for k, v in s.items() if k != e.key or d != first[night - 1]} for d, s in scores.items()}
+    race = [d for d in days if line.midnight(d).timestamp() > e.locked_at]
+    silent = {race[k] for k in nights}
+    return {d: {k: v for k, v in s.items() if k != e.key or d not in silent} for d, s in scores.items()}
 
 
 def pool_days(entries, scores, days, pay, of=None):
-    """What all files together received, or the one called `of`, counted in days of the whole miners' pool."""
+    """What all files together received, or the one called `of`, counted in days of the whole miners' pool. As in the nightly job, a lock is
+    seen from the next midnight on, and the scores of a night are known six hours after the midnight of its last truth."""
     total = 0.0
     for n in range(1, len(days) + 1):
-        seen = {d: scores[d] for d in days[:n]}
-        there = [e for e in entries if e.base or e.key in seen[days[n - 1]]]
-        paid = pay(there, line.decide(there, seen, days[:n]), seen, days[:n])
+        seen, midnight = {d: scores[d] for d in days[:n]}, line.midnight(days[n - 1]).timestamp() + HORIZONS[-1] * 3600
+        there = [e for e in entries if e.locked_at < midnight]
+        paid = pay([e for e in there if e.here], line.decide(there, seen, days[:n]), seen, days[:n])
         total += sum(paid.values()) if of is None else paid.get(of, 0.0)
     return total
 
@@ -172,7 +196,7 @@ def main():
     a = a.parse_args()
     record = open_record(a.record)
     index = record.read("index.json")
-    entries = record.on_the_line()
+    entries = [e for e in record.locks() if e.here]
     names = {e["key"]: e["label"].get("name", e["key"]) for e in index["line"]}
     scores = {dt.date.fromisoformat(d): {k: v[0] for k, v in s.items()} for d, s in index["scores"].items()}
     days = sorted(scores)
@@ -217,16 +241,21 @@ def main():
     for text, rule in ("The clock of a stretch runs on while nobody holds it, our second rule", one_clock), ("**It runs only while somebody is paid, our rule now**", line.pay):
         print(f"| {text} | {pool_days(*short_lead(180), rule, 'lasting'):.1f} days of the pool |")
 
+    print(f"\n| The same step, {a.nights} nights. Sixteen accounts take turns, and each one throws its own file out when it has been paid once | together |\n|---|--:|")
+    for text, seconds in ("A newer lock counts from its own hour on, our third rule", line.KNOWN_AFTER), ("**It counts from the next midnight on, our rule now**", line.LAST_TRUTH):
+        with other_rules(LAST_TRUTH=seconds):
+            print(f"| {text} | {pool_days(*ring(a.nights), line.pay):.1f} days of the pool |")
+
     first_file = min(honest, key=line._place)
     copy = next((e for e in entries if e.hotkey == "exact-copy"), None)
     if copy:
-        print(f"\n| {names[first_file.key]} has no valid answer on one night of its race. Its exact copy has | the original | the copy |\n|---|--:|--:|")
-        for text, keeps in ("A missed night costs a file its place, our earlier rule", False), ("**It keeps its place, our rule now**", True):
-            kept, line._keeps_its_place = line._keeps_its_place, line._keeps_its_place if keeps else lambda *a: False
-            worst = max((missed(entries, scores, days, first_file.hotkey, k) for k in range(1, line.EXAM_DAYS + 1)),
-                        key=lambda s: pool_days(entries, s, days, line.pay, copy.key))
-            print(f"| {text} | " + " | ".join(f"{pool_days(entries, worst, days, line.pay, e.key):.2f} days of the pool" for e in (first_file, copy)) + " |")
-            line._keeps_its_place = kept
+        print(f"\n| {names[first_file.key]} has no valid answer on one or two nights of its race. Its exact copy has | the original | the copy |\n|---|--:|--:|")
+        for text, bars in (("A missed night costs a file its place, our earlier rule", lambda mine, before, scores: [k for k, there in before if there]),
+                           ("**It keeps its place, our rule now**", line._bars)):
+            with other_rules(_bars=bars):
+                worst = max((missed(entries, scores, days, first_file.hotkey, k) for n in (1, 2) for k in itertools.combinations(range(EXAM_DAYS), n)),
+                            key=lambda s: pool_days(entries, s, days, line.pay, copy.key))
+                print(f"| {text} | " + " | ".join(f"{pool_days(entries, worst, days, line.pay, e.key):.2f} days of the pool" for e in (first_file, copy)) + " |")
 
 
 if __name__ == "__main__":
