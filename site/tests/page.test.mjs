@@ -742,6 +742,33 @@ test("the browser asks a public node what stands on the chain, and says so when 
   assert.equal(await page.locator("#chain-run").isEnabled(), true);
   await close();
 });
+test("the browser works out who gets in, and notices a verdict that does not follow from the scores", async () => {
+  const { page, problems, close } = await open(false);
+  const found = await page.evaluate(async () => {
+    const { recount } = await import("./js/check.js"), { shares } = await import("./js/pay.js"), { Source, RECORD } = await import("./js/data.js");
+    const { index } = await Source.open(RECORD + "rehearsal/");
+    const lie = change => {                                                         // the payments fit the lie, as in the record of a validator that wants to be believed
+      const line = index.line.map(e => ({ ...e })), first = status => line.find(e => e.status === status);
+      change(first);
+      const paid = shares({ ...index, line });
+      return recount({ ...index, line: line.map(e => ({ ...e, share: paid[e.key] ?? 0 })) });
+    };
+    return {
+      truth: recount(index),
+      friend: lie(first => { const e = first("waiting"); Object.assign(e, { status: "champion", days: e.days.slice(0, 5) }); }),
+      rival: lie(first => { first("champion").status = "waiting"; }),
+      later: lie(first => { const e = first("champion"); e.days = [...e.days.slice(1), e.days.at(-1)]; }),
+      better: lie(first => { first("champion").ratio -= 0.05; }),
+      unpaid: recount({ ...index, line: index.line.map(e => ({ ...e, share: 0 })) }),
+    };
+  });
+  assert.deepEqual(found.truth, { entry: true, fair: true });
+  for (const lie of ["friend", "rival", "later", "better"]) assert.equal(found[lie].entry, false, lie);
+  assert.deepEqual(found.unpaid, { entry: true, fair: false });
+  assert.deepEqual(problems, []);
+  await close();
+});
+
 test("the browser recomputes a whole night and notices a changed score", { skip: online }, async () => {
   const { page, problems, close } = await open(false), missing = [];
   page.on("response", r => r.status() >= 400 && missing.push(r.url()));
@@ -753,7 +780,7 @@ test("the browser recomputes a whole night and notices a changed score", { skip:
   assert.equal((await page.textContent("#lines")).split(why).length, 2);
   await page.locator("#check-run").click();
   await page.waitForSelector("#check-out .good, #check-out .bad[role=status]", { timeout: 170000 });
-  assert.match(await page.textContent("#check-out p"), /[\d,]+ questions, \d+ files, [\d,]+ maps in \d+ seconds on this device\. Questions, answers, scores and shares are the published ones\./);
+  assert.match(await page.textContent("#check-out p"), /[\d,]+ questions, \d+ files, [\d,]+ maps in \d+ seconds on this device\. Questions, answers and scores are the published ones\. The pay rule, run here over all finished nights, lets in the same files and pays the same shares\./);
   assert.ok(await page.locator("#check-out tbody tr").count() >= 3);
   assert.equal(await page.locator("#check-out tr.bad").count(), 0);
   assert.equal((await page.textContent("#check-out table")).split(why).length, live ? 1 : 2);

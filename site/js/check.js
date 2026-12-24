@@ -1,7 +1,8 @@
-// One whole night once more, on the visitor's own device: every question to every file, every answer, score and share compared
-// with the record. The same steps as `lastping verify`.
+// One whole night once more, on the visitor's own device: every question to every file, every answer and score compared with the
+// record, and then who gets in and what it earns. The same steps as `lastping verify`.
 import { CLOSED, HOURS, WHY_CLOSED } from "./data.js";
 import { density } from "./area.js";
+import { decide } from "./line.js";
 import { session } from "./model.js";
 import { shares } from "./pay.js";
 
@@ -136,8 +137,16 @@ export async function check(source, night, tell) {
     rows.push(row);
     tell({ row });
   }
-  const paid = shares(source.index), fair = source.index.line.every(e => Math.abs((paid[e.key] ?? 0) - (e.share ?? 0)) < 1e-3);
-  return { night, questions: n, rows, sealed, fair, right: sealed && fair && rows.every(r => r.right), seconds: (performance.now() - t0) / 1000 };
+  const { entry, fair } = recount(source.index);
+  return { night, questions: n, rows, sealed, entry, fair, right: sealed && entry && fair && rows.every(r => r.right), seconds: (performance.now() - t0) / 1000 };
+}
+
+// Who gets in and what it earns, once more from the scores of all nights. The index of a record holds everything that both rules look at.
+export function recount(index) {
+  const verdicts = decide(index), line = index.line.map(e => ({ ...e, ...verdicts.get(e.key) })), paid = shares({ ...index, line });
+  const near = (a, b) => a === b || a !== null && b !== null && Math.abs(a - b) < 1e-9;
+  const same = (a, b) => a.status === b.status && a.against === b.against && near(a.ratio, b.ratio) && near(a.asks, b.asks) && a.days.join() === b.days.join();
+  return { entry: index.line.every((e, i) => same(e, line[i])), fair: index.line.every(e => Math.abs((paid[e.key] ?? 0) - (e.share ?? 0)) < 1e-3) };
 }
 
 // --- on the page -----------------------------------------------------------------------------------------------------
@@ -157,8 +166,9 @@ export function checker(button, box, source, night) {
       });
       const ran = r.rows.filter(x => x.ran).length;
       state.textContent = `${number(r.questions)} questions, ${ran} files, ${number(r.questions * ran * HOURS.length)} maps in ${Math.round(r.seconds)} seconds on this device. `
-        + (r.right ? "Questions, answers, scores and shares are the published ones."
-          : ["Something does not match the record.", !r.sealed && "The fingerprint of the night is another one.", !r.fair && "The shares do not follow from the scores."].filter(Boolean).join(" "));
+        + (r.right ? "Questions, answers and scores are the published ones. The pay rule, run here over all finished nights, lets in the same files and pays the same shares."
+          : ["Something does not match the record.", !r.sealed && "The fingerprint of the night is another one.", !r.entry && "Who gets in does not follow from the scores.",
+            !r.fair && "The shares do not follow from the scores."].filter(Boolean).join(" "));
       state.className = r.right ? "good" : "bad";
     } catch (e) {
       console.error(e);
