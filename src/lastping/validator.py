@@ -345,7 +345,8 @@ def settle(now, record, chain=None, log=print):
     try:
         uids, owner = (chain.uids(), chain.owner_uid()) if chain is not None else (None, None)
     except Exception as e:                                            # what has been asked and scored is published all the same
-        chain = trouble.append(f"the chain did not answer, so nothing was paid: {type(e).__name__}: {e}"[:300])
+        trouble.append(f"the chain did not answer, so nothing was paid: {type(e).__name__}: {e}"[:300])
+        chain = None
     if chain is not None:
         weights, lost = to_weights(line["shares"], {e.key: e.hotkey for e in record.locks()}, uids, owner)
         if lost:

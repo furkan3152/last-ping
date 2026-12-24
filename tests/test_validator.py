@@ -480,6 +480,15 @@ def test_refused_weights_are_not_called_sent(world):
     assert run_once(when(2, 18.5), record, ocean, chain, quiet)["trouble"] == ["no night has been asked since 2027-01-02"]
 
 
+def test_a_chain_that_does_not_answer_costs_only_the_payment(world):
+    record, ocean, chain, _ = world
+    chain.owner_uid = lambda: (_ for _ in ()).throw(ConnectionError("no connection"))
+    line = run_once(when(0, 6.5), record, ocean, chain, quiet)
+    assert line["trouble"] == ["the chain did not answer, so nothing was paid: ConnectionError: no connection"]
+    assert chain.sent == [] and record.lines("payments.jsonl") == [] and record.night(FIRST)["cases"] == N
+    assert set(record.read("line.json")["verdicts"]) == {"starter", "plain", "strong"}
+
+
 def test_a_late_source_leaves_nothing_half_done(world):
     record, ocean, chain, _ = world
     ocean.late = [FIRST]

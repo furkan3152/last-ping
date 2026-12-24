@@ -140,7 +140,8 @@ if __name__ == "__main__":
         try:
             code = one_pass()
         except RuntimeError as e:
-            code = print(f"error: {e}", flush=True) or 1
+            print(f"error: {e}", flush=True)
+            code = 1
         if not every:
             sys.exit(code)
         time.sleep(every * 3600)
