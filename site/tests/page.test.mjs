@@ -782,3 +782,37 @@ test("the browser recomputes a whole night and notices a changed score", { skip:
   assert.deepEqual(problems, []);
   await close();
 });
+
+test("the browser does not judge a night or a payment that names other rules, and nothing sounds like a good result", { skip: online }, async () => {
+  const asked = [], other = page => page.route("**/night.json", async route => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...await response.json(), rules: 2 } });
+  });
+  const { page, close } = await open(false, other);
+  page.on("request", r => asked.push(r.url().split("/").at(-1)));
+  await page.locator("#check-run").click();
+  await page.waitForSelector("#check-out .bad[role=status]");
+  const newer = what => `${what} was made with version 2 of the rules, and this page knows version 1. `
+    + "Please load the page again. If that changes nothing, there is no version 2, and nobody can check this record.";
+  const none = what => `${what} names a version of the rules that does not exist, so nobody can check this record.`;
+  assert.equal(await page.textContent("#check-out .bad"), "This did not work here: " + newer("This night"));
+  assert.deepEqual(asked, ["night.json"]);                                          // nothing else is downloaded for that
+  assert.equal(await page.locator("#check-run").isEnabled(), true);
+  await page.unroute("**/night.json");
+  const say = (night, paid) => page.evaluate(async ([night, paid]) => {
+    const { check } = await import("./js/check.js"), { Source, RECORD } = await import("./js/data.js"), real = window.fetch;
+    const source = await Source.open(RECORD + "rehearsal/"), last = source.nights(n => n.known.every(k => k !== null)).at(-1).night;
+    if (paid) source.index.last_payment = { ...source.index.last_payment, ...paid };
+    window.fetch = async url => {
+      const r = await real(url);
+      return night && String(url).endsWith("night.json") ? new Response(JSON.stringify({ ...await r.json(), ...night })) : r;
+    };
+    try { return (await check(source, last, () => {})).right; } catch (e) { return e.message; } finally { window.fetch = real; }
+  }, [night, paid]);
+  for (const rules of [0, -1, 1.5, null, true, "1", "1 of the rules. All is right", [1], 1e300])
+    assert.equal(await say({ rules }), none("This night"));
+  assert.equal(await say(null, { rules: 2 }), newer("The newest payment"));
+  assert.equal(await say(null, { rules: "2" }), none("The newest payment"));
+  assert.equal(await say({ rules: 1 }, { rules: 1 }), true);                          // and what the validator writes now is checked as before
+  await close();
+});

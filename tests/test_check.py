@@ -3,13 +3,16 @@
 import dataclasses
 import datetime as dt
 import json
+import re
+import shutil
 
 import numpy as np
 import pytest
 from test_validator import FIRST, FakeChain, Ocean, lock, quiet, run_once, when, world  # noqa: F401
 
 from lastping import runner, validator
-from lastping.check import compare, verify, whole
+from lastping.check import OtherRules, compare, verify, whole
+from lastping.config import RULES
 from lastping.locks import seal
 from lastping.record import Record
 from lastping.sources import Reports
@@ -252,6 +255,64 @@ def test_two_validators_with_their_own_downloads_are_compared(world, tmp_path):
     assert r["nights"] == 8 and 0 < r["lead"] < 0.02 and r["share"] < 0.03 and r["same_line"]
     assert any("80 and 80 buoys, 80 of them the same" in x for x in said) and any("alice-100" in x and "%" in x for x in said)
     assert compare(record, Record(tmp_path / "nothing"), quiet)["nights"] == 0
+
+
+def test_other_rules_are_called_neither_right_nor_wrong(world, tmp_path):
+    """Whatever night somebody asks for: the line and the shares follow from all of them."""
+    record, ocean, chain, _ = world
+    for day in (0, 1):
+        run_once(when(day, 6.5), record, ocean, chain, quiet)
+    said, other = [], Record(shutil.copytree(record.root, tmp_path / "newer"))
+    other.write(f"nights/{FIRST}/night.json", {**other.night(FIRST), "rules": RULES + 1})
+    newer = f"the night of {FIRST} in the record at {re.escape(str(other.root))} was made with version {RULES + 1} "
+    for look in (lambda: verify(other, FIRST, None, said.append, chain),
+                 lambda: verify(other, FIRST + dt.timedelta(days=1), None, said.append),
+                 lambda: whole(other, chain, said.append),
+                 lambda: compare(record, other, said.append),
+                 lambda: compare(other, record, said.append)):
+        with pytest.raises(OtherRules, match=newer):
+            look()
+    assert said == []
+
+
+def test_what_names_no_version_was_made_with_the_first_one(world):
+    """All records that are older than the field, and one that goes on after it."""
+    record, ocean, chain, _ = world
+    for day in range(5):
+        run_once(when(day, 6.5), record, ocean, chain, quiet)
+    for night in record.nights()[:3]:
+        record.write(f"nights/{night}/night.json", {k: v for k, v in record.night(night).items() if k != "rules"})
+    rows = record.lines("payments.jsonl")
+    for row in rows[:3]:
+        del row["rules"]
+    (record.root / "payments.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    assert whole(record, chain, quiet) == []
+    assert [verify(record, night, None, quiet, chain) for night in record.nights()] == [[]] * 5
+
+
+def test_a_night_that_nobody_can_read_stays_wrong(world):
+    """The question for its version must not hide that."""
+    record, ocean, chain, _ = world
+    run_once(when(0, 6.5), record, ocean, chain, quiet)
+    path = record.root / f"nights/{FIRST}/night.json"
+    for text in '{"rules": 2, ', '["rules", 2]', "2":
+        path.write_text(text)
+        assert any("can be read" in x for x in whole(record, None, quiet))
+
+
+def test_payments_that_nobody_can_read_do_not_stop_a_comparison(world, tmp_path):
+    """It works with the nights alone. The check needs the payments, and it says itself that it cannot read them."""
+    record, ocean, chain, _ = world
+    for day in range(4):
+        run_once(when(day, 6.5), record, ocean, chain, quiet)
+    said, other = [], Record(shutil.copytree(record.root, tmp_path / "damaged"))
+    before = compare(record, other, said.append)
+    with open(other.root / "payments.jsonl", "a") as f:
+        f.write('{"rules": \n')
+    again = []
+    assert compare(record, other, again.append) == before and before["nights"] and again == said
+    with pytest.raises(ValueError, match="Expecting value"):
+        whole(other, None, quiet)
 
 
 def test_a_number_that_no_browser_can_read_is_never_written(tmp_path):

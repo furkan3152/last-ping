@@ -6,7 +6,7 @@ import { session } from "./model.js";
 import { shares } from "./pay.js";
 
 const REACH = HOURS.map(h => 260 / 24 * (h + 3)), SPREAD = 0.01;                       // as in src/lastping/score.py
-const ONE_QUESTION = 3, YARDSTICK = "strong";                                           // as in src/lastping/config.py
+const RULES = 1, ONE_QUESTION = 3, YARDSTICK = "strong";                                // as in src/lastping/config.py
 const text = new TextEncoder(), node = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
 
 async function get(url) {
@@ -54,6 +54,17 @@ const words = list => ({ kind: "text", shape: [list.length], values: list });
 
 // --- the rules -----------------------------------------------------------------------------------------------------
 
+// What was made with other rules is neither right nor wrong here. But it must never sound like a good result, or a validator
+// could hide behind a version that does not exist. As `known_rules` in src/lastping/check.py. The oldest nights and payments
+// name no version, and they were made with the first one.
+function knownRules(what, { rules = 1 }) {
+  if (rules === RULES) return;
+  if (!Number.isInteger(rules) || rules < RULES || rules >= 1000)
+    throw new Error(`${what} names a version of the rules that does not exist, so nobody can check this record.`);
+  throw new Error(`${what} was made with version ${rules} of the rules, and this page knows version ${RULES}. `
+    + `Please load the page again. If that changes nothing, there is no version ${rules}, and nobody can check this record.`);
+}
+
 // Loss of every question at every horizon, NaN where nobody knows the truth.
 function losses(maps, ellipses, truth) {
   const out = new Float64Array(truth[0].xy.shape[0] * HOURS.length).fill(NaN);
@@ -93,8 +104,10 @@ async function answer(source, sha, inputs, n, tell) {
 
 // Calls `tell` with every row as soon as it is known.
 export async function check(source, night, tell) {
-  const at = `${source.base}nights/${night}/`, t0 = performance.now();
-  const [note, old, { note: _, ...asked }, ...truth] = await Promise.all([get(at + "night.json").then(r => r.json()), get(at + "scores.json").then(r => r.json()),
+  const at = `${source.base}nights/${night}/`, t0 = performance.now(), note = await (await get(at + "night.json")).json();
+  knownRules("This night", note);
+  knownRules("The newest payment", source.index.last_payment ?? {});                      // the shares below follow from the rules too
+  const [old, { note: _, ...asked }, ...truth] = await Promise.all([get(at + "scores.json").then(r => r.json()),
     npz(at + "package.npz"), ...HOURS.map(h => npz(`${at}truth-${h}.npz`))]);
   const strong = (await npz(`${at}maps/${YARDSTICK}.npz`)).maps, ours = losses(strong.values, strong.shape[2], truth);
   const n = asked.code.shape[0], files = source.index.line.filter(e => note.files[e.key] && note.answers[e.key]), rows = [];

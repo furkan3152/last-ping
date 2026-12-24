@@ -2,7 +2,10 @@
 
 import math
 
-RULES = 1                      # the version of these rules
+# --- the version of the rules, also of those that are no number -------------
+RULES = 1                      # every night and every payment names it, and where none is named it is 1
+                               # How it changes: docs/design.md. The package needs a new number then too, or pip
+                               # keeps the old copy
 
 # --- the question ---------------------------------------------------------
 HORIZONS = (24, 48, 72)        # hours after the last night's midnight
@@ -73,5 +76,6 @@ NETWORK = "test"                # Bittensor testnet
 NETUID = 775                    # number of our subnet there
 RECORD_URL = "https://furkan3152.github.io/last-ping-record"
 PAGE_URL = "https://furkan3152.github.io/last-ping/"
+PROGRAM_URL = "https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip"      # what pip installs
 TRAINING = tuple(f"{RECORD_URL}/training/{part}.npz" for part in ("2026-10-14_2026-11-17", "2026-11-18_2026-12-22"))
 AUTUMN = f"{RECORD_URL}/training/2025-10-01_2025-12-31.npz"      # the same season a year before. None of our files has learned from it

@@ -127,3 +127,7 @@ test("whose answers stand behind the vote of a validator", () => {
   assert.equal(new Set(known).size, 6);
   for (const work of known) assert.doesNotMatch(say(work, { copied_from: 0 }), /undefined|null/);
 });
+
+test("the page and the program know the same version of the rules", () => {
+  assert.equal(read("site/js/check.js").match(/\bRULES = (\d+)/)?.[1], read("src/lastping/config.py").match(/^RULES = (\d+)/m)[1]);
+});

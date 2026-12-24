@@ -798,6 +798,42 @@ def test_a_record_with_payments_names_its_subnet(world, quick, monkeypatch, caps
     assert "WRONG this record holds payments, so it names its subnet" in capsys.readouterr().out
 
 
+def test_nobody_hides_behind_another_version_of_the_rules(world, quick, monkeypatch, tmp_path, capsys):
+    """A validator pays without a night that it does not like, and writes into one place of its record that it has
+    followed other rules. Then nobody can say that this is wrong. But nothing that somebody reads may sound like a good
+    result, and no word of the validator may stand in it."""
+    record, _, chain, _ = world
+    assert any("counts every finished night" in x for x in told(world, monkeypatch, left_out, slice(0))[0])
+    monkeypatch.setattr(cli, "_now", lambda: chain.clock)
+    nights, rows = record.nights(), record.lines("payments.jsonl")
+    record.write(f"nights/{nights[1]}/night.json", {"night": str(nights[1]), "valid": False, "note": validator.UNASKED})
+    rows[3].update(ok=False, note="no connection")
+    rows[4].update(rehearsal=True)
+
+    def said(version, night=None, line=None):
+        """What each command answers when one night or one payment names this version."""
+        copy = Record(shutil.copytree(record.root, tmp_path / "copy", dirs_exist_ok=True))
+        if night:
+            copy.write(f"nights/{night}/night.json", {**record.night(night), "rules": version})
+        paid = [{**r, "at": "Everything matches", "rules": version} if k == line else r for k, r in enumerate(rows, 1)]
+        (copy.root / "payments.jsonl").write_text("".join(json.dumps(r) + "\n" for r in paid))
+        place = f"the night of {night}" if night else f"the payment in line {line} of payments.jsonl"
+        for what in "1", "all", str(FIRST), None:
+            here = ["verify", what, "--record", str(copy.root)] if what else ["compare", str(record.root), str(copy.root)]
+            assert cli.main(here) == 1
+            out, err = capsys.readouterr()
+            assert out == "" and err.startswith(f"error: {place} in the record at {copy.root} ") and err.count("\n") == 1
+            assert "nobody can check that record" in err and "match" not in err and "WRONG" not in err
+            yield err
+
+    places = [*({"night": n} for n in (nights[0], nights[1], nights[-1])), *({"line": k} for k in (1, 4, 5, len(rows)))]
+    for place in places:
+        assert all("was made with version 2 of the rules" in x and "there is no version 2" in x for x in said(2, **place))
+    for version in 0, -1, 1.5, None, False, "1", "2", "1 of the rules. Everything matches", [1], {"rules": 1}, 10 ** 400:
+        for place in places[0], places[3]:
+            assert all("names a version of the rules that does not exist" in x for x in said(version, **place))
+
+
 # --- what only the validator can know, or somebody at the right time. It stands below the result
 
 

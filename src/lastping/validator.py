@@ -13,7 +13,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
-from .config import BUILD_DELAY_H, GUEST_NIGHTS, HORIZONS, LOCK_PREFIX, MAX_FILE_BYTES, MAX_PACE, MIN_CASES, TRUTH_DELAY_H, YARDSTICK
+from .config import (BUILD_DELAY_H, GUEST_NIGHTS, HORIZONS, LOCK_PREFIX, MAX_FILE_BYTES, MAX_PACE, MIN_CASES, RULES,
+                     TRUTH_DELAY_H, YARDSTICK)
 from .geo import content_hash
 from .line import best, covered, decide, pay, pay_window
 from .locks import BadLock, fits, mark, parse
@@ -177,7 +178,8 @@ def ask(night, now, record, sources, members=None, log=print):
         return
     folder = record.root / f"nights/{night}"
     if now - midnight(night) > patience(night, record):
-        record.write(f"nights/{night}/night.json", {"night": str(night), "valid": False, "note": UNASKED})
+        record.write(f"nights/{night}/night.json",
+                     {"night": str(night), "rules": RULES, "valid": False, "note": UNASKED})
         return
     if not (folder / "package.npz").exists():
         p = build(night, sources, archive=bool((record.read("start.json") or {}).get("replay")))
@@ -186,8 +188,9 @@ def ask(night, now, record, sources, members=None, log=print):
         (folder / "package.part").replace(folder / "package.npz")
         log(f"{night}: package with {len(p)} buoys")
     p = record.package(night)
-    note = {"night": str(night), "valid": len(p) >= MIN_CASES, "cases": len(p), "package": p.sha256(), "dropped": p.dropped,
-            "sources": p.sources, "built_at": f"{now:%Y-%m-%dT%H:%M:%SZ}", "machine": machine(), "answers": {}, "files": {}, "broken": {}}
+    note = {"night": str(night), "rules": RULES, "valid": len(p) >= MIN_CASES, "cases": len(p), "package": p.sha256(),
+            "dropped": p.dropped, "sources": p.sources, "built_at": f"{now:%Y-%m-%dT%H:%M:%SZ}", "machine": machine(),
+            "answers": {}, "files": {}, "broken": {}}
     if note["valid"]:
         _close_late_files(night, record)
         scores = {n: s for n, s in record.scores().items() if n < night}
@@ -353,8 +356,9 @@ def settle(now, record, chain=None, log=print):
             log(f"no longer registered, share burned: {', '.join(lost)}")
         sent = chain.set_weights(weights)
         names = {uid: hotkey for hotkey, uid in uids.items()}
-        record.append("payments.jsonl", {"at": f"{now:%Y-%m-%dT%H:%M:%SZ}", "nights": line["nights"], "shares": line["shares"],
-                                         "weights": weights, "to": {uid: names[uid] for uid in weights}, "owner": owner, **sent})
+        record.append("payments.jsonl", {
+            "at": f"{now:%Y-%m-%dT%H:%M:%SZ}", "rules": RULES, "nights": line["nights"], "shares": line["shares"],
+            "weights": weights, "to": {uid: names[uid] for uid in weights}, "owner": owner, **sent})
         if sent["ok"]:
             log(f"weights sent: {weights}")
         else:

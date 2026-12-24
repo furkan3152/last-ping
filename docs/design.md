@@ -262,6 +262,18 @@ day on which somebody else validates too.
 
 The rules are pure arithmetic in one file without network or disk: [src/lastping/line.py](../src/lastping/line.py).
 
+## How a rule changes
+
+Every night and every payment in the record names the version of the rules under which it was made. This is version 1. A night or a payment that names no version is older than
+this field, and it was made with version 1 too.
+
+- A new version is announced at least two weeks before its first night, together with the reason.
+- What was paid before stays paid.
+- The old rules stay in the program, so that every old payment can still be worked out again.
+
+`lastping verify`, `lastping compare` and the button on the page stop when a record names a version that they do not know. They say so, and they call nothing right or wrong. That is
+never a good result, so nobody can hide behind a version that does not exist.
+
 ## Why a subnet
 
 - **The commodity is scarce and clear.** An honest map of where something is now. It either holds the object or it does not.

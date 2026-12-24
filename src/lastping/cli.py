@@ -410,6 +410,7 @@ def verify(a):
         nights = [dt.date.fromisoformat(a.night)]
         if nights[0] not in there:
             raise ValueError(f"this record has no night {nights[0]}, only {there[0]} to {there[-1]}")
+    check.known_rules(record)
     bad, doubts, now, chain = 0, [], _now(), None
     if a.chain and a.netuid is None and (record.read("index.json") or {}).get("netuid") is None:
         paid = any(not r.get("rehearsal") for r in record.lines("payments.jsonl"))

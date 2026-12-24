@@ -11,6 +11,7 @@ from test_runner import simple
 from lastping import check, runner, validator
 from lastping.chain import TooEarly
 from lastping.check import verify
+from lastping.config import RULES
 from lastping.geo import move_km
 from lastping.line import in_order
 from lastping.locks import BadLock, lock_text, seal
@@ -487,6 +488,22 @@ def test_a_chain_that_does_not_answer_costs_only_the_payment(world):
     assert line["trouble"] == ["the chain did not answer, so nothing was paid: ConnectionError: no connection"]
     assert chain.sent == [] and record.lines("payments.jsonl") == [] and record.night(FIRST)["cases"] == N
     assert set(record.read("line.json")["verdicts"]) == {"starter", "plain", "strong"}
+
+
+def test_every_night_and_every_payment_names_the_version_of_the_rules(world, monkeypatch):
+    """A night that was asked, one with too few buoys, one that nobody could ask any more, and the payment of each day."""
+    record, ocean, chain, _ = world
+    run_once(when(0, 6.5), record, ocean, chain, quiet)
+    with monkeypatch.context() as m:
+        m.setattr(validator, "MIN_CASES", N + 1)
+        run_once(when(1, 6.5), record, ocean, chain, quiet)
+    ocean.late = [FIRST + dt.timedelta(days=2)]
+    run_once(when(2, 6.5), record, ocean, chain, quiet)
+    ocean.late = ()
+    run_once(when(3, 6.5), record, ocean, chain, quiet)
+    notes = [record.night(n) for n in record.nights()]
+    assert [n.get("note") for n in notes] == [None, f"only {N} buoys could be asked about", validator.UNASKED, None]
+    assert [x["rules"] for x in notes + record.lines("payments.jsonl")] == [RULES] * 8
 
 
 def test_a_late_source_leaves_nothing_half_done(world):

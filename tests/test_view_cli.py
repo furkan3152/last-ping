@@ -582,3 +582,20 @@ def test_compare_two_records(published, tmp_path, capsys):
     assert main(["compare", str(published[0].root), str(other)]) == 0
     assert "1 night" in capsys.readouterr().out
 
+
+def test_other_rules_end_a_check_with_the_way_to_the_new_ones(published, tmp_path, capsys, monkeypatch):
+    """Before a line of the check itself. The command installs what everybody has installed, and nothing beside it.
+    Without its first option pip would keep an old copy that has the same number."""
+    monkeypatch.setattr(config, "NETUID", None)
+    here, other = str(published[0].root), Record(shutil.copytree(published[0].root, tmp_path / "copy"))
+    other.write(f"nights/{FIRST}/night.json", {**other.night(FIRST), "rules": 2})
+    there = str(other.root)
+    for call in ["verify", "1", "--record", there], ["verify", "all", "--chain", "--record", there], ["compare", here, there]:
+        assert main(call) == 1
+        said = capsys.readouterr()
+        assert said.out == "" and said.err == (
+            f"error: the night of {FIRST} in the record at {there} was made with version 2 of the rules, and this copy of "
+            "the program knows version 1, so nothing was checked. If this is the newest copy, there is no version 2, and "
+            "nobody can check that record. If not, please update it: pip install --force-reinstall --no-deps "
+            f"{config.PROGRAM_URL}\n")
+    assert f"pip install {config.PROGRAM_URL}\n" in (pathlib.Path(__file__).parents[1] / "README.md").read_text()

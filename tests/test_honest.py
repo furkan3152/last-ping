@@ -122,7 +122,7 @@ def test_a_night_that_waits_for_a_source(world, quick):
     other = Record(record.root.parent / "paying")
     for day in range(4):
         run_once(when(day, 6.5), other, Gap(), chain, quiet)
-    assert other.night(THIRD) == {"night": str(THIRD), "valid": False, "note": validator.UNASKED}
+    assert other.night(THIRD) == {"night": str(THIRD), "valid": False, "note": validator.UNASKED, "rules": 1}
     publish(other, None, "test", 7)
     assert look(other, chain, when(3, 7), Gap(), Gap()) == ([], [f"{THIRD} does not count: {validator.UNASKED}"])
 

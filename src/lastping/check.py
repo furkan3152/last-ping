@@ -14,7 +14,8 @@ import zlib
 
 import numpy as np
 
-from .config import BUILD_DELAY_H, COMPONENTS, CURRENT_LEADS, FIELDS, HORIZONS, KEEP_DAYS, LOCK_PREFIX, MAX_PACE, MIN_CASES, TRUTH_DELAY_H, YARDSTICK
+from .config import (BUILD_DELAY_H, COMPONENTS, CURRENT_LEADS, FIELDS, HORIZONS, KEEP_DAYS, LOCK_PREFIX, MAX_PACE,
+                     MIN_CASES, PROGRAM_URL, RULES, TRUTH_DELAY_H, YARDSTICK)
 from . import follow, validator, view
 from .chain import TooEarly
 from .geo import content_hash
@@ -61,6 +62,49 @@ def whole(record, chain=None, log=print, now=None, doubts=None):
     return c.wrong
 
 
+class OtherRules(RuntimeError):
+    """A record was made with rules that this copy of the program does not know. That is neither right nor wrong, so this
+    is no ValueError: the check calls those WRONG."""
+
+
+def known_rules(record):
+    """Stop, before anything is called right or wrong, when a night or a payment names another version of the rules than
+    this copy has.
+
+    It looks at all of them, whatever night somebody asks for, because the line and the shares follow from all nights.
+    What it says must never sound like a good result. Otherwise a validator could hide whatever it has done behind one
+    number in one night. So it repeats no words of the record either."""
+    for what, version in _versions(record):
+        if version == RULES:
+            continue
+        what = f"{what} in the record at {getattr(record, 'url', record.root)}"
+        if not isinstance(version, int) or not RULES < version < 1000:      # a text, a zero, a number that fills the screen
+            raise OtherRules(f"{what} names a version of the rules that does not exist, so nobody can check that record")
+        raise OtherRules(
+            f"{what} was made with version {version} of the rules, and this copy of the program knows version {RULES}, "
+            f"so nothing was checked. If this is the newest copy, there is no version {version}, and nobody can check "
+            f"that record. If not, please update it: pip install --force-reinstall --no-deps {PROGRAM_URL}")
+
+
+def _versions(record):
+    """(where it stands, version of the rules) for every night and every payment. The oldest ones name none, and they were
+    made with version 1. What nobody can read is left out here, because the check itself says so."""
+    for night in record.nights():
+        try:
+            note = record.night(night)
+        except ValueError:
+            continue
+        if isinstance(note, dict):
+            yield f"the night of {night}", note.get("rules", 1)
+    try:
+        rows = record.lines("payments.jsonl")
+    except ValueError:
+        return
+    for k, row in enumerate(rows, 1):
+        if isinstance(row, dict):
+            yield f"the payment in line {k} of payments.jsonl", row.get("rules", 1)
+
+
 class Check:
     """One look at a record. `wrong` collects what does not match, `doubts` what only the validator can know.
 
@@ -69,6 +113,7 @@ class Check:
     `now` tells whether something is overdue."""
 
     def __init__(self, record, sources=None, log=print, chain=None, fresh=None, now=None, doubts=None):
+        known_rules(record)
         self.record, self.sources, self.chain, self.fresh, self.now = record, sources, chain, fresh, now
         self.log = lambda text: log(text[:6] + clean(text[6:], 400))                    # the record may come from a stranger
         self.wrong, self.doubts, self.lines = [], [] if doubts is None else doubts, {}
@@ -863,6 +908,8 @@ def _equal(a, b):
 
 def compare(a, b, log=print):
     """Each validator downloads for itself, and the public list is corrected all the time. Do they still pay the same?"""
+    known_rules(a)
+    known_rules(b)
     nights = sorted(set(a.scores()) & set(b.scores()))
     leads, answer = [], {"nights": len(nights), "lead": 0.0, "share": 0.0, "same_line": True}
     for n in nights:
