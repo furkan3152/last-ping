@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { soFar, marked, noMap, foundSilent, waiting } from "../js/words.js";
+import { soFar, marked, noMap, foundSilent, waiting, inTheRace } from "../js/words.js";
 
 const night = (d, more = {}) => ({ night: `2027-01-${String(d).padStart(2, "0")}`, valid: true, cases: 1170, files: 5, note: "", ...more });
 const at = (d, hour = 15) => Date.UTC(2027, 0, d, hour), ours = ["starter", "strong"].map(key => ({ key, hotkey: "", base: true, status: "base", share: 0, label: {} }));
@@ -77,4 +77,15 @@ test("buoys were found silent since a night, they fell silent before", () => {
   assert.equal(foundSilent(seen, false), "3 have been found silent since 23 December, and none of them has been heard again so far");
   assert.equal(foundSilent({ ...seen, returned: 1, inside: 1 }, false), "3 have been found silent since 23 December, 1 of them has been heard again so far, and 1 of those was inside the 90% area");
   assert.equal(foundSilent({ ...seen, asked: 44, returned: 6, inside: 6 }, true), "44 fell silent in our rehearsal on past nights, 6 of them were heard again within three days, and 6 of those were inside the 90% area");
+});
+
+test("a file in the race: over how many nights, what it still needs, and which night it missed", () => {
+  const e = (n, more = {}) => ({ days: days(1, n).map(d => d.night), ratio: null, asks: null, why: "", ...more });
+  assert.equal(inTheRace(e(0)), "In the race, the first night is still to come. It needs at least five");
+  assert.equal(inTheRace(e(1)), "In the race for 1 night. It needs at least five");
+  assert.equal(inTheRace(e(4, { why: "no valid answer on 2027-01-03" })), "In the race for 4 nights. It needs at least five. No valid answer on 3 January");
+  assert.equal(inTheRace(e(5, { ratio: 0.9852, asks: 0.02 }), "Strong formula"), "In the race for 5 nights, over all of them 1.5% less sea than Strong formula, 2% needed");
+  assert.equal(inTheRace(e(23, { ratio: 1.0000001, asks: 0.0185 }), "Past winds"), "In the race for 23 nights, over all of them no less sea than Past winds, 1.9% needed");
+  assert.equal(inTheRace(e(6, { ratio: 0.97, asks: 0.02, why: "no valid answer on 2027-01-07" }), "Strong formula"),
+    "In the race for 6 nights, over all of them 3.0% less sea than Strong formula, 2% needed. No valid answer on 7 January");
 });

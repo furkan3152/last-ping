@@ -2,6 +2,7 @@
 import { CLOSED, HOURS, WHY_CLOSED } from "./data.js";
 import { el, widthOf } from "./seachart.js";
 import { km2 } from "./area.js";
+import { inTheRace } from "./words.js";
 
 const node = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
 const percent = (v, d = 1) => `${(100 * v).toFixed(d)}%`;
@@ -72,7 +73,7 @@ function table(x, names, nights) {
   const body = x.line.map(e => {
     const how = e.status === "base" ? "Published before the start, never paid"
       : e.status === "champion" ? `Champion since ${date(e.days.at(-1))}. ${percent(1 - e.ratio)} less sea than ${names[e.against]}. Its pay halves with every 30 days of pay`
-      : e.status === "waiting" ? (e.ratio ? `In the race. Last five nights: ${e.ratio > 0.9995 ? "no" : percent(1 - e.ratio)} less sea than ${names[e.against]}, ${+(100 * (e.asks ?? 0.02)).toFixed(1)}% needed` : `In the race, ${e.days.length} of 5 nights in a row${e.why ? `. ${e.why[0].toUpperCase()}${e.why.slice(1)}` : ""}`)
+      : e.status === "waiting" ? inTheRace(e, names[e.against])
       : e.status === "failed" ? `Out: ${e.why}`
       : e.status === "new" ? `Waiting for its file. ${e.note ?? ""}` : `Void: ${e.note}`;
     const who = e.base ? "Last Ping" : e.label.ours ? "Last Ping, labelled" : short(e.hotkey);
