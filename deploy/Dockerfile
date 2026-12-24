@@ -3,7 +3,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends git openssh-cli
 WORKDIR /app
 COPY pyproject.toml README.md LICENSE deploy/versions.txt ./
 COPY src src
-RUN pip install --no-cache-dir -c versions.txt ".[data,chain]" cryptography
+RUN pip install --no-cache-dir -c versions.txt ".[data,server]"
 COPY deploy/nightly.py .
 # Runs as root on purpose: only root can hand a stranger's file over to a user that owns nothing (see sandbox.py).
 CMD ["python", "nightly.py"]

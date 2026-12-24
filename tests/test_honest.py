@@ -24,6 +24,7 @@ from lastping.record import Record
 from lastping.sources import Reports, SourceNotReady, midnight
 from lastping.view import publish
 
+pytestmark = pytest.mark.slow
 THIRD = FIRST + dt.timedelta(days=2)
 
 

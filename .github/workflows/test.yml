@@ -19,7 +19,14 @@ jobs:
           cache: pip
       # a validator runs on Linux only, so the readers of the weather files are needed only there
       - run: pip install --extra-index-url https://download.pytorch.org/whl/cpu -e ".[train,dev${{ runner.os == 'Linux' && ',data' || '' }}]"
-      - run: pytest
+      # what the server job needs beside that, for tests/test_nightly.py
+      - run: pip install -e ".[server]"
+        if: runner.os == 'Linux' && matrix.python == '3.13'
+      - run: pytest -rs
+        if: matrix.python == '3.13'
+      # without the two files that tell the check every lie: they take most of the time, and with 3.11 more than twice as long
+      - run: pytest -rs -m "not live and not localnet and not slow"
+        if: matrix.python != '3.13'
 
   page:
     runs-on: ubuntu-latest
