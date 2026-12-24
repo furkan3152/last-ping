@@ -48,11 +48,12 @@ function rings(values, cell, shares, whole = 1) {
 }
 
 // What drifts is not on land. Leave the land out and give its probability to the water.
-// When nearly everything is land, the simplified coast is wrong and not the map: then nothing changes.
-export function atSea(f, land) {
+// When nearly everything is land, the simplified coast is wrong and not the map: then nothing changes. But if we know that the last ping
+// lies at sea by this very coast, the thing drives ashore, and the water in front of the land is the place to look.
+export function atSea(f, land, ashore = true) {
   let dry = 0;
   for (let k = 0; k < land.length; k++) if (land[k]) dry += f.values[k] * f.cell * f.cell;
-  if (dry === 0 || dry > 0.7) return { ...f, dry };
+  if (dry === 0 || dry > (ashore ? 0.7 : 0.99)) return { ...f, dry };
   return { ...f, dry, land, ...rings(f.values.filter((_, k) => !land[k]), f.cell, f.shares, 1 - dry) };
 }
 

@@ -37,11 +37,18 @@ export function coastline(land, lat, lon) {
     if (n < lat - span || s > lat + span) continue;
     if (e - w < 300 && Math.min(Math.abs(wrap(w - lon)), Math.abs(wrap(e - lon))) > span && !(wrap(w - lon) < 0 && wrap(e - lon) > 0)) continue;
     for (const ring of poly.rings) {
-      let x = wrap(ring[0][0] - lon), before = ring[0][0];
-      parts.push(ring.map(([a, b], i) => {
+      let x = ring[0][0] - lon, before = ring[0][0], [west, east] = [x, x];
+      const way = ring.map(([a, b]) => {
         x += wrap(a - before); before = a;
-        return `${i ? "L" : "M"}${(x * de).toFixed(1)} ${(-(b - lat) * dn).toFixed(1)}`;
-      }).join("") + "Z");
+        west = Math.min(west, x); east = Math.max(east, x);
+        return [x, b - lat];
+      });
+      if (east - west > 359) way.push([x, -90 - lat], [way[0][0], -90 - lat]);                 // Antarctica goes all the way round, its land ends at the pole
+      // The outline of Europe, Asia and Africa begins at 180 degrees west and so runs past Portugal a whole turn away. Each outline is drawn where it
+      // comes near the place, and Antarctica on both sides of it.
+      for (let turn = Math.ceil((-span - east) / 360) * 360; west + turn < span; turn += 360) {
+        parts.push("M" + way.map(([a, b]) => `${((a + turn) * de).toFixed(1)} ${(-b * dn).toFixed(1)}`).join("L") + "Z");
+      }
     }
   }
   return parts.join("");
@@ -107,7 +114,7 @@ export class SeaChart {
     const layers = [this.shore()];
     if (f) {
       const [rings, note] = this.tints(f);
-      layers.splice(dry > 0.7 ? 1 : 0, 0, rings);                      // the land covers the search area, unless the coast must be wrong
+      layers.splice(!f.land && dry > 0.7 ? 1 : 0, 0, rings);           // the land covers the search area, unless the coast must be wrong
       layers.push(note);
     }
     sea.append(this.grid(W, H), ...layers, this.name(W, H));

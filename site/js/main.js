@@ -186,6 +186,7 @@ async function silent() {
   const drop = $("drop"), say = (text, bad = false) => { $("tool-text").textContent = text; $("tool-text").classList.toggle("bad", bad); };
   const from = sources.find(s => s.nights(n => n.world).length);
   const ours = from?.index.line.filter(e => e.base).at(-1), leader = from?.entry(from.index.best) ?? ours;
+  const empty = $("tool-chart").firstElementChild, look = () => $("tool-chart").scrollIntoView({ block: "nearest" });
   let chart, answer, c, ground, turn = 0;                    // `turn` counts what was asked for: only the newest wish is shown
 
   $("file").onchange = e => {
@@ -216,6 +217,9 @@ async function silent() {
       if (!from) throw new TrackProblem("No wind and current maps have been published yet.");
       say(`Reading ${name}…`);
       pressed(null);
+      $("tool-out").hidden = true;                             // the numbers and the chart of the question before are no answer to this one
+      $("tool-chart").replaceChildren(empty);
+      look();
       const lines = await text();
       if (mine !== turn) return;
       const asked = toCase(parseTrack(lines));
@@ -237,15 +241,17 @@ async function silent() {
       if (got.maps.some((m, k) => !(Math.hypot(...middle(m)) < FASTEST * HOURS[k] / 24)))
         throw new TrackProblem("The model has no believable answer for this track.");
       c = asked; answer = got;
-      ground = new Path2D(coastline(land50, c.lat, c.lon));
+      coast();
       const since = (Date.now() / 1000 - c.time) / 3600;
       $("elapsed").value = Math.max(1, Math.min(72, Math.round(since)));
       $("tool-out").hidden = false;
       say(`${file.status === "champion" ? "The champion, " : ""}${from.name(file.key)}, answered in ${Math.max(1, Math.round(answer.ms))} ms on your device. Its fingerprint matches the published one.`
         + (rare ? ` This tracker reports ${c.every < 20 ? `about every ${Math.round(c.every)} hours` : "about once a day"}, so the area is larger than for one that reports every hour.` : "")
         + (file !== leader ? ` The champion is examined on hourly trackers only, so ${from.name(file.key)} was used, which also learned from tracks like this one.` : "")
-        + (since > 72 ? " The last ping is more than three days old, which is as far as the model looks." : ""));
+        + (since > 72 ? " The last ping is more than three days old, which is as far as the model looks." : "")
+        + (c.ashore ? " By our simplified coastline the last ping lies on land, but that line is coarse." : ""));
       draw();
+      look();
     } catch (e) {
       if (mine !== turn) return;
       $("tool-out").hidden = true;
@@ -286,7 +292,7 @@ async function silent() {
     say(`Buoy ${row.code}${b.name.startsWith("Adrift") ? "" : ` was anchored ${b.name}. It`} is ${number(b.far)} km from its anchor now${loosened(b)}. The map starts at its report of ${when(row.last)} and was drawn by ${source.name(row.file)} before anyone knew the rest. `
       + (last ? `${Math.round(last.after)} hours later the buoy was ${dist(last.miss)} km from the middle of the map, ${last.inside ? "inside" : "outside"} the 90% area.` : "Tomorrow the buoy itself will tell how good it is."));
     show(row, later, last ? last.after : 24);
-    if (asked) $("tool-chart").scrollIntoView({ block: "nearest" });
+    if (asked) look();
   }
 
   // Buoys of the public list that really stopped: src/lastping/watch.py finds them every night and marks its own maps when they are back.
@@ -310,7 +316,7 @@ async function silent() {
       + (back ? `It was heard again ${Math.round(back.after)} hours later, ${dist(back.miss)} km from the middle of the map of that hour, ${back.inside ? "inside" : "outside"} the 90% area.`
         : since > 72 ? "It has not been heard again." : "Where it is now, nobody knows yet."));
     show(row, back ? [back] : [], back ? back.after : since);
-    $("tool-chart").scrollIntoView({ block: "nearest" });
+    look();
   }
 
   // A map that the nightly job has drawn: no model runs here.
@@ -319,16 +325,22 @@ async function silent() {
     for (const [h, e, n] of row.track) { hours[-h] = [e, n]; ok[-h] = 1; }
     c = { time: row.last, lat: row.lat, lon: row.lon, track: hours, ok, seen };
     answer = { maps: row.maps };
-    ground = new Path2D(coastline(land50, c.lat, c.lon));
+    coast();
     $("elapsed").value = Math.max(1, Math.min(72, Math.round(hour)));
     $("tool-out").hidden = false;
     draw();
   }
 
+  function coast() {
+    ground = new Path2D(coastline(land50, c.lat, c.lon));
+    [c.ashore] = onLand(ground, { west: -0.05, north: 0.05, cell: 0.1, size: 1 });                                         // the last ping itself
+  }
+
   function draw() {
-    const h = +$("elapsed").value, map = between(answer.maps, HOURS, h), all = field(map), f = atSea(all, onLand(ground, all));
+    const h = +$("elapsed").value, map = between(answer.maps, HOURS, h), all = field(map), f = atSea(all, onLand(ground, all), c.ashore);
     const track = c.track.map((p, k) => [-k, ...p]).filter((_, k) => c.ok[k]), [e, n] = best(f, map), [lat, lon] = moveKm(c.lat, c.lon, e, n);
-    if (!chart) { $("tool-chart").replaceChildren(); chart = new SeaChart($("tool-chart"), { land: land50 }); }
+    chart ??= new SeaChart($("tool-chart"), { land: land50 });
+    if (empty.isConnected) $("tool-chart").replaceChildren(chart.svg);
     const reach = Math.max(reachOf(track, 1), extent(answer.maps[2]));
     const likely = [[0, 0], ...HOURS.filter(v => v < h).map((v, k) => middle(answer.maps[k])), [e, n]];
     const truth = c.seen?.find(p => Math.round(p.after) === h)?.xy ?? null;
@@ -338,7 +350,8 @@ async function silent() {
     const water = f.land ? " of water" : "";
     $("facts").innerHTML = "";
     for (const [k, v] of [["Look here first", place(lat, lon)], ["Drifted", `about ${dist(Math.hypot(e, n))} km since the last ping`],
-      ["1 in 2 chance", `within ${km2(f.areas[1])} km²${water}`], ["9 in 10 chance", `within ${km2(f.areas[3])} km²${water}`]]) {
+      ["1 in 2 chance", `within ${km2(f.areas[1])} km²${water}`], ["9 in 10 chance", `within ${km2(f.areas[3])} km²${water}`],
+      ...f.land && f.dry > 0.5 ? [["Or ashore", `${Math.round(100 * f.dry)}% of the map lies on land`]] : []]) {
       const [a, b] = [document.createElement("dt"), document.createElement("dd")];
       a.textContent = k; b.textContent = v; $("facts").append(a, b);
     }

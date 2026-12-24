@@ -35,8 +35,8 @@ before(async () => {
 });
 after(async () => { await browser.close(); server.close(); });
 
-async function open(phone, prepare = async () => {}) {
-  const context = await browser.newContext(phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } });
+async function open(phone, prepare = async () => {}, height = 844) {
+  const context = await browser.newContext(phone ? { viewport: { width: 390, height }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } });
   const page = await context.newPage(), problems = [];
   page.on("pageerror", e => problems.push(e.message));
   page.on("console", m => m.type() === "error" && !m.text().includes("404") && problems.push(m.text()));
@@ -58,6 +58,17 @@ async function hold(page, pattern) {
     await page.evaluate(() => new Promise(done => setTimeout(done, 300)));
   };
 }
+
+// A track of 60 hourly places that ends at the newest midnight whose winds and currents are in the record.
+async function drifting(page, lat, lon, north, east) {
+  const end = await page.evaluate(async () => {
+    const { RECORD, Source } = await import("./js/data.js"), source = (await Promise.all([RECORD, RECORD + "rehearsal/"].map(b => Source.open(b)))).find(s => s?.nights(n => n.world).length);
+    return Date.parse(source.nights(n => n.world).at(-1).night);
+  });
+  const lines = Array.from({ length: 61 }, (_, k) => `${new Date(end - (60 - k) * 36e5).toISOString()},${(lat - (60 - k) * north).toFixed(4)},${(lon - (60 - k) * east).toFixed(4)}`);
+  return { name: "track.csv", mimeType: "text/csv", buffer: Buffer.from(["time,lat,lon", ...lines].join("\n")) };
+}
+const answered = page => page.waitForFunction(() => document.querySelector("#tool-text.bad") || / on your device/.test(document.querySelector("#tool-text").textContent), null, { timeout: 60000 });
 
 for (const phone of [false, true]) {
   const where = phone ? "phone" : "desktop";
@@ -363,6 +374,93 @@ test("land is left out of the search area", async () => {
   await page.locator("#elapsed").fill("72");
   const order = await page.evaluate(() => document.querySelector("#tool-chart .tints").compareDocumentPosition(document.querySelector("#tool-chart .land")));
   assert.ok(order & 4, "the land must be drawn over the search area");
+  assert.deepEqual(problems, []);
+  await close();
+});
+
+test("every chart has the coast of its own place, all over the world", async () => {
+  const { page, problems, close } = await open(false);
+  const wrong = await page.evaluate(async () => {
+    const { coastline, loadLand } = await import("./js/seachart.js"), land = await loadLand("data/land-50m.json"), g = document.createElement("canvas").getContext("2d");
+    const places = {                                                   // the place, a point on land, a point at sea
+      Lisbon: [[38.7, -9.2], [39.2, -8.7], [38.7, -10]], Porto: [[41.15, -8.7], [41.2, -8], [41.1, -9.4]], Brest: [[48.4, -4.6], [48.2, -3.5], [48.4, -5.7]],
+      Casablanca: [[33.7, -7.7], [33.2, -7.4], [34, -8.2]], Dakar: [[14.7, -17.6], [14.8, -16.5], [14.7, -18.3]], Accra: [[5.5, -0.2], [6.1, -0.3], [4.9, -0.2]],
+      Malaga: [[36.6, -4.4], [37.1, -4.5], [36.2, -4.4]], Barcelona: [[41.3, 2.3], [41.7, 1.7], [41.1, 3]], Lagos: [[6.3, 3.4], [7, 3.4], [5.7, 3.4]],
+      "Chukotka, east of the date line": [[66, -169], [66.3, -172], [67.5, -170]], "Chukotka, west of the date line": [[69.9, 179.5], [68.5, 179], [70.4, -179.5]],
+      "Chukotka, seen across the date line": [[69.8, 179.9], [67.5, -179], [70.3, 179]], "Fiji, west": [[-18.2, 178.6], [-17.8, 178], [-18.9, 178.6]],
+      "Fiji, at the date line": [[-16.5, -179.8], [-16.6, 179.2], [-16.2, -179.2]], Sydney: [[-33.9, 151.4], [-33.8, 150.6], [-34, 152.2]],
+      "New York": [[40.4, -73.8], [41, -74.6], [40, -73]], "San Francisco": [[37.8, -122.7], [37.7, -121.5], [37.7, -123.4]], "Cape Town": [[-33.9, 18.3], [-33.7, 19.1], [-34, 17.6]],
+      Honolulu: [[21.2, -157.9], [21.5, -158], [20.9, -158.6]], Tokyo: [[35, 140], [35.9, 139.5], [34.6, 141]], Reykjavik: [[64.2, -22.3], [64.4, -20.5], [63.8, -24]],
+      "Antarctica, west of the date line": [[-70, 179.9], [-73, 165], [-68, 176]], "Antarctica, across the date line": [[-76, 179.9], [-77.5, -156], [-73, -179]],
+      "Antarctica, south of Africa": [[-69, 0], [-73, 1], [-67, -1]] };
+    return Object.entries(places).flatMap(([name, [[lat, lon], ...points]]) => {
+      const coast = new Path2D(coastline(land, lat, lon));
+      return points.flatMap(([a, b], sea) => g.isPointInPath(coast, ((b - lon + 540) % 360 - 180) * 111.195 * Math.cos(lat * Math.PI / 180), (lat - a) * 111.195) === !sea ? [] : [`${name}: ${sea ? "land at sea" : "sea on land"}`]);
+    });
+  });
+  assert.deepEqual(wrong, []);
+
+  assert.deepEqual(problems, []);
+  await close();
+});
+
+test("off Casablanca the land is on the chart, and nobody is sent there", async () => {
+  const { page, problems, close } = await open(false);
+  const ask = async track => {
+    await page.evaluate(() => { document.querySelector("#tool-text").textContent = ""; });
+    await page.setInputFiles("#file", track);
+    await answered(page);
+    await page.locator("#elapsed").fill("72");
+    return page.evaluate(async () => {
+      const [{ coastline, loadLand }, d] = [await import("./js/seachart.js"), document.querySelector("#facts dd").textContent], land = await loadLand("data/land-50m.json");
+      const [lat, lon] = [...d.matchAll(/(\d+)°([\d.]+)′([NSEW])/g)].map(([, a, b, c]) => (+a + b / 60) * (/[SW]/.test(c) ? -1 : 1));
+      const g = document.createElement("canvas").getContext("2d");
+      return { ashore: g.isPointInPath(new Path2D(coastline(land, lat, lon)), 0, 0), facts: document.querySelector("#facts").textContent, said: document.querySelector("#tool-text").textContent };
+    });
+  };
+  const along = await ask(await drifting(page, 33.9, -8, -0.004, -0.006)), in_ = await ask(await drifting(page, 33.73, -7.76, -0.003, 0.004));
+  for (const one of [along, in_]) {
+    assert.equal(one.ashore, false, one.facts);
+    assert.doesNotMatch(one.said, /on land/);
+  }
+  assert.match(in_.facts, /km² of water.*Or ashore\d+% of the map lies on land/);
+  const wrong = await ask(await drifting(page, 33.2, -7.4, -0.003, 0.004));            // by this coarse coast the thing is 40 km inland: then the coast is wrong, not the thing
+  assert.match(wrong.said, /By our simplified coastline the last ping lies on land/);
+  assert.doesNotMatch(wrong.facts, /of water|ashore/);
+  assert.equal(await page.locator("#tool-chart .tint").count(), 4);
+  assert.deepEqual(problems, []);
+  await close();
+});
+
+test("on a small phone a track of one's own brings the chart into view, and nothing old stays there", async () => {
+  const { page, problems, close } = await open(true, undefined, 664);
+  const seen = id => page.waitForFunction(id => { const { top, bottom } = document.querySelector(id).getBoundingClientRect(); return top >= 0 && bottom <= innerHeight + 1; }, id, { timeout: 5000 });
+  const nothing = async () => {
+    assert.equal(await page.locator("#tool-out").isVisible(), false, "old numbers");
+    assert.equal(await page.locator("#tool-chart .tint").count(), 0, "an old chart");
+  };
+  await page.waitForSelector("#tool-chart .tint");
+  const free = await hold(page, "**/world.bin");
+  await page.locator("#example").tap();
+  await page.waitForFunction(() => document.querySelector("#tool-text").textContent.startsWith("Fetching the winds"));
+  await nothing();
+  await seen("#tool-text");
+  await seen("#tool-chart");
+  await free();
+  await answered(page);
+  await seen("#tool-chart");
+  await seen("#tool-text");
+  assert.equal(await page.locator("#tool-chart .tint").count(), 4);
+  assert.equal(await page.locator("#tool-out").isVisible(), true);
+  await page.evaluate(() => document.querySelector("#silent").scrollIntoView({ behavior: "instant" }));
+  await page.setInputFiles("#file", { name: "a.csv", mimeType: "text/csv", buffer: Buffer.from("time,lat,lon\nyesterday,40,-30\ntoday,41,-30") });
+  await page.waitForFunction(() => document.querySelector("#tool-text.bad"));
+  await nothing();
+  await seen("#tool-text");
+  await page.setInputFiles("#file", await drifting(page, 40, -30, 0.01, 0.01));
+  await answered(page);
+  await seen("#tool-chart");
+  assert.equal(await page.locator("#tool-chart .tint").count(), 4);
   assert.deepEqual(problems, []);
   await close();
 });
