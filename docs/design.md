@@ -249,6 +249,7 @@ day on which somebody else validates too.
 - A slightly improved copy can get in before its original, when that one misses two of its first nights or is only just good enough ([attack 12](evidence.md#attacks-that-got-through)).
 - A crowd of files, or a file that chooses its nights, can bring in a step that is real but smaller than 2% ([luck](evidence.md#luck)).
 - An earlier lock counts first, also when that file gets in later or gets better later. Then it takes over a part of a step for which somebody else was paid until then. A file that hides its strength loses by it as well, but less than whoever built on it (by hand).
+- The season can move the pay of a small step, up and down ([what you earn](miner.md#5-what-you-earn)).
 - A step larger than a quarter would gain by being cut in two, because no day pays more than the whole pool. We would be glad to have that problem.
 
 The rules are pure arithmetic in one file without network or disk: [src/lastping/line.py](../src/lastping/line.py).

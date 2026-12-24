@@ -170,6 +170,9 @@ The pool is the miners' part of what the subnet pays out. A step is paid by its 
 It depends on what the file still saves, and on how long that part of the way has been paid before. It does not depend on how many others there are. If the pool is not enough for everybody, all are
 cut by the same factor. Why the pay fades: [a place on the line is a patent, not a pension](design.md#a-place-on-the-line-is-a-patent-not-a-pension).
 
+**The season can move it.** Your part of the way is measured from our own files, and in some months these may be easier to beat than in others. We let their distance swing by 2% within a year: a step of 2.5% then got 0.9 of the
+table on average, a quarter of it in the worst tenth of the tries and 1.7 times as much in the best (simulated, by hand). Nobody has measured a whole year yet.
+
 One stretch of progress is paid once. If the line has already been ten percent ahead for a while and has fallen back, whoever brings it there again gets what is left of that pay,
 and it does not begin anew. `lastping status` says how far the line has ever been paid.
 
