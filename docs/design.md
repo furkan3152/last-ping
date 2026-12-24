@@ -64,8 +64,8 @@ coming night, so every validator sees the same locks, whenever it looks.
 Then it would stand in front of everybody who came after it, and take a part of their pay. That was our rule until the evening of 24 December, and it was
 [the ninth attack](evidence.md#attacks-that-got-through). Over all nights, luck wears off.
 
-**Nobody can spoil the race.** And why not more than thirty? A file could answer badly on purpose on its first nights. It would never get in, and for years it would stand in front of everybody who comes later and is no better.
-That was [the tenth attack](evidence.md#attacks-that-got-through).
+**A spoiled start is forgotten.** And why not more than thirty? A file could answer badly on purpose on its first nights. It would never get in, and for years it would stand in front of everybody who comes later and is no better.
+That was [the tenth attack](evidence.md#attacks-that-got-through). Now it can do that for thirty nights at most, and for fifty-five if it answers only every other night.
 
 **No file is a wall.** Our own files ask for the whole 2%. A miner's file on the line asks the next one for as much as it brings itself on the same nights, and for 2% at most. So a copy that slipped in while its
 original was silent holds up nobody who brings more, and neither does a lucky file. A file that has answered on fewer than half of these nights asks for nothing at all, or it would hold up others without working.

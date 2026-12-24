@@ -57,7 +57,7 @@ model file that anybody can download and use when something of theirs goes silen
    the chain before anybody can know the truth.
 4. **Score.** The buoys never really stopped. Where they turn up says how much sea each file would have needed.
 5. **Pay.** A file is paid for its step: how much less sea it needs than the best file before it. It takes 2% to get in, over all its
-   nights (five at least, the newest thirty at most), and a copy cannot get in before its original. A quarter less earns everything there is. The pay for a step halves with every 30 days of pay, and no stretch of progress is ever paid
+   nights (five at least, the newest thirty at most), and an exact copy cannot get in before its original. A quarter less earns everything there is. The pay for a step halves with every 30 days of pay, and no stretch of progress is ever paid
    twice. What nobody has earned is burned.
 
 There is no server to keep online and no graphics card to rent. A miner is a file. While that file is in the race, a copy of it earns nothing.

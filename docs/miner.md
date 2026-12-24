@@ -42,6 +42,7 @@ graphics card software that nobody needs here.
 `--until exam` keeps the newest nights out of the training: your file learns from no later night than the file you compare it with, so the comparison is fair. A date works too. `lastping exam` prints for every
 night your score, the score of the file you have to beat, and the difference in search area. A file gets in when it needs 2% less sea over all its nights,
 five at least. At the end you read how often five nights would have been enough, and it warns you if your file has learned from later nights than the other one.
+The exam knows only the files on the line. `lastping status` also shows those that are still waiting: you have to be a little better than each one that was locked before yours, by 0.2%.
 
 This first file will not get in. It is one of those that we give to everybody. This one would, as long as nobody stands on the line before you:
 
