@@ -353,8 +353,8 @@ test("the newest map of a buoy adrift and the feed of all maps are linked as soo
       json.adrift.watch = watch;
       await route.fulfill({ response, json });
     }));
-    await page.waitForSelector("#tool-chart .tint");
     const buttons = await page.locator("#loose-list button").all(), base = await page.evaluate(async () => (await import("./js/data.js")).RECORD);
+    if (buttons.length) await page.waitForSelector("#tool-chart .tint");
     for (const b of buttons.slice(0, 3)) {
       await b.click();
       const code = (await b.locator("b").textContent()).replace("Buoy ", "");
@@ -402,6 +402,7 @@ test("the marked maps are told even if one night could not read the list of the 
     json.nights.unshift({ ...json.nights[0], night: before });                          // made up: the record has no files of this night
     json.adrift.since = before;
     json.adrift.marks[24].n = Math.min(json.adrift.marks[24].n, 4);
+    json.adrift.now.push({ code: "99999", night: json.nights.at(-1).night, i: null, why: "stranded" });                 // nothing is told about an empty list
     await route.fulfill({ response, json });
   }));
   await page.waitForFunction(() => document.querySelector("#loose-marks").textContent, null, { timeout: 5000 });
@@ -504,6 +505,7 @@ test("every circle of the champions has its whole label, on a small phone too", 
     await page.setViewportSize({ width, height: 844 });
     await page.reload();
     await page.waitForSelector("#lines .sizes svg");
+    await page.evaluate(() => document.querySelectorAll("#lines details").forEach(d => { d.open = true; }));      // the rehearsal is folded away as soon as a live night is finished
     for (const button of await page.locator("#lines .sizes button").all()) {
       await button.click();
       const cut = await page.evaluate(() => [...document.querySelectorAll("#lines .sizes text")].filter(t => {
@@ -559,9 +561,8 @@ test("land is left out of the search area", async () => {
   half.forEach((v, k) => assert.ok(Math.abs(v / whole[k] - 0.5) < 0.02, `${v} ${whole[k]}`));
   assert.deepEqual(all, whole);                               // nothing but land: then the simplified coast is wrong, not the object
 
-  const track = Array.from({ length: 61 }, (_, k) => `2026-12-${20 + Math.floor(k / 24)}T${String(k % 24).padStart(2, "0")}:00:00Z,${(33.6 + k * 0.008).toFixed(3)},${(138.2 + k * 0.001).toFixed(3)}`);
-  await page.locator("#file").setInputFiles({ name: "japan.csv", mimeType: "text/csv", buffer: Buffer.from("time,lat,lon\n" + track.join("\n")) });
-  await page.waitForFunction(() => document.querySelector("#tool-text.bad") || / on your device/.test(document.querySelector("#tool-text").textContent), null, { timeout: 60000 });
+  await page.setInputFiles("#file", await drifting(page, 34.08, 138.26, 0.008, 0.001));                    // towards the coast of Japan
+  await answered(page);
   await page.locator("#elapsed").fill("72");
   const order = await page.evaluate(() => document.querySelector("#tool-chart .tints").compareDocumentPosition(document.querySelector("#tool-chart .land")));
   assert.ok(order & 4, "the land must be drawn over the search area");
@@ -605,8 +606,9 @@ test("off Casablanca the land is on the chart, and nobody is sent there", async 
     return page.evaluate(async () => {
       const [{ coastline, loadLand }, d] = [await import("./js/seachart.js"), document.querySelector("#facts dd").textContent], land = await loadLand("data/land-50m.json");
       const [lat, lon] = [...d.matchAll(/(\d+)°([\d.]+)′([NSEW])/g)].map(([, a, b, c]) => (+a + b / 60) * (/[SW]/.test(c) ? -1 : 1));
-      const g = document.createElement("canvas").getContext("2d");
-      return { ashore: g.isPointInPath(new Path2D(coastline(land, lat, lon)), 0, 0), facts: document.querySelector("#facts").textContent, said: document.querySelector("#tool-text").textContent };
+      const g = document.createElement("canvas").getContext("2d"), coast = new Path2D(coastline(land, lat, lon));
+      const ashore = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(p => g.isPointInPath(coast, ...p));          // the first water beside the coast is no more exact than a cell of the map
+      return { ashore, facts: document.querySelector("#facts").textContent, said: document.querySelector("#tool-text").textContent };
     });
   };
   const along = await ask(await drifting(page, 33.9, -8, -0.004, -0.006)), in_ = await ask(await drifting(page, 33.73, -7.76, -0.003, 0.004));
@@ -714,7 +716,10 @@ test("a table is read the way people write it", async () => {
 test("the browser recomputes a whole night and notices a changed score", { skip: online }, async () => {
   const { page, problems, close } = await open(false), missing = [];
   page.on("response", r => r.status() >= 400 && missing.push(r.url()));
-  const [closed, why] = await page.evaluate(async () => { const { CLOSED, WHY_CLOSED } = await import("./js/data.js"); return [CLOSED, WHY_CLOSED]; });
+  const [closed, why, live] = await page.evaluate(async () => {
+    const { CLOSED, WHY_CLOSED, RECORD, Source } = await import("./js/data.js");
+    return [CLOSED, WHY_CLOSED, (await Source.open(RECORD))?.nights(n => n.known.every(k => k !== null)).length > 0];         // then the button takes a live night, which this file never answered
+  });
   await assert.rejects(readFile(path.join(record, "rehearsal/files", `${closed}.onnx`)), "this file is public now, so the page must not call it closed any more");
   assert.equal((await page.textContent("#lines")).split(why).length, 2);
   await page.locator("#check-run").click();
@@ -722,7 +727,7 @@ test("the browser recomputes a whole night and notices a changed score", { skip:
   assert.match(await page.textContent("#check-out p"), /[\d,]+ questions, \d+ files, [\d,]+ maps in \d+ seconds on this device\. Questions, answers, scores and shares are the published ones\./);
   assert.ok(await page.locator("#check-out tbody tr").count() >= 3);
   assert.equal(await page.locator("#check-out tr.bad").count(), 0);
-  assert.equal((await page.textContent("#check-out table")).split(why).length, 2);
+  assert.equal((await page.textContent("#check-out table")).split(why).length, live ? 1 : 2);
   assert.match(await page.textContent("#check-out"), /[Ll]ower/);
   assert.deepEqual(missing, []);
   const [key] = await page.evaluate(async () => {
