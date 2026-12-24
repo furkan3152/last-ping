@@ -398,10 +398,11 @@ test("no label of the guessing chart is cut or lies on another one", async () =>
       await page.waitForSelector("#hero-chart .found");
       wrong.push(...await page.evaluate(() => {
         const svg = document.querySelector("#hero-chart .seachart"), { width } = svg.viewBox.baseVal;
-        const all = [...svg.querySelectorAll(".way text, .found text, .guess text, .degree")].map(t => [t.textContent, t.getBBox()]);
-        const over = (a, b) => Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > 1 && Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > 1;
-        return [...all.filter(([, b]) => b.x < 13 || b.x + b.width > width - 13).map(([t]) => `${t} is cut`),
-          ...all.flatMap(([t, a], i) => all.slice(i + 1).filter(([, b]) => over(a, b)).map(([u]) => `${t} lies on ${u}`))];
+        const texts = where => [...svg.querySelectorAll(where)].map(t => [t.textContent, t.getBoundingClientRect()]), names = texts(".way text, .found text, .guess text");
+        const all = [...names, ...texts(".degree, .sea-name, .tints text, .scale text, .rose text")], at = svg.getBoundingClientRect();
+        const over = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+        return [...names.filter(([, b]) => b.left - at.left < 13 || b.right - at.left > width - 13).map(([t]) => `${t} is cut`),
+          ...names.flatMap(([t, a], i) => all.slice(i + 1).filter(([, b]) => over(a, b)).map(([u]) => `${t} lies on ${u}`))];
       }));
     }
     assert.deepEqual(wrong, [], phone ? "phone" : "desktop");

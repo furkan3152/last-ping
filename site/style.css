@@ -140,7 +140,7 @@ i.burned { background: repeating-linear-gradient(135deg, var(--line) 0 2px, tran
 .pay ul { list-style: none; padding: 0; margin: .9rem 0 0; display: grid; gap: .3rem; } .pay li i { display: inline-block; width: .85em; height: .85em; margin-right: .6em; vertical-align: -.06em; }
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; } th, td { text-align: left; vertical-align: top; padding: .65rem 1.2rem .65rem 0; border-bottom: 1px solid var(--line); }
-thead th { font-weight: 500; color: var(--soft); border-bottom: 1.5px solid var(--ink); } tbody th { font-weight: 620; } th small { display: block; font-weight: 400; color: var(--soft); font-size: .92rem; }
+thead th { font-weight: 500; color: var(--soft); border-bottom: 1.5px solid var(--ink); } tbody th { font-weight: 620; } th small { display: block; font-weight: 400; color: var(--soft); font-size: .92rem; max-width: 62ch; }
 .n { text-align: right; font-variant-numeric: tabular-nums; } .n:last-child, thead th:last-child { text-align: right; padding-right: 0; }
 #check-out { display: grid; gap: 1rem; max-width: 62rem; } #check-out:empty { display: none; } #check-out th, #check-out .n { white-space: nowrap; }
 

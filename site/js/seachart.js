@@ -109,11 +109,7 @@ export class SeaChart {
     [this.cx, this.cy] = [W * fx, H * fy];
     this.degree = [KM_PER_DEGREE * Math.cos(s.lat * Math.PI / 180), KM_PER_DEGREE];       // km per degree east, north
     const id = this.id ??= "c" + Math.random().toString(36).slice(2, 8);
-    this.taken = [[0, 0], s.truth, s.guess].filter(Boolean).map(([e, n]) => [this.x(e) - 9, this.y(n) - 9, this.x(e) + 9, this.y(n) + 9]);       // no label goes there
-    if (s.wind) {
-      const [x, y] = this.corner = this.freeCorner(W, H);
-      this.taken.push([x - 42, y - 32, x + 42, y + 48]);
-    }
+    if (s.wind) this.corner = this.freeCorner(W, H);
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     svg.setAttribute("aria-label", s.label ?? "Chart of the last known track");
     const inner = el("clipPath", { id }, el("rect", { x: FRAME, y: FRAME, width: W - 2 * FRAME, height: H - 2 * FRAME }));
@@ -129,10 +125,12 @@ export class SeaChart {
     }
     sea.append(this.grid(W, H), ...layers, this.name(W, H));
     if (s.likely) sea.append(el("path", { d: "M" + s.likely.map(([e, n]) => `${this.x(e).toFixed(1)} ${this.y(n).toFixed(1)}`).join("L"), class: "likely" }));
+    const scale = this.scale(W, H), at = svg.getBoundingClientRect();
+    sea.append(scale, ...s.wind ? [this.rose()] : []);
+    this.taken = [...svg.querySelectorAll(".degree, .sea-name, .tints text, .scale, .rose")].map(e => e.getBoundingClientRect()).map(r => [r.left - at.left, r.top - at.top, r.right - at.left, r.bottom - at.top]);
+    for (const [e, n] of [[0, 0], s.truth, s.guess].filter(Boolean)) this.taken.push([this.x(e) - 9, this.y(n) - 9, this.x(e) + 9, this.y(n) + 9]);
     const marks = [this.pings(), ...s.truth ? [this.found()] : [], ...s.guess ? [this.guessed()] : []];
-    sea.append(this.way(), ...marks);                                         // the dates get the room that these leave
-    sea.append(this.scale(W, H));
-    if (s.wind) sea.append(this.rose());
+    scale.before(this.way(), ...marks);                                       // the marks are named first, the dates get the room that is left
   }
 
   // --- the paper ---------------------------------------------------------------------------
@@ -162,7 +160,6 @@ export class SeaChart {
         if (t.dark && end > x) g.append(el("rect", { x, y, width: end - x, height: b, class: "bar" }));
         if (t.label && !top && x > 60 && x < W - 60) {
           g.append(el("text", { x, y: H - FRAME - 6, class: "degree", "text-anchor": "middle" }, text(wrap(t.m / 60) * 60, "E", "W")));
-          this.taken.push([x - 28, H - FRAME - 17, x + 28, H - FRAME]);
         }
       }
     }
@@ -174,7 +171,6 @@ export class SeaChart {
         if (t.dark && y > end) g.append(el("rect", { x, y: end, width: b, height: y - end, class: "bar" }));
         if (t.label && !left && y > 60 && y < H - 40 && !(this.scene.wind && this.corner[0] > W / 2 && Math.abs(y - this.corner[1] - 8) < 60)) {
           g.append(el("text", { x: W - FRAME - 6, y: y + 4, class: "degree", "text-anchor": "end" }, text(t.m, "N", "S")));
-          this.taken.push([W - FRAME - 54, y - 7, W - FRAME, y + 7]);
         }
       }
     }
@@ -227,14 +223,14 @@ export class SeaChart {
 
   // --- what happened --------------------------------------------------------------------------
 
-  // A label stands beside its mark, on the side it asks for. If the frame would cut it there or another one is in the way, it goes to the other side, then a
-  // line up or down. A small one, a date, is left out rather than moved away from its mark.
+  // A label stands beside its mark, on the side it asks for. If the frame would cut it there or something else is written there, it goes to the other side,
+  // then up or down. A small one, a date, is left out rather than moved away from its mark.
   label(x, y, text, left, small = false) {
     const [size, away] = small ? [12.5, 8] : [14, 14], w = widthOf(text, small ? "italic 400 12.5px" : "600 14px"), edge = Math.max(FRAME, this.left());
     const box = ([left, dy]) => { const a = left ? x - away - w : x + away, b = y + Math.round(size / 3) + dy; return [a, b - 0.9 * size, a + w, b + 0.25 * size]; };
     const whole = ([a, b, c, d]) => a > edge + 2 && c < this.box.clientWidth - FRAME - 2 && b > FRAME && d < this.box.clientHeight - FRAME;
     const free = ([a, b, c, d]) => !this.taken.some(([e, f, g, h]) => a < g && e < c && b < h && f < d);
-    const all = (small ? [0] : [0, -17, 17]).flatMap(dy => [[left, dy], [!left, dy]]), at = all.find(p => whole(box(p)) && free(box(p))) ?? (small ? null : all.find(p => whole(box(p))) ?? all[0]);
+    const all = (small ? [0] : [0, -17, 17, -34, 34]).flatMap(dy => [[left, dy], [!left, dy]]), at = all.find(p => whole(box(p)) && free(box(p))) ?? (small ? null : all.find(p => whole(box(p))) ?? all[0]);
     if (!at) return "";
     this.taken.push(box(at));
     return el("text", { x: x + (at[0] ? -away : away), y: y + Math.round(size / 3) + at[1], "text-anchor": at[0] ? "end" : "start" }, text);
