@@ -72,6 +72,9 @@ The two are compared on the nights that both have answered, and a missed night c
 the truth, so it never passes its original. Whoever misses three nights of five holds no place, or it would do so without working. Until 24 December this rule was missing: an exact copy that did
 answer on that night would have got in first, and would have been [paid for the work of the original](evidence.md#four-attacks-that-got-through).
 
+The place has a limit, or a file that is not good enough could hold up a better one by staying silent now and then. If the waiting file has its 2% only thanks to the nights that were filled in,
+it stops nobody who needs half a percent less sea than it on the nights that both have answered. That one is no copy.
+
 **Getting paid.** Every day all champions are measured again on the same nights, at most the latest 14, all of them after the newest
 champion's lock. The step of a file is how much better it is than the best file before it. A quarter less sea earns the whole pool:
 
@@ -103,8 +106,9 @@ second time.
 file and locks it anew every three days, as a slightly different file. Each twin can tell from the places of the buoys how old it is, and goes bad on
 purpose after its fifth night, just when the next one gets in. Under our first rule the pay of every new twin began in full: over a year such a chain would have
 taken [91 days of the whole pool for one step that is worth 14](evidence.md#four-attacks-that-got-through). Now not the file has a clock, but the way. Think of a road
-with a meter beside every metre. The meter runs on each day on which somebody is paid for that metre, and nobody can set it back. Whoever brings the line back
-to an old place finds the meters where they had stopped. The same chain of twins now gets 13.5 days, no more than the honest file.
+with a meter beside every metre. The meter runs on each day on which a file on the line holds that metre, and nobody can set it back. Whoever brings the line back
+to an old place finds the meters where they had stopped. The same chain of twins now gets 13.5 days, no more than the honest file. If the miner of a file has left the subnet,
+the share of that day is burned, and the meter runs all the same.
 
 *And if somebody leads for a week and then falls back?* Then the meters have run for a week and stand still. Whoever comes to the same place later and stays there is paid
 nearly in full. Our second rule got this wrong for a few hours: its clock ran on while nobody was there, so a short lead could spoil the pay of the next good file.

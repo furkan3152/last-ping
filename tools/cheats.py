@@ -238,7 +238,7 @@ def main():
         print(f"| {text} | " + " | ".join(f"{pool_days(*twins(a.nights, every), rule):.1f} days of the pool" for every in (0, 3)) + " |")
 
     print("\n| Somebody led by 15% for twelve nights. Two months later a file comes that keeps such a lead | that file earns in 120 days |\n|---|--:|")
-    for text, rule in ("The clock of a stretch runs on while nobody holds it, our second rule", one_clock), ("**It runs only while somebody is paid, our rule now**", line.pay):
+    for text, rule in ("The clock of a stretch runs on while nobody holds it, our second rule", one_clock), ("**It runs only while a file holds that stretch, our rule now**", line.pay):
         print(f"| {text} | {pool_days(*short_lead(180), rule, 'lasting'):.1f} days of the pool |")
 
     print(f"\n| The same step, {a.nights} nights. Sixteen accounts take turns, and each one throws its own file out when it has been paid once | together |\n|---|--:|")

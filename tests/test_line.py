@@ -415,6 +415,29 @@ def test_a_champion_that_breaks_one_night_gets_the_starters_answer():
     assert p == {"a": pytest.approx(0.2 / FULL * 13 / 14)}
 
 
+@pytest.mark.parametrize("w", [0.013, 0.014, 0.017])
+def test_a_file_that_could_never_get_in_blocks_nobody_by_staying_silent(w):
+    """On the nights that `w` misses it is given what the newcomer did there. That must not lift it over the 2% that it does not have, or its miner
+    could hold up a better file until his own next one has passed it."""
+    s = {d: {"starter": 8.0, "c": 8 + math.log(1 - 0.032), "d": 8 + math.log(1 - 0.037), **({} if i % 5 in (0, 2) else {"w": 8 + math.log(1 - w)})}
+         for i, d in enumerate(DAYS)}
+    v, p = run([START, entry("w", 0), entry("c", 3), entry("d", 4)], s)
+    assert v["c"].status == "champion" and v["d"].status == "waiting" and list(p) == ["c"]
+
+
+def test_a_copy_with_a_hair_changed_does_not_overtake_either():
+    """The original is about as good as it has to be, and misses up to two nights of five."""
+    r = np.random.default_rng(5)
+    for _ in range(200):
+        lead, missed = 0.0205 + r.normal(0, 0.012, len(DAYS)), set()
+        for i in range(len(DAYS)):
+            if r.random() < 0.4 and len(missed & set(range(i - 4, i))) < 2:
+                missed.add(i)
+        s = {d: {"starter": 8.0, "copy": 8 - lead[i] - 1e-7, **({} if i in missed else {"a": 8 - lead[i]})} for i, d in enumerate(DAYS)}
+        v = decide([START, entry("a", 0), entry("copy", int(r.integers(0, 4)), index=1)], s, DAYS)
+        assert v["copy"].status == "waiting" or v["a"].status == "champion" and v["a"].days[-1] <= v["copy"].days[-1]
+
+
 def test_nobody_better_burns_everything():
     assert run([START], flat(starter=8.0))[1] == {}
     assert run([START, entry("a")], {}, today=-1)[1] == {}

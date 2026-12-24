@@ -3,7 +3,7 @@
 Scores are mean losses per night (lower is better). A difference of ln(2) means half the search area.
 
 A place on the line is a patent, not a pension: a file is paid for what it added to the files before it, in full at first and less
-with every night. And no bit of the way is paid twice: each has a meter that runs on every night when somebody is paid for it, and
+with every night. And no bit of the way is paid twice: each has a meter that runs on every night when a file on the line holds it, and
 is never set back.
 """
 
@@ -15,6 +15,7 @@ from .sources import midnight
 
 LAST_TRUTH = HORIZONS[-1] * 3600                             # seconds from the midnight of a night to its last truth, a midnight again
 KNOWN_AFTER = LAST_TRUTH + TRUTH_DELAY_H * 3600              # and to its scores
+TWIN = 0.005                                                 # files that differ by less than this much sea may be copies of each other
 
 
 @dataclasses.dataclass(frozen=True)
@@ -117,11 +118,17 @@ def _bars(mine, before, scores):
 
     `before` holds (key, is it on the line) of the files locked earlier. Those that missed a night have to wait for five good ones in a row. But
     nobody overtakes them meanwhile who is not better: a missed night counts as if they had done as well as the file that wants to pass. For a
-    copy that is the truth, so it never passes its original. Whoever misses most nights holds no place, or it would do so without working."""
+    copy that is the truth, so it never passes its original. Whoever misses most nights holds no place, or it would do so without working.
+    And whoever has the 2% only because of the nights that were filled in stops nobody but a twin. A better file is no copy, and need not wait."""
     bars = []
     for key, there in before:
-        if there or _hardest({d: scores[d].get(key, v) for d, v in mine.items()}, bars, scores)[0] <= 1 - MARGIN:
-            bars.append(key)
+        if not there:
+            own = {d: scores[d][key] for d in mine if key in scores[d]}
+            if not own or _hardest({**mine, **own}, bars, scores)[0] > 1 - MARGIN:
+                continue
+            if _hardest(own, bars, scores)[0] > 1 - MARGIN and _hardest(mine, [key], scores)[0] <= 1 - TWIN:
+                continue
+        bars.append(key)
     return bars
 
 

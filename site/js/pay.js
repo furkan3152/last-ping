@@ -2,7 +2,7 @@
 const FULL_PAY = Math.log(4 / 3), HALF_LIFE_DAYS = 30, PAY_DAYS = 14;
 
 // Only the step below the best earlier file is paid, on the latest 14 nights after the newest champion's lock. And every bit of the way
-// has a meter that runs on the days on which somebody is paid for it, and is never set back.
+// has a meter that runs on the days on which a file on the line holds it, and is never set back.
 export function shares({ line, scores }) {
   const nights = Object.keys(scores).sort(), out = {};
   const held = last => {
