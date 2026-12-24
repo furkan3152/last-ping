@@ -101,6 +101,8 @@ It can be stopped at any moment and started again at any time. Nothing is done t
   seconds of processor time or at 1 GB. They have 3 MB at most. This works on Linux. Do not run a validator on another system.
 - A second validator that starts later needs the locks of the past, that is why it begins with a copy of the public record. A lock
   disappears from the chain when its owner writes a new one, the record keeps them all.
+- A miner may show its file to one validator and not to the other. Then your job takes the file from our public record, or from any other that you name with `--beside`. You
+  need not trust that record: the seal on the chain says whether it is the right file.
 - The locks are read as they stood at the last block before midnight UTC, so all validators see the same ones. That asks the chain about the past. The public testnet
   server remembers everything. An ordinary node of the main network remembers about 50 minutes, so there the job needs an archive node: `--network` takes its address.
 - Two honest validators pay nearly the same, also when each one downloads for itself: [0.03% of the pool apart at most](evidence.md#a-second-validator-with-its-own-downloads) in our

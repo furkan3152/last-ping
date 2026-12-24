@@ -135,6 +135,7 @@ at home says it plainly: below 2%, do not lock.
 | Bet on broken GPS that never moves | Frozen buoys are not asked about, a position identical to the last one is no truth, and nothing under 1 km counts | tests |
 | Hide something harmful in the file | It runs as an unprivileged process that cannot open a single file or connection, with 5 seconds and 1 GB. Only standard ONNX operators are accepted | tests |
 | Fill the record with junk | A file has 3 MB at most, a miner has three files in the race, and files that are out leave the folder after 16 days | tests |
+| Show the file to one validator only, so that honest validators pay differently | The others take it from the record of the first one. The seal on the chain says whether it is the right file | [tests/test_validator.py](../tests/test_validator.py) |
 | Look up the answer | The truth lies in the future when files are locked and when they answer | |
 | Own a buoy and steer it | See below | |
 | A validator that lies to the others | Validators who agree with nobody are not heard | [Four validators](evidence.md#four-validators-one-copies-one-lies): trust in its vote 0.00 |

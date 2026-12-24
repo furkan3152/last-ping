@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
-from .config import BUILD_DELAY_H, HORIZONS, LOCK_PREFIX, MIN_CASES, PAY_DAYS, TRUTH_DELAY_H, YARDSTICK
+from .config import BUILD_DELAY_H, HORIZONS, LOCK_PREFIX, MAX_FILE_BYTES, MIN_CASES, PAY_DAYS, TRUTH_DELAY_H, YARDSTICK
 from .geo import content_hash
 from .line import decide, in_order, pay, pay_window, reached
 from .locks import BadLock, fits, parse
@@ -29,8 +29,10 @@ BASES = ("starter", "plain", "strong", "past-winds", "five-networks")     # all 
 BASE_FILES = pathlib.Path(__file__).with_name("files")
 
 
-def run_once(now, record, sources, chain=None, log=print):
-    """One pass over everything. Returns the line of champions, the payments and what a person has to look at."""
+def run_once(now, record, sources, chain=None, log=print, others=()):
+    """One pass over everything. Returns the line of champions, the payments and what a person has to look at.
+
+    `others` are records of other validators, for a file that its miner gave to them and not to us."""
     first = record.read("start.json") or {"first_night": str(newest_night(now))}
     record.write("start.json", first)
     trouble, members, first = [], None, dt.date.fromisoformat(first["first_night"])
@@ -50,7 +52,7 @@ def run_once(now, record, sources, chain=None, log=print):
         members = careful("members", chain.uids)
     for k in range((now.date() - first).days + 1):
         night = first + dt.timedelta(days=k)
-        locked = chain is None or record.night(night) or careful(night, lambda: see_locks(night, record, chain, log))
+        locked = chain is None or record.night(night) or careful(night, lambda: see_locks(night, record, chain, log, others))
         if not locked or night > newest_night(now):                   # tonight's locks are known at midnight, its question six hours later
             continue
         careful(night, lambda: ask(night, now, record, sources, members, log))
@@ -87,7 +89,7 @@ def start_line(record):
     record.write("entries.json", entries)
 
 
-def see_locks(night, record, chain, log=print):
+def see_locks(night, record, chain, log=print, others=()):
     """Write down the locks that stood on the chain when the night began, and keep a copy of every file. True when all were read."""
     entries = record.entries()
     for lock in chain.locks(midnight(night), {(e["hotkey"], e["block"]) for e in entries}):
@@ -96,7 +98,7 @@ def see_locks(night, record, chain, log=print):
             log(f"new lock by {lock['hotkey'][:8]} in block {lock['block']}")
     new, disk = [e for e in entries if e["status"] == "new"], threading.Lock()
     with ThreadPoolExecutor(16) as pool:                              # a crowd of slow servers must not hold the job for hours
-        files = list(pool.map(lambda e: _fetch_file(e, record, chain, disk), new))
+        files = list(pool.map(lambda e: _fetch_file(e, record, chain, disk, others), new))
     for e, (sha, note) in zip(new, files):
         e.update(sha256=sha, note=note, status="ok" if sha else "new")
         log(f"file of {e['hotkey'][:8]}: {note or 'kept'}")
@@ -104,8 +106,9 @@ def see_locks(night, record, chain, log=print):
     return True
 
 
-def _fetch_file(e, record, chain, disk):
+def _fetch_file(e, record, chain, disk, others):
     """Checksum of the file behind a lock, once the file is in the record. Or no checksum and the reason."""
+    lock = body = None
     try:
         lock = parse(e["text"])
         e["url"] = lock.url
@@ -113,11 +116,24 @@ def _fetch_file(e, record, chain, disk):
         if not fits(lock, e["hotkey"], body):
             raise BadLock("the file does not match the lock of this hotkey")
     except BadLock as why:
-        return "", str(why)
+        body = lock and next(filter(None, (_from_another(r, e, lock) for r in others)), None)
+        if not body:
+            return "", str(why)
     sha = hashlib.sha256(body).hexdigest()
     with disk:                                                        # two locks may lead to the same file
         record.keep_file(sha, body)
     return sha, ""
+
+
+def _from_another(other, e, lock):
+    """The file from the record of another validator, who need not be trusted: the seal on the chain says whether it is the right one.
+    Without this a miner could make honest validators pay differently, by showing the file to some of them only."""
+    try:
+        shas = [x["sha256"] for x in other.entries() if x["key"] == e["key"] and x["sha256"]]
+        body = other.body(f"files/{shas[0]}.onnx") if shas else b""
+        return body if len(body) <= MAX_FILE_BYTES and fits(lock, e["hotkey"], body) else None
+    except Exception:                                                   # their server is no reason to stop our job
+        return None
 
 
 def _close_late_files(night, record):

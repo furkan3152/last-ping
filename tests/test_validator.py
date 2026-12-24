@@ -2,6 +2,7 @@ import datetime as dt
 import hashlib
 import json
 import threading
+import types
 
 import numpy as np
 import pytest
@@ -200,6 +201,29 @@ def test_the_file_is_fetched_soon_after_midnight(world):
     assert [e["key"] for e in record.entries()] == ["starter", "plain", "strong"]
     run_once(when(1, 0.4), record, ocean, chain, quiet)
     assert record.entries()[-1]["status"] == "ok" and not record.night(FIRST + dt.timedelta(days=1))
+
+
+def test_a_file_shown_to_one_validator_only_is_taken_from_its_record(world, tmp_path):
+    """Otherwise a miner could make honest validators disagree for ever, by giving the file to some of them only."""
+    first, ocean, chain, good = world
+    chain.now = [lock("alice", good, -1, 20, 100)]
+    run_once(when(0, 0.4), first, ocean, chain, quiet)
+    key, sha = first.entries()[-1]["key"], first.entries()[-1]["sha256"]
+    chain.web.clear()                                                   # from now on the miner's server knows nobody
+
+    def second(name, *others):
+        record = Record(tmp_path / name)
+        record.write("start.json", {"first_night": str(FIRST)})
+        chain.clock = when(0, 6.5)
+        validator.run_once(when(0, 6.5), record, ocean, chain, quiet, others)
+        return record.entries()[-1]
+
+    assert second("alone")["status"] == "void"
+    away = types.SimpleNamespace(entries=lambda: (_ for _ in ()).throw(ConnectionError("no answer")))
+    found = second("beside", away, first)
+    assert (found["key"], found["sha256"], found["status"]) == (key, sha, "ok")
+    first.root.joinpath(f"files/{sha}.onnx").write_bytes(b"another file")
+    assert second("careful", first)["status"] == "void"                 # the seal on the chain decides, not the colleague
 
 
 def test_a_night_waits_until_its_locks_are_read(world):
