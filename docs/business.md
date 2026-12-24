@@ -45,7 +45,7 @@ Ireland. Our map reaches three days and sends nobody out. It could have helped t
 | | Uses the object's own track | Says how sure it is | Shows how good it was |
 |---|---|---|---|
 | Last speed and heading, carried on by hand, as [field teams of NOAA](https://sael-swfsc.github.io/adrift-field-methods/content/Field-Tracking.html) do | yes | no | no |
-| The coastguards' [SAROPS](https://www.metsci.com/wp-content/uploads/2019/08/Search-and-Rescue-Optimal-Planning-System.pdf) and [Themis](https://www.gov.uk/algorithmic-transparency-records/maritime-and-coastguard-agency-themis), and the free [OpenDrift](https://opendrift.github.io/) | not by themselves, they start from the last place and the type of object | yes | in studies, for Themis we found none |
+| The coastguards' [SAROPS](https://www.metsci.com/wp-content/uploads/2019/08/Search-and-Rescue-Optimal-Planning-System.pdf) and [Themis](https://www.gov.uk/algorithmic-transparency-records/maritime-and-coastguard-agency-themis), and the free [OpenDrift](https://opendrift.github.io/) | not by themselves, they start from the last place and the type of object | yes | OpenDrift in [studies](https://doi.org/10.26748/ksoe.2023.018), for the other two we found no number |
 | Buoy makers, for example [Zunibal](https://zunibal.com/en/the-artificial-intelligence-solutions-that-will-revolutionize-the-fishing-sector/): "the trajectory of a buoy for the next seven days" | not said | not said | not said |
 | **Last Ping** | yes | yes | every night, in public, for every object |
 
