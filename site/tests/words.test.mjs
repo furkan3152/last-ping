@@ -79,6 +79,11 @@ test("the glider on the page is the one of docs/evidence.md", () => {
   assert.ok(read("site/index.html").includes(`After two days the middle of our map was typically ${ours} km off, its last known place ${stayed} km.`));
 });
 
+test("the page counts the attacks that got through as docs/evidence.md does", () => {
+  const [, through, changed] = read("docs/evidence.md").match(/(\w+) attacks got through, [^.]+\. Against (\w+) of them we changed the rules\. The last one is small and still open/);
+  assert.ok(read("site/index.html").includes(`${through} attacks of our own got through, and against ${changed} of them we changed the rules. The last one is small and still open: `));
+});
+
 test("a buoy without a map is told why, also when the reason has gone in the meantime", () => {
   const buoy = { code: "41044", i: null }, places = step => Array.from({ length: 65 }, (_, k) => [k * 3600, 21.7 + Math.max(0, k - 55) * 0.01 + Math.min(k, 55) * step, -58.6]);
   assert.equal(noMap({ ...buoy, why: "stranded" }), "No map for buoy 41044: it hardly moves.");

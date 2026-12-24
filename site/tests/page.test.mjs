@@ -235,7 +235,7 @@ test("somebody else's record is named on the page, and nothing in it can run her
   await page.waitForFunction(() => document.querySelector("#updated").textContent);
   assert.equal(await page.locator("#foreign").isVisible(), true);
   assert.ok((await page.textContent("#foreign")).includes(foreign));
-  assert.ok((await page.textContent("#lines")).includes(trap), "the words of the record are shown as words");
+  for (const part of ["#lines", "#cheat-notes"]) assert.ok((await page.textContent(part)).includes(trap), "the words of the record are shown as words");
   assert.equal(await page.locator("img[src=x]").count(), 0);
   assert.equal(await page.evaluate(() => window.ran), undefined);
   await page.unrouteAll({ behavior: "ignoreErrors" });
@@ -519,6 +519,106 @@ test("every circle of the champions has its whole label, on a small phone too", 
   }
   assert.match(await page.textContent("#lines .sizes figcaption"), /every buoy and all three maps together/);
   assert.deepEqual(problems, []);
+  await close();
+});
+
+const text = name => readFile(path.join(site, "..", name), "utf8");
+
+test("every trick gets the answer of the rules and the published shares, and all of it fits on every screen", async () => {
+  const table = (await text("docs/evidence.md")).split("## Which rule stops what").at(-1);
+  const [ours, ourCrowd, good, goodCrowd] = [...table.matchAll(/^\| .* \| ([\d.]+)% \| ([\d.]+)% \| ([\d.]+)% \|$/gm)].map(([, ...shares]) => shares.map(Number));
+  const tricks = {                                                                 // what the rules say, our shares, and those if every good file were paid. The files that play alone here stand in no other table
+    copy: [/^Your copy saves no sea that nobody saved before, and only that is paid\. You get nothing\.$/, ours, [62.5, 37.5, 0]],
+    crowd: [/^Sixty copies save no more sea than one, .* All sixty get nothing\.$/, ourCrowd, goodCrowd],
+    change: [/ needs 0\.3% more sea than Past winds, .* You get nothing\.$/, ours, [100, 0, 0]],
+    join: [/ need 0\.9% less sea than Past winds, .* the rules ask for 2%\. You get nothing\.$/, ours, [86.4, 13.6, 0]],
+    smaller: [/ Over 14 nights your file needs 1\.9% more sea than Five networks, .* You get nothing\.$/, ours, [100, 0, 0]],
+    better: [/^Your file gets in after five nights and earns 31\.9% of the miners' pay\. The honest files keep theirs, /, [ours[0], 31.9, 17.6], [51.3, 48.7, 0]],
+  };
+  const { page, problems, close } = await open(true);
+  await page.emulateMedia({ reducedMotion: "reduce" });                            // the bars stand still at once
+  assert.equal(await page.textContent("#cheat-all"), `${good[1]}%`);
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const [trick, [said, ...shares]] of Object.entries(tricks)) {
+      await page.locator(`#cheat label:has([value=${trick}])`).click();
+      assert.match(await page.textContent("#cheat-answer"), said);
+      const seen = await page.evaluate(() => {
+        const box = e => e.getBoundingClientRect(), all = (css, from = document) => [...from.querySelectorAll(css)];
+        return {
+          names: all("#cheat ul").map(ul => ul.textContent.replace(/ [\d.]+%/g, " ")),
+          shares: all("#cheat ul").map(ul => all("b", ul).map(b => parseFloat(b.textContent))),
+          drawn: all("#cheat .bar").map(bar => all("i", bar).map(i => 100 * box(i).width / box(bar).width)),
+          rows: all("#cheat ul").map(ul => new Set(all("li", ul).map(li => box(li).top)).size),
+          cut: all("#cheat *").filter(e => box(e).left < 0 || box(e).right > innerWidth + 0.5).map(e => e.outerHTML),
+          wide: document.documentElement.scrollWidth - innerWidth,
+        };
+      });
+      assert.deepEqual(seen.names, Array(2).fill("Honest files You Burned "));
+      assert.deepEqual(seen.shares, shares, trick);
+      seen.drawn.flat().forEach((v, i) => assert.ok(Math.abs(v - shares.flat()[i]) < 1, `${trick}, ${width} px: a part of ${v}% stands for ${shares.flat()[i]}%`));
+      assert.deepEqual([seen.rows, seen.cut, seen.wide], [[1, 1], [], 0], `${trick}, ${width} px`);
+    }
+  }
+  assert.deepEqual(problems, []);
+  await close();
+});
+
+test("a trick can be picked and a better file be built with the keyboard alone", async () => {
+  const { page, problems, close } = await open(false), said = () => page.textContent("#cheat-answer"), on = () => page.evaluate(() => document.activeElement.value), answers = [await said()];
+  await page.getByRole("link", { name: "Try to cheat" }).focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  assert.equal(await on(), "copy");
+  for (const trick of ["crowd", "change", "join", "smaller", "better"]) {
+    assert.equal(await page.locator("#less").isVisible(), false);
+    await page.keyboard.press("ArrowDown");
+    assert.equal(await on(), trick);
+    answers.push(await said());
+  }
+  assert.equal(new Set(answers).size, 6);
+  assert.equal(await page.getByRole("group", { name: "What do you try?" }).getByRole("radio", { name: "Bring a better file" }).isChecked(), true);
+  await page.keyboard.press("Tab");
+  assert.equal(await on(), "10");
+  for (const [press, less, answer] of [["ArrowRight", 11, /^Your file gets in after five nights and earns 35\.\d% /], ["Home", 0, /^With 0% it is a copy\. You get nothing\.$/], ["ArrowRight", 1, /^1% less sea is too little\. .* You get nothing\.$/],
+    ["ArrowRight", 2, /^Your file gets in after five nights and earns 6\.1% /], ["End", 25, /^Your file gets in .* every share is cut alike\.$/]]) {
+    await page.keyboard.press(press);
+    assert.equal(await page.getByRole("slider", { name: `${less}% less sea than the best file` }).inputValue(), String(less));
+    assert.match(await said(), answer);
+  }
+  assert.deepEqual(problems, []);
+  await close();
+});
+
+test("a better file earns on its first day what we promise to miners, or every share is cut alike", async () => {
+  const miners = await text("docs/miner.md"), [less, part] = ["You need less sea by", "Part of the pool on the first day"].map(name => miners.match(new RegExp(`^\\| ${name} \\| (.*) \\|$`, "m"))[1].split(" | ").map(parseFloat));
+  const { page, problems, close } = await open(false);
+  await page.locator("#cheat [value=better]").check();
+  for (const [i, v] of less.entries()) {
+    await page.locator("#less").fill(String(v));
+    const said = await page.innerText("#cheat .pay"), first = Number(said.match(/ On its first day it earned ([\d.]+)%\. /)[1]);
+    if (/ cut alike/.test(said)) assert.ok(first < part[i], `${v}%: ${first}`);
+    else assert.equal(Math.round(first), part[i], `${v}%`);
+  }
+  assert.deepEqual(problems, []);
+  await close();
+});
+
+test("without our rehearsal nobody is asked to cheat, and with it a link leads there", async () => {
+  for (const change of [null, line => line.filter(e => e.hotkey !== "bluff")]) {
+    const { page, close } = await open(true, page => page.route(/rehearsal\/index\.json/, async route => {
+      if (!change) return route.fulfill({ status: 404 });
+      const response = await route.fetch(), index = await response.json();
+      await route.fulfill({ response, json: { ...index, line: change(index.line) } });
+    }));
+    await page.waitForFunction(() => document.querySelector("#updated").textContent);                               // what comes after it on the page is there
+    assert.deepEqual([await page.locator("#cheat").isVisible(), await page.locator("#to-cheat").isVisible()], [false, false]);
+    await close();
+  }
+  const { page, close } = await open(true);
+  await page.goto("about:blank");
+  await page.goto(`${address}#cheat`);
+  await page.waitForFunction(() => Math.abs(document.querySelector("#cheat").getBoundingClientRect().top) < 5);
   await close();
 });
 
