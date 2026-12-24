@@ -122,8 +122,8 @@ def _finished(record, count):
     from .record import open_record
 
     done = [n for n in record.nights() if record.has(f"nights/{n}/scores.json")]
-    if len(done) < EXAM_DAYS and hasattr(record, "url"):
-        old = open_record(record.url + "/rehearsal")
+    if len(done) < EXAM_DAYS:
+        old = open_record(f"{getattr(record, 'url', record.root)}/rehearsal")
         nights = [n for n in old.nights() if old.has(f"nights/{n}/scores.json")]
         if nights:
             print("the live record has fewer than five finished nights, using the rehearsal nights")

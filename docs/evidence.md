@@ -10,7 +10,7 @@ Every number here comes from a script in this repository and from public data. T
 | [Three validators, one of them lies](#three-validators-one-of-them-lies) | what the chain makes of it |
 | [Buoys that really went silent](#buoys-that-really-went-silent) | the service itself, not the exam |
 | [Weather buoys that tore loose](#weather-buoys-that-tore-loose) | objects of several tonnes that no file has ever seen |
-| [Can a newcomer get in?](#can-a-newcomer-get-in) | what two small ideas and a few minutes of training reach |
+| [Can a newcomer get in?](#can-a-newcomer-get-in) | small changes are not enough, one good idea is |
 | [A tracker that reports rarely](#a-tracker-that-reports-rarely) | every 3, 6, 12 or 24 hours instead of every hour |
 | [Four doubts](#four-doubts) | what a scientist would ask |
 | [Repeat it](#repeat-it) | the commands |

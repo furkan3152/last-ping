@@ -94,7 +94,7 @@ around 300 dollars an hour. A map for 50 dollars pays for itself if it saves ten
 
 **To the miners:**
 
-1. [A notebook](first-file.ipynb) in the browser. The first file is trained and examined five minutes after the click.
+1. [A notebook](first-file.ipynb) in the browser. The first file is trained and examined in under two minutes on two ordinary processor cores, plus the installation.
 2. The people who liked the DARPA challenge of 2021: 32 teams, and all who read about it. The same game, every night, for ever.
 3. Groups that work on ocean drift. The record is an open yardstick for their own methods, with or without a wallet.
 

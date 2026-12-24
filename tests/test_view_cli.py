@@ -251,6 +251,15 @@ def test_an_exam_on_rehearsal_nights_uses_the_file_that_has_to_be_beaten_today(p
     assert "using the rehearsal nights" in said and "against the file to beat (plain): -" in said
 
 
+def test_a_downloaded_record_has_its_rehearsal_beside_it_too(published, tmp_path, capsys):
+    record, folder = published
+    live = Record(tmp_path / "copy")
+    live.write("index.json", {"best": "plain", "line": [], "nights": []})
+    (live.root / "rehearsal").symlink_to(record.root)
+    assert main(["exam", str(simple(folder / "mine.onnx", (1, 12, 0, 24, 24, 0))), "--record", str(live.root)]) == 0
+    assert "using the rehearsal nights" in capsys.readouterr().out
+
+
 def test_a_home_exam_says_when_it_is_too_easy(published, tmp_path, monkeypatch, capsys):
     """A file that has learned from later nights than the file to beat, or from the exam itself, looks better than it is."""
     import onnx
