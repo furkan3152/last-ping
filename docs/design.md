@@ -172,8 +172,8 @@ The rules are pure arithmetic in one file without network or disk: [src/lastping
 - **The commodity is scarce and clear.** An honest map of where something is now. It either holds the object or it does not.
 - **Hard to make, easy to check.** Better maps come from data, physics and patience. Checking a night takes half a minute, even inside a
   browser.
-- **The truth comes from outside.** No validator has an opinion about a buoy. Two validators that download for themselves pay
-  [nearly the same](evidence.md#a-second-validator-with-its-own-downloads).
+- **The truth comes from outside.** No validator has an opinion about a buoy. Two validators that downloaded for themselves paid
+  [the same to within 0.03% of the pool](evidence.md#a-second-validator-with-its-own-downloads).
 - **It cannot be finished.** Every night brings new weather, new water and new questions, at no cost. A single contest ends, as
   the one that inspired this did.
 - **What remains is useful.** The champion is a file of about one megabyte. Anybody can download it and run it on a phone,

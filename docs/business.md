@@ -45,7 +45,10 @@ soon as possible.
 That makers already forecast live buoys is good news and bad news. It proves that somebody wants the forecast. And it means that we are not
 alone. What none of their pages mentions is how good the forecast is, or what happens after the buoy has gone silent.
 
-**The free standard, on the same questions.** We ran OpenDrift on more than a thousand small drifting buoys a night, with every advantage we could give it. After a day it misses by
+That people pay for drift forecasts also shows the maker of OpenDrift: the Norwegian Meteorological Institute runs a
+[service](https://opendrift.github.io/services.html) with it for oil spills, search and rescue and drifting ships, for governments and companies only.
+
+**The free standard, on the same questions.** We ran OpenDrift on more than a thousand small drifting buoys a night, with the best settings and even with maps that were worked out only afterwards. After a day it misses by
 [15 km, and a ship would have to search 682 km²](evidence.md#against-opendrift). Carrying on the last speed misses by 10 km. The best file that we give away misses by 6 km and leaves 115 km². Nearly all of that comes from looking at the track, which every
 owner of a tracker has, and which the calculators do not ask for.
 
@@ -65,6 +68,19 @@ involved. And miners are paid only for progress: what nobody has earned is burne
 trips by computer, with real data of a fishing company. Compared with the trips really made it found
 [a potential saving of around 57% of the fuel and 33% of the time at sea](https://ideas.repec.org/a/eee/ejores/v312y2024i2p718-732.html).
 Whoever plans like that has to know where each raft will be, for hundreds of rafts at once. That is the map we make.
+
+**The exam fits more than drifting things.** A question that the world answers by itself exists for everything that moves and reports its place. The next one we would ask: **a ship
+has switched off its transmitter. Where is it now?** The trick is the same. Treat every ship as if it had just gone dark, and hours later the ships themselves give the answer.
+
+- *There is a need.* Fishing vessels alone hid [up to 6% of their activity](https://repository.library.noaa.gov/view/noaa/63172) in this way from 2017 to 2019, more than 4.9 million hours.
+- *There is money.* Knowing where ships are is an industry. In 2024 one company's ship tracking was sold for
+  [about 241 million dollars](https://maritime-executive.com/article/kpler-acquires-spire-maritime-to-enhance-maritime-data-and-analytics), and another company for
+  [216 million pounds](https://www.ajbell.co.uk/news/articles/windward-agrees-ps216-million-takeover-fund-group-ftv-viii).
+- *The truth is free.* [Finland](https://www.digitraffic.fi/en/marine-traffic/) publishes the places of ships live and with an open licence. When we looked, on 24 December 2026 at 03:25 UTC,
+  580 ships had reported within the hour, and 143 of them were under way. [Norway](https://www.kystverket.no/en/sea-transport-and-ports/ais/access-to-ais-data/) does it too.
+
+Nothing of this is built. A ship has a will and a drifting thing has none, so our files know nothing about ships, and the miners would start at zero. That is the kind of work a subnet is
+for. But first the buoys.
 
 ## Monetization
 
@@ -125,6 +141,7 @@ miner is free to use any public source while training.
 5. **Mainnet**, when three things are true: somebody else validates, somebody else has become champion, and one team outside uses the map.
    The best file known on that day becomes the starting point, so that nobody is paid for old progress.
 6. **Watch**, with the first maker of trackers.
+7. **The second exam: ships that go dark.** Not before the first one has a customer.
 
 ## What would prove us wrong
 

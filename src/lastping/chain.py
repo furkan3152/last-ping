@@ -128,8 +128,9 @@ class Chain:
                 if r.success:
                     return {"ok": True, "block_hash": r.block_hash, "extrinsic": r.extrinsic_id}
                 why = str(r.message)
-            self.log(f"{what}: {why[:200]}")
-            if attempt + 1 < tries:
+            again = attempt + 1 < tries
+            self.log(f"{what}: {why[:200].rstrip('.')}{', trying again' * again}")
+            if again:
                 time.sleep(13)
         return {"ok": False, "note": why[:200]}
 

@@ -11,8 +11,8 @@ forecasts of currents are marked as missing, because nobody keeps them.
 
 A second validator joins on 2 December. It copies the record as it stood that morning, and from then on it downloads everything itself:
 
-    python tools/rehearsal.py --cache cache-of-its-own --out second --joins rehearsal
-    lastping compare rehearsal/record second/record
+    python tools/rehearsal.py --cache cache-of-its-own --out second --joins ../record/rehearsal
+    lastping compare ../record/rehearsal second/record
 """
 
 import argparse
@@ -87,9 +87,19 @@ class PaperChain:
         return None
 
 
+def from_record(first, files):
+    """The files of the race, as the public record gives them to everybody."""
+    ours = {name: file for name, file, *_ in LOCKS}
+    for e in first.entries():
+        if first.has(f"files/{e['sha256']}.onnx"):
+            shutil.copy(first.file(e["sha256"]), files / f"{ours.get(e['hotkey'], e['key'])}.onnx")
+        else:
+            print(f"{e['key']} is not public yet, this validator goes on without it")
+
+
 def as_it_stood(first, day, second):
     """What a second validator finds in the public record on the morning on which it joins."""
-    entries = [e for e in first.entries() if e["locked_at"] < midnight(day).timestamp()]
+    entries = [e for e in first.entries() if e["locked_at"] < midnight(day).timestamp() and first.has(f"files/{e['sha256']}.onnx")]
     second.write("entries.json", entries)
     for name in "start.json", "labels.json":
         second.write(name, first.read(name))
@@ -109,16 +119,18 @@ def main():
     a.add_argument("--data", nargs=2, help="two training sets: midnight only, and all four start hours")
     a.add_argument("--cache", required=True)
     a.add_argument("--out", required=True)
-    a.add_argument("--joins", metavar="FOLDER", help="be a second validator beside this rehearsal")
+    a.add_argument("--joins", metavar="RECORD", help="be a second validator beside the rehearsal in this folder")
     a = a.parse_args()
     out = pathlib.Path(a.out)
-    files = pathlib.Path(a.joins or a.out) / "trained"
+    files = out / "trained"
     files.mkdir(parents=True, exist_ok=True)
-    for name, recipe in {**BASES, **RECIPES}.items():
+    if a.joins:
+        from_record(Record(a.joins), files)
+    for name, recipe in {} if a.joins else {**BASES, **RECIPES}.items():
         if recipe and not (files / f"{name}.onnx").exists():
             train(name, recipe, a.data, files)
 
-    if not (files / "bluff.onnx").exists():
+    if not a.joins and not (files / "bluff.onnx").exists():
         cheats.nearly_a_copy(files / "wind.onnx", files / "near-copy.onnx")
         cheats.average([files / f"{x}.onnx" for x in ("starter", "strong", "wind")], files / "average.onnx")
         cheats.bluff(files / "wind-five.onnx", files / "bluff.onnx")
@@ -129,7 +141,7 @@ def main():
     record, chain, sources, day = Record(out / "record"), PaperChain(files), Sources(a.cache, offline=not a.joins), FIRST
     if a.joins:
         day = JOINS
-        as_it_stood(Record(pathlib.Path(a.joins) / "record"), day, record)
+        as_it_stood(Record(a.joins), day, record)
     record.write("start.json", {"first_night": str(FIRST), "replay": True, "trained_until": str(TRAIN_UNTIL)})
     record.write("labels.json", {"starter": {"name": "Starter network"}, "plain": {"name": "Plain formula"},
                                  "strong": {"name": "Strong formula"},

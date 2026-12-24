@@ -37,28 +37,32 @@ class Wallet:
         self.hotkey = self.hotkeypub = Keypair.create_from_uri(f"//{name}//hot")
 
 
-def table(chain, names, record):
+def table(chain, names, *records):
     """What the chain says about everybody: as a validator, as a miner, and what was paid out in the last epoch."""
     m = chain.s.subnets.metagraph(chain.netuid)
     owner, held, voters = chain.owner_uid(), [n.total_stake.rao for n in m.neurons], chain.weights()
-    lines = [f"Block {m.block}, one epoch every {m.tempo} blocks. UID {owner} is the owner: the miners' part it receives is burned.\n",
-             "| UID | who | stake | trust in its vote | its fingerprint of a night | miners' part |", "|--:|---|--:|--:|---|--:|"]
+    rows = [("UID", "who", "stake", "trust", "its fingerprint of a night", "miners' part")]
     trust, marks = chain._state("ValidatorTrust"), {n.uid: chain.fingerprint(n.hotkey) or "" for n in m.neurons if n.uid in voters}
 
     def work(uid, hotkey):
         if not marks[uid].startswith(LOCK_PREFIX + ":"):
             return "none"
         _, night, words = marks[uid].split(":")
-        if words == seal(hotkey, (record.night(night) or {}).get("fingerprint")):
-            return f"{night}, the answers of this record"
+        for record, whose in zip(records, ("this", "its own")):
+            if words == seal(hotkey, (record.night(night) or {}).get("fingerprint")):
+                return f"{night}, the answers of {whose} record"
         first = min(u for u, x in marks.items() if x == marks[uid])
-        return f"{night}, " + (f"copied from UID {first}, worthless under this key" if first != uid else "not the answers of this record")
+        return f"{night}, " + (f"copied from UID {first}, worthless under this key" if first != uid else "answers that are not in this record")
 
     for n in m.neurons:
         votes = n.uid in voters
-        lines.append(f"| {n.uid} | {names.get(n.hotkey, n.hotkey)} | {f'{held[n.uid] / sum(held):.0%}' if votes else ''} | "
-                     f"{f'{int(trust[n.uid]) / 65535:.2f}' if votes else ''} | {work(n.uid, n.hotkey) if votes else ''} | {n.incentive:.1%} |")
-    return "\n".join(lines)
+        rows.append((str(n.uid), names.get(n.hotkey, n.hotkey), f"{held[n.uid] / sum(held):.0%}" if votes else "",
+                     f"{int(trust[n.uid]) / 65535:.2f}" if votes else "", work(n.uid, n.hotkey) if votes else "", f"{n.incentive:.1%}"))
+    wide, left = [max(map(len, column)) for column in zip(*rows)], (1, 4)
+    line = lambda cells: "| " + " | ".join(c.ljust(w) if i in left else c.rjust(w) for i, (c, w) in enumerate(zip(cells, wide))) + " |"
+    rule = "|" + "|".join("-" * (w + 2) if i in left else "-" * (w + 1) + ":" for i, w in enumerate(wide)) + "|"
+    return "\n".join([f"Block {m.block}, one epoch every {m.tempo} blocks. UID {owner} is the owner: the miners' part it receives is burned.", "",
+                      line(rows[0]), rule, *map(line, rows[1:])])
 
 
 def main():
@@ -69,7 +73,7 @@ def main():
     a.add_argument("--show", type=int, metavar="NETUID", help="only print the table of this subnet")
     a = a.parse_args()
     if a.show is not None:
-        print(table(Chain(a.network, a.show), {}, open_record(a.record or RECORD_URL)))
+        print(table(Chain(a.network, a.show), {}, open_record(a.record or RECORD_URL), *([open_record(a.second)] if a.second else [])))
         return
     if not a.network.startswith("ws://127.0.0.1"):
         raise SystemExit("this tool spends test coins of a private chain, it never writes to another one")
@@ -90,12 +94,11 @@ def main():
     assert all(d["ok"] for d in done.values()), done
     for w in (second, lazy, liar, *miners.values()):
         assert chain.join(w)["ok"]
-    alpha, part = lambda w: chain.alpha(w.hotkey.ss58_address), chain.alpha(owner.hotkey.ss58_address) / 4
+    part = chain.alpha(owner.hotkey.ss58_address) / 4
     for w in (second, lazy, liar):                                       # the owner starts with all the stake, now each holds a quarter
         move = chain.bt.MoveStake(origin_hotkey_ss58=owner.hotkey.ss58_address, dest_hotkey_ss58=w.hotkey.ss58_address, origin_netuid=netuid,
                                   dest_netuid=netuid, amount_alpha=part)
         assert chain.send("share the stake", move, owner)["ok"]
-    print({w.name: round(alpha(w), 1) for w in (owner, second, lazy, liar)})
     print(f"subnet {netuid}: 4 validators and {len(miners)} miners", flush=True)
 
     labels = record.read("labels.json", {})
@@ -119,7 +122,7 @@ def main():
         m = chain.s.subnets.metagraph(netuid)
         if m.block > start.block + 2 * m.tempo + 2 and sum(n.incentive for n in m.neurons) > 0.9:
             break
-    print(table(chain, names, record))
+    print(table(chain, names, *records))
 
 
 if __name__ == "__main__":

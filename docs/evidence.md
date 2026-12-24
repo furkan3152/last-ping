@@ -119,7 +119,8 @@ nobody had on that night.
 days, and that is worth more than any map: even "it kept yesterday's speed" (10.1 km) beats the maps on the first day. So this table doesn't say that our physics is better. It says that a search
 which does not use the track gives most of it away.
 
-What else to know: the currents came once a day on a grid of about 27 by 53 km, for OpenDrift as for our files. {THREE}
+What else to know: the currents came once a day on a grid of about 27 by 53 km, for OpenDrift as for our files. On one night (18 December) we also gave it a map every three hours, worked
+out afterwards: its miss fell from 14.7, 27.2 and 38.4 km to 12.4, 22.8 and 32.3 km. "Five networks" missed by 6.0, 12.2 and 19.8 km on that night, with the daily maps.
 A search team with better maps of its own coast will do better than this. The same goes for our files. `tools/against_opendrift.py` repeats the table.
 
 ## Which rule stops what
@@ -171,14 +172,43 @@ would earn 7% of the pool on its first day at most, and only for as long as its 
 
 ## A second validator with its own downloads
 
-{SECOND}
+Every validator downloads everything for itself, and the public lists are corrected all the time. Do two of them still pay the same? We let a second one join the rehearsal on
+2 December. It took over the public record as it stood that morning. From then on it downloaded every buoy report, wind map and current map itself, nine hours later than the first
+one, and worked out all questions, answers, truths and scores alone. Then `lastping compare` laid the two records side by side.
+
+| | |
+|---|---|
+| Finished nights that the second one made itself | 19 |
+| Exactly the same questions, and so the same fingerprint of all answers | 17 nights |
+| The other two nights | NOAA had replaced its satellite map of the currents in between |
+| Largest change of one file on one night | 0.13% of the search area |
+| Files on the line | the same |
+| Largest difference in a payment | 0.03% of the pool |
+
+So two honest validators need the same rules and the same locks, and nothing else from each other. The newest nights, which were not finished yet, had small differences too: other satellite maps
+on two of them, and on the last one another last report of one buoy among 1,176. Both were ours, on one computer. A second validator that belongs to somebody else is still missing.
 
 ## Four validators, one copies, one lies
 
 A private Bittensor chain with four validators and eight miners. The miners are the files of the rehearsal. The first validator works out the payment from the public record. The second one
 does the same from its own record, made with its own downloads. The third is lazy and copies the vote and the fingerprint of the first. The fourth gives its whole vote to a cheat.
 
-{TABLE}
+Block 480, one epoch every 10 blocks. UID 0 is the owner: the miners' part it receives is burned.
+
+| UID | who                                  | stake | trust | its fingerprint of a night                              | miners' part |
+|----:|--------------------------------------|------:|------:|---------------------------------------------------------|-------------:|
+|   0 | validator 1, owner                   |   33% |  1.00 | 2026-12-23, the answers of this record                  |        49.4% |
+|   1 | validator 2, own downloads           |   22% |  1.00 | 2026-12-23, the answers of its own record               |         0.0% |
+|   2 | validator 3, copies validator 1      |   20% |  1.00 | 2026-12-23, copied from UID 0, worthless under this key |         0.0% |
+|   3 | validator 4, lies for "Bluff"        |   18% |  0.00 | none                                                    |         0.0% |
+|   4 | miner, Past winds                    |       |       |                                                         |         8.2% |
+|   5 | miner, Exact copy (cheat)            |       |       |                                                         |         0.0% |
+|   6 | miner, Nearly a copy (cheat)         |       |       |                                                         |         0.0% |
+|   7 | miner, Same recipe, new luck (cheat) |       |       |                                                         |         0.0% |
+|   8 | miner, Average (cheat)               |       |       |                                                         |         0.0% |
+|   9 | miner, Five networks                 |       |       |                                                         |        12.6% |
+|  10 | miner, Bluff (cheat)                 |       |       |                                                         |         0.0% |
+|  11 | miner, Currents around               |       |       |                                                         |        29.8% |
 
 - **The liar moved nothing**, and the payments on the chain are the ones in the record. A liar with more than half of the stake would win, as on every Bittensor subnet. But everybody could show it,
   because the honest payment can be recomputed from public data.
@@ -332,12 +362,15 @@ python tools/luck.py --data ../record/training/*.npz                            
 python tools/checks.py --data ../record/training/*.npz --anchor ../record/training/anchor.csv     # the doubts, ten minutes
 python tools/adrift.py --files five-networks=src/lastping/files/five-networks.onnx     # lost weather buoys, an hour, mostly downloads
 python tools/worth.py                                                             # what a step would be worth, needs the extra [chain]
+python tools/rehearsal.py --cache ../cache --out ../second --joins ../record/rehearsal      # a second validator with its own downloads, an hour
+lastping compare ../record/rehearsal ../second/record                                       # do the two pay the same?
 docker run --rm -d -p 127.0.0.1:9944:9944 ghcr.io/raofoundation/subtensor-localnet:testnet
-python tools/private_chain.py                                                     # four validators, one copies, one lies
+python tools/private_chain.py --second ../second/record                                     # four validators, one copies, one lies
 ```
 
-`tools/rehearsal.py` made the rehearsal, and with `--joins` the second validator. The file "Currents around" is not public yet: it is our own entry for the live subnet, and until it is
-locked there, anybody could lock it first. Its hash and all its answers are in the record.
+The file "Currents around" is not public yet: it is our own entry for the live subnet, and until it is locked there, anybody could lock it first. Its hash and all its answers are in
+the record. Until then your second validator races without it. Questions, truths and scores can be compared all the same, but `compare` will rightly say that the lines differ, and the
+other files are paid by a few more nights.
 
 ## What we could not show
 

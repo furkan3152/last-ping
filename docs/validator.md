@@ -103,7 +103,8 @@ It can be stopped at any moment and started again at any time. Nothing is done t
   disappears from the chain when its owner writes a new one, the record keeps them all.
 - The locks are read as they stood at the last block before midnight UTC, so all validators see the same ones. That asks the chain about the past. The public testnet
   server remembers everything. An ordinary node of the main network remembers about 50 minutes, so there the job needs an archive node: `--network` takes its address.
-- Two honest validators pay nearly the same, also when each one downloads for itself. One that lies to the others is not heard as long as the honest ones hold more stake.
+- Two honest validators pay nearly the same, also when each one downloads for itself: [0.03% of the pool apart at most](evidence.md#a-second-validator-with-its-own-downloads) in our
+  test. `lastping compare ANOTHER_RECORD MY_RECORD` shows it night by night. One that lies is not heard as long as the honest ones hold more stake.
   [We tried it with four](evidence.md#four-validators-one-copies-one-lies), and `python tools/private_chain.py` repeats that on your own computer.
 - Every validator writes the fingerprint of the night to the chain, sealed to its own hotkey. A night whose fingerprint did not get there before the first truth does not count.
 

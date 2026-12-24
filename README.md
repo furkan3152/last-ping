@@ -86,7 +86,7 @@ the maps do. How all this was done, and how to repeat it: [docs/evidence.md](doc
 |---|---|---|
 | Incentive mechanism | Pays once for each stretch of search area that nobody removed before, and less from month to month. In our tests copies, crowds of accounts and lucky files earned nothing. One attack of our own did get through on 24 December. We show it, and how the hole was closed. | [design](docs/design.md), [which rule stops what](docs/evidence.md#which-rule-stops-what), [luck](docs/evidence.md#luck) |
 | Technical implementation | A nightly job that can be stopped and started at any moment, model files in a process that can open nothing, and one command that recomputes a night and compares locks, fingerprint and weights with the chain. | [validator.py](src/lastping/validator.py), [check.py](src/lastping/check.py), [runner.py](src/lastping/runner.py), [tests](tests) |
-| Market | Weather services, tuna fleets and robot teams lose things that are worth a ship. The first market is small, and we say how small. | [business](docs/business.md), [weather buoys that tore loose](docs/evidence.md#weather-buoys-that-tore-loose) |
+| Market | Weather services, tuna fleets and robot teams lose things that are worth a ship. The first market is small, and we say how small. The same exam could ask for ships that go dark, which is a big market, but that is only a plan. | [business](docs/business.md#how-big-is-it-honestly), [weather buoys that tore loose](docs/evidence.md#weather-buoys-that-tore-loose) |
 | Fit with Bittensor | One scarce thing, an honest map, made by open competition. The truth comes from NOAA's public list, so a validator that invents one can be caught by anybody. | [why a subnet](docs/design.md#why-a-subnet) |
 | Scale and staying power | The questions renew themselves for free, a night costs less than half a minute of one processor core, and if progress stops, so does the pay of the miners. | [costs](docs/design.md#costs) |
 | Go to market | The plan: whoever has lost a buoy gets a map of that very buoy as our first letter. None has been sent yet. | [business](docs/business.md#channels) |
@@ -99,8 +99,9 @@ the maps do. How all this was done, and how to repeat it: [docs/evidence.md](doc
 | It works without installing anything | press [the button on the page](https://furkan3152.github.io/last-ping/#check) | your browser runs the published files over a night with more than a thousand questions, in under a minute |
 | We did not make up the questions | `lastping verify 2026-12-23 --rebuild` ([how](docs/validator.md)) | every buoy and every map compared with NOAA and HYCOM |
 | Cheats earn nothing | `python tools/cheats.py` | 0.0% to the cheats under our rules, and what they would get under others |
+| Two validators that download for themselves pay the same | `python tools/rehearsal.py --joins` ([how](docs/evidence.md#repeat-it)) | no payment more than 0.03% of the pool apart |
 | One liar among four validators moves nothing, and one that copies is seen | `python tools/private_chain.py` ([needs Docker](docs/evidence.md#repeat-it)) | trust 0.00 for the liar, somebody else's fingerprint for the copier |
-| We gave today's free program every advantage | `python tools/against_opendrift.py` | OpenDrift and our files on the same questions |
+| We compared with the free program of today | `python tools/against_opendrift.py` | OpenDrift with its best settings, and our files, on the same questions |
 | A newcomer can start tonight | `lastping train my.onnx --kind wind --until 2026-11-21` and `lastping exam my.onnx` | a file of your own, and how far it is from getting in |
 
 ## What people use today
