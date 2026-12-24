@@ -260,6 +260,7 @@ test("a wrong file gets a clear sentence", async () => {
   assert.match(await give("c.csv", "time,lat,lon\nyesterday,40,-30\ntoday,41,-30"), /not clear/);
   assert.match(await give("d.csv", "time,lat,lon\n" + hours(10, 1, 0.02)), /at least one day/);
   assert.match(await give("h.csv", "date,lat,lon\n" + hours(60, 1, 0.02).replace(/ \d\d:00/g, "")), /have no hour/);
+  assert.match(await give("d.csv", "date,lat,lon\n2026-12-20,1,1\n2026-12-21,1.1,1.1\n2026-12-22,1.2,1.2\n2026-12-23,1.3,1.3"), /have no hour/);      // one line a day: up to a day wrong
   assert.match(await give("i.csv", "time,lat,lon\n" + hours(60, 1, 0.18)), /faster than anything drifts/);
   assert.match(await give("e.csv", "time,lat,lon\n" + hours(60, 1, 0)), /hardly moves/);
   assert.match(await give("f.csv", "time,lat,lon\n2020-01-01 00:00,40,-30\n2020-01-01 12:00,40,-30.1\n2020-01-02 00:00,40,-30.2\n2020-01-02 12:00,40,-30.3"), /too old/);

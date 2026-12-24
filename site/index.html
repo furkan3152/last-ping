@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Last Ping: where is it now?</title>
-<meta name="description" content="Something drifting at sea goes silent. Last Ping maps where it is now, and is examined every night on more than a thousand real buoys. A Bittensor subnet.">
+<meta name="description" content="Something drifting at sea goes silent. Last Ping maps where it is now, and is examined every night on more than a thousand real buoys. Built as a Bittensor subnet.">
 <meta name="theme-color" content="#f7fbfd">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://furkan3152.github.io/last-ping/">
 <meta property="og:title" content="Last Ping: where is it now?">
-<meta property="og:description" content="Something drifting at sea goes silent. Last Ping maps where to look, and the sea itself marks it every night. A Bittensor subnet.">
+<meta property="og:description" content="Something drifting at sea goes silent. Last Ping maps where to look, and the sea itself marks it every night. Built as a Bittensor subnet.">
 <meta property="og:image" content="https://furkan3152.github.io/last-ping/preview.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -24,7 +24,7 @@
   <div class="title">
     <p class="brand"><a href="#top">Last Ping</a></p>
     <h1>Where is it now?</h1>
-    <p class="what">When something drifting at sea goes silent, Last Ping draws where to look. It is a Bittensor subnet, and the sea itself marks it every night.</p>
+    <p class="what">When something drifting at sea goes silent, Last Ping draws where to look. It is built as a Bittensor subnet: miners compete for the best map, and every night the sea itself marks them.</p>
     <p class="lead" id="hero-text" aria-live="polite">Loading a real buoy from the record…</p>
     <div class="controls">
       <div class="choice" id="hero-hours" role="group" aria-label="Hours after the last ping"></div>
@@ -41,7 +41,7 @@
 <main>
   <section class="how" aria-labelledby="how-title">
     <h2 id="how-title">Every night the sea marks the exam</h2>
-    <p class="wide">More than a thousand buoys drift on the oceans and report where they are. Last Ping is a Bittensor subnet that treats each one as if it had just gone silent, and pays only for models that make the search area smaller.</p>
+    <p class="wide">More than a thousand buoys drift on the oceans and report where they are. Last Ping treats each one as if it had just gone silent, and pays only for models that make the search area smaller.</p>
     <ol>
       <li><b>Lock</b> A miner writes the fingerprint of a model file to the chain. After that the file cannot change.</li>
       <li><b>Ask</b> At midnight UTC every drifting buoy becomes a question: this was its last ping, where will it be?</li>
@@ -106,11 +106,24 @@
       <div><dt>Ocean robots</dt><dd>A float or a glider that lost its link drifts like any buoy. Its team loads the track and gets an area to sail to.</dd></div>
     </dl>
     <p class="note">These are the people we are building for. None of them is a customer yet.</p>
+    <div class="spread">
+      <div>
+        <h3>What they can use today</h3>
+        <p>The free standard is a drift program called OpenDrift. It starts from the last place and lets wind and current push the object. It never asks how the object has moved until now, and that says more than any map. We put the same questions to both: eleven nights, more than a thousand buoys each.</p>
+      </div>
+      <figure class="sizes">
+        <svg viewBox="0 0 380 180" role="img" aria-label="Area to search after 24 hours. OpenDrift: 682 square kilometres. Our free file: 115 square kilometres.">
+          <circle cx="86" cy="90" r="76" class="ring"/><path d="M86 14L166 28H180" class="leader"/><text x="186" y="33">OpenDrift, 682 km²</text>
+          <circle cx="86" cy="134.8" r="31.2" class="best"/><path d="M86 103.6H180" class="leader"/><text x="186" y="108.6" class="best">Our free file, 115 km²</text>
+        </svg>
+        <figcaption>Typical area to search until the buoy is found, 24 hours after its last ping, drawn to scale. OpenDrift got the best settings and even the maps that were worked out only afterwards. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md#against-opendrift">How we compared</a></figcaption>
+      </figure>
+    </div>
   </section>
 
   <section id="champions" aria-labelledby="champions-title">
     <h2 id="champions-title">Champions</h2>
-    <p class="wide">A new file must need at least 2% less sea than the best file before it, five nights in a row. Then that step is paid: the more sea it saves, the more it earns, and a quarter less sea earns everything. The bar stays where it is, but the pay for a step halves every 30 days. Nobody lives on old work.</p>
+    <p class="wide">A new file must need at least 2% less sea than the best file before it, five nights in a row. Then that step is paid: the more sea it saves, the more it earns, and a quarter less sea earns everything. The pay for a step halves every 30 days, and the same step is never paid twice. Nobody lives on old work.</p>
     <div id="lines"></div>
   </section>
 
@@ -126,10 +139,10 @@
 
   <section class="check" aria-labelledby="check-title">
     <h2 id="check-title">Do not take our word for it</h2>
-    <p class="wide">Every question, answer, truth and payment is published. Press the button, and your own device puts one whole night to the files again, marks the answers and compares everything with the record.</p>
+    <p class="wide">Every question, answer, truth and payment is published. Press the button, and your own device puts one whole night to the published files again, marks the answers and compares everything with the record.</p>
     <p><button type="button" id="check-run" class="main" hidden>Recompute a night here</button></p>
     <div id="check-out"></div>
-    <p class="wide">The command line does the same, and with <code>--rebuild</code> it also makes the questions again from the reports that NOAA keeps:</p>
+    <p class="wide">The command line does the same. With <code>--rebuild</code> it also compares every buoy with the list that NOAA keeps, and with <code>--chain</code> every lock and payment with the Bittensor chain:</p>
     <pre><code>pip install git+https://github.com/furkan3152/last-ping
 lastping verify <span id="check-night">2026-12-23</span></code></pre>
     <p class="wide">Think you can beat the champion? A laptop is enough. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/miner.md">How to compete</a></p>

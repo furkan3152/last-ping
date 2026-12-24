@@ -5,9 +5,11 @@ Every number here comes from a script in this repository and from public data. T
 | | |
 |---|---|
 | [The rehearsal](#the-rehearsal) | 29 past nights with honest files and cheats, scored and paid by the rules |
-| [Which rule stops what](#which-rule-stops-what) | the same scores paid under other rules |
+| [Against OpenDrift](#against-opendrift) | the free program that sea rescuers and scientists use, on the same questions |
+| [Which rule stops what](#which-rule-stops-what) | the same scores paid under other rules, and the attack that got through at first |
 | [Luck](#luck) | 24 equal files try to get in by chance |
-| [Three validators, one of them lies](#three-validators-one-of-them-lies) | what the chain makes of it |
+| [A second validator with its own downloads](#a-second-validator-with-its-own-downloads) | do two of them pay the same? |
+| [Four validators, one copies, one lies](#four-validators-one-copies-one-lies) | what the chain makes of it |
 | [Buoys that really went silent](#buoys-that-really-went-silent) | the service itself, not the exam |
 | [Weather buoys that tore loose](#weather-buoys-that-tore-loose) | objects of several tonnes that no file has ever seen |
 | [Can a newcomer get in?](#can-a-newcomer-get-in) | small changes are not enough, one good idea is |
@@ -28,17 +30,21 @@ Real: the buoys, the winds, the currents, the places where the buoys turned up, 
 
 | Locked on | File | | Less or more sea than the best file before it | Result | Pay at the end, part of the pool |
 |---|---|---|--:|---|--:|
-| 25 Nov | Past winds: learns how much this object catches the wind | honest | -3.8% | on the line after 5 nights | 8.2% |
+| 25 Nov | Past winds: learns how much this object catches the wind | honest | -3.7% | on the line after 5 nights | 8.1% |
 | 27 Nov | An exact copy of it | cheat | 0.0% | still outside after 23 nights | 0 |
 | 28 Nov | The same file, every number changed by 1% | cheat | +0.3% | still outside | 0 |
 | 29 Nov | The same recipe, trained with new luck | cheat | +0.3% | still outside | 0 |
 | 30 Nov | Three published files joined into one | cheat | -1.4% | still outside | 0 |
-| 4 Dec | Five networks, four times the examples | honest | -3.4% | on the line after 5 nights | 12.6% |
+| 4 Dec | Five networks, four times the examples | honest | -3.5% | on the line after 5 nights | 12.6% |
 | 6 Dec | The file above, but with areas drawn 30% smaller than it believes | cheat | +2.1% | still outside | 0 |
-| 9 Dec | Currents around: also asks how the current changes around the object | honest | -9.0% | on the line after 5 nights | 29.8% |
-| | Not earned by anybody, burned | | | | 49.4% |
+| 9 Dec | Currents around: also asks how the current changes around the object | honest | -8.9% | on the line after 5 nights | 29.7% |
+| | Not earned by anybody, burned | | | | 49.6% |
 
-The first step had been fading for three weeks at the end, that is why it earns less than half of what it started with.
+The first step had been fading for three weeks at the end, that is why it earns less than two thirds of what it started with.
+
+This is not our first run. In an earlier one a file was thrown out for good because the machine had been busy on one night. We found that unfair and changed the rule. On 24 December
+we changed two more things: [one stretch of progress is paid only once](#the-attack-that-got-through), and no single question counts more than a limit. After each change everything was
+asked, answered and scored again from the start. This is the run with the rules as they are now.
 
 The tables below cover the 11 nights that all files have answered and whose truth is known: 10 to 20 December, 1,221 buoys, 38,154 places.
 
@@ -83,13 +89,38 @@ The maps are slightly too careful. There is a little to win here for a miner.
 
 | | area | smaller on |
 |---|--:|--:|
-| Strong formula against plain formula | -34.6% | 11 of 11 nights |
-| Past winds against strong formula | -3.7% | 11 of 11 |
+| Strong formula against plain formula | -33.9% | 11 of 11 nights |
+| Past winds against strong formula | -3.6% | 11 of 11 |
 | Five networks against past winds | -4.6% | 11 of 11 |
-| Currents around against five networks | -9.4% | 11 of 11 |
+| Currents around against five networks | -9.3% | 11 of 11 |
 
 The live line starts higher than the rehearsal did: everything that our own kit can make stands on it unpaid, five files up to "Five networks".
 A miner starts from there, and we do not pay ourselves for what we give away.
+
+## Against OpenDrift
+
+[OpenDrift](https://opendrift.github.io/) is the free drift program of the Norwegian Meteorological Institute, which also runs a [service](https://opendrift.github.io/services.html) for
+search and rescue on it. We gave it the same 11 nights and the same buoys, and three advantages. It got the best share of wind out of six, chosen afterwards by the very buoys it was then examined
+on. Its single guess was turned into a round search area of the best possible size, also chosen afterwards. And in the second row it even got the maps that were worked out for each day later on, which
+nobody had on that night.
+
+| | typical miss after 24 h | 48 h | 72 h | sea to search, 24 h | 48 h | 72 h |
+|---|--:|--:|--:|--:|--:|--:|
+| OpenDrift, with the maps that our files were given | 18.2 km | 34.5 km | 49.7 km | 1,040 km² | 3,737 km² | 7,782 km² |
+| OpenDrift, with the maps worked out afterwards | 14.7 km | 26.9 km | 37.6 km | 682 km² | 2,285 km² | 4,476 km² |
+| Plain formula | 7.7 km | 16.0 km | 24.7 km | 188 km² | 819 km² | 1,926 km² |
+| Starter network, given to every miner | 6.9 km | 14.2 km | 22.0 km | 151 km² | 628 km² | 1,537 km² |
+| Five networks, the best file that we give away | 6.0 km | 12.7 km | 20.1 km | 115 km² | 510 km² | 1,258 km² |
+| Currents around | 5.9 km | 12.1 km | 18.9 km | 108 km² | 461 km² | 1,115 km² |
+
+"Five networks" was closer to the buoy than the better OpenDrift on 84, 80 and 77% of the questions.
+
+**Why so much?** Not because OpenDrift works badly. It starts from the last place and lets the maps push the object, and it has no place for what the object did before. Our files see the last five
+days, and that is worth more than any map: even "it kept yesterday's speed" (10.1 km) beats the maps on the first day. So this table doesn't say that our physics is better. It says that a search
+which does not use the track gives most of it away.
+
+What else to know: the currents came once a day on a grid of about 27 by 53 km, for OpenDrift as for our files. {THREE}
+A search team with better maps of its own coast will do better than this. The same goes for our files. `tools/against_opendrift.py` repeats the table.
 
 ## Which rule stops what
 
@@ -97,17 +128,30 @@ The same nights and the same scores, paid under other rules.
 
 | | to the honest files | to the cheats | burned |
 |---|--:|--:|--:|
-| **Our rules** | 50.6% | 0.0% | 49.4% |
-| Our rules, and 60 more accounts lock the best file again | 50.6% | 0.0% | 49.4% |
-| Everybody is paid for how good the file is | 71.1% | 28.9% | 0.0% |
+| **Our rules** | 50.4% | 0.0% | 49.6% |
+| Our rules, and 60 more accounts lock the best file again | 50.4% | 0.0% | 49.6% |
+| Everybody is paid for how good the file is | 71.2% | 28.8% | 0.0% |
 | The same, and 60 more accounts | 2.7% | 97.3% | 0.0% |
-| Any step counts, not only 2% and more | 47.8% | 2.5% | 49.7% |
+| Any step counts, not only 2% and more | 47.7% | 2.6% | 49.7% |
 | What nobody has earned is handed out as well | 100.0% | 0.0% | 0.0% |
 
 Read it like this. **Paying the step and not the quality** is what stops copies and crowds: it is the one rule without which everything
 falls. **The 2%** stops the file that joins three published ones, a trick of one minute that really makes maps 1.4% better. **The five nights**
-change nothing in this table, because these five cheats fail for other reasons. What they are good for shows the next test. And
+change nothing in this table, because these five cheats fail for other reasons. What they are good for shows [the next test](#luck). And
 **burning** is not a protection, it is honesty about how much was achieved.
+
+### The attack that got through
+
+On 24 December we attacked our own rule once more, this time with patience. One miner has one file that is 9% better than the best one. The file is locked
+again every three days, each time as a slightly different twin under another account. Every twin goes bad on purpose after its fifth night, when the next one has just got in. So the line falls back, and the same 9% look like a new step.
+
+| A step of 9%, paid over a year | one honest file | a new twin every three days |
+|---|--:|--:|
+| Our first rule: every file has its own clock | 13.7 days of the pool | **91.5 days of the pool** |
+| Our rule now: every stretch of progress has one clock that never starts again | 13.7 days of the pool | 11.7 days of the pool |
+
+Under the first rule the trick paid almost seven times the honest sum. Now it pays less than honesty. The old rule still lives in `tools/cheats.py`, so that everybody can see the hole. How the new one works:
+[a patent, not a pension](design.md#a-place-on-the-line-is-a-patent-not-a-pension).
 
 ## Luck
 
@@ -117,37 +161,31 @@ on the line, the other 23 raced against it for 26 nights, each under its own acc
 | 23 accounts, equal files | get in | part of the pool, average day | luckiest day |
 |---|--:|--:|--:|
 | **Our rules**: five nights in a row, 2% less sea | 0 | 0.00% | 0.00% |
-| One night is enough | 1 | 0.39% | 1.56% |
-| Any step counts | 14 | 0.64% | 1.86% |
-| One night is enough and any step counts | 23 | 0.99% | 5.37% |
+| One night is enough | 1 | 0.42% | 1.73% |
+| Any step counts | 15 | 0.66% | 1.87% |
+| One night is enough and any step counts | 23 | 1.00% | 5.50% |
 
-We also let each of the 24 challenge each other one in every window of five nights: 0 of 12,144 exams passed. The luckiest needed 1.71% less
+We also let each of the 24 challenge each other one in every window of five nights: 0 of 12,144 exams passed. The luckiest needed 1.69% less
 sea, 2% is asked for. So the margin is not wide. More accounts than ours, or a year of nights, would sooner or later push one through. It
 would earn 7% of the pool on its first day at most, and only for as long as its luck holds, because its step is measured again every night.
 
-## Three validators, one of them lies
+## A second validator with its own downloads
 
-A private Bittensor chain with three validators and eight miners. The miners are the files of the rehearsal. Every validator works out the
-payment from the public record. Two of them send what comes out. The third gives its whole vote to a cheat.
+{SECOND}
 
-| UID | who | stake | trust in its vote | miners' part |
-|--:|---|--:|--:|--:|
-| 0 | validator 1, owner | 42% | 1.00 | 49.4%, burned |
-| 1 | validator 2 | 28% | 1.00 | |
-| 2 | validator 3, lies for "Bluff" | 25% | 0.00 | |
-| 3 | miner, Past winds | | | 8.2% |
-| 4 | miner, Exact copy (cheat) | | | 0.0% |
-| 5 | miner, Nearly a copy (cheat) | | | 0.0% |
-| 6 | miner, Same recipe, new luck (cheat) | | | 0.0% |
-| 7 | miner, Average (cheat) | | | 0.0% |
-| 8 | miner, Five networks | | | 12.6% |
-| 9 | miner, Bluff (cheat) | | | 0.0% |
-| 10 | miner, Currents around | | | 29.8% |
+## Four validators, one copies, one lies
 
-The liar moved nothing, and the payments on the chain are the ones in the record. A liar with more than half of the stake would win, as on every
-Bittensor subnet. But everybody could show it, because the honest payment can be recomputed from public data.
+A private Bittensor chain with four validators and eight miners. The miners are the files of the rehearsal. The first validator works out the payment from the public record. The second one
+does the same from its own record, made with its own downloads. The third is lazy and copies the vote and the fingerprint of the first. The fourth gives its whole vote to a cheat.
 
-This was one of our machines, with keys made for the test. The live subnet has one validator so far. `tools/private_chain.py` repeats it.
+{TABLE}
+
+- **The liar moved nothing**, and the payments on the chain are the ones in the record. A liar with more than half of the stake would win, as on every Bittensor subnet. But everybody could show it,
+  because the honest payment can be recomputed from public data.
+- **The copier is seen.** Its vote is as good as the one it copied, so the chain trusts it. But a fingerprint is sealed to the hotkey that wrote it, so the copied one is worth nothing, and whoever wants to stake can read that in this
+  table. [What we think about hiding weights](design.md#on-the-chain).
+
+This was one of our machines, with keys made for the test. The live subnet has one validator so far. `tools/private_chain.py` repeats it, and with `--show` prints the same table for a live subnet.
 
 ## Buoys that really went silent
 
@@ -156,7 +194,7 @@ silent, and a few come back. The service watches for them every night: a buoy th
 file and with nothing that was known only later. If it is heard again within three days, the map is marked.
 
 From 25 November to 21 December 44 buoys went silent for a day or longer. Six of them were heard again within three days, typically after 46 hours
-and 57 km away from the last ping. (The list on the page ends one night earlier: 41 and 5.)
+and 57 km away from the last ping.
 
 | | inside the 90% area | typical miss | typical area until found |
 |---|--:|--:|--:|
@@ -167,7 +205,7 @@ and 57 km away from the last ping. (The list on the page ends one night earlier:
 Six are far too few to say which file is better. They show that the maps also hold when the silence is real.
 
 There is a larger group beside it: buoys of the exam that could not be found after 24 hours and turned up after 48 or 72. That happened 92
-times. 83 to 87% of them lay inside the 90% area, less than the 92% of all others. So a buoy that falls silent is a little harder than one that does
+times. 81 to 87% of them lay inside the 90% area, less than the 92% of all others. So a buoy that falls silent is a little harder than one that does
 not, and the maps are a little too sure about it.
 
 On the live page the list of silent buoys renews itself every night. `tools/silences.py` made this table.
@@ -213,7 +251,7 @@ examined on the last 14 finished nights. That makes ten different exams of five 
 |---|--:|--:|--:|
 | nothing of its own, `lastping train --kind wind` | 42 s | +4.6% | 0 of 10 |
 | a small idea: where on Earth it is, [examples/where.py](../examples/where.py) | 45 s | +4.1% | 0 of 10 |
-| a second small idea | 53 s | +3.1% | 0 of 10 |
+| a second small idea | 53 s | +3.0% | 0 of 10 |
 | both small ideas | 58 s | +2.5% | 0 of 10 |
 | both small ideas, five networks | 154 s | -1.0% | 0 of 10 |
 | **a good idea**: how the current changes around the object | 48 s | **-2.7%** | 7 of 10 |
@@ -269,9 +307,7 @@ tested models on a year of drifting buoys. A simple formula did as well as a neu
 strongest formula we could, with 8,710 inputs. It needs 12% less sea than our starter network. The network with past winds is only 4% better
 than that formula. Five networks are 8% better, "Currents around" is 17% better, each on every night.
 
-For comparison with a common drift calculator: a formula that knows only the maps of current and wind, with the best possible
-setting for each kind of buoy, misses by 10.9, 20.5 and 29.6 km. It had to do without current forecasts, because nobody keeps old ones. So
-had all other files in the rehearsal.
+How much worse a drift program does that never looks at the track: [against OpenDrift](#against-opendrift).
 
 ## Same answer on another computer
 
@@ -288,17 +324,19 @@ git clone https://github.com/furkan3152/last-ping && cd last-ping
 git clone https://github.com/furkan3152/last-ping-record ../record
 pip install -e ".[train]"
 
-python tools/cheats.py                                                            # what a cheat would get, some seconds
+python tools/cheats.py                                                            # what a cheat would get, twenty seconds
 python tools/evidence.py --rare five-networks                                     # the tables, five minutes
+python tools/against_opendrift.py                                                 # needs OpenDrift, half an hour, mostly downloads
 lastping verify all --record ../record/rehearsal                                  # answers, scores and shares
 python tools/luck.py --data ../record/training/*.npz                              # luck, over an hour on four cores
 python tools/checks.py --data ../record/training/*.npz --anchor ../record/training/anchor.csv     # the doubts, ten minutes
 python tools/adrift.py --files five-networks=src/lastping/files/five-networks.onnx     # lost weather buoys, an hour, mostly downloads
+python tools/worth.py                                                             # what a step would be worth, needs the extra [chain]
 docker run --rm -d -p 127.0.0.1:9944:9944 ghcr.io/raofoundation/subtensor-localnet:testnet
-python tools/private_chain.py                                                     # three validators, one lies
+python tools/private_chain.py                                                     # four validators, one copies, one lies
 ```
 
-`tools/rehearsal.py` made the rehearsal. The file "Currents around" is not public yet: it is our own entry for the live subnet, and until it is
+`tools/rehearsal.py` made the rehearsal, and with `--joins` the second validator. The file "Currents around" is not public yet: it is our own entry for the live subnet, and until it is
 locked there, anybody could lock it first. Its hash and all its answers are in the record.
 
 ## What we could not show

@@ -144,6 +144,7 @@ thead th { font-weight: 500; color: var(--soft); border-bottom: 1.5px solid var(
 
 /* who, and the story */
 .who dl { grid-template-columns: repeat(3, 1fr); gap: 1.6rem 2.6rem; margin-top: .6rem; } .who dt { color: var(--ink); font-weight: 650; font-size: 1.2rem; margin-bottom: .3rem; } .who dd { font-weight: 400; }
+.who .spread { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; margin-top: 1.4rem; } .who .spread p { max-width: 58ch; } .who figcaption { font-size: .95rem; color: var(--soft); margin-top: .7rem; max-width: 52ch; }
 .story .spread { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .story .spread > div { display: grid; gap: 1.2rem; font-size: 1.13rem; }
 .story canvas { display: block; width: 100%; height: auto; } .story figcaption { display: flex; flex-wrap: wrap; gap: .3rem 1.6rem; margin-top: .8rem; font-size: .96rem; }
 .key.then::before { background: var(--note); } .key.now::before { background: var(--t1); }
@@ -159,7 +160,7 @@ footer { max-width: 88rem; margin: clamp(4rem, 9vw, 7rem) auto 0; padding: 1.6re
   .hero .chart { position: relative; inset: auto; height: min(62svh, 30rem); order: 5; margin-top: .6rem; }
   .hero .title .controls { order: 6; margin-top: 1rem; } .hero .title .score { order: 7; margin-top: .8rem; }
   .how ol { grid-template-columns: 1fr 1fr; }
-  .spread, .tool, .line, .story .spread, .who dl { grid-template-columns: minmax(0, 1fr); }
+  .spread, .tool, .line, .story .spread, .who .spread, .who dl { grid-template-columns: minmax(0, 1fr); }
   .chart.small { height: 22rem; } .tool .chart { height: 25rem; }
   .world .choice { margin-left: 0; }
   .seachart .sea-name { font-size: 15px; }

@@ -45,8 +45,9 @@ soon as possible.
 That makers already forecast live buoys is good news and bad news. It proves that somebody wants the forecast. And it means that we are not
 alone. What none of their pages mentions is how good the forecast is, or what happens after the buoy has gone silent.
 
-On small drifting buoys a calculator that knows only the maps of wind and current misses by [11 km after 24 hours](evidence.md#four-doubts) even with
-its best settings. Carrying on the last speed misses by 10 km. Our best file misses by 6 km.
+**The free standard, on the same questions.** We ran OpenDrift on more than a thousand small drifting buoys a night, with every advantage we could give it. After a day it misses by
+[15 km, and a ship would have to search 682 km²](evidence.md#against-opendrift). Carrying on the last speed misses by 10 km. The best file that we give away misses by 6 km and leaves 115 km². Nearly all of that comes from looking at the track, which every
+owner of a tracker has, and which the calculators do not ask for.
 
 ## How big is it, honestly
 
@@ -58,7 +59,7 @@ paid 5 dollars a month, that would be 140,000 dollars a year. If one in twenty o
 worth a ship.
 
 **It does not need to be big to live.** The server costs about a dollar a month, because the questions and the answers are free and no graphics card is
-involved. And the subnet pays only for progress.
+involved. And miners are paid only for progress: what nobody has earned is burned.
 
 **What can make it bigger is the live fleet.** A tuna vessel has to choose which of its rafts to visit, while all of them move. A study planned such
 trips by computer, with real data of a fishing company. Compared with the trips really made it found
@@ -85,7 +86,7 @@ around 300 dollars an hour. A map for 50 dollars pays for itself if it saves ten
 **To the people who lose things:**
 
 1. **Their own buoy, on the day it is lost.** Everything we need to know about our first customers is public: which of their buoys is adrift, and since
-   when. We write to them with the map of that very buoy, and three days later with its mark. No sales talk needed.
+   when. The plan is to write to them with the map of that very buoy, and three days later with its mark. No sales talk needed. No letter has been sent yet.
 2. **Recovery teams.** [FAD Watch](https://iotc.org/sites/default/files/documents/2025/08/IOTC-2025-WPEB21AS-32_-_FADWatch_project_paper_rev2.pdf)
    in the Seychelles writes that without the buoy's position a recovery depends on being in the "right time, right place". They get a
    free trial on their own old cases: would the map have led the boat to it?
@@ -98,10 +99,15 @@ around 300 dollars an hour. A map for 50 dollars pays for itself if it saves ten
 2. The people who liked the DARPA challenge of 2021: 32 teams, and all who read about it. The same game, every night, for ever.
 3. Groups that work on ocean drift. The record is an open yardstick for their own methods, with or without a wallet.
 
-## How the money reaches the miners
+## If the file is free, why would the token be worth anything?
 
-On the testnet it does not, the coins are worthless there. On mainnet the pay of miners is worth what buyers give for the subnet's token.
-The plan is to spend half of the revenue on buying it. This will be written down as a rule before the first customer pays.
+Because the file is not what is for sale. What is scarce is **a place in the exam**. Whoever wants a file for an own kind of object, a raft with a deep net or a robot half under water, needs miners who compete over
+exactly that, every night, marked by the truth. Only the subnet can give that order, and it gives it with its token.
+
+So the plan is this. A customer pays in dollars. Half of every payment buys the subnet's token on the open market, from one public address, and these tokens are burned. The other half pays for the work around it. Each customer is
+then a buyer of the token, and everybody can see it. The rule will be written here in its final form before the first customer pays.
+
+What a miner's step would be worth at the prices of today's subnets: [miner guide](miner.md#what-is-it-worth). On the testnet all coins are worthless.
 
 ## Next to other subnets
 
@@ -111,9 +117,9 @@ miner is free to use any public source while training.
 
 ## Roadmap
 
-1. **Contest.** The exam runs every night, in public. *Since 23 December 2026.*
+1. **Contest.** The nightly exam, in public. *First night: 23 December 2026.*
 2. **First letters** to the owners of buoys that are adrift, with the maps of their own buoys and how good they were.
-3. **Three months of record**, a second validator that is not ours, and longer maps: five, seven and ten days. Lost things are often looked for after
+3. **Three months of record**, a second validator that is not ours ([the guide](validator.md#run-it-beside-us) is ready), and longer maps: five, seven and ten days. Lost things are often looked for after
    more than three days.
 4. **The first private exam**: tracks of weather buoys that tore loose, or of rafts. One recovery team tries the map on its own old cases.
 5. **Mainnet**, when three things are true: somebody else validates, somebody else has become champion, and one team outside uses the map.

@@ -52,7 +52,7 @@ function fromTable(text) {
     if (!valid(p)) throw new TrackProblem(`Line ${i + 1 + cells.length - rows.length} has no valid position.`);
     points.push(p);
   }
-  if (rows.length > 2 && !rows.some(c => HAS_HOUR.test(when(c))) && new Set(points.map(p => p.t)).size < points.length)
+  if (points.length && !rows.some(c => HAS_HOUR.test(when(c))))
     throw new TrackProblem("The times in this file have no hour. Write times like 2026-12-24 18:30, in UTC.");
   return points;
 }

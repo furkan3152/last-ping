@@ -8,6 +8,8 @@ your computer off.
 - **It costs almost nothing.** No server, no graphics card, nothing to keep online. A laptop trains a file in a minute.
 - **The prize is open.** You are not paid from what others earn. What nobody has earned is burned, on the first live night all of it. Your
   step is paid from there.
+- **Good work pays from the first day, for months.** At the middle price of today's subnets a step of 10% would come to about 175 TAO in the end. That is a measure
+  and not a promise: [what is it worth?](#what-is-it-worth)
 - **You know where you stand before you enter.** The exam runs on your own computer, with the same code and the same nights.
 - **There is room, and it is hard.** We played the newcomer ourselves. Small changes were not enough. One good idea was, after 48 seconds of
   training on four ordinary cores. With all that we know we are now stuck ourselves: [the numbers](evidence.md#can-a-newcomer-get-in).
@@ -15,7 +17,8 @@ your computer off.
   it has faded.
 - **Nobody decides about you.** The sea says who was right, and everybody can compute your payment again.
 
-On the testnet the coins have no value. There you do it to be first on the line, or for the fun of beating the sea.
+On the testnet the coins have no value. There you do it to be first on the line, or for the fun of beating the sea. The file is yours and stays good: when
+the subnet moves to the main network, the best file known on that day becomes the starting point for everybody, with the name of its maker.
 
 ## 1. Train and examine
 
@@ -116,6 +119,8 @@ lastping lock my.onnx --url https://example.org/my.onnx --check              # d
 The address must be https. The "raw" address of a file in a public GitHub repository will do. The file has to be there before 06:00 UTC of the
 next day, and may go as soon as `lastping status` lists it: the public record keeps a copy.
 
+**Below 2%, do not lock.** The file becomes public and earns nothing, and somebody else can add the missing bit to it and take the whole step. `lastping exam` says so too.
+
 ## 4. The race
 
 | Day | What happens |
@@ -125,22 +130,39 @@ next day, and may go as soon as `lastping status` lists it: the public record ke
 | 8 | five nights are finished. If your file needed at least 2% less sea than the best file before it, it is on the line and paid |
 | later | not yet? It stays in the race. Every new night the last five count again |
 
-You may lock one new file a day. Your newest three stay in the race. A night on which your file gives no valid answer starts your row again,
-and after five of those in a row the file is out.
+What stands on the chain at midnight UTC counts for the coming night. If you write two locks on one day, only the later one takes part. Your newest
+three files stay in the race. A night on which your file gives no valid answer starts your row again, and after five of those in a row the file is out.
 
 `lastping status` shows how everybody stands. The same is on the [page](https://furkan3152.github.io/last-ping/#champions).
 
 ## 5. What you earn
 
-The pool is the miners' part of the subnet's emission. A step is paid by its size, and its pay halves every 30 days:
+The pool is the miners' part of what the subnet pays out. A step is paid by its size, and its pay halves every 30 days:
 
 | You need less sea by | 2% | 5% | 10% | 15% | 20% | 25% |
 |---|--:|--:|--:|--:|--:|--:|
 | Part of the pool on the first day | 7% | 18% | 37% | 56% | 78% | 100% |
+| In the first 30 days, in days of the whole pool | 1.5 | 3.9 | 8 | 12 | 17 | 22 |
 | All in all, in days of the whole pool | 3 | 8 | 16 | 25 | 34 | 44 |
 
 It depends only on what the file still saves. It does not depend on how many others there are. If the pool is not enough for everybody, all are
 cut by the same factor. Why the pay fades: [a place on the line is a patent, not a pension](design.md#a-place-on-the-line-is-a-patent-not-a-pension).
+
+One stretch of progress is paid once. If the line has already been ten percent ahead and has fallen back, whoever brings it there again gets what is left on the old
+clock, not a new one. `lastping status` says how far the line has ever been paid.
+
+### What is it worth?
+
+On the testnet nothing. On the main network you are paid in the subnet's own token, and buyers make its price. Nobody can know that price today, so here is a
+measure: the same work at the prices of the 139 subnets that were getting emission on 24 December 2026. The miners of each one shared 2,952 tokens a day.
+
+| You need less sea by | 2% | 5% | 10% | 15% | 20% | 25% |
+|---|--:|--:|--:|--:|--:|--:|
+| All in all, at the middle price of these subnets (0.0037 TAO) | 34 TAO | 85 | 175 | 271 | 372 | 479 |
+| All in all, at the price where the cheapest quarter ends (0.0022 TAO) | 20 TAO | 51 | 105 | 162 | 223 | 287 |
+
+One TAO [cost about 170 dollars](https://www.coingecko.com/en/coins/bittensor) that day. A new subnet can be worth less than all of these, and its market is thin: whoever sells much
+at once gets less. `python tools/worth.py` reads the numbers again from the main network.
 
 ## What the file must look like
 
@@ -148,7 +170,7 @@ One ONNX file. `lastping exam` checks all of this.
 
 | Rule | Limit |
 |---|---|
-| size | 10 MB, everything inside the file |
+| size | 3 MB, everything inside the file |
 | operators | standard ONNX only |
 | time | 5 seconds of processor time for all questions of a night. Stay below 3 on your own computer, the validator's may be slower |
 | memory | 1 GB |
@@ -174,8 +196,9 @@ and so on, and the truth as `d.xy`: kilometres east and north after 24, 48 and 7
 
 ## House rules
 
-- One person, one honest account. A second one brings no advantage.
+- One person, one honest account. We know of no way in which a second one would bring more.
 - The file becomes public. The record keeps a copy, and anybody may build on it. That includes you, on the files of all others.
-- The owner's own entries carry a label. They follow the same rules, and the chain burns whatever the owner's key would earn.
+- The owner's own entries carry a label and follow the same rules. They run on the testnet only, where the coins are worth nothing, to show the way from a lock to a
+  payment. On the main network the owner enters nothing.
 - Something does not work? [Open an issue](https://github.com/furkan3152/last-ping/issues) or ask in the
   [Bittensor Discord](https://discord.gg/bittensor).

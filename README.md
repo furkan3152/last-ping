@@ -1,11 +1,11 @@
 # Last Ping
 
-**When something drifting at sea goes silent, Last Ping draws where to look. It is a Bittensor subnet, and every night the sea itself says which miner was right.**
+**When something drifting at sea goes silent, Last Ping draws where to look. It is built as a Bittensor subnet: miners compete for the best map, and every night the sea itself says who was right.**
 
 ![A real buoy: its last five days, a guess, the model's search area and the place where it really was](docs/media/guess.gif)
 
 - **Live page:** https://furkan3152.github.io/last-ping/ (guess where a buoy went, see where the weather buoys that are adrift tonight will be tomorrow, or load a track of your own)
-- **Public record:** https://github.com/furkan3152/last-ping-record (every question, answer, truth and payment)
+- **Public record:** https://github.com/furkan3152/last-ping-record (every question, answer, truth, score and payment)
 - **Film, under three minutes:** https://furkan3152.github.io/last-ping/video.html
 - **Slides:** [docs/pitch.pdf](docs/pitch.pdf)
 
@@ -18,8 +18,9 @@ pip install git+https://github.com/furkan3152/last-ping
 lastping verify 2026-12-10 --record https://furkan3152.github.io/last-ping-record/rehearsal
 ```
 
-This downloads one night, lets the published model files answer it again on your computer, and compares every answer,
-score and payment with the record. The last line should say `everything matches`. Python 3.11 or newer, no account, no key, no graphics card.
+This downloads one night, lets the published model files answer it again on your computer, and compares every answer, every score
+and what each file would have earned with the record. The last line should say `everything matches`. Python 3.11 or newer, no account, no key, no
+graphics card.
 
 ## Who needs this
 
@@ -48,10 +49,14 @@ model file that anybody can download and use when something of theirs goes silen
 3. **Answer.** Every locked file draws a probability map for 24, 48 and 72 hours later. The fingerprint of all answers goes to
    the chain before anybody can know the truth.
 4. **Score.** The buoys never really stopped. Where they turn up says how much sea each file would have needed.
-5. **Pay.** A file is paid for its step: how much less sea it needs than every file before it. It takes 2% to get in, over five
-   nights, and a quarter less earns the whole pool. The pay for a step halves every 30 days, so nobody lives on old work. What nobody has earned is burned.
+5. **Pay.** A file is paid for its step: how much less sea it needs than the best file before it. It takes 2% to get in, over five
+   nights, and a quarter less earns everything there is. The pay for a step halves every 30 days, and the same stretch of progress is never paid
+   twice. What nobody has earned is burned.
 
 There is no server to keep online and no graphics card to rent. A miner is a file. A copy of it earns nothing.
+
+Three words that come back in all our texts. **Less sea**: the area a ship has to search until the object is found is smaller. **The line**: the files that got
+in, in the order in which they were locked. **The pool**: the miners' part of what the subnet pays out, 41% of it.
 
 ## What we have measured
 
@@ -61,39 +66,41 @@ older nights. These are the 11 nights that all files have answered, 1,221 buoys 
 | | miss after 24 h | sea to search, 24 h | 48 h | 72 h | part of the pool at the end |
 |---|--:|--:|--:|--:|--:|
 | It stayed where it was | 16.5 km | | | | |
-| Maps of current and wind alone, best settings | 10.9 km | | | | |
+| [OpenDrift](https://opendrift.github.io/), the free drift program, with winds and currents that were only known afterwards | 14.7 km | 682 km² | 2,285 km² | 4,476 km² | |
 | It kept yesterday's speed | 10.1 km | | | | |
 | Plain formula | 7.7 km | 188 km² | 819 km² | 1,926 km² | unpaid |
 | Starter network, given to every miner | 6.9 km | 151 km² | 628 km² | 1,537 km² | unpaid |
 | Strongest formula we could build | 6.2 km | 119 km² | 546 km² | 1,363 km² | unpaid |
-| Past winds: learns how much this object catches the wind | 6.2 km | 121 km² | 535 km² | 1,338 km² | 8.2% |
+| Past winds: learns how much this object catches the wind | 6.2 km | 121 km² | 535 km² | 1,338 km² | 8.1% |
 | Five networks, four times the examples | 6.0 km | 115 km² | 510 km² | 1,258 km² | 12.6% |
-| Currents around: also asks how the current changes nearby | 5.9 km | 108 km² | 461 km² | 1,115 km² | 29.8% |
+| Currents around: also asks how the current changes nearby | 5.9 km | 108 km² | 461 km² | 1,115 km² | 29.7% |
 | Five cheats, from an exact copy to an average of published files | | | | | 0 |
 
-The other 49.4% would have been burned. Each of the three paid files beat the one before it on every single night. All files are ours, and this was a
-replay without a chain. How it was done, and how to repeat it: [docs/evidence.md](docs/evidence.md).
+The other 49.6% would have been burned. Each of the three paid files beat the one before it on every single night. All files are ours, and this was a
+replay without a chain. OpenDrift has no place for the track of the last days, and that is most of the difference: how a thing moved yesterday says more than
+the maps do. How all this was done, and how to repeat it: [docs/evidence.md](docs/evidence.md).
 
 ## For the judges
 
 | Criterion | In one sentence | Look at |
 |---|---|---|
-| Incentive mechanism | Pays for the part of the search area that a file removes and nobody removed before, and less from month to month. Copies, crowds and lucky files get nothing. | [design](docs/design.md), [which rule stops what](docs/evidence.md#which-rule-stops-what), [luck](docs/evidence.md#luck) |
-| Technical implementation | A nightly job that can be stopped and started at any moment, model files in a process that can open nothing, and one command that recomputes every payment. | [validator.py](src/lastping/validator.py), [runner.py](src/lastping/runner.py), [tests](tests) |
+| Incentive mechanism | Pays once for each stretch of search area that nobody removed before, and less from month to month. In our tests copies, crowds of accounts and lucky files earned nothing. One attack of our own did get through on 24 December. We show it, and how the hole was closed. | [design](docs/design.md), [which rule stops what](docs/evidence.md#which-rule-stops-what), [luck](docs/evidence.md#luck) |
+| Technical implementation | A nightly job that can be stopped and started at any moment, model files in a process that can open nothing, and one command that recomputes a night and compares locks, fingerprint and weights with the chain. | [validator.py](src/lastping/validator.py), [check.py](src/lastping/check.py), [runner.py](src/lastping/runner.py), [tests](tests) |
 | Market | Weather services, tuna fleets and robot teams lose things that are worth a ship. The first market is small, and we say how small. | [business](docs/business.md), [weather buoys that tore loose](docs/evidence.md#weather-buoys-that-tore-loose) |
-| Fit with Bittensor | One scarce thing, an honest map, made by open competition, with a truth that no validator can invent. | [why a subnet](docs/design.md#why-a-subnet) |
-| Scale and staying power | The questions renew themselves for free, a night costs less than half a minute of one processor core, and if progress stops, so does the spending. | [costs](docs/design.md#costs) |
-| Go to market | The owner of a lost buoy gets a map of that very buoy as our first letter. | [business](docs/business.md#channels) |
+| Fit with Bittensor | One scarce thing, an honest map, made by open competition. The truth comes from NOAA's public list, so a validator that invents one can be caught by anybody. | [why a subnet](docs/design.md#why-a-subnet) |
+| Scale and staying power | The questions renew themselves for free, a night costs less than half a minute of one processor core, and if progress stops, so does the pay of the miners. | [costs](docs/design.md#costs) |
+| Go to market | The plan: whoever has lost a buoy gets a map of that very buoy as our first letter. None has been sent yet. | [business](docs/business.md#channels) |
 
 ### Check it yourself
 
 | We say | You do | You should see |
 |---|---|---|
-| Every answer, score and payment can be recomputed | the two lines above | `everything matches` |
-| It works without installing anything | press [the button on the page](https://furkan3152.github.io/last-ping/#check) | your browser runs all files over a night with more than a thousand questions, in under a minute |
+| Every answer, score and share can be recomputed | the two lines above | `everything matches`, and a line about the one file that is not public yet |
+| It works without installing anything | press [the button on the page](https://furkan3152.github.io/last-ping/#check) | your browser runs the published files over a night with more than a thousand questions, in under a minute |
 | We did not make up the questions | `lastping verify 2026-12-23 --rebuild` ([how](docs/validator.md)) | every buoy and every map compared with NOAA and HYCOM |
 | Cheats earn nothing | `python tools/cheats.py` | 0.0% to the cheats under our rules, and what they would get under others |
-| A validator that lies moves nothing | `python tools/private_chain.py` ([needs Docker](docs/evidence.md#repeat-it)) | its trust falls to 0.00 |
+| One liar among four validators moves nothing, and one that copies is seen | `python tools/private_chain.py` ([needs Docker](docs/evidence.md#repeat-it)) | trust 0.00 for the liar, somebody else's fingerprint for the copier |
+| We gave today's free program every advantage | `python tools/against_opendrift.py` | OpenDrift and our files on the same questions |
 | A newcomer can start tonight | `lastping train my.onnx --kind wind --until 2026-11-21` and `lastping exam my.onnx` | a file of your own, and how far it is from getting in |
 
 ## What people use today
@@ -117,7 +124,7 @@ Sources, customers, prices and what could prove us wrong: [docs/business.md](doc
 
 ## What is not there yet
 
-- The subnet is not open on the testnet yet, so nobody is paid so far. The nightly exam has been running since 23 December 2026
+- The subnet is not open on the testnet yet, so nobody is paid so far. The nightly exam began on 23 December 2026, for now
   without a chain. The number of the subnet will stand here.
 - No miner from outside yet, and one validator, ours. The record is made so that anybody can check it or run a second one.
 - No customer yet. [docs/business.md](docs/business.md) is a plan.
