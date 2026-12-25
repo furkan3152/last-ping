@@ -332,6 +332,15 @@ def test_mistakes_get_one_sentence(published, tmp_path, capsys, monkeypatch):
     assert capsys.readouterr().err == "error: eccodes is missing. Install it with: pip install \"lastping[data]\"\n"
 
 
+@pytest.mark.parametrize("line", ["[1]", "7", "{"])
+def test_a_payment_that_cannot_be_read_is_told_in_one_sentence_and_never_called_right(published, tmp_path, capsys, line):
+    copy = shutil.copytree(published[0].root, tmp_path / "copy")
+    (copy / "payments.jsonl").write_text('{"at": "2027-01-06T07:00:00Z", "hotkey": "me", "nights": []}\n' + line + "\n")
+    assert main(["verify", "1", "--record", str(copy)]) == 1
+    said = capsys.readouterr()
+    assert "matches" not in said.out and said.err == "error: line 2 of payments.jsonl cannot be read\n"
+
+
 @pytest.mark.parametrize("call, missing, what", [
     (["find", "track.csv"], "track.csv", "a CSV with the columns time (UTC), latitude, longitude, and id for more than one tracker"),
     (["find", "fleet.csv", "--file", "mine.onnx"], "mine.onnx", "an ONNX file"),

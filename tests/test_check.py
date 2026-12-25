@@ -311,7 +311,7 @@ def test_payments_that_nobody_can_read_do_not_stop_a_comparison(world, tmp_path)
         f.write('{"rules": \n')
     again = []
     assert compare(record, other, again.append) == before and before["nights"] and again == said
-    with pytest.raises(ValueError, match="Expecting value"):
+    with pytest.raises(ValueError, match="line 5 of payments.jsonl cannot be read"):
         whole(other, None, quiet)
 
 

@@ -42,6 +42,15 @@ def _replace(path: pathlib.Path, write: Callable[[BinaryIO], object]) -> None:
     os.replace(tmp, path)
 
 
+def _object(text: str) -> dict | None:
+    """One line of a list in the record. None if it is no object, for the record may come from a stranger."""
+    try:
+        row = json.loads(text)
+    except ValueError:
+        return None
+    return row if isinstance(row, dict) else None
+
+
 class Record:
     def __init__(self, root: Folder) -> None:
         self.root = pathlib.Path(root)
@@ -64,7 +73,10 @@ class Record:
             f.write(line)
 
     def lines(self, name: str) -> list[dict]:
-        return [json.loads(x) for x in (self.root / name).read_text().splitlines()] if self.has(name) else []
+        rows = [_object(x) for x in (self.root / name).read_text().splitlines()] if self.has(name) else []
+        if None in rows:
+            raise ValueError(f"line {rows.index(None) + 1} of {name} cannot be read")
+        return rows
 
     def body(self, name: str) -> bytes:
         if not self.has(name):
@@ -180,7 +192,7 @@ class Mirror(Record):
     def __init__(self, url: str, folder: Folder, seconds: float = 3600, most: int = 1 << 28) -> None:
         """`seconds` and `most` bytes are the limits of one file."""
         super().__init__(folder)
-        self.url, self.seconds, self.most, self.failed, self.moment = url.rstrip("/"), seconds, most, {}, int(time.time())
+        self.url, self.longest, self.most, self.failed, self.moment = url.rstrip("/"), seconds, most, {}, int(time.time())
         unfinished = [n for n in self.root.glob("nights/*") if not (n / "scores.json").exists()]
         later = [p for names in self.CHANGES_EVEN_LATER for p in self.root.glob(names) if p.is_file()]
         for path in [*(self.root / name for name in self.CHANGES),
@@ -199,8 +211,8 @@ class Mirror(Record):
             # a server may go on showing the last one for some minutes
             request = urllib.request.Request(f"{self.url}/{name}" + f"?{self.moment}" * old, headers=AGENT)
             try:
-                with urllib.request.urlopen(request, timeout=min(60, self.seconds)) as r:
-                    body = whole(r, self.seconds, self.most)
+                with urllib.request.urlopen(request, timeout=min(60, self.longest)) as r:
+                    body = whole(r, self.longest, self.most)
                 _replace(path, lambda f: f.write(body))
                 return True
             except (OSError, http.client.HTTPException) as e:
