@@ -1,0 +1,195 @@
+// The page of the miner in a real browser, from the first look to the file in the race. The keys, the transactions, the check of the file and the box are the real
+// programs. mine-node.mjs plays the chain, this file plays the box and the faucet, and the training takes no time because the network is one of our free files.
+// The miner looks at the chain more often than it really does.
+//
+//   RECORD=../last-ping-record node --test site/tests/mine-page.test.mjs
+//
+// Needs Playwright with Chromium. RECORD is a folder or the address of a published record.
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import http from "node:http";
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { density } from "../js/area.js";
+import { bytes } from "../js/bytes.js";
+import { npz } from "../js/numpy.js";
+import { NODES } from "../js/chain.js";
+import { WORDS } from "../js/mine/words.js";
+import { Chain } from "./mine-node.mjs";
+
+const { chromium } = createRequire(import.meta.url)("playwright");
+const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), place = process.env.RECORD ?? "https://furkan3152.github.io/last-ping-record/";
+const record = (/^https?:/.test(place) ? place : pathToFileURL(place).href).replace(/\/*$/, "/"), fromRecord = async name => Buffer.from(await bytes(record + name));
+const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
+const NIGHT = "2026-12-20", KEY = "past-winds-1", BOX = "https://lastping.pages.dev", sha256 = data => createHash("sha256").update(data).digest("hex");
+
+// Says what the real engine says after some minutes of work.
+const ENGINE = `
+  self.onmessage = async ({ data: what }) => {
+    if (what.rest) return postMessage({ work: [null] });
+    if (!what.start) return;
+    const n = what.start.saved.length, answers = new Float32Array(TURNS * 12);
+    postMessage({ loading: 0.5, megabytes: 60 });
+    postMessage({ open: { rows: 1, nights: 1, nets: n, lessons: "test" } });
+    postMessage({ work: [{ id: n + 1, set: "practice", done: 0.5 }] });
+    postMessage({ glimpse: { id: n + 1, done: 0.5, mark: -0.08, last: answers } });
+    if (n) return;
+    postMessage({ net: { id: 1, set: "practice", mark: -0.12, recipe: {}, lessons: "test", last: answers } });
+    postMessage({ team: { ahead: -0.16, choice: -0.15, members: [1], last: [answers] } });
+    const [body, dense] = await Promise.all(["/made/body", "/made/dense"].map(async at => (await fetch(at)).arrayBuffer()));
+    postMessage({ file: { body, ahead: -0.16, nets: "1", lessons: "test", last: { night: "${NIGHT}", dense: new Float32Array(dense) } } });
+  };`;
+const made = {};
+let server, browser, origin;
+
+before(async () => {
+  const at = `rehearsal/nights/${NIGHT}`, { line } = JSON.parse(await fromRecord("rehearsal/index.json"));
+  const [body, { maps }, ...truth] = await Promise.all([fromRecord(`rehearsal/files/${line.find(e => e.key === KEY).sha256}.onnx`), ...[`maps/${KEY}`, "truth-24", "truth-48", "truth-72"].map(name => npz(`${record}${at}/${name}.npz`))]);
+  const [count, , k] = maps.shape, map = (q, h) => Array.from({ length: k }, (_, j) => maps.values.subarray(((q * 3 + h) * k + j) * 6, ((q * 3 + h) * k + j + 1) * 6));
+  const dense = Float32Array.from({ length: 30 }, (_, i) => density(map(Math.floor(i / 3), i % 3), ...truth[i % 3].xy.values.subarray(2 * Math.floor(i / 3), 2 * Math.floor(i / 3) + 2)));
+  const miner = await readFile(path.join(site, "js/mine/miner.js"), "utf8"), quick = miner.replace("every = 12000", "every = 1500");
+  assert.notEqual(quick, miner);
+  Object.assign(made, {
+    "/last-ping/js/mine/miner.js": Buffer.from(quick),
+    "/made/body": body, "/made/dense": Buffer.from(dense.buffer), "/last-ping/js/mine/engine.js": Buffer.from(ENGINE.replace("TURNS", count)),
+    "/last-ping-record/training/columns/index.json": Buffer.from(JSON.stringify({ id: "test", exam: [NIGHT], best: "five-networks-6", record: "rehearsal/", turn: { name: "turn" } })),
+    "/last-ping-record/training/columns/turn": Buffer.from(Float32Array.from({ length: count * 3 }, (_, i) => i % 3 === 0 ? 1 : 0).buffer),
+  });
+  server = http.createServer(async (q, r) => {
+    const url = new URL(q.url, "http://x").pathname, [, top, ...rest] = url.split("/"), type = types[path.extname(url)] ?? (url.startsWith("/made/") || top !== "last-ping" ? "application/octet-stream" : "text/html");
+    try { r.writeHead(200, { "content-type": type }).end(made[url] ?? (top === "last-ping" ? await readFile(path.join(site, ...rest)) : await fromRecord(rest.join("/")))); } catch { r.headersSent || r.writeHead(404); r.end(); }
+  }).listen(0, "127.0.0.1");
+  await new Promise(done => server.once("listening", done));
+  origin = `http://127.0.0.1:${server.address().port}`;
+  browser = await chromium.launch();
+});
+after(async () => { await browser.close(); server.close(); });
+
+// One computer with one browser. Several of them can live on the same chain and share the box.
+async function computer(world, options = {}) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "en-GB", permissions: ["clipboard-read", "clipboard-write"], ...options }), problems = [];
+  context.on("weberror", e => problems.push(e.error().message));
+  await context.route(url => url.origin !== origin, async route => {
+    const q = route.request(), url = new URL(q.url()), headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "x-hotkey, content-type", "access-control-allow-methods": "PUT" };
+    if (NODES.test.some(n => new URL(n).origin === url.origin)) { world.chain.make(); return route.fulfill({ json: world.chain.answer(q.postDataJSON()), headers }); }
+    if (url.origin !== BOX) { problems.push(q.url()); return route.abort(); }
+    if (world.closed) return route.abort();
+    if (q.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+    const there = world.box.find(f => f.url === q.url());
+    if (q.method() !== "PUT") return route.fulfill(there ? { headers, body: there.body } : { status: 404, headers, json: { error: "There is nothing here. This box only keeps the model files of Last Ping miners." } });
+    const seal = sha256(`${q.headers()["x-hotkey"]}:${sha256(q.postDataBuffer())}`), lock = Object.values(world.chain.best.state.locks).at(-1);
+    assert.equal(url.pathname.split("/").at(-1), `${seal.slice(0, 16)}.onnx`);
+    assert.ok(JSON.stringify(lock.info).length, "the lock stands on the chain before the file comes");
+    world.box.push({ url: q.url(), body: q.postDataBuffer() });
+    return route.fulfill({ status: 201, headers, json: { url: q.url() } });
+  });
+  return { context, problems, async page(where = "") {
+    const page = await context.newPage();
+    await page.goto(`${origin}/last-ping/mine.html${where}`);
+    await page.waitForFunction(() => !document.querySelector("#go").disabled || document.querySelector("#now").textContent);
+    return page;
+  } };
+}
+const text = (page, id) => page.textContent(`#${id}`);
+async function says(page, id, words) {
+  const there = page.waitForFunction(([id, words]) => document.getElementById(id).textContent.includes(words), [id, words], { timeout: 25000 });
+  await there.catch(async () => assert.fail(`"${words}" does not come. There is "${await text(page, id)}", and the trouble is "${await text(page, "trouble")}".`));
+}
+const narrow = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+
+test("one button, some test coins, and the file is in the race", async () => {
+  const world = { chain: new Chain(), box: [] }, home = await computer(world), page = await home.page(), en = WORDS.en;
+  assert.equal(await text(page, "go"), en.go);
+  assert.match(await text(page, "now"), /^The first start loads 60 MB/);
+  assert.equal(await page.isVisible("#yours"), false);                               // no key is made before somebody wants one
+  await says(page, "chart-area", "The dashed line is where our best free file would search");
+
+  await page.click("#go");
+  await says(page, "go", en.pause);
+  await says(page, "learn", "Your file needs 16.0% less sea than our best free one");  // the program of the validators has run it
+  await says(page, "chart-area", "Blue is where your networks would search");
+  await page.waitForSelector("#coins.now-on .address:not([hidden])");
+  const address = await text(page, "address");
+  assert.match(address, /^5[1-9A-HJ-NP-Za-km-z]{47}$/);
+  await page.click("#copy-address");
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), address);
+  assert.equal(world.chain.came.length, 0);
+
+  await page.fill("#name", "Deniz Feneri");
+  await page.click("#naming button");
+  await says(page, "name-note", en.nameKept);
+  assert.equal(await page.inputValue("#name"), "deniz-feneri");
+
+  world.closed = true;                                                               // an internet provider that closes the box
+  world.chain.best.state.accounts[address] = { nonce: 0, free: 2e9 };                // the faucet
+  await says(page, "trouble", "Your internet connection does not open the address where the files are kept.");
+  assert.deepEqual([world.chain.came.length, world.box.length], [1, 0]);             // a place in the subnet, and no lock that nobody could follow
+  world.closed = false;
+  await says(page, "enter", "Handed in on");
+  assert.equal(await text(page, "trouble"), "");
+  assert.deepEqual([world.chain.came.length, world.box.length], [2, 1]);
+  assert.match(world.box[0].url, /^https:\/\/lastping\.pages\.dev\/f\/deniz-feneri\/[0-9a-f]{16}\.onnx$/);
+  assert.ok(world.box[0].body.equals(made["/made/body"]));
+  assert.match(await text(page, "coins"), /Your miner has place 1 in the subnet/);
+  assert.match(await text(page, "sea"), /The first night begins on .*After five nights/);
+  assert.equal(await page.locator("#files-body tr").count(), 1);
+  assert.match(await text(page, "files-body"), /16\.0% less sea.*Its first night begins on/s);
+  assert.ok(await narrow(page));
+
+  const second = await home.page();                                                  // another tab only says where the miner is
+  assert.equal(await text(second, "now"), en.elsewhere);
+  assert.equal(await second.isDisabled("#go"), true);
+  await second.close();
+
+  await page.click("#lang");
+  const tr = WORDS.tr;
+  assert.deepEqual([await text(page, "title"), await text(page, "go"), await page.getAttribute("html", "lang"), new URL(page.url()).search], [tr.title, tr.pause, "tr", "?lang=tr"]);
+  assert.match(await text(page, "enter"), /tarihinde teslim edildi/);
+  await page.click("#go");
+  await says(page, "now", tr.paused);
+  assert.equal(await text(page, "go"), tr.on);
+  await page.reload();                                                               // paused means paused, also on the next visit
+  await says(page, "now", tr.again(1));
+  assert.deepEqual([await text(page, "address"), await page.inputValue("#name"), await text(page, "go")], [address, "deniz-feneri", tr.on]);
+  await page.click("#go");
+  await says(page, "now", tr.busy(1));
+  await page.reload();                                                               // and at work means at work
+  await says(page, "go", tr.pause);
+  await says(page, "enter", "teslim edildi");
+  assert.deepEqual([world.chain.came.length, world.box.length], [2, 1]);
+
+  // A phone opens the link of the same miner.
+  await page.click("#copy-link");
+  const link = await page.evaluate(() => navigator.clipboard.readText()), other = await computer(world, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }), phone = await other.page(link.slice(link.indexOf("#")));
+  assert.equal(new URL(phone.url()).hash, "");                                        // the key does not stay in the address bar
+  assert.deepEqual([await text(phone, "address"), await phone.inputValue("#name"), await text(phone, "go")], [address, "deniz-feneri", en.go]);
+  await says(phone, "coins", "place 1");
+  assert.match(await text(phone, "now"), /A phone can do it too/);
+  assert.ok(await narrow(phone));
+  assert.deepEqual([...home.problems, ...other.problems], []);
+  await home.context.close(); await other.context.close();
+});
+
+test("a link with another miner asks before it takes the place of the one that is here", async () => {
+  const world = { chain: new Chain(), box: [] }, home = await computer(world), { newWallet } = await import("../js/mine/wallet.js"), [mine, theirs] = [await newWallet(), await newWallet()];
+  let page = await home.page(`#key=${mine.secret}`);
+  assert.equal(await text(page, "address"), mine.coldkey);
+  for (const [button, address] of [["old", mine.coldkey], ["new", theirs.coldkey]]) {
+    await page.close();
+    page = await home.context.newPage();
+    await page.goto(`${origin}/last-ping/mine.html#key=${theirs.secret}`);
+    await page.click(`#which button[value=${button}]`);
+    await page.waitForFunction(() => !document.querySelector("#go").disabled);
+    assert.equal(await text(page, "address"), address);
+  }
+  await page.close();
+  page = await home.page(`#key=${mine.secret.slice(0, -1)}`).catch(e => assert.fail(e));
+  await page.click("#which button[value=new]").catch(() => {});
+  await says(page, "trouble", "This key is damaged");
+  assert.equal(await text(page, "address"), theirs.coldkey);
+  assert.deepEqual(home.problems, []);
+  await home.context.close();
+});

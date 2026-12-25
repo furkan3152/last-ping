@@ -7,6 +7,7 @@
 ![A real buoy: its last five days, a guess, the model's search area and the place where it really was](docs/media/guess.gif)
 
 - **Live page:** https://furkan3152.github.io/last-ping/ (guess where a real buoy went, in half a minute, or [try to cheat](https://furkan3152.github.io/last-ping/#cheat))
+- **Mine with one button:** https://furkan3152.github.io/last-ping/mine.html (your computer learns in a browser tab, there is nothing to install)
 - **Film, under three minutes:** https://furkan3152.github.io/last-ping/video.html, and [ten slides](docs/pitch.pdf)
 - **Public record:** https://github.com/furkan3152/last-ping-record (every question, answer, truth, score and payment)
 - **For the judges:** [JUDGES.md](JUDGES.md), your six criteria one by one, and how to check what we say
@@ -43,7 +44,7 @@ The sea did not. Last Ping asks a question like it every night, about more than 
 
 ![One night. The day before, the miner trains one file at home and seals it on the chain, and from then on it cannot change. At 00:00 UTC the validator asks about more than 1,000 real buoys as if each had just gone silent. From 06:00 it runs every file, each one draws where to look, and all answers are sealed on the chain. One, two and three days later the sea says who was right, because the buoys never really stopped and NOAA lists where they are. Every six hours the validator votes on who is paid: a file is paid for sea that nobody saved before, and a copy gets nothing](docs/media/one-night.png)
 
-- **The miner** trains one model file at home, writes its fingerprint to the chain and puts it online. No server to keep running, no graphics card. A miner is a file.
+- **The miner** trains one model file at home, with [one button](https://furkan3152.github.io/last-ping/mine.html) or with an idea of its own, writes its fingerprint to the chain and puts it online. No server to keep running, no graphics card. A miner is a file.
 - **The validator** runs every file on the same buoys, in a process that can open nothing. It scores the maps, sets the weights and publishes everything it did. One command recomputes it.
 - **The truth** comes from NOAA's public list. No validator has an opinion about where a buoy is.
 
@@ -81,9 +82,11 @@ Without installing anything: [press a button](https://furkan3152.github.io/last-
 
 ## Take part
 
-- **Beat the best file:** [docs/miner.md](docs/miner.md). Three commands to a trained and examined file, on a laptop. Small changes do not get in. In our tests at home one command does: it puts the idea of our own entry into a
-  larger network that learns from more nights, and [we have left that step to you](docs/evidence.md#can-a-newcomer-get-in). The coins of the testnet are worth nothing. We promise that the place you win there moves along to the
-  main network. There is no date for that yet, and nothing for it is built.
+- **Press the button:** [this page](https://furkan3152.github.io/last-ping/mine.html) trains small networks on your computer, examines them on 14 nights that they have never seen, makes a wallet, and hands the best five in as
+  one file. The one thing you do yourself is to get free test coins. In our first full run, on two cores, the file needed 17.5% less sea than our best free one. For a rented machine there is
+  [one line](docs/miner.md#the-shortest-way-one-button) that does the same. All files from this button are alike, so the first good one gets in, and after it only a better idea does.
+- **Beat it with an idea of your own:** [docs/miner.md](docs/miner.md). Three commands to a trained and examined file, on a laptop, and [what we have tried already](docs/evidence.md#can-a-newcomer-get-in). The coins of the testnet
+  are worth nothing. We promise that the place you win there moves along to the main network. There is no date for that yet, and nothing for it is built.
 - **Check us, or validate beside us:** [docs/validator.md](docs/validator.md).
 - **Find something of yours:** open the [page](https://furkan3152.github.io/last-ping/#silent) and drop a CSV or GPX file, or type `lastping find track.csv`. The model runs on your side, and the track stays with you.
   If your tracker still reports, [test us with it](docs/your-trackers.md): the last days of its track are hidden, and it says itself how far off the map was.
@@ -93,8 +96,8 @@ Without installing anything: [press a button](https://furkan3152.github.io/last-
 
 Built by Furkan Akdoğan for Track 1 of the 2026 Bittensor Global Hackathon. Everything in this repository was written for it, the first commit is from 23 December 2026. No older project of ours is in it.
 We use other people's work in two ways. Public data: buoys from NOAA OSMC and the US National Data Buoy Center, winds from NOAA GFS, satellite currents
-from NOAA AOML, ocean currents from HYCOM ESPC-D-V02, coastlines from Natural Earth. Open libraries: NumPy, PyTorch, ONNX Runtime, the Bittensor SDK, and on the page D3 and
-TopoJSON ([licences](site/vendor/LICENSES.txt)).
+from NOAA AOML, ocean currents from HYCOM ESPC-D-V02, coastlines from Natural Earth. Open libraries: NumPy, PyTorch, ONNX Runtime, the Bittensor SDK, and on the page D3, TopoJSON, the cryptography of noble and scure, and
+polkadot-api ([licences](site/vendor/LICENSES.txt)).
 
 ## What is where
 
@@ -103,7 +106,9 @@ src/lastping/        the rules, the nightly job, the chain, the command line
 src/lastping/kit/    what a miner needs: training set, features, network, export
 src/lastping/files/  the five unpaid files every miner starts from
 examples/            an idea of your own for the network, in one small class, and the cheats that we enter ourselves
-site/                the page, plain JavaScript without a build step
+site/                the pages, plain JavaScript without a build step
+mine/                the one-button miner for a console, and its training step in C, which the page runs as WebAssembly
+box/                 a small program on the web that keeps the miners' files for the validators
 tests/  tools/       tests, and the scripts behind the numbers
 docs/                design, evidence, miner, validator, business, slides
 deploy/              how the nightly job runs on a small server

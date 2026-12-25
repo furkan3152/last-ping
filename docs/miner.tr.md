@@ -7,6 +7,27 @@ sonra nerede olacak? Üç gün sonra gerçek yerlerine bakılır ve cevaplar pua
 
 **Madenci bir dosyadır.** Küçük bir model eğitirsin, dosyanı internete koyarsın, sonra bilgisayarını kapatabilirsin.
 
+## En kolayı: tek tuş
+
+**[Sayfayı aç](https://furkan3152.github.io/last-ping/mine.html?lang=tr) ve "Madenciliği başlat"a bas.** Kurulum yok, hesap yok, komut yok. Windows, Mac ve Linux'ta sıradan bir tarayıcı yeter, ekran kartı gerekmez.
+
+1. **Bilgisayarın öğrenir.** İlk açılışta 60 MB iner. İlk dosya iki çekirdekle yaklaşık yarım saatte, dört çekirdekle yaklaşık çeyrek saatte hazır olur. O sırada sekme açık kalsın, bilgisayarını kullanmaya devam edebilirsin.
+2. **Test parası alırsın.** Senin yapacağın tek iş bu: sayfadaki adresi kopyala, musluğu aç, yapıştır, "Claim" tuşuna bas. Bedava 2 test parası gelir, 0,02'si yeter.
+3. **Gerisi kendi kendine olur.** Sayfa alt ağda yer alır, dosyanın parmak izini zincire yazar ve dosyayı teslim eder. "Teslim edildi" yazınca sayfayı kapatabilirsin.
+
+Sonra bir kez "Anahtarı dosya olarak sakla"ya bas. Anahtar yalnız senin tarayıcında durur, tarayıcının verileri silinirse o da gider.
+
+**Birden çok bilgisayar** aynı madenci için birlikte çalışabilir: sayfadaki "Bağlantıyı kopyala" ile öbür bilgisayarda aç. İyi olan dosya yarışa girer.
+
+**Ekranı olmayan kiralık makinede** tek satır yeter:
+
+```bash
+curl -fsSL https://furkan3152.github.io/last-ping/mine.sh | sh -s -- --lang tr
+```
+
+**Kim kazanır?** Bu tuşa basan herkesin dosyası birbirine benzer. Önündeki bütün dosyalardan belirgin biçimde iyi olan ilk dosya listeye girer, sonraki onu %2 geçmek zorunda. Bunun için kendi fikrin gerekir.
+Aşağısı kendi fikrini denemek isteyenler için.
+
 ## Başlamadan önce
 
 - **Burada para yok.** Last Ping, Bittensor'un test ağında çalışıyor (775 numaralı alt ağ). Oradaki paranın değeri sıfır. Kimseden para istemiyoruz, kimseye kazanç sözü vermiyoruz.
@@ -14,11 +35,12 @@ sonra nerede olacak? Üç gün sonra gerçek yerlerine bakılır ve cevaplar pua
 - **Bir gün ana ağa geçersek** listedeki dosyan yerini ve ilerlemesini korur. Bunun için ana ağa kendin kaydolman gerekir, o kayıt gerçek para tutar. Ne zaman geçeceğimiz belli değil, bunun için henüz bir
   şey de yazılmadı.
 - **Kopya sıfır alır.** Yalnız ilerleme sayılır: dosyanın çizdiği arama alanı, önündeki en iyi dosyanınkinden en az %2 küçük olmalı.
-- **Herkes listeye giremez,** çünkü her adım bir öncekinden iyi olmak zorunda. Giremeyen dosya da her gece sınanır ve [sayfada](https://furkan3152.github.io/last-ping/#champions) GitHub adınla görünür.
+- **Herkes listeye giremez,** çünkü her adım bir öncekinden iyi olmak zorunda. Giremeyen dosya da her gece sınanır ve [sayfada](https://furkan3152.github.io/last-ping/#champions) adıyla görünür: tuşta seçtiğin adla ya da
+  GitHub adınla.
 - **Bir kişi, bir hesap, kendi dosyası.**
 - **Dosyan herkese açık olur.** Başkaları onu alıp geliştirebilir, sen de onlarınkini.
 
-## Ne lazım?
+## Kendi fikrin için ne lazım?
 
 | | |
 |---|---|
@@ -72,6 +94,7 @@ Yani bu dosyanın arama alanı, geçmen gereken dosyanınkinden %11,6 daha küç
 | yalnız bizim dosyalarımız | -%5 |
 | bu hazır tarif | -%13,5 |
 | tarifi %2 geçen bir dosya | -%15,5 |
+| tuşun dosyası (bizde -%17,5 çıktı) | -%19 |
 
 `lastping status` bekleyen dosyaları gösterir. Bizim dışımızda biri varsa onu en az hazır tarif kadar iyi say. Bu tarif herkese açık: onu ilk kilitleyen listeye onunla girebilir, sonra gelene kendi fikri gerekir.
 

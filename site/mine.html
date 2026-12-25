@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en" data-record="../last-ping-record/" data-lessons="../last-ping-record/training/columns/" data-box="lastping.pages.dev" data-network="test" data-netuid="775">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mine Last Ping with one button</title>
+<meta name="description" content="Press one button and your computer becomes a miner of Last Ping, subnet 775 on the Bittensor testnet. It learns where buoys drift, and there is nothing to install.">
+<meta name="theme-color" content="#f7fbfd">
+<meta name="referrer" content="no-referrer">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://furkan3152.github.io/last-ping/mine.html">
+<meta property="og:title" content="Mine Last Ping with one button">
+<meta property="og:description" content="Press one button and your computer becomes a miner of Last Ping, subnet 775 on the Bittensor testnet. There is nothing to install.">
+<meta property="og:image" content="https://furkan3152.github.io/last-ping/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/archivo-latin-standard-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="mine.css">
+</head>
+<body class="mine">
+<header>
+  <p class="brand"><a href="./">Last Ping</a></p>
+  <button type="button" class="link" id="lang" lang="tr">Türkçe</button>
+</header>
+
+<main>
+  <section class="work" aria-labelledby="title">
+    <div class="do">
+      <h1 id="title" data-word="title"></h1>
+      <p class="what" data-word="what"></p>
+      <div class="go">
+        <button type="button" class="main" id="go" disabled></button>
+        <div class="power" id="power" hidden><span id="power-name" data-word="share"></span><div class="choice" id="power-choice" role="group" aria-labelledby="power-name"></div></div>
+      </div>
+      <p class="now" id="now" aria-live="polite"></p>
+      <p class="bad" id="trouble" role="alert"></p>
+      <ol class="steps" id="steps">
+        <li id="learn"><h2 data-word="learn"></h2><p></p><progress max="1" hidden></progress></li>
+        <li id="coins"><h2 data-word="coins"></h2><p></p>
+          <div class="address" hidden><code id="address"></code><button type="button" id="copy-address"></button><a class="button" id="faucet" href="https://taoswap.org/testnet-faucet" target="_blank" rel="noopener" data-word="faucet"></a><p class="note" id="coins-now"></p></div></li>
+        <li id="enter"><h2 data-word="enter"></h2><p></p></li>
+        <li id="sea"><h2 data-word="sea"></h2><p></p></li>
+      </ol>
+    </div>
+
+    <div class="see">
+      <figure>
+        <div class="chart" id="chart"></div>
+        <figcaption><p id="chart-area"></p><p class="note" id="chart-text"></p>
+          <div class="controls"><div class="choice" id="hours" role="group"></div><button type="button" id="another" data-word="another"></button></div></figcaption>
+      </figure>
+      <figure>
+        <h2 data-word="nets"></h2>
+        <div class="nets" id="nets"></div>
+        <figcaption class="note" data-word="nets0"></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="yours" id="yours" aria-labelledby="miner" hidden>
+    <div>
+      <h2 id="miner" data-word="miner"></h2>
+      <dl id="facts"></dl>
+      <form id="naming"><label for="name" data-word="name"></label><input id="name" maxlength="24" autocomplete="off" spellcheck="false"><button data-word="save"></button><p class="note" id="name-note" aria-live="polite"></p></form>
+      <p class="note" data-word="miner0"></p>
+      <button type="button" id="backup" data-word="backup"></button>
+    </div>
+    <div>
+      <h2 data-word="second"></h2>
+      <p data-word="second0"></p>
+      <div class="controls"><button type="button" id="copy-link"></button><button type="button" id="copy-console"></button></div>
+    </div>
+    <div class="files" id="files" hidden><h2 data-word="files"></h2><div class="scroll"><table><thead><tr id="files-head"></tr></thead><tbody id="files-body"></tbody></table></div></div>
+  </section>
+
+  <section aria-labelledby="good">
+    <h2 id="good" data-word="good"></h2>
+    <dl class="ask" id="ask"></dl>
+  </section>
+</main>
+
+<dialog id="which"><p data-word="adopt"></p><form method="dialog" class="controls"><button value="new" data-word="adoptNew"></button><button value="old" class="main" data-word="adoptOld"></button></form></dialog>
+
+<footer><p><a href="./">Last Ping</a>, <a href="https://github.com/furkan3152/last-ping">GitHub</a></p></footer>
+<noscript><p class="foreign">This page works with JavaScript only.</p></noscript>
+<script src="vendor/internmap.min.js"></script><script src="vendor/d3-array.min.js"></script><script src="vendor/d3-geo.min.js"></script><script src="vendor/d3-contour.min.js"></script><script src="vendor/topojson-client.min.js"></script>
+<script type="module" src="js/mine/page.js"></script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+/* The page of the miner. Colours, type and buttons come from style.css. */
+.mine > header { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; max-width: 88rem; margin: 0 auto; padding: 1.5rem clamp(1.1rem, 5vw, 4.5rem) 0; }
+.mine main > section { padding-top: clamp(3rem, 6vw, 5rem); }
+.mine main > .work { padding-top: clamp(1.8rem, 4vh, 3rem); grid-template-columns: minmax(20rem, 5fr) minmax(0, 7fr); gap: 2rem clamp(2rem, 4vw, 4.5rem); align-items: start; }
+.do, .see { display: grid; gap: 1.2rem; min-width: 0; }
+.mine h1 { font-size: clamp(2.4rem, 4.4vw, 3.9rem); }
+.mine h2 { font-size: 1.5rem; }
+.go { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem 1.8rem; margin-top: .4rem; }
+#go { font-size: 1.45rem; font-weight: 650; padding: .85rem 1.9rem; min-width: 15.5rem; }
+#go:disabled { background: var(--line); border-color: var(--line); color: var(--soft); cursor: default; }
+.power { display: grid; gap: .3rem; font-size: .95rem; color: var(--soft); } .power button { font-size: .95rem; padding: .3rem .7rem; }
+.now { min-height: 1.6em; color: var(--soft); } #trouble:empty { display: none; }
+
+/* four steps, one after the other: the line between them is the way */
+.steps { list-style: none; margin: .4rem 0 0; padding: 0; counter-reset: step; }
+.steps li { counter-increment: step; position: relative; padding: 0 0 1.5rem 3.1rem; display: grid; gap: .3rem; }
+.steps li::before { content: counter(step); position: absolute; left: 0; top: -.1rem; width: 2rem; height: 2rem; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-content: center; font-weight: 620; color: var(--soft); background: var(--water); z-index: 1; }
+.steps li:not(:last-child)::after { content: ""; position: absolute; left: calc(1rem - .75px); top: 1.9rem; bottom: .1rem; border-left: 1.5px solid var(--line); }
+.steps h2 { font-size: 1.2rem; font-style: normal; font-stretch: 100%; font-weight: 650; letter-spacing: 0; line-height: 1.5; color: var(--soft); }
+.steps p { color: var(--soft); max-width: 56ch; }
+.steps li.now-on::before { border: 2px solid var(--note); color: var(--note); } .steps li.now-on h2, .steps li.now-on > p, .steps li.done h2 { color: var(--ink); }
+.steps li.done::before { content: "✓"; background: var(--ink); border-color: var(--ink); color: var(--water); } .steps li.done::after { border-color: var(--ink) !important; }
+progress { appearance: none; width: 100%; max-width: 26rem; height: .7rem; margin-top: .45rem; border: 1.5px solid var(--ink); background: var(--paper); }
+progress::-webkit-progress-bar { background: var(--paper); } progress::-webkit-progress-value { background: var(--t0); transition: width .4s linear; } progress::-moz-progress-bar { background: var(--t0); }
+.address { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: .6rem; } .address[hidden] { display: none; }
+.address code { flex: 1 0 100%; white-space: normal; overflow-wrap: anywhere; font: 500 1rem/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: var(--paper); border: 1.5px solid var(--t0); padding: .6rem .8rem; user-select: all; }
+
+/* what the computer has learned */
+.see .chart { height: min(56vh, 33rem); min-height: 22rem; }
+.see figcaption { display: grid; gap: .5rem; margin-top: .8rem; } .see figcaption > p { max-width: 78ch; } #chart-area { min-height: 3.1em; font-weight: 550; }
+.nets svg { display: block; width: 100%; height: auto; } .nets text { font-size: 13px; fill: var(--soft); } .nets .strong { font-weight: 600; fill: var(--ink); } .nets .slant { font-style: italic; } .nets .note { font-size: 14px; font-weight: 650; fill: var(--note); }
+.nets .axis { stroke: var(--ink); stroke-width: 1.5; } .nets .tick { stroke: var(--ink); stroke-width: 1; } .nets .zero { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 2 5; } .nets .good { fill: var(--t2); }
+.nets circle { fill: var(--t1); stroke: var(--paper); stroke-width: 1; transition: cx .5s; } .nets .learning { fill: var(--paper); stroke: var(--t0); stroke-width: 2; } .nets .chosen { fill: var(--t0); } .nets .team { fill: var(--note); } .nets .lead { stroke: var(--note); stroke-width: 1.5; fill: none; }
+
+/* the miner itself */
+.mine main > .yours { grid-template-columns: 1fr 1fr; gap: 2.4rem clamp(2rem, 5vw, 5rem); align-items: start; } .mine main > .yours[hidden] { display: none; }
+.yours > div { display: grid; gap: 1rem; justify-items: start; min-width: 0; } .yours .files { grid-column: 1 / -1; justify-items: stretch; } .yours .files[hidden] { display: none; }
+.yours dd { overflow-wrap: anywhere; } .yours dl { max-width: 100%; }
+#naming { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; } #naming label, #naming p { flex: 1 0 100%; } #naming p:empty { display: none; }
+#naming input { font: inherit; color: var(--ink); background: var(--paper); border: 1.5px solid var(--ink); border-radius: 2px; padding: .45rem .7rem; width: 15rem; max-width: 100%; }
+.ask { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 1.8rem 3rem; } .ask dt { color: var(--ink); font-weight: 650; font-size: 1.12rem; } .ask dd { font-weight: 400; max-width: 56ch; }
+dialog { border: 2px solid var(--ink); border-radius: 2px; background: var(--paper); color: var(--ink); padding: 1.6rem; max-width: 30rem; } dialog p { margin-bottom: 1.2rem; } dialog::backdrop { background: rgb(20 36 46 / .45); }
+
+@media (max-width: 900px) {
+  .mine main > .work, .mine main > .yours { grid-template-columns: minmax(0, 1fr); }
+  .see .chart { height: min(58svh, 27rem); }
+  #go { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .nets circle, progress::-webkit-progress-value { transition: none; } }

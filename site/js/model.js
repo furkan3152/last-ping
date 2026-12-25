@@ -1,11 +1,12 @@
 // The very file that a miner locked, run on this device. Nothing about the track leaves the page.
+import { bytes } from "./bytes.js";
+
 let runtime;
 
 async function start() {
   const at = name => new URL("../vendor/" + name, import.meta.url).href;
-  const [ort, packed] = await Promise.all([import("../vendor/ort.wasm.min.mjs"), fetch(at("ort-wasm-simd-threaded.wasm.gz"))]);
-  if (!packed.ok) throw new Error("The model program could not be loaded. Check the connection and try again.");
-  ort.env.wasm.wasmBinary = await unpack(await packed.arrayBuffer());
+  const [ort, packed] = await Promise.all([import("../vendor/ort.wasm.min.mjs"), bytes(at("ort-wasm-simd-threaded.wasm.gz"))]);
+  ort.env.wasm.wasmBinary = await unpack(packed);
   ort.env.wasm.wasmPaths = at("");
   ort.env.wasm.numThreads = 1;
   ort.env.logLevel = "error";
