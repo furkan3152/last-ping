@@ -77,7 +77,7 @@ curl -O https://raw.githubusercontent.com/furkan3152/last-ping/main/examples/aro
 lastping train my.onnx --kind wind --size 384 --autumn --idea around.py --until exam         # a few minutes on four cores
 ```
 
-At home it needed 11.6% less sea than the file to beat, and 2.6% less than the best file that [our own team](evidence.md#our-own-entries) has on the line before you. It passed ten exams of ten. The live nights are harder: in a first look at
+At home it needed 11.6% less sea than the file to beat, and 2.6% less than the best file that [our own team](evidence.md#our-own-entries) has in the race before you. It passed ten exams of ten. The live nights are harder: in a first look at
 two of them it was 6.5%, and again 2.6%. You need 2% less than every file on the line, so this is narrow. With the two wind ideas and three networks from the [next chapter](#2-make-it-better) it was 12.4% on the same live nights. We
 have entered neither of the two: whoever comes first gets the step.
 

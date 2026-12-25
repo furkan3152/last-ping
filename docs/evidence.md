@@ -98,7 +98,7 @@ The maps are slightly too careful. There is a little to win here for a miner.
 | Currents around against five networks | -9.3% | 11 of 11 |
 
 The live line starts higher than the rehearsal did: five files up to "Five networks" stand on it unpaid.
-A miner starts from there, and we do not pay ourselves for what we give away.
+A miner starts from there, and these five are never paid. On the testnet we have also entered [files of our own](#our-own-entries), under the same rules as everybody.
 
 ## Against OpenDrift
 
@@ -120,7 +120,7 @@ turned into a round search area of the best possible size, also chosen afterward
 | Plain formula | 7.7 km | 16.0 km | 24.7 km | 188 km² | 819 km² | 1,926 km² |
 | Starter network, given to every miner | 6.9 km | 14.2 km | 22.0 km | 151 km² | 628 km² | 1,537 km² |
 | Strong formula | 6.2 km | 13.2 km | 20.8 km | 119 km² | 546 km² | 1,363 km² |
-| Five networks, the best file that we give away | 6.0 km | 12.7 km | 20.1 km | 115 km² | 510 km² | 1,258 km² |
+| Five networks, the best of the five free files that every miner starts from | 6.0 km | 12.7 km | 20.1 km | 115 km² | 510 km² | 1,258 km² |
 | Currents around | 5.9 km | 12.1 km | 18.9 km | 108 km² | 461 km² | 1,115 km² |
 
 "Five networks" was closer to the buoy than the corrected OpenDrift on 74, 75 and 74% of the questions, and left less than half of the sea to search.
@@ -417,7 +417,7 @@ This is one glider, one ocean, one winter and spring. A glider moves by diving, 
 
 ## Can a newcomer get in?
 
-The best file that we give away stands on the line unpaid. Whoever wants to be paid has to need 2% less sea than that file. Is there room, and for
+The best of the five free files that every miner starts from stands on the line unpaid. Whoever wants to be paid has to need 2% less sea than that file. Is there room, and for
 whom? We played a newcomer who has only what the [miner guide](miner.md) offers: the public training sets, the kit, one small class for an idea of their own,
 four processor cores and no graphics card. No file learned from later nights than the file to beat, 21 November is the last one. They were
 examined on the last 14 finished nights. That makes ten different exams of five nights.
@@ -446,7 +446,7 @@ lastping exam my.onnx                                                   # "5 wer
 (`--until exam` means 21 November as long as the exam at home uses the rehearsal nights. From 30 December on, when five live nights are finished, it uses those, the date moves along, and the
 numbers will not be exactly these.)
 
-- **What have we put on the line ourselves?** On 24 December we left all these steps open and entered only the smallest form of the good idea, one small network. A day later [our button](#the-button) made a much larger step easy for
+- **What have we entered ourselves?** On 24 December we left all these steps open and entered only the smallest form of the good idea, one small network. A day later [our button](#the-button) made a much larger step easy for
   everybody. So we entered the best file of our rehearsal too, and the file from the command above. They carry our label, and [this is what we expect of them](#our-own-entries).
 - We had the good idea ourselves and tried it on these very nights. A stranger has to find an idea of their own, or start from ours: [examples/around.py](../examples/around.py). Behind our files the command above no longer gets in.
   This one does. At home it needed 2.6% less sea than the best of ours, in ten exams of ten: `lastping train my.onnx --kind wind --size 384 --autumn --idea around.py --until exam`
@@ -456,7 +456,7 @@ Our first version of this table was too friendly: the newcomer had learned from 
 
 ### And after that?
 
-Our best file from the rehearsal, "Currents around", is on the live line since 25 December. Is there a step behind it, or is the race over? At first it looked over: all three ideas together came
+Our best file from the rehearsal, "Currents around", has been in the live race since 25 December. Is there a step behind it, or is the race over? At first it looked over: all three ideas together came
 only 1.2% further. So we tried what costs nothing: more nights to learn from, and larger networks. Same good idea, same exams.
 
 | File | Has learned from | Search area against "Currents around" | Exams passed |
@@ -520,7 +520,7 @@ and we expected that, because we had chosen the recipe on the nights of that exa
 
 ### Our own entries
 
-Four honest files of our own team are on the live line, besides [the cheats](../examples/cheats). They are there so that the whole way from a lock to a payment can be seen. All carry our label, and on the main network we enter nothing.
+Four honest files of our own team are in the live race, besides [the cheats](../examples/cheats). They are there so that the whole way from a lock to a payment can be seen. All carry our label, and on the main network we enter nothing.
 
 | File | What it is | Locked on 25 December | At home | First look at live nights |
 |---|---|--:|--:|--:|
@@ -529,7 +529,7 @@ Four honest files of our own team are on the live line, besides [the cheats](../
 | [Currents around](../examples/currents-around.onnx) | the best file of our rehearsal: the same idea, five networks | 21:39 UTC | -9.3% | **-4.0%** |
 | [More nights, no idea](../examples/more-nights.onnx) | one larger network that has also learned from last autumn | 21:41 UTC | -3.8% | -3.8% |
 
-Again search area against "Five networks", and in the last column the same 3,505 places. The number at home is that of the exam on the last 14 nights of the rehearsal, for "Currents around" that of its last eleven nights. "More nights, no idea" went on the line after
+Again search area against "Five networks", and in the last column the same 3,505 places. The number at home is that of the exam on the last 14 nights of the rehearsal, for "Currents around" that of its last eleven nights. "More nights, no idea" was entered after
 it had learned from all nights, so at home we examined its twin that knows nothing after 21 November.
 
 **What we expect:** a file has to bring 2% over five nights. So the third one gets in on 2 January. The first two are too weak, and the fourth stays outside although it is about as good as the third, because a step is paid once.

@@ -74,14 +74,14 @@ def test_the_front_texts_say_the_numbers_of_the_evidence():
     read = lambda name: " ".join((ROOT / name).read_text(encoding="utf-8").replace("&nbsp;", " ").split())
     evidence = (ROOT / "docs/evidence.md").read_text(encoding="utf-8")
     row = lambda start, cell: re.search(rf"^\| \**{start}[^|]*\|(.*)\|$", evidence, re.M)[1].split("|")[cell].strip()
-    plain, corrected, ours = (row(name, 3) for name in ("OpenDrift as it is, with the maps worked out afterwards", "OpenDrift corrected with the track", "Five networks, the best file that we give away"))
+    plain, corrected, ours = (row(name, 3) for name in ("OpenDrift as it is, with the maps worked out afterwards", "OpenDrift corrected with the track", "Five networks, the best of the five free files that every miner starts from"))
     honest, cheats, crowd = row(r"Our rules\*", 0), row("Everybody is paid for how good the file is", 1), row("The same, and 60 more accounts", 1)
     lies, wrong = row("The check now, all lies together", 0), re.search(r"(\d+) of the lies end with the word `WRONG`", evidence)[1]
     buoys, best = re.search(r"([\d,]+) buoys, [\d,]+ places", evidence)[1], re.search(r"it needed ([\d.]+%) less sea", " ".join(evidence.split()))[1]
     button = row("our first full run", 1).strip("*-")
     subnet = re.search(r'key: NETUID\s+value: "(\d+)"', (ROOT / "deploy/render.yaml").read_text())[1]
     said = {
-        "README.md": [f"number {subnet} on the testnet", f"On {buoys} buoys", f"left {plain} to search after a day, and {corrected} when", f"The best file that we give away: {ours}.",
+        "README.md": [f"number {subnet} on the testnet", f"On {buoys} buoys", f"left {plain} to search after a day, and {corrected} when", f"The best of the five free files that every miner starts from: {ours}.",
                       f"together got {honest} of what miners could earn", f"all {lies} lies", f"It calls {wrong} of them wrong", f"the five needed {button} less sea"],
         "JUDGES.md": [f"subnet **{subnet}**", f"[{ours} to search]", f"the free drift program of the Norwegian weather service, {plain.split()[0]}, or {corrected.split()[0]} when", f"the five would have got {cheats}, and all together {crowd}",
                       f"[{lies} lies]", f"{wrong} are called wrong", f"its networks needed [{button} less sea]"],

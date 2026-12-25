@@ -12,12 +12,12 @@
 - **Public record:** https://github.com/furkan3152/last-ping-record (every question, answer, truth, score and payment)
 - **For the judges:** [JUDGES.md](JUDGES.md), your six criteria one by one, and how to check what we say
 
-**Where it stands on 25 December 2026.** The exam has run every night since 23 December, with more than 1,100 real buoys a night. A night is finished after three days, and the small picture above counts them. Subnet 775
-opened on 24 December, and [our first fingerprint](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732869) and
-[our first weights](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732872) are on the chain. So far everybody in it is us.
-Three validators vote, all ours, and the first one holds 93 of 100 votes. Each downloaded the night of 25 December for itself, and all three came to the same answers. From the night of 26 December on files of our own team are in
-the race, labelled as ours: [four honest ones](docs/evidence.md#our-own-entries), and [cheats that we built](examples/cheats), one more each day, which should earn nothing. The first pay can come on 2 January. We expect it to go to the
-best file of our rehearsal: a file has to bring 2%, and in a first look at two live nights this one needed 4.0% less sea. Until then the miners' part is burned. We have no customer yet.
+**Where it stands on 25 December 2026.** Live on testnet subnet 775. The exam has run every night since 23 December, with more than 1,100 real buoys a night, and
+[our first fingerprint](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732869) and
+[our first weights](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732872) are on the chain. Three validators downloaded the night of 25 December, each for itself, and came to the same answers.
+
+**Not there yet.** All three validators are ours, and so is every file in the race: [honest ones](docs/evidence.md#our-own-entries) and [cheats](examples/cheats) that should earn nothing. No miner from outside, no customer, and nobody has been paid.
+The first pay can come on 2 January, most probably to a file of ours. [What has run where](JUDGES.md#what-has-run-where)
 
 ## Who needs this
 
@@ -47,6 +47,8 @@ The sea did not. Last Ping asks a question like it every night, about more than 
 - **The miner** trains one model file at home, with [one button](https://lastping.org/mine) or with an idea of its own, writes its fingerprint to the chain and puts it online. No server to keep running, no graphics card. A miner is a file.
 - **The validator** runs every file on the same buoys, in a process that can open nothing. It scores the maps, sets the weights and publishes everything it did. One command recomputes it.
 - **The truth** comes from NOAA's public list. No validator has an opinion about where a buoy is.
+- **Why a subnet, and not a contest?** A contest needs a sponsor, pays once and ends. A subnet pays for every further step as long as it runs, and it pays others to check the scores. The work fits: a better map is hard to make,
+  checking a night takes half a minute, and the sea asks new questions every night for free. [More](docs/design.md#why-a-subnet)
 
 A map is scored by the probability that it gave to the place where the buoy turned up (a logarithmic score). Whoever is too sure loses, and so does whoever is too vague.
 
@@ -60,10 +62,10 @@ earned is burned. [The exact rule](docs/design.md#the-line-of-champions)
 
 Before the start we ran the nightly job over 29 past nights as if each one were today, with files that had learned only from older nights. All files were ours, and this was a replay without a chain. [All numbers](docs/evidence.md)
 
-- **Less sea to search.** On 1,221 buoys [OpenDrift](https://opendrift.github.io/), the free drift program of the Norwegian weather service, left 673 km² to search after a day, and 287 km² when its user corrects it with the last day of the track. The best file that we give away: 115 km².
+- **Less sea to search.** On 1,221 buoys [OpenDrift](https://opendrift.github.io/), the free drift program of the Norwegian weather service, left 673 km² to search after a day, and 287 km² when its user corrects it with the last day of the track. The best of the five free files that every miner starts from: 115 km².
   [How we compared](docs/evidence.md#against-opendrift)
 - **Copies earn nothing.** Three honest files brought a step each and together got 50.5% of what miners could earn on the last day. The rest was burned. Five cheats got 0, and sixty more accounts changed nothing. [Try it yourself](https://lastping.org/champions#cheat), or read [which rule stops what](docs/evidence.md#which-rule-stops-what)
-- **We attacked our own rules.** Twelve attacks got through on 24 December, before anybody was paid. Against eleven we changed the rules, two small holes are still open, and [all twelve are written down](docs/evidence.md#attacks-that-got-through).
+- **We attacked our own rules.** Twelve attacks got through on 24 December, before anybody was paid. Ten are closed, one is closed only in part, one small one is still open, and [all twelve are written down](docs/evidence.md#attacks-that-got-through).
 - **A validator that lies is noticed.** We told our check all 66 lies that we could think of. It calls 58 of them wrong, and names the other eight as what nobody can prove afterwards. [The lies](docs/evidence.md#a-validator-that-lies)
 
 ## Check it yourself
@@ -84,12 +86,9 @@ A machine of GitHub does all of it once a day, for the live nights: [![The last 
 
 ## Take part
 
-- **Press the button:** [this page](https://lastping.org/mine) trains small networks on your computer, examines them on 14 nights that they have never seen, trains the best five once more with those
-  nights too, makes a wallet, and hands them in as one file. The one thing you do yourself is to get free test coins. In our first full run, on two cores, the five needed 17.5% less sea in that exam than our best free file.
-  In a [first look at two live nights](docs/evidence.md#the-button) their file needed 15.0% less. For a rented machine there is [one line](docs/miner.md#the-shortest-way-one-button) that does the same.
-  All files from this button are alike, so the first good one gets in, and after it only a better idea does.
-- **Beat it with an idea of your own:** [docs/miner.md](docs/miner.md). Three commands to a trained and examined file, on a laptop, and [what we have tried already](docs/evidence.md#can-a-newcomer-get-in). The coins of the testnet
-  are worth nothing. We promise that the step which your own idea makes there moves along to the main network. There is no date for that yet, and nothing for it is built.
+- **Press the button:** [this page](https://lastping.org/mine) trains five networks on your computer, examines them and hands them in as one file. You only add free test coins. In our first full run the five needed 17.5% less sea in the exam at home than the best free file
+  that every miner starts from, and in a [first look at two live nights](docs/evidence.md#the-button) their file needed 15.0% less. All files from this button are alike, so the first good one gets in, and after it only a better idea does.
+- **Beat it with an idea of your own:** [docs/miner.md](docs/miner.md). Three commands to a trained and examined file, on a laptop, and [what we have tried already](docs/evidence.md#can-a-newcomer-get-in).
 - **Check us, or validate beside us:** [docs/validator.md](docs/validator.md).
 - **Find something of yours:** open the [page](https://lastping.org/find) and drop a CSV or GPX file, or type `lastping find track.csv`. The model runs on your side, and the track stays with you.
   If your tracker still reports, [test us with it](docs/your-trackers.md): the last days of its track are hidden, and it says itself how far off the map was.

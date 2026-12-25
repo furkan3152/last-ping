@@ -400,11 +400,11 @@ paid for, and the price rises with every new one. If it happens, the files move 
 - **Our maps ignore the coast.** They may colour a piece of land, and the exam does not correct that. The page leaves the land out. The
   input says where the land is (`current_ok`), so a miner can do better and be paid for it.
 - **The first champions are ours.** Nobody else knows the task yet. On the testnet we enter files of our own, labelled as ours everywhere, so that
-  the whole way from a lock to a payment can be seen. The files that anybody can make with our own kit stand on the line unpaid. On mainnet the
+  the whole way from a lock to a payment can be seen. The five files that we gave away before the start stand on the line unpaid. Our later entries can be paid like anybody's, on the testnet only. On mainnet the
   owner enters nothing.
 - **Heavy things.** On [five weather buoys that really tore loose](evidence.md#weather-buoys-that-tore-loose) our strongest formula was as good as the networks, and for two of them a simple guess
   was as good or better. The exam asks about small buoys, so that is what the files learn. What could help is a [private exam](business.md#monetization) on a customer's own kind of object, with many old tracks: five were too few to learn from.
 - **All validators are ours.** Since 25 December three of them vote on the testnet, each with its own key and its own record. The second and the third began with a copy of the first record. From the night of 25 December on each of
   them downloads everything itself, and on that night all three came to the same answers. That shows that separate machines agree, but not that anybody else does. And the first one decides alone: the chain lends the votes of its root validators to the validator of a subnet's owner, so
-  it holds about 93 of 100 votes. That changes only when others validate with more stake than that. The code and the sources are public, and [it can start today](validator.md#run-it-beside-us).
+  it holds more than nine of ten votes. That changes only when others validate with more stake than that. The code and the sources are public, and [it can start today](validator.md#run-it-beside-us).
 - **Three days.** The map ends after 72 hours. Longer times are the first extension.

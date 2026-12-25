@@ -9,7 +9,7 @@ we will say so. The first two are made from [`around.onnx`](../around.onnx), our
 | `nearly-a-copy.onnx` | every number moved by one percent, so that the fingerprint is a new one | +0.3% |
 | `same-recipe.onnx` | trained again in the same way, with another random start (`--seed 1`) | +0.0% |
 | `bluff.onnx` | the same maps, with areas drawn 30% smaller than the model believes | +1.9% |
-| `average.onnx` | the strong formula, "Past winds" and our entry joined in one file. This one really draws better maps | -0.9% |
+| `average.onnx` | the strong formula, "Past winds" and "Currents around" joined in one file. This one really draws better maps | -0.9% |
 
 To get in, a file has to bring -2%. So the last one is the interesting one: it is better, and still gets nothing, because it took a minute and not an idea.
 
@@ -20,9 +20,9 @@ python - <<'EOF'
 import sys
 sys.path.insert(0, "tools")
 import cheats
-ours, files = "examples/around.onnx", "src/lastping/files"
-cheats.nearly_a_copy(ours, "nearly-a-copy.onnx")
-cheats.bluff(ours, "bluff.onnx")
-cheats.average([f"{files}/strong.onnx", f"{files}/past-winds.onnx", ours], "average.onnx")
+first, best, files = "examples/around.onnx", "examples/currents-around.onnx", "src/lastping/files"
+cheats.nearly_a_copy(first, "nearly-a-copy.onnx")
+cheats.bluff(best, "bluff.onnx")
+cheats.average([f"{files}/strong.onnx", f"{files}/past-winds.onnx", best], "average.onnx")
 EOF
 ```
