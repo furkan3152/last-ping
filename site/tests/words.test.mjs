@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { soFar, newest, farOff, fewProve, hid, noMap, foundSilent, spelled, tried, waiting, inTheRace, whoseAnswers, trouble } from "../js/words.js";
+import { soFar, noChampion, newest, farOff, fewProve, hid, noMap, foundSilent, spelled, tried, waiting, inTheRace, plainly, reason, whoseAnswers } from "../js/words.js";
 
 const read = name => readFileSync(new URL(`../../${name}`, import.meta.url), "utf8"), plain = text => text.replaceAll("&nbsp;", " ");           // a number and its unit stay on one line
 const night = (d, more = {}) => ({ night: `2027-01-${String(d).padStart(2, "0")}`, valid: true, cases: 1170, files: 5, note: "", ...more });
@@ -13,45 +13,60 @@ const open = { netuid: 7, network: "test" }, days = (from, to) => Array.from({ l
 
 test("the line about what has happened is true before the subnet opens", () => {
   assert.equal(soFar(record([]), at(1)), "The nightly exam has not begun yet.");
-  assert.equal(soFar(record(days(1, 1)), at(1)), "The nightly exam has run since 1 January 2027: 1 night asked, none finished yet, because each takes three days. The subnet is not open yet, so nobody else takes part and nobody is paid.");
-  assert.equal(soFar(record(days(1, 6)), at(6)), "The nightly exam has run since 1 January 2027: 6 nights asked, 3 finished. The subnet is not open yet, so nobody else takes part and nobody is paid.");
-  assert.equal(soFar({ ...record(days(1, 6)), scores: {} }, at(6)), "The nightly exam has run since 1 January 2027: 6 nights asked, none finished yet. The subnet is not open yet, so nobody else takes part and nobody is paid.");        // three days are over
+  assert.equal(soFar(record(days(1, 1)), at(1)), "The nightly exam has run since 1 January 2027: one night asked, none finished yet, because each takes three days. The subnet is not open yet, so nobody else takes part and nobody is paid.");
+  assert.equal(soFar(record(days(1, 6)), at(6)), "The nightly exam has run since 1 January 2027: six nights asked, three finished. The subnet is not open yet, so nobody else takes part and nobody is paid.");
+  assert.equal(soFar({ ...record(days(1, 6)), scores: {} }, at(6)), "The nightly exam has run since 1 January 2027: six nights asked, none finished yet. The subnet is not open yet, so nobody else takes part and nobody is paid.");        // three days are over
 });
 
 test("the line about what has happened names the subnet, the files of others and who of them is paid", () => {
-  const run = "The nightly exam has run since 1 January 2027, now as subnet 7 on the Bittensor testnet: 9 nights asked, 6 finished. ", say = (line, more = {}) => soFar(record(days(1, 9), { ...open, line: [...ours, ...line], ...more }), at(9));
+  const run = "The nightly exam has run since 1 January 2027, now as subnet 7 on the Bittensor testnet: nine nights asked, six finished. ", say = (line, more = {}) => soFar(record(days(1, 9), { ...open, line: [...ours, ...line], ...more }), at(9));
   const burned = { ok: true, shares: {}, weights: { 0: 1 }, to: { 0: "owner" } }, first = { ok: true, shares: { "a-1": 0.1 }, weights: { 0: 0.9, 3: 0.1 }, to: { 0: "owner", 3: "a" } }, reached = { less: 0.03, night: "2027-01-06" };
   assert.equal(say([]), run + "No file from anybody else is in the race yet.");
   assert.equal(say([file("we", "champion", 0.2, { ours: true })], { last_payment: burned, reached }), run + "No file from anybody else is in the race yet.");
-  assert.equal(say([file("a", "waiting"), file("b", "failed"), file("c", "void"), file("d", "new")], { last_payment: burned }), run + "1 file from somebody else is in the race, it has not been paid yet.");
-  assert.equal(say([file("a", "champion", 0.1), file("b", "waiting")], { last_payment: first, reached }), run + "2 files from others are in the race, 1 of them is paid, in test coins that are worth no money.");
-  assert.equal(say([file("a", "champion", 0.1), file("b", "champion", 0.1)], { last_payment: { ...first, to: { 0: "owner", 3: "a", 4: "b" } }, reached }), run + "2 files from others are in the race, 2 of them are paid, in test coins that are worth no money.");
-  assert.equal(say([file("a", "champion", 0.1)], { last_payment: { ...first, ok: false }, reached }), run + "1 file from somebody else is in the race, it has earned a share that the chain has not taken yet.");
-  assert.equal(say([file("a", "champion", 0.1)], { last_payment: first, reached }), run + "1 file from somebody else is in the race, it is paid, in test coins that are worth no money.");
-  assert.equal(say([file("a", "champion", 0)], { last_payment: burned, reached }), run + "1 file from somebody else is in the race, it is not paid at the moment.");
-  assert.equal(say([file("a", "waiting"), file("b", "waiting")]), run + "2 files from others are in the race, none of them has been paid yet.");
+  assert.equal(say([file("a", "waiting"), file("b", "failed"), file("c", "void"), file("d", "new")], { last_payment: burned }), run + "One file from somebody else is in the race, it has not been paid yet.");
+  assert.equal(say([file("a", "champion", 0.1), file("b", "waiting")], { last_payment: first, reached }), run + "Two files from others are in the race, one of them is paid, in test coins that are worth no money.");
+  assert.equal(say([file("a", "champion", 0.1), file("b", "champion", 0.1)], { last_payment: { ...first, to: { 0: "owner", 3: "a", 4: "b" } }, reached }), run + "Two files from others are in the race, two of them are paid, in test coins that are worth no money.");
+  assert.equal(say([file("a", "champion", 0.1)], { last_payment: { ...first, ok: false }, reached }), run + "One file from somebody else is in the race, it has earned a share that the chain has not taken yet.");
+  assert.equal(say([file("a", "champion", 0.1)], { last_payment: first, reached }), run + "One file from somebody else is in the race, it is paid, in test coins that are worth no money.");
+  assert.equal(say([file("a", "champion", 0)], { last_payment: burned, reached }), run + "One file from somebody else is in the race, it is not paid at the moment.");
+  assert.equal(say([file("a", "waiting"), file("b", "waiting")]), run + "Two files from others are in the race, none of them has been paid yet.");
+  const many = Array.from({ length: 28 }, (_, k) => file(`m${k}`, "waiting")), long = soFar(record(days(1, 31), { ...open, line: [...ours, ...many] }), at(31));
+  assert.ok(long.includes("31 nights asked, 28 finished. 28 files from others are in the race, "), long);
+});
+
+test("until somebody gets in, the page says why nobody is paid, and what will change that", () => {
+  const all = "The exam has run since 1 January, and two free files of ours answer every night. They are never paid. A new file needs five finished nights, and a night is finished when we know where its buoys were 72 hours later. ";
+  const run = "There is no champion in the live race yet. " + all, burned = "So nobody has been paid yet, and the whole miners' pay is burned.";
+  const say = (line, now) => noChampion(record(days(1, 9), { ...open, line: [...ours, ...line] }), now), waits = (d, n) => ({ ...file("a", "waiting"), locked_at: at(d) / 1000, days: days(d + 1, d + n).map(v => v.night) });
+  assert.equal(say([], at(4)), run + burned + " The first file can be paid on 12 January 2027 at the earliest.");                       // whoever locks today
+  assert.equal(say([waits(2, 0)], at(4)), run + burned + " The first file can be paid on 10 January 2027 at the earliest.");
+  assert.equal(say([waits(2, 4), waits(3, 3)], at(9)), run + burned + " The first file can be paid on 10 January 2027 at the earliest.");
+  assert.equal(say([waits(2, 5), waits(3, 4)], at(10)), run + "One file has had its five nights, and it does not save enough sea yet. " + burned);
+  assert.equal(say([waits(2, 7), waits(3, 6), { ...waits(3, 6), status: "failed" }], at(13)), run + "Two files have had their five nights, and none of them saves enough sea yet. " + burned);
+  assert.equal(say([waits(2, 4)], at(12)), run + burned);                                                                              // it missed a night, and nobody can say which day it will be
+  assert.equal(noChampion(record(days(1, 2)), at(2)), "The subnet itself is not open yet, so the nightly exam runs without a chain and nobody is paid. " + all + burned + " The first file can be paid on 10 January 2027 at the earliest.");
 });
 
 test("a night that is missing or does not count is named", () => {
   const some = (nights, d, hour, updated_at) => soFar(record(nights, { ...open, ...updated_at && { updated_at } }), at(d, hour)).replace(/^.*testnet: /, "").replace(/ No file.*/, "");
   const lost = { valid: false, note: "only 312 buoys could be asked about", cases: 312, files: 0 }, never = { valid: false, note: "it could not be asked in time", cases: 0, files: 0 };
-  assert.equal(some(days(1, 6), 7, 3), "6 nights asked, 3 finished.");                                    // it is still early in the day
-  assert.equal(some(days(1, 6), 7, 13, "2027-01-07T12:55:00Z"), "6 nights asked, 3 finished. The night of 7 January has not been asked yet, because the public data for it are late. We look again at 18:50 UTC.");
-  assert.equal(some(days(1, 6), 7, 20, "2027-01-07T18:55:00Z"), "6 nights asked, 3 finished. The night of 7 January has not been asked yet, because the public data for it are late. We look again at 00:50 UTC.");
-  assert.equal(some(days(1, 6), 7, 13, "2027-01-06T18:55:00Z"), "6 nights asked, 3 finished. The night of 7 January has not been asked yet. Our server last wrote to the record on 6 January at 18:55 UTC.");
-  assert.equal(some(days(1, 6), 8, 1), "6 nights asked, 3 finished. The night of 7 January is missing.");       // its day is over, and nobody can ask it any more
-  assert.equal(some([night(1), night(2), night(4), night(5)], 5), "4 nights asked, 1 finished. The night of 3 January is missing.");
-  assert.equal(some([night(1), night(2, never), night(3), night(4), night(5)], 6, 15, "2027-01-06T12:55:00Z"), "4 nights asked, 1 finished. The night of 6 January has not been asked yet, because the public data for it are late. We look again at 18:50 UTC. The night of 2 January is missing.");
-  assert.equal(some([night(1), night(2, lost), night(3), night(4), night(5)], 5), "4 nights asked, 1 finished. The night of 2 January does not count: only 312 buoys could be asked about.");
-  assert.equal(some([night(1), night(2, { valid: false, note: "late" }), night(3, { valid: false, note: "late" }), night(4), night(5), night(6)], 6), "6 nights asked, 1 finished. The nights of 2 January and 3 January do not count.");
-  assert.equal(some([night(1), night(2, never), night(3), night(4), night(5)], 7, 3), "4 nights asked, 1 finished. The nights of 2 January and 6 January are missing.");
-  assert.equal(some(days(1, 6), 12, 7), "6 nights asked, 3 finished. 5 nights are missing.");
+  assert.equal(some(days(1, 6), 7, 3), "six nights asked, three finished.");                                    // it is still early in the day
+  assert.equal(some(days(1, 6), 7, 13, "2027-01-07T12:55:00Z"), "six nights asked, three finished. The night of 7 January has not been asked yet, because the public data for it are late. We look again at 18:50 UTC.");
+  assert.equal(some(days(1, 6), 7, 20, "2027-01-07T18:55:00Z"), "six nights asked, three finished. The night of 7 January has not been asked yet, because the public data for it are late. We look again at 00:50 UTC.");
+  assert.equal(some(days(1, 6), 7, 13, "2027-01-06T18:55:00Z"), "six nights asked, three finished. The night of 7 January has not been asked yet. Our server last wrote to the record on 6 January at 18:55 UTC.");
+  assert.equal(some(days(1, 6), 8, 1), "six nights asked, three finished. The night of 7 January is missing.");       // its day is over, and nobody can ask it any more
+  assert.equal(some([night(1), night(2), night(4), night(5)], 5), "four nights asked, one finished. The night of 3 January is missing.");
+  assert.equal(some([night(1), night(2, never), night(3), night(4), night(5)], 6, 15, "2027-01-06T12:55:00Z"), "four nights asked, one finished. The night of 6 January has not been asked yet, because the public data for it are late. We look again at 18:50 UTC. The night of 2 January is missing.");
+  assert.equal(some([night(1), night(2, lost), night(3), night(4), night(5)], 5), "four nights asked, one finished. The night of 2 January does not count: only 312 buoys could be asked about.");
+  assert.equal(some([night(1), night(2, { valid: false, note: "late" }), night(3, { valid: false, note: "late" }), night(4), night(5), night(6)], 6), "six nights asked, one finished. The nights of 2 January and 3 January do not count.");
+  assert.equal(some([night(1), night(2, never), night(3), night(4), night(5)], 7, 3), "four nights asked, one finished. The nights of 2 January and 6 January are missing.");
+  assert.equal(some(days(1, 6), 12, 7), "six nights asked, three finished. Five nights are missing.");
 });
 
 test("the first results of a night are announced, and when they are late the page says why and when we look again", () => {
-  const tonight = { night: "2027-01-05", files: 5 }, drawn = "5 prediction files have each drawn maps for 1,164 buoys. Where the buoys really were 24 hours later is not in the record yet. ", before = "2027-01-05T18:55:00Z", after = "2027-01-06T06:53:00Z";
+  const tonight = { night: "2027-01-05", files: 5 }, drawn = "Five prediction files have each drawn maps for 1,164 buoys. Where the buoys really were 24 hours later is not in the record yet. ", before = "2027-01-05T18:55:00Z", after = "2027-01-06T06:53:00Z";
   assert.equal(waiting(tonight, 1164, before, at(5, 17) + 30 * 6e4), drawn + "The first results come in 13 hours and 30 minutes, on 6 January around 07:00 UTC, or later that day if the public list of buoy positions is late.");
-  assert.equal(waiting({ ...tonight, files: 1 }, 1164, before, at(6, 5) + 59 * 6e4), "1 prediction file has drawn maps for 1,164 buoys. Where the buoys really were 24 hours later is not in the record yet. The first results come in 1 hour and 1 minute, on 6 January around 07:00 UTC, or later that day if the public list of buoy positions is late.");
+  assert.equal(waiting({ ...tonight, files: 1 }, 1164, before, at(6, 5) + 59 * 6e4), "One prediction file has drawn maps for 1,164 buoys. Where the buoys really were 24 hours later is not in the record yet. The first results come in 1 hour and 1 minute, on 6 January around 07:00 UTC, or later that day if the public list of buoy positions is late.");
   assert.match(waiting(tonight, 1164, before, at(6, 6) + 4 * 6e4), / come in 56 minutes, on 6 January /);
   assert.equal(waiting(tonight, 1164, after, at(6, 9)), drawn + "The first results are late, because the public list of buoy positions does not reach that far yet. We look again at 12:50 UTC.");
   assert.equal(waiting(tonight, 1164, before, at(6, 9)), drawn + "The first results have been due since 07:00 UTC on 6 January. Our server last wrote to the record on 5 January at 18:55 UTC.");
@@ -100,11 +115,10 @@ test("the glider on the page is the one of docs/evidence.md", () => {
 
 test("the page counts the attacks that got through as docs/evidence.md does", () => {
   const [, through, changed] = read("docs/evidence.md").match(/(\w+) attacks got through, [^.]+\. Against (\w+) of them we changed the rules\. The last one is small and still open/);
-  const page = read("site/champions.html"), [, tries, of] = read("docs/evidence.md").match(/\| (\d+) tries of (\d+), and [\d.]+ \|/);
-  assert.ok(page.includes(`${through} attacks of our own got through, and against ${changed} of them we changed the rules. `));
+  const [, tries, of] = read("docs/evidence.md").match(/\| (\d+) tries of (\d+), and [\d.]+ \|/);
   const open = "Two small holes are still open: a slightly improved copy can sometimes get in before its original, and a file that is a little too weak can get in by luck.";
-  assert.ok(plain(read("site/check.html")).includes(`${through} attacks of our own got through on 24 December, before anybody was paid. Against ${changed} of them we changed the rules. ${open}`));
-  assert.ok(page.includes(`${open} With 1.4% less sea instead of 2% it did so in ${tries} tries of ${of}.`));
+  assert.ok(plain(read("site/check.html")).includes(`${through} attacks of our own got through on 24 December, before anybody was paid. Against ${changed} of them we changed the rules. ${open} With 1.4% less sea instead of 2% it did so in ${tries} tries of ${of}.`));
+  assert.ok(read("site/champions.html").includes("two small holes are still open"));
 });
 
 test("a buoy without a map is told why, also when the reason has gone in the meantime", () => {
@@ -125,11 +139,11 @@ test("a buoy without a map is told why, also when the reason has gone in the mea
 
 test("silent buoys are counted by the times that it happened, because one buoy can do it more than once", () => {
   const seen = { asked: 3, returned: 0, inside: 0, since: "2026-12-23" };
-  assert.equal(foundSilent(seen, false), "Since 23 December this has happened 3 times. No such buoy has been heard again so far.");
+  assert.equal(foundSilent(seen, false), "Since 23 December this has happened three times. No such buoy has been heard again so far.");
   assert.equal(foundSilent({ ...seen, asked: 1, returned: 1, inside: 1 }, false), "Since 23 December this has happened once. The buoy was heard again within three days, inside our 90% area.");
-  assert.equal(foundSilent({ ...seen, asked: 4, returned: 1, inside: 1 }, false), "Since 23 December this has happened 4 times. In one of these cases the buoy was heard again within three days, inside our 90% area.");
-  assert.equal(foundSilent({ ...seen, returned: 2, inside: 1 }, false), "Since 23 December this has happened 3 times. In 2 of these cases the buoy was heard again within three days, once inside our 90% area.");
-  assert.equal(foundSilent({ ...seen, asked: 44, returned: 6, inside: 6 }, true), "In our rehearsal on past nights this happened 44 times. In 6 of these cases the buoy was heard again within three days, each time inside our 90% area.");
+  assert.equal(foundSilent({ ...seen, asked: 4, returned: 1, inside: 1 }, false), "Since 23 December this has happened four times. In one of these cases the buoy was heard again within three days, inside our 90% area.");
+  assert.equal(foundSilent({ ...seen, returned: 2, inside: 1 }, false), "Since 23 December this has happened three times. In two of these cases the buoy was heard again within three days, once inside our 90% area.");
+  assert.equal(foundSilent({ ...seen, asked: 44, returned: 6, inside: 6 }, true), "In our rehearsal on past nights this happened 44 times. In six of these cases the buoy was heard again within three days, each time inside our 90% area.");
   assert.equal(foundSilent({ ...seen, asked: 2 }, true), "In our rehearsal on past nights this happened twice. No buoy was heard again within three days.");
 });
 
@@ -142,15 +156,33 @@ test("the short codes of the American list are spelled out", () => {
 
 test("a file in the race: over how many nights, what it still needs, and which night it missed", () => {
   const e = (n, more = {}) => ({ days: days(1, n).map(d => d.night), ratio: null, asks: null, why: "", ...more });
-  assert.equal(inTheRace(e(0)), "In the race. Its first night is still to come, and it needs at least five.");
-  assert.equal(inTheRace(e(1)), "Has raced for 1 night and needs at least five.");
-  assert.equal(inTheRace(e(4, { why: "no valid answer on 2027-01-03" })), "Has raced for 4 nights and needs at least five. No valid answer on 3 January.");
-  assert.equal(inTheRace(e(5, { ratio: 0.9852, asks: 0.02 }), "“Strong formula”"), "Has raced for 5 nights. Over all of them it needs 1.5% less sea than “Strong formula”, and the rules ask for 2% less.");
-  assert.equal(inTheRace(e(23, { ratio: 1.0000001, asks: 0.0185 }), "“Past winds”"), "Has raced for 23 nights. Over all of them it needs as much sea as “Past winds”, and the rules ask for 1.9% less.");
+  assert.equal(inTheRace(e(0)), "In the race. None of its nights is finished yet. Each one takes three days, and it needs at least five.");        // it may have answered three already
+  assert.equal(inTheRace(e(1)), "Has raced for one finished night and needs at least five.");
+  assert.equal(inTheRace(e(4, { why: "no valid answer on 2027-01-03" })), "Has raced for four finished nights and needs at least five. No valid answer on 3\u00a0January.");
+  assert.equal(inTheRace(e(5, { ratio: 0.9852, asks: 0.02 }), "“Strong formula”"), "Has raced for five finished nights. Over all of them it needs 1.5% less sea than “Strong formula”, and the rules ask for 2% less.");
+  assert.equal(inTheRace(e(23, { ratio: 1.0000001, asks: 0.0185 }), "“Past winds”"), "Has raced for 23 finished nights. Over all of them it needs as much sea as “Past winds”, and the rules ask for 1.9% less.");
   assert.equal(inTheRace(e(6, { ratio: 1.04, asks: 0.02, why: "no valid answer on 2027-01-07" }), "“Strong formula”"),
-    "Has raced for 6 nights. Over all of them it needs 4.0% more sea than “Strong formula”, and the rules ask for 2% less. No valid answer on 7 January.");
+    "Has raced for six finished nights. Over all of them it needs 4.0% more sea than “Strong formula”, and the rules ask for 2% less. No valid answer on 7\u00a0January.");
   const most = +read("src/lastping/config.py").match(/^RACE_NIGHTS = (\d+)/m)[1], old = { ...e(0), days: Array(most).fill("2027-01-05"), ratio: 0.9852, asks: 0.02 };     // the record keeps the newest thirty
-  assert.equal(inTheRace(old, "“Strong formula”"), `Has raced for ${most} nights or more. Over the newest ${most} it needs 1.5% less sea than “Strong formula”, and the rules ask for 2% less.`);
+  assert.equal(inTheRace(old, "“Strong formula”"), `Has raced for ${most} finished nights or more. Over the newest ${most} it needs 1.5% less sea than “Strong formula”, and the rules ask for 2% less.`);
+});
+
+test("why a file is out is said in our words, and never in those that somebody has written into a file or an address", () => {
+  const out = why => reason(`no valid answer for 5 nights, the last on 2026-12-31: ${why}`), started = "no valid answer for five nights, the last on 31\u00a0December";
+  assert.equal(reason("the same miner has locked 3 newer files"), "the same miner has locked three newer files");
+  assert.equal(reason("no valid answer for 5 nights, the last on 2026-12-31"), started);
+  assert.equal(out("takes more than 4 times as long as strong"), `${started}: takes more than four times as long as our strong formula`);
+  assert.equal(out("the miner has left the subnet"), `${started}: the miner has left the subnet`);
+  assert.equal(out("Fail: [ONNXRuntimeError] : 1 : FAIL : Name:'/decoder/layers.3/Reshape_4' Status Message: broken"), `${started}: it stopped with an error`);
+  // Every text that the program itself has for a broken file stands on the page as it is, or has a sentence of its own.
+  const texts = ["runner", "sandbox", "locks", "validator"].flatMap(name => [...read(`src/lastping/${name}.py`).matchAll(/raise (?:Refused|Slow|BadModel|TooSlow|BadLock|Broken)\(f?"([^"]+)"/g)].map(m => m[1].replace(/\{[^}]*\}/g, "7")));
+  assert.ok(texts.length > 24, texts.join("\n"));
+  for (const text of [...texts, "a map holds a value that is not a number", "the weights of a map must be positive and sum to 1", "a map has an ellipse with an impossible place or size"]) assert.notEqual(out(text), out("Fail: something"), text);
+  const theirs = "free coins at example.com";
+  for (const text of [`operator ${theirs}.x is not a standard operator`, `operator X draws random numbers, ${theirs}.x is not a standard operator`, `unknown input ${theirs}`, `InvalidGraph: ${theirs}: the end`, `Fail: the ${theirs}`]) assert.ok(!out(text).includes("free"), out(text));
+  for (const text of [`cannot find free-coins.example.com: [Errno -2] Name or service not known`, "free-coins.example.com is not a public address", `bad address: ${theirs}`, `download failed: ${theirs}`]) assert.ok(!plainly(text).includes("free"), plainly(text));
+  assert.equal(plainly("the server answered 404"), "the server answered 404");
+  assert.equal(inTheRace({ days: [], ratio: null, asks: null, why: `no valid answer on 2027-01-03: unknown input ${theirs}` }).split(". ").at(-1), "No valid answer on 3\u00a0January: it asks for an input that no file gets.");
 });
 
 test("whose answers stand behind the vote of a validator", () => {

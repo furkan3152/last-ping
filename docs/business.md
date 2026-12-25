@@ -16,7 +16,7 @@ list](https://www.ndbc.noaa.gov/data/stations/station_table.txt). In April 2010 
 dollars](https://vos.noaa.gov/MWL/apr_10/vandalism.shtml) on average. Where the list gives both dates, twelve times, it took from one day to more than two years
 to get the buoy back, typically seven weeks. In [five drifts of other weather buoys](evidence.md#weather-buoys-that-tore-loose) our map was typically 28 km off
 after two days, the last known place 70 km, and the last speed, carried on by hand, 35 km. In two of the five this simple way was as good as our map or better.
-Every night [our page](https://lastping.org/find) maps those that still move and report.
+Every night [our page](https://lastping.org/find#loose) maps those that still move and report.
 
 **Tuna fleets: which raft next?** Tuna gather under floating rafts with satellite buoys, and all of them move. [A
 study](https://doi.org/10.1016/j.engappai.2018.08.015) ([free manuscript](https://hdl.handle.net/11093/5824)) planned trips by computer, with the real tracks of
@@ -105,8 +105,8 @@ the watch, but not yet an exam of its own.
    cases](your-trackers.md), for free and without us: would it have led the boat to the raft?
 3. **Makers of trackers.** A "where will it be" button in software that is open all day reaches many users at once. A maker can [test it on its own
    trackers](your-trackers.md) before it talks to us.
-4. **To the miners:** [a notebook](first-file.ipynb) that trains and examines a first file in the browser, for everybody who liked the DARPA challenge of 2021
-   and for groups that work on ocean drift.
+4. **To the miners:** [one button](https://lastping.org/mine) that trains, examines and hands in a file, and [a notebook](first-file.ipynb) for a first idea of one's own. Both run in a browser. They are for
+   everybody who liked the DARPA challenge of 2021 and for groups that work on ocean drift.
 
 ## If the file is free, why would the token be worth anything?
 
@@ -130,11 +130,11 @@ who expect one.
 
 1. **Contest.** The nightly exam, in public. *First night: 23 December 2026.*
 2. **First letters** to the owners of buoys that are adrift.
-3. **Three months of record**, a second validator that is not ours ([the guide](validator.md#run-it-beside-us) is ready), and maps for five, seven and ten days.
+3. **Three months of record**, a validator that is not ours ([the guide](validator.md#run-it-beside-us) is ready), and maps for five, seven and ten days.
 4. **The first private exam**, with a fleet or a maker that has many old tracks. One recovery team tries the map on its own old cases.
-5. **Mainnet**, when three things are true: somebody else validates, somebody else has become champion, and one team outside uses the map. A place there cost
+5. **Watch**, with the first owner of buoys or the first maker of trackers. It needs no main network, only the nightly job that runs already.
+6. **Mainnet**, when three things are true: somebody else validates, somebody else has become champion, and one team outside uses the map. A place there cost
    207 TAO, about 35,000 dollars, on 24 December 2026, and that changes from day to day.
-6. **Watch**, with the first maker of trackers.
 7. **The second exam: ships that go dark.** Not before the first one has a customer.
 
 ## What would prove us wrong
@@ -143,7 +143,7 @@ who expect one.
 - The maps do not hold for things with a long line or a deep net, which drift with deeper water. A private exam would show it within a week.
 - The forecasts of the buoy makers are as good as ours. We have found no number for them.
 - Those who lose things would rather lose them than pay for a ship, however good the map is.
-- The token stays the cheapest. On the main network 143 of 160 places are taken. Once it is full, every new subnet [throws out the cheapest
+- The token stays the cheapest. On the main network 143 of 160 places are taken (read from the chain on 25 December 2026, the official guide still names 128). Once it is full, every new subnet [throws out the cheapest
   one](https://taostats.io/docs/concepts/subnets/subnet-deregistration) that is older than 60 days.
 
 We would rather learn this from ten talks than from a year of work.

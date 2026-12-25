@@ -140,6 +140,10 @@ finished](#when-something-breaks).)
 *Does the maker of a step lose it when somebody overtakes?* No. The next file is paid for what it adds, and the older step keeps its own pay
 until that has faded.
 
+*How much is left to win?* We do not know the limit, but we have measured the next steps at home. The networks of our button need 17.5% less sea than our best free file. With three times as many nights to learn from it is 20.5%, and
+with three times the training on top 21.8% ([how we measured this](evidence.md#the-button)). So every further step costs more work than the one before, and somewhere the sea itself sets the limit, because nobody can foresee every eddy.
+Finding out where is what the miners are paid for.
+
 *And if nobody brings a step for months?* Then the pay of the old steps fades, and nearly all of the miners' part is burned. The nights go on, because they cost about a dollar a
 month, and the map stays as good as it was. We would rather burn the pay than hand it out for standing still. But a competition in which nothing moves is of no use for long. So this is what we plan: if no new file
 has got onto the line for 60 nights, we announce the next question, at least two weeks before it begins: longer maps, or a [private exam](business.md#monetization) for a new kind of object.
@@ -181,7 +185,7 @@ at home says it plainly: below 2%, do not lock.
 | Be too slow on purpose on nights that look bad | **Not stopped**, as long as it is fewer than five nights in a row | [Luck](evidence.md#luck): a file with 1.6% gets in in 56 tries of 100 instead of 37 |
 | Draw smaller areas than the file believes | The score | Rehearsal: +1.9%, unpaid |
 | Copy somebody's lock and be first | The lock holds `sha256(hotkey : sha256(file))`. It is worthless under any other hotkey | [tests/test_locks.py](../tests/test_locks.py) |
-| Many accounts of one person | Sixty more copies of the best file change no payment at all. Under the usual rule, "pay everybody for how good the file is", they would take 97% | [table](evidence.md#which-rule-stops-what) |
+| Many accounts of one person | Sixty more copies of the best file change no payment at all. If everybody were paid for how good the file is, they would take 97% | [table](evidence.md#which-rule-stops-what) |
 | Cut one step into slices, or hold it back | The slices add up to the same sum. Whoever waits earns later or loses the step to somebody else | [tests/test_line.py](../tests/test_line.py) |
 | Sell the same step again: a file that goes bad on purpose, and a twin that takes over | Every bit of the way has a meter that is never set back | [table](evidence.md#attacks-that-got-through): 13.5 days of the pool in a year, the honest file gets 13.7. Under our first rule it was 91.5 |
 | Get paid, then throw out your own file at once, so that the payment is forgotten | A newer lock counts from the next midnight on, and what is decided stays decided | [Sixteen accounts in turn](evidence.md#attacks-that-got-through): 13.7 days of the pool in a year, as much as one honest file. Under our third rule it was 113 |
@@ -215,7 +219,7 @@ the file of a rival. Now all 66 are noticed, and [a test](../tests/test_lies.py)
 | hide a message for a friend's file in the question, in the last digits of a place or in the hours at which a buoy was not heard | every track is compared with NOAA's list to the last digit, gaps included |
 | leave out just the two buoys that speak against a friend | the whole night is asked again with the public data of today, and every file has to keep its lead |
 | call a rival's file too slow or broken, or a friend's slow file fast enough | the file is run again, on your computer, right after our strong formula. What counts as slow is a number of times as long as that formula, so it doesn't matter whose computer is faster. Between two and four times the check cannot be sure, because computers differ, and says so below its result |
-| run another file than the one that was locked | the file must have the hash that is sealed in its lock |
+| run another file than the one that was locked | the file must have the hash that stands in its lock |
 | take away a file that would prove it wrong | every file that was asked has to stay in the record, and may leave it only 16 days after it is out |
 | not ask a file at all, or say that its miner has left, or go on asking one that has left | everybody whose lock was there in time has to be asked, for ten nights in any case, and later as long as the miner is there. The chain knows who was registered on that morning |
 | leave out a lock, invent one or date it back | the locks of that midnight are read from the chain again, one by one, in both directions |
@@ -252,7 +256,9 @@ day on which somebody else validates too.
 
 [A job on GitHub](../.github/workflows/check.yml) is set up to do this check every morning, on a machine that is not ours. Our browser button does the part without the chain.
 
-**Where the rules have gaps that we know.** All of them are small.
+### Gaps that we know
+
+All of them are small.
 
 - A slightly improved copy can get in before its original, when that one misses two of its first nights or is only just good enough ([attack 12](evidence.md#attacks-that-got-through)).
 - A crowd of files, or a file that chooses its nights, can bring in a step that is real but smaller than 2% ([luck](evidence.md#luck)).
@@ -287,7 +293,8 @@ never a good result, so nobody can hide behind a version that does not exist.
   checking the scores.
 - **What is new about the pay rule?** Files that are locked on the chain, and a newer one that has to be better by a margin, are not our idea. [Subnet 9](https://github.com/macrocosm-os/pretraining/blob/main/docs/validator.md) compared
   language models in this way. In its public code [about 96% of the weight](https://github.com/macrocosm-os/pretraining/blob/main/constants/__init__.py) goes to the file that wins the most comparisons, so whoever is overtaken gets next to
-  nothing. Here a file is paid for its own step only. The file before it keeps its pay until that has faded, the same step is never paid twice, and what nobody has earned is burned.
+  nothing, and the winner is paid on while nothing moves. Here a file is paid for its own step only. The file before it keeps its pay until that has faded, the same step is never paid twice, and what nobody has earned is burned.
+  [Both rules over one year](evidence.md#which-rule-stops-what)
 - **What remains is useful.** The champion is a file of about one megabyte. Anybody can download it and run it on a phone,
   without asking us.
 
@@ -300,7 +307,7 @@ never a good result, so nobody can hide behind a version that does not exist.
 | Payment | `SetWeights`, four times a day |
 | Entry | `BurnedRegister` |
 
-Everything else follows the chain's defaults, except three settings. New miners are protected for 65,535 blocks, about nine days,
+Bittensor puts the votes of all validators together by itself (Yuma consensus). A vote counts by the stake behind it, and a weight that less than half of the stake supports is cut down. Everything else follows the chain's defaults, except three settings. New miners are protected for 65,535 blocks, about nine days,
 because an exam takes eight. The owner's part is burned. And weights are set openly, without commit-reveal.
 
 **Why not hide the weights from copiers?** Commit-reveal hides them for about an hour, and that helps where the right answer changes from hour to hour.
@@ -308,7 +315,7 @@ Ours changes a little once a day. In the [rehearsal](evidence.md#the-rehearsal) 
 is nearly as good as one of today, and hiding it for an hour would only make checking harder. Copying also saves next to nothing here: the honest work of a night is half a minute of computing on a server for about a dollar a month.
 
 What remains is a danger. If everybody copies one validator, nobody checks it. So a validator can prove that it did the work itself. Before the truth is
-known it writes a fingerprint of the night's questions and answers to the chain, sealed to its own hotkey as a miner seals a file. Somebody else's fingerprint is
+known it writes a fingerprint of the night's questions and answers to the chain, tied to its own hotkey as the lock of a miner is. Somebody else's fingerprint is
 worthless under another key. And whoever waits for a published record, to make a fingerprint out of that, comes later than the record, and both times are public.
 
 ```bash
@@ -340,7 +347,7 @@ In the same pass the job makes `status.svg`, a small picture for the top of a RE
   come after the first truth, so that night does not count. (As long as nobody is paid yet, it can wait for eight days.)
 - **NOAA's list stops for weeks.** Then no night gets finished, and nobody can bring anything new. The last payment goes on as it was, and its days are counted on the meters as soon as the next night is finished.
   So for a gap of thirty days a file gets thirty days of its pay, and not the twenty-two that would be left with fading.
-- **A public source is there, but not complete.** That is worse, because nothing fails. On our first live night, at 06:01 UTC, NOAA's list still ended an hour before midnight, and the job
+- **A public source is there, but not complete.** That is worse, because nothing fails. On our second live night, 24 December, at 06:01 UTC, NOAA's list still ended an hour before midnight, and the job
   took it. We noticed because [a second system ran the same night](evidence.md#a-second-validator-with-its-own-downloads). Now a night waits until the hour after midnight is nearly as full as the hour before.
 - **A public source has a hole that nobody ever fills.** On 15 January 2026 NOAA's list has reports of only 68 and 66 buoys in the last two hours before midnight, and of more than 1,100 in the hours around them.
   A night that waits for the rest would wait for ever. So from 18:00 UTC on it is asked with what is there, if one side of midnight has at least 500 buoys.
@@ -367,6 +374,8 @@ In the same pass the job makes `status.svg`, a small picture for the top of a RE
 We measured a full night with five files, started from an empty folder: three and a half minutes, most of it waiting for 100 MB of downloads,
 25 seconds of one processor core and 360 MB of memory. Each further file adds one to two seconds. There is no graphics card anywhere:
 the files of the rehearsal were trained on four ordinary cores within minutes.
+
+On the main network a validator needs stake as well: the chain ignores one whose stake weighs less than 1,000 (read on 25 December 2026). On the testnet any amount is enough.
 
 The data is free and public: buoys from NOAA OSMC, winds from NOAA GFS, satellite currents from NOAA AOML, ocean currents from HYCOM.
 
@@ -397,5 +406,5 @@ paid for, and the price rises with every new one. If it happens, the files move 
   was as good or better. The exam asks about small buoys, so that is what the files learn. What could help is a [private exam](business.md#monetization) on a customer's own kind of object, with many old tracks: five were too few to learn from.
 - **All validators are ours.** Since 25 December three of them vote on the testnet, each with its own key and its own record. The second and the third began with a copy of the first record. From the night of 25 December on each of
   them downloads everything itself, and on that night all three came to the same answers. That shows that separate machines agree, but not that anybody else does. And the first one decides alone: the chain lends the votes of its root validators to the validator of a subnet's owner, so
-  it holds about 93 of 100 votes. That changes when somebody else validates. The code and the sources are public, and [it can start today](validator.md#run-it-beside-us).
+  it holds about 93 of 100 votes. That changes only when others validate with more stake than that. The code and the sources are public, and [it can start today](validator.md#run-it-beside-us).
 - **Three days.** The map ends after 72 hours. Longer times are the first extension.

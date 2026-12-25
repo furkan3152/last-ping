@@ -1,5 +1,5 @@
 // The miner in a console, for a computer without a screen. The same program as on the page (site/mine.html), only the face is another one.
-//   node mine/cli.mjs [KEY]   with the key of a miner that already exists, or without one for a new miner
+//   node mine/cli.mjs [KEY]   with the key of a miner that already exists, or without one for a new miner. site/mine.sh fetches this program and starts it
 import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { availableParallelism, homedir } from "node:os";
@@ -18,15 +18,15 @@ import { picture } from "./picture.mjs";
 
 const PAGE = "https://lastping.org/mine", RECORD = "https://furkan3152.github.io/last-ping-record/", cores = availableParallelism();
 const { values: o, positionals: [key] } = parseArgs({ allowPositionals: true, options: {
-  threads: { type: "string" }, name: { type: "string" }, lang: { type: "string" }, home: { type: "string", default: join(homedir(), ".last-ping") },
+  threads: { type: "string" }, name: { type: "string" }, home: { type: "string", default: join(homedir(), ".last-ping") },
   record: { type: "string", default: RECORD }, lessons: { type: "string" }, box: { type: "string", default: "box.lastping.org lastping.pages.dev" }, network: { type: "string", default: "test" }, netuid: { type: "string", default: "775" },
   stop: { type: "boolean" }, help: { type: "boolean", short: "h" } } });
 
 if (o.help) {
   console.log(`Last Ping miner. The same as ${PAGE}, for a console.
 
-  node mine/cli.mjs [KEY] [--threads N] [--name NAME] [--home FOLDER]
-  node mine/cli.mjs --stop
+  curl -fsSL ${PAGE}.sh | sh -s -- [KEY] [--threads N] [--name NAME] [--home FOLDER]
+  curl -fsSL ${PAGE}.sh | sh -s -- --stop
 
 Without a key it makes a new miner. The key of this one then stands in FOLDER/key.txt, and FOLDER is ~/.last-ping if you do not choose another.`);
   process.exit();

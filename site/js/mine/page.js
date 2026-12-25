@@ -1,4 +1,5 @@
-// The page of the miner: it shows what miner.js is doing and passes on what the person wants. The words come first, everything heavy later.
+// The page of the miner: it shows what miner.js is doing and passes on what the person wants. What never changes stands in mine.html, and everything heavy is loaded later.
+import { node } from "../dom.js";
 import { DAY } from "./nights.js";
 import { fate, steps } from "./steps.js";
 import { way } from "./way.js";
@@ -6,17 +7,8 @@ import { complaint, less, words as w } from "./words.js";
 
 const $ = id => document.getElementById(id), { lessons, network, netuid, ...data } = document.documentElement.dataset, BOX = data.box.split(" ");       // the first address of the box stands in the locks
 const HOURS = [24, 48, 72], FAUCET = $("faucet").href;
-const node = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
 const MEGABYTES = 60;                                                    // of the first download
 let miner, sea, old = false, alone = true, story = null, drawn = {}, screen, planned = 0, areas = null, answers = null;
-const copies = { "copy-address": w.copy, "copy-link": w.link, "copy-console": w.console };
-
-// --- the words -------------------------------------------------------------------------------------------------------
-
-for (const e of document.querySelectorAll("[data-word]")) e.textContent = w[e.dataset.word];
-$("files-head").replaceChildren(...[w.handed, w.mark, w.state].map(t => node("th", { scope: "col" }, t)));
-$("ask").replaceChildren(...w.ask.map(([q, a, more]) => node("div", {}, node("dt", {}, q), node("dd", {}, a, ...more ? [" ", node("a", { href: "https://github.com/furkan3152/last-ping/blob/main/docs/miner.md" }, more), "."] : []))));
-for (const id in copies) $(id).textContent = copies[id];
 
 // --- the button --------------------------------------------------------------------------------------------------------
 
@@ -37,7 +29,11 @@ async function open() {
   $("go").disabled = false;
   if (miner.wasOn && !story) press(); else miner.tend();
   draw();
-  look(base).catch(e => console.info("the chart", e));
+  look(base).catch(e => {                                                // the chart shows the public record, and the training needs its lessons
+    console.info("the chart", e);
+    $("notice").textContent = w.noRecord;
+    $("notice").hidden = false;
+  });
 }
 
 // The link that was opened carries the key of a miner.
@@ -78,10 +74,11 @@ function put(id, text, e = $(id)) { if (drawn[id] !== text) { drawn[id] = text; 
 function draw() {
   const v = miner?.view;
   put("go", v?.on ? w.pause : v?.nets.length ? w.on : w.go);
+  $("go").classList.toggle("main", !v?.rest);                            // nobody has to press it any more
   put("now", said(v));
   put("trouble", old ? w.trouble.old : story ? String(story.message ?? story) : v?.trouble ? complaint(v.trouble) : "");
   if (!v) return;
-  power(v); way4(v); yours(v); files(v);
+  power(v); way4(v); yours(v); files(v); area(v);
   strip(v);
 }
 
@@ -123,7 +120,11 @@ function way4(v) {
   put("address", v.coldkey ?? "");
   $("copy-address").classList.toggle("main", ask);
   if (v.chain) put("coins-now", `${w.coinsNow} ${w.coinsWait(v.chain.at, v.coins > 0)}`);
-  $("backup-now").hidden = !(v.locks.length || v.last) || localStorage.getItem("last-ping-key-kept") === v.hotkey;
+  const named = v.locks.length || v.last;                                // a file that has been handed in keeps its name
+  $("called").hidden = named || !v.coldkey;
+  put("called-name", w.called(v.name));
+  $("tell").hidden = !v.locks.some(l => l.sent);
+  $("backup-now").hidden = !named || localStorage.getItem("last-ping-key-kept") === v.hotkey;
 }
 
 function yours(v) {
@@ -138,8 +139,9 @@ $("naming").onsubmit = async e => {
   e.preventDefault();
   const kept = await miner.rename($("name").value);
   if (kept) $("name").value = miner.view.name;
-  $("name-note").textContent = kept ? w.nameKept : w.nameBad;
+  $("name-note").textContent = kept ? w.nameKept(!miner.view.locks.length && !miner.view.last) : w.nameBad;
 };
+$("rename").onclick = () => { $("name").focus(); $("name").select(); };
 
 // --- the files, as the public record sees them ----------------------------------------------------------------------------
 
@@ -158,7 +160,7 @@ function files(v) {
 
 async function look(base) {
   const { openSea } = await import("./sea.js");
-  sea = await openSea($("chart"), base, a => { areas = a; area(); });
+  sea = await openSea($("chart"), base, a => { areas = a; soon(); });
   $("hours").replaceChildren(...HOURS.map((h, i) => node("button", { type: "button", onclick: () => { choose($("hours"), i); sea.hour(i); } }, w.hours(h))));
   choose($("hours"), 1);
   $("another").onclick = () => sea.another();
@@ -166,11 +168,11 @@ async function look(base) {
   draw();
 }
 
-function area() {
-  [...$("hours").children].forEach((b, i) => { b.textContent = w.hours(HOURS[i]); });
+function area(v) {
   if (!areas) return;
-  $("chart-area").textContent = areas.yours ? w.chartYou(areas.yours, areas.free) : w.chartNone(areas.free);
-  $("chart-text").textContent = w.chart(areas.code, areas.heard, areas.hours);
+  const { yours, free, code, heard, hours } = areas;
+  put("chart-area", yours ? w.chartYou(yours, free) : [w.chartNone(free), ...v.rest ? [] : [w.chartSoon]].join(" "));         // a computer that rests draws nothing
+  put("chart-text", [w.chart(code, heard, hours), ...yours ? [w.chartNew] : []].join(" "));
 }
 
 async function strip(v) {
@@ -188,10 +190,11 @@ addEventListener("resize", soon);
 
 const here = () => new URL(location.pathname, location.href).href;
 function copyButton(id, what) {
-  $(id).onclick = async () => {
+  const button = $(id), name = button.textContent;
+  button.onclick = async () => {
     await navigator.clipboard.writeText(what()).catch(() => prompt("", what()));
-    $(id).textContent = w.copied;
-    setTimeout(() => { $(id).textContent = copies[id]; }, 2500);
+    button.textContent = w.copied;
+    setTimeout(() => { button.textContent = name; }, 2500);
   };
 }
 copyButton("copy-address", () => miner.view.coldkey);
@@ -213,4 +216,4 @@ const [key, called] = ["key", "name"].map(k => new URLSearchParams(location.hash
 if (location.hash) history.replaceState(null, "", location.pathname + location.search);          // the key does not stay in the address
 
 old = !(navigator.locks && [].with && globalThis.indexedDB && globalThis.DecompressionStream && globalThis.WebAssembly?.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])));
-if (old) draw(); else await open().catch(e => { story = e; draw(); });
+if (old) draw(); else await open().catch(e => { story = /module/i.test(e.message) ? w.broken : e; draw(); });

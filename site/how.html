@@ -39,10 +39,10 @@
       <figure>
         <div class="chart small" id="case-chart"></div>
         <ul class="depths">
-          <li><i class="s0"></i>search here first, 1 in 4 chance</li>
-          <li><i class="s1"></i>1 in 2 up to here</li>
-          <li><i class="s2"></i>3 in 4</li>
-          <li><i class="s3"></i>9 in 10</li>
+          <li><i class="s0"></i>search here first, 25% chance</li>
+          <li><i class="s1"></i>50% up to here</li>
+          <li><i class="s2"></i>75%</li>
+          <li><i class="s3"></i>90%</li>
         </ul>
       </figure>
       <div class="told">
@@ -60,7 +60,7 @@
       <div><dt>Buoys</dt><dd>More than a thousand measuring buoys drift freely on the oceans and report where they are, most of them every hour. NOAA, the ocean and weather agency of the United States, publishes the list. We only pretend that they go silent, so a day later everybody can see where they went.</dd></div>
       <div><dt>Miners</dt><dd>The people who compete. A miner builds a prediction program, called a model file, of three megabytes at most. It is told where a buoy was in the last five days and which winds and currents are measured and forecast. It answers with a map. No server is needed: the file lies at a public address, and the computer can be switched off.</dd></div>
       <div><dt>Validators</dt><dd>The referees. They ask the questions, run every file on the same buoys, publish all maps and score them when the truth is in. They have no opinion about a buoy: the sea decides. The first three validators are ours, and others can join them.</dd></div>
-      <div><dt>The chain</dt><dd>The public Bittensor chain keeps what nobody may change later: when a file was locked, that the answers were there in time, and who is paid. Bittensor has more than a hundred parts of this kind, called subnets, each with its own task and its own rules for who is paid.</dd></div>
+      <div><dt>The chain</dt><dd>The public Bittensor chain keeps what nobody may change later: when a file was locked, that the answers were there in time, and who is paid.</dd></div>
     </dl>
   </section>
 
@@ -68,7 +68,7 @@
     <div><h2 id="day-title">One night by the clock</h2><p class="note">All times are world time (UTC).</p></div>
     <ol class="day">
       <li><div><time>00:00</time></div><p><b>The last pings.</b> The last position of every drifting buoy counts as its last ping. The files that miners have locked before this moment take part.</p></li>
-      <li><div>from <time>06:50</time></div><p><b>The question and the answers.</b> As soon as NOAA's list covers the whole night, the question is frozen, and every file draws its maps for 24, 48 and 72 hours after midnight. All of them are published at once, and a fingerprint of them goes to the chain. Now nobody can change an answer any more. When the list is late, this happens later in the day.</p></li>
+      <li><div>from <time>06:00</time></div><p><b>The question and the answers.</b> As soon as NOAA's list covers the whole night, the question is frozen, and every file draws its maps for 24, 48 and 72 hours after midnight. All of them are published at once, and a fingerprint of them goes to the chain. Now nobody can change an answer any more. When the list is late, this happens later in the day.</p></li>
       <li><div><b>Next day</b></div><p><b>The first marks.</b> The list shows where each buoy was 24 hours after midnight. The maps for 48 and 72 hours are marked one and two days later. Then the night is finished.</p></li>
       <li><div><b>Every six hours</b></div><p><b>The pay.</b> Each validator adds up all finished nights and votes on the chain for who is paid. A new file needs five nights, so a miner knows after eight days at the earliest whether it got in.</p></li>
     </ol>
@@ -82,7 +82,7 @@
       <thead><tr><th scope="col">Less sea than the best file before</th><th scope="col">2%</th><th scope="col">5%</th><th scope="col">10%</th><th scope="col">15%</th><th scope="col">20%</th><th scope="col">25%</th></tr></thead>
       <tbody><tr><th scope="row">Part of the miners' pay on the first day</th><td class="n" data-name="2% less sea">7%</td><td class="n" data-name="5% less sea">18%</td><td class="n" data-name="10% less sea">37%</td><td class="n" data-name="15% less sea">56%</td><td class="n" data-name="20% less sea">78%</td><td class="n" data-name="25% less sea">100%</td></tr></tbody>
     </table></div>
-    <p class="wide">The pay for a step falls by half after every 30 paid days, so nobody lives on old work. What nobody has earned is burned, which means destroyed: nobody gets it. On the test network the coins are worth no money.</p>
+    <p class="wide">The pay for a step falls by half after every 30 paid days, so nobody lives on old work. What nobody has earned is burned, which means destroyed: nobody gets it. On the testnet, the network for tests, the coins are worth no money.</p>
     <p class="wide">That a new file has to be better by a margin is not our idea, other subnets ask for that too. What is new: a miner who is overtaken keeps the pay for their own step until it has faded, and no step is ever paid twice. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/design.md#why-a-subnet">How this differs from another subnet</a></p>
     <p class="controls"><a class="button" href="champions">Who is in, and what they earn</a><a class="button" href="champions#cheat">Try to cheat</a></p>
     </div>
@@ -107,7 +107,7 @@
       <div><dt>Can it find a person?</dt><dd>It has not been tested on persons or boats, only on drifting buoys and one glider. If someone is missing at sea, call the coast guard first. In most of Europe dial 112.</dd></div>
       <div><dt>Is my track stored somewhere?</dt><dd>No. The model file runs in your own browser, and your track never leaves the page.</dd></div>
       <div><dt>What does it cost?</dt><dd>The maps, the model files and these pages are free, and stay free. Later we want to sell a service that watches a customer's trackers day and night, and a private contest for the customer's own kind of object. Nobody has bought one yet.</dd></div>
-      <div id="bittensor"><dt>What is Bittensor?</dt><dd>A public network that pays for useful computer work. It consists of separate parts, called subnets, each with its own task and its own pay rule. Last Ping is number 775 on its test network.</dd></div>
+      <div id="bittensor"><dt>What is Bittensor?</dt><dd>A public network that pays for useful computer work. It consists of more than a hundred separate parts, called subnets, each with its own task and its own pay rule. Last Ping is number 775 on its testnet.</dd></div>
       <div><dt>Do I need a graphics card to take part?</dt><dd>No. A laptop is enough, and the <a href="mine">one-button miner</a> runs in a browser tab.</dd></div>
       <div><dt>What if nobody gets better any more?</dt><dd>Then the pay for the old steps fades, and nearly all of the miners' pay is burned. The nights go on, because they cost about a dollar a month, and the map stays as good as it was. If no new file gets in for 60 nights, we plan to ask a harder question, such as longer maps. That is not built yet.</dd></div>
       <div><dt>What is still missing?</dt><dd>People from outside. When the subnet opened on 24&nbsp;December 2026, every validator and every file in the race was ours, nobody had been paid, and there was no customer. <a href="nights#log-title">The log</a> says how many files of others are in the race now. By our own sum the first customers could not carry the price of the token. The exam itself runs every night, and everybody can <a href="check">check it</a>.</dd></div>
@@ -147,7 +147,7 @@
   <div class="fine">
     <p><b>If someone is missing at sea, call the coast guard first.</b> In most of Europe dial 112. Last Ping is a research tool and knows objects, not people. It has been tested on drifting buoys and one glider, not on boats, rafts or persons. Not to be used for navigation.</p>
     <p>Buoys: NOAA OSMC. Winds: NOAA GFS. Currents: HYCOM ESPC-D-V02 and NOAA AOML. Coastlines: Natural Earth, simplified. The coast above is the south shore of the Black Sea.</p>
-    <p>Built by Furkan Akdoğan for the 2026 Bittensor Global Hackathon. <span id="updated"></span></p>
+    <p>Built by Furkan Akdoğan for the 2026 Bittensor Global Hackathon. Subnet 775 on the Bittensor testnet. <span id="updated"></span></p>
   </div>
 </footer>
 <script src="vendor/internmap.min.js"></script><script src="vendor/d3-array.min.js"></script><script src="vendor/d3-contour.min.js"></script><script src="vendor/topojson-client.min.js"></script>

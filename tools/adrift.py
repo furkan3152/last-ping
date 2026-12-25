@@ -28,7 +28,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
-from lastping import watch
+from lastping import tables, watch
 from lastping.config import HORIZONS, MAX_KM_PER_DAY
 from lastping.geo import offset_km
 from lastping.sources import HYCOM_PAST, Grid, Reports, Sources, SourceNotReady, _dods, _get, midnight
@@ -137,7 +137,7 @@ def drifts(only, cache):
 
 def yours(table, cache):
     """The same for a table of somebody else, with everything that is in it."""
-    every = watch.read_trackers(table)
+    every, _ = tables.read(table)
     source = around(every, cache / hashlib.sha256(table.read_bytes()).hexdigest()[:16])
     for code in np.unique(every.code):
         r = Reports(*(v[every.code == code] for v in (every.code, every.time, every.lat, every.lon)))

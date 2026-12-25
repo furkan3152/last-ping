@@ -48,7 +48,7 @@ export function picture(out, { key, page }) {
       put("");
     }
     if (v.trouble) put(...wrap(complaint(v.trouble), wide).map(l => `  ${red(l)}`), "");
-    [[v.rest ? w.rest : w.closeConsole, 1], [w.keyConsole(key, page), 2], ...handed(v) ? [[w.leaveConsole, 1]] : []].forEach(([text, easily]) => { spare = easily; put(...wrap(text, wide).map(l => `  ${soft(l)}`)); });
+    [[v.rest ? w.rest : w.closeConsole, 1], [w.keyConsole(key, page), 2], ...handed(v) ? [[w.leaveConsole, 1], [w.tellConsole, 3]] : []].forEach(([text, easily]) => { spare = easily; put(...wrap(text, wide).map(l => `  ${soft(l)}`)); });
     put("");
     for (let k = 5; k && rows.length >= (out.rows || Infinity); k--) rows = rows.filter(r => r.spare !== k);
     out.write(`${lines ? `\x1b[${lines}A` : ""}\x1b[?25l\x1b[?7l${rows.map(r => `\r${r.text}\x1b[K`).join("\n")}\x1b[J\n\x1b[?7h`);        // in a narrow window a line is cut and never becomes two
@@ -67,7 +67,7 @@ export function picture(out, { key, page }) {
     if (v.coldkey) tell("key", w.keyConsole(key, page));
     for (const s of way(v)) if (s.state) tell(s.name, [`${s.name}: ${s.text}`, ...s.more || []].join(" "));
     tell("trouble", v.trouble ? complaint(v.trouble) : "");
-    if (handed(v)) tell("leave", w.leaveConsole);
+    if (handed(v)) { tell("leave", w.leaveConsole); tell("form", w.tellConsole); }
   }
 
   return { show: v => { if (!gone) (live ? draw : log)(v); }, away: () => { gone = true; }, end: () => { if (live && !gone) out.write("\x1b[?25h"); } };

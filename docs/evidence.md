@@ -1,6 +1,6 @@
 # Evidence
 
-Every number here comes from public data, and nearly every one from a script in this repository. Six small tests were done once by hand and have no script. They are marked. The last section says what we could not show.
+Every number here comes from public data, and most of them from a script in this repository. Smaller tests that we did only once, without a script, are marked “by hand”. The last section says what we could not show.
 
 | | |
 |---|---|
@@ -145,13 +145,25 @@ The same nights and the same scores, paid under other rules.
 | Our rules, and 60 more accounts lock the best file again | 50.5% | 0.0% | 49.5% |
 | Everybody is paid for how good the file is | 71.2% | 28.8% | 0.0% |
 | The same, and 60 more accounts | 2.7% | 97.3% | 0.0% |
+| The best file gets everything | 100.0% | 0.0% | 0.0% |
+| The same, and 60 more accounts lock it again | 100.0% | 0.0% | 0.0% |
 | Any step counts, not only 2% and more | 47.7% | 2.6% | 49.6% |
 | What nobody has earned is handed out as well | 100.0% | 0.0% | 0.0% |
 
-Read it like this. **Paying the step and not the quality** is what stops copies and crowds: it is the one rule without which everything
+Read it like this. **Paying the step and not the quality** is what stops copies and crowds: when every good file is paid, everything
 falls. **The 2%** stops the file that joins three published ones, a trick of one minute that really makes maps 0.9% better than the best of them. (On top of a weaker file joining can be a real step: "Past winds" and our formula together need 2.6% less sea than "Past winds" alone, by hand.) **All nights since the lock, five at least**,
 change nothing in this table, because these five cheats fail for other reasons. What that is good for show the attacks 9 and 10 below and [the test of luck](#luck). And
 **burning** is not a protection, it is honesty about how much was achieved.
+
+**Why does the best file not simply get everything?** That stops copies and crowds as well, as long as a newcomer has to bring 2% more. But it pays for standing still, and it takes everything from whoever is overtaken. The same tool plays a
+year in which one file brings 9% and 60 days later another one 2.5% more. After that nobody finds anything:
+
+| In days of the pool | the first file | the second one | burned |
+|---|--:|--:|--:|
+| The best file gets everything | 60.0 | 301.0 | 4.0 |
+| **Every file is paid for its own step, our rule** | 13.7 | 3.8 | 347.5 |
+
+The small step gets five times as much as the large one, only because it came last, and most of it for days on which nobody brought anything. Under our rule the larger step gets more, and it stays with its maker when somebody goes further.
 
 ### Attacks that got through
 
@@ -276,7 +288,7 @@ one, and worked out all questions, answers, truths and scores alone. Then `lastp
 | Largest difference in a payment | 0.03% of the pool |
 
 So two honest validators need the same rules and the same locks, and nothing else from each other. The newest nights, which were not finished yet, had small differences too: other satellite maps
-on two of them, and on the last one another last report of one buoy among 1,176. Both were ours, on one computer. A second validator that belongs to somebody else is still missing.
+on two of them, and on the last one another last report of one buoy among 1,176. Both were ours, on one computer. A validator that belongs to somebody else is still missing.
 
 **The same on a live night, on two systems.** On 24 December the nightly job ran in its server image (Debian) and on our own computer (Ubuntu), each with its own downloads. The first try went wrong. At 06:01 UTC
 NOAA's list still ended an hour before midnight, and at 06:42 it was complete. Nothing failed, but in the early run 496 of 1,131 places were an hour old and wrong by more than a kilometre, and the lead of one
@@ -342,7 +354,7 @@ On the live page the list of silent buoys renews itself every night. `tools/sile
 A weather buoy hangs on an anchor and weighs up to several tonnes. Now and then one tears itself loose and drifts away while its transmitter
 goes on. The US keeps a [public list](https://www.ndbc.noaa.gov/data/stations/station_table.txt) of its own that are adrift right now. Every
 night the service draws a map for each of them and compares it with the place of the buoy when the next days are known. They stand on the
-[page](https://lastping.org/find), good or bad. The first comparison came on 24 December, for a buoy off Japan that has been adrift since 6 September: it was inside the 90% area, 13 km from the middle
+[page](https://lastping.org/find#loose), good or bad. The first comparison came on 24 December, for a buoy off Japan that has been adrift since 6 September: it was inside the 90% area, 13 km from the middle
 of our map. Its last place would have been a better guess, 11 km. One case proves nothing.
 
 Older cases show what to expect. We went through NOAA's archive from August 2024 on, looked at every anchored buoy in it once a week, and found five that moved on for longer than a
@@ -433,7 +445,7 @@ lastping exam my.onnx                                                   # "5 wer
 numbers will not be exactly these.)
 
 - **Why did we not put this file on the line ourselves?** We found it on 24 December, when the live exam had already begun. We leave the step open: whoever comes first gets it. On the testnet that
-  costs nobody anything, and whoever takes it [takes it along to the main network](miner.md#why-join).
+  costs nobody anything.
 - We had the good idea ourselves and tried it on these very nights. A stranger has to find an idea of their own, or start from ours: it is the one in our file "Currents around" from the rehearsal.
   We have entered only its smallest form, one small network, under our own label. How it is made is public since that day: [examples/around.py](../examples/around.py). As soon as it is on the line it is
   part of the bar, and the command above no longer gets past it. This one does. With the same nights to learn from for both it needed 9.1% less sea than our entry, in ten exams of ten: `lastping train my.onnx --kind wind --size 384 --autumn --idea around.py --until exam`
@@ -458,7 +470,7 @@ only 1.2% further. So we tried what costs nothing: more nights to learn from, an
 The small networks had nothing left to learn from another autumn, and the large one learns a few nights by heart. Together they are the next step. Three of them are 2.1% better than one, which would have been the step
 after that in eight exams of ten. All of this is a few minutes of training on four cores. And it was one autumn: the public sources [go back to 14 August 2024](miner.md#2-make-it-better).
 
-**We leave these steps to others too.** Behind our own entry, one small network, there is even more room: with the same idea, `--size 384` and `--autumn` a file needs 9.1% less sea than our entry, in ten exams of ten.
+**We leave these steps to others too.** Behind our own entry, one small network, there is even more room: with the same idea, `--size 384` and `--autumn` a file needs 9.1% less sea than our entry, in ten exams of ten. What five larger networks bring stands [further down](#the-button).
 
 **What else helps, and what does not.** On 25 December we changed one thing at a time in that command and examined the files at home against the file to beat, as in the first table. Where there are two
 numbers we trained twice, from two random starts. So a difference of less than one point says little:
@@ -481,7 +493,7 @@ numbers we trained twice, from two random starts. So a difference of less than o
 | `--size 512` | -10.7% | |
 | the whole map of the currents as it is | -9.0% | |
 
-The last six did not help us. The strongest hint is the line with half of the nights: it needs 8% more sea. So a whole year of nights may well be the largest step that is left. We have not tried it.
+The last six did not help us. The strongest hint is the line with half of the nights: it needs 8% more sea. So we tried [many more nights](#the-button) on the same day.
 
 One hint of ours turned out to be worth less than we thought. Nobody keeps old forecasts of the currents, so none of our files has learned from them, and a live night has them. We gave one network
 the currents of afterwards instead, a perfect forecast (by hand). It needed 2.1% less sea. A real forecast is worse, so that alone will get nobody in.
@@ -492,12 +504,18 @@ On 25 December we put what had worked into [one button](https://lastping.org/min
 from the 162 nights of the two training sets and of last autumn. Meanwhile it pulls the weights towards zero and leaves out one number in twenty ([the recipe](../site/js/mine/plan.js)). First five networks practise without the nights after 21 November,
 and the exam at home gives them their marks. Then the same five learn once more, from all nights, and go into the file.
 
-| | Training | Search area against the file to beat |
-|---|--:|--:|
-| our first full run | 24 min with two threads | **-17.5%** |
-| the same with about 140 older nights as well, measured but not published | | -19.6% |
+| Five networks | Have learned from | The 14 nights of the exam at home | First look at live nights |
+|---|--:|--:|--:|
+| our first full run, 24 minutes with two threads: the five that practised | 131 nights | **-17.5%** | |
+| the file that came out of it | 162 nights | | **-15.0%** |
+| a second run from other random starts (by hand) | 131 nights | -17.4% | -14.1% |
+| the same with 264 older nights, from October 2024 on and none from April to August (by hand) | 395 nights | -20.5% | -17.9% |
+| the same nights, each network trained three times as long, about five minutes on one core (by hand) | 395 nights | **-21.8%** | **-19.5%** |
 
-These are the marks of the five that practised, the file itself has seen the nights of the exam. That was one run on our computer. What the files are worth the live nights will show.
+All numbers are search area against the file to beat, "Five networks". At home every row was in after five nights in ten exams of ten. The file itself has seen the nights of that exam, so there it has no number.
+
+The last column is a first look, by hand, on 25 December: the 3,505 places that were known by then, one day later for the nights of 23 and 24 December and two days later for the first of them. None of these networks has learned from them. It is less than at home,
+and we expected that, because we had chosen the recipe on the nights of that exam. Two nights prove little. On the same places **our own entry** needed only 1.3% less sea, so it may well not get in. We have not entered any of the files in this table. "Button test" on the live line is another file: ten small networks that we trained for minutes, only to try the way.
 
 ## A tracker that reports rarely
 
@@ -542,7 +560,7 @@ How much worse a drift program does that never looks at the track: [against Open
 ## Same answer on another computer
 
 `lastping verify` runs the published files again on your machine. The [page](https://lastping.org/check) does the same inside
-your browser: one night, over a thousand questions, all files, in about a minute.
+your browser: one night, over a thousand questions, all public files, in about half a minute on a laptop.
 
 The chain part, from opening the subnet to a copy that earns nothing, runs as a test on a private chain:
 [tests/test_chain_local.py](../tests/test_chain_local.py).
@@ -577,7 +595,7 @@ pay of the other files is worked out over a few more nights.
 ## What we could not show
 
 - Nothing about boats, rafts or people, and little about heavy buoys and robots: five buoys, and in two of them a simple guess was as good or better, and one glider.
-- Little about spring and summer. All nights that we used for lessons and exams lie between 1 October and 23 December. The glider drifted from January to May, and one of the weather buoys in July and August.
+- Little about spring and summer. All nights that our published files have learned from, and all nights of the exams, lie between 1 October and 24 December. Only the networks with [395 nights](#the-button) have seen January to March and a September as well. The glider drifted from January to May, and one of the weather buoys in July and August.
 - Little about closed seas. In the Mediterranean there are only about twenty buoys.
 - We chose our ideas while looking at some of the same nights. The real proof is the live exam, where files are locked before the
   night exists.

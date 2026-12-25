@@ -1,12 +1,12 @@
 // The four steps on the way of a miner, and the sentence that stands under each of them. The page and the console show the same ones.
-import { deadline, decided, firstNight } from "./nights.js";
+import { NIGHTS, deadline, decided, firstNight } from "./nights.js";
 import { words as w } from "./words.js";
 
 const DEAR = 0.1;                                                        // entering takes 0.016 test coins. This much only when many come in at the same time
 
 // `v` is the view of miner.js and in `v.way` what way.js says. The state of a step is 0 before it, 1 while it lasts and 2 afterwards.
 export function steps(v, now = Date.now()) {
-  const good = !!v.file && !v.next?.weak, there = v.uid !== null, enough = v.need && v.coins >= v.need, dear = v.coins > 0 && v.need > DEAR && !enough;
+  const good = !!v.file && !v.next?.weak, there = v.uid !== null && v.step !== "coins", enough = v.need && v.coins >= v.need, dear = v.coins > 0 && v.need > DEAR && !enough;          // with a place but without coins for the lock it is not there yet
   const last = v.last ?? v.locks.findLast(l => l.block) ?? null, handed = !!last?.sent && !last.void, wait = v.next?.do === "wait" && v.next.until;
   const entry = handed && v.listed.find(e => e.block === last.block);
   return {
@@ -23,8 +23,14 @@ export function steps(v, now = Date.now()) {
       text: v.busy === "lock" ? w.enterLock : v.busy === "box" ? w.enterBox : handed ? `${w.enterDone(last.at, last.ahead)}${wait ? ` ${w.enterWait(wait)}` : ""}` : last?.void ? w.enterAgain
         : last ? w.enterFollow(deadline(last.at)) : wait ? w.enterSoon(wait) : w.enter0,
     },
-    sea: { state: handed ? 1 : 0, text: !handed ? w.sea0 : quiet(entry) ? w.seaWait(firstNight(last.at), decided(last.at), now >= firstNight(last.at)) : fate(entry, last.at) },
+    sea: { state: handed ? 1 : 0, text: !handed ? w.sea0 : quiet(entry) ? w.seaWait(firstNight(last.at), decided(last.at), now >= firstNight(last.at)) : `${fate(entry, last.at)}${more(entry, last.at, now)}` },
   };
+}
+
+// While a file waits, the person wants to know until when, and after the five nights what a no means.
+function more({ status, days: { length: nights }, ratio, asks = 0.02 }, at, now) {
+  if (status !== "waiting") return "";
+  return nights < NIGHTS ? now < decided(at) ? ` ${w.seaDay(decided(at))}` : "" : ratio > 1 - asks ? ` ${w.seaNot}` : "";
 }
 
 // What the public record says about a file. Before its first night has been counted there is nothing to say.

@@ -4,7 +4,7 @@ import { SeaChart, loadLand } from "../seachart.js";
 import { km2, middle } from "../area.js";
 import { km } from "../geo.js";
 import { node } from "../dom.js";
-import { date, dist } from "../words.js";
+import { date, dist, tie } from "../words.js";
 import { $, bestFile, clearest, finished, number, openRecord } from "../page.js";
 
 const { live, sources } = await openRecord();
@@ -20,7 +20,7 @@ async function marked(night, row) {
   const { i, track, map, reach } = await clearest(night), truth = night.truthAt(i, 0);
   new SeaChart($("case-chart"), { land: await loadLand("data/land-50m.json") }).show({ lat: night.lat[i], lon: night.lon[i], time: night.start[i], track, map, truth, reach,
     label: `The map of buoy ${night.code[i]} after 24 hours, and where it really was` });
-  $("case-text").textContent = `This is a real answer${night.source.index.replay ? " from our rehearsal on past nights" : ""}: buoy ${night.code[i]}, ${HOURS[0]} hours after its last ping of ${date(row.night)}. It was ${dist(km(middle(map), truth))} km from the middle of the map, and searching the darkest blue first it was found after ${km2(night.swept[0][i])} km².`;
+  $("case-text").textContent = tie(`This is a real answer${night.source.index.replay ? " from our rehearsal on past nights" : ""}: buoy ${night.code[i]}, ${HOURS[0]} hours after its last ping of ${date(row.night)}. It was ${dist(km(middle(map), truth))} km from the middle of the map, and searching the darkest blue first it was found after ${km2(night.swept[0][i])} km².`);
 }
 
 // Ninety buoys once, more than a thousand every night.

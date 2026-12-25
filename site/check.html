@@ -32,11 +32,11 @@
     <h1 id="title">Do not take our word for it</h1>
     <p class="big">Everything is published: every question, every answer, where the buoys really were, and every payment. So you can work it out again yourself.</p>
     <dl class="ask">
-      <div><dt>Recompute a night</dt><dd>Your own device asks the published files all questions of one night again, scores the answers, applies the pay rule and compares everything with the record. On a laptop this takes about half a minute, on a phone up to four, and it loads about 10&nbsp;MB.</dd><dd class="note" id="check-which" hidden>No live night is finished yet, so this is the last night of our rehearsal on past nights. It ran without a chain.</dd><dd class="controls press"><button type="button" id="check-run" class="main" hidden>Recompute a night here</button></dd></div>
+      <div><dt>Recompute a night</dt><dd>Your own device asks the published files all questions of one night again, scores the answers, applies the pay rule and compares everything with the record. With ten files this takes about half a minute on a laptop and up to four minutes on a phone, and it loads about 10&nbsp;MB. Every further file adds to that, up to 3&nbsp;MB each.</dd><dd class="note" id="check-which" hidden>No live night is finished yet, so this is the last night of our rehearsal on past nights. It ran without a chain.</dd><dd class="controls press"><button type="button" id="check-run" class="main" hidden>Recompute a night here</button></dd></div>
       <div><dt>Ask the chain</dt><dd>Your device asks a public computer of the Bittensor network what our validator wrote there, and compares it with the record: the newest payment and the newest fingerprint of a night.</dd><dd class="controls press"><button type="button" id="chain-run" hidden>Ask the chain</button></dd></div>
     </dl>
-    <div id="check-out"></div>
     <div id="chain-out"></div>
+    <div id="check-out"></div>
   </section>
 
   <section aria-labelledby="own-title">
@@ -52,7 +52,7 @@ lastping verify <span id="check-night">2026-12-23</span></code></pre>
   <section aria-labelledby="open-title">
     <h2 id="open-title">What we attacked ourselves</h2>
     <dl class="ask">
-      <div><dt>The pay rule</dt><dd>Twelve attacks of our own got through on 24&nbsp;December, before anybody was paid. Against eleven of them we changed the rules. Two small holes are still open: a slightly improved copy can sometimes get in before its original, and a file that is a little too weak can get in by luck. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md#attacks-that-got-through">All twelve</a></dd></div>
+      <div><dt>The pay rule</dt><dd>Twelve attacks of our own got through on 24&nbsp;December, before anybody was paid. Against eleven of them we changed the rules. Two small holes are still open: a slightly improved copy can sometimes get in before its original, and a file that is a little too weak can get in by luck. With 1.4% less sea instead of 2% it did so in 4 tries of 40. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md#attacks-that-got-through">All twelve</a></dd></div>
       <div><dt>A validator that lies</dt><dd>A validator could publish false results. We tried all 66 ways to do that which we could think of on our own checking program. It catches 58 of them. The other eight nobody can prove afterwards, and we name them. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md#a-validator-that-lies">The lies</a></dd></div>
     </dl>
     <p class="wide">Found a hole that is not on these lists? <a href="https://github.com/furkan3152/last-ping/issues">Please tell us</a>. It is the most useful thing you can do for us.</p>
@@ -89,7 +89,7 @@ lastping verify <span id="check-night">2026-12-23</span></code></pre>
   <div class="fine">
     <p><b>If someone is missing at sea, call the coast guard first.</b> In most of Europe dial 112. Last Ping is a research tool and knows objects, not people. It has been tested on drifting buoys and one glider, not on boats, rafts or persons. Not to be used for navigation.</p>
     <p>Buoys: NOAA OSMC. Winds: NOAA GFS. Currents: HYCOM ESPC-D-V02 and NOAA AOML. Coastlines: Natural Earth, simplified. The coast above is the south shore of the Black Sea.</p>
-    <p>Built by Furkan Akdoğan for the 2026 Bittensor Global Hackathon. <span id="updated"></span></p>
+    <p>Built by Furkan Akdoğan for the 2026 Bittensor Global Hackathon. Subnet 775 on the Bittensor testnet. <span id="updated"></span></p>
   </div>
 </footer>
 <script type="module" src="js/pages/check.js"></script>

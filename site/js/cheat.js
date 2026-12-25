@@ -3,7 +3,7 @@
 import { node } from "./dom.js";
 import { decide } from "./line.js";
 import { FULL_PAY, PAY_DAYS, shares } from "./pay.js";
-import { date } from "./words.js";
+import { date, tie } from "./words.js";
 
 const CHEATS = ["exact-copy", "nearly-a-copy", "same-recipe", "average", "bluff"];                       // files of the rehearsal, as in tools/cheats.py
 const REAL = { change: ["nearly-a-copy"], join: ["average"], smaller: ["bluff"], all: CHEATS };           // these tricks were really played, so they have scores of their own
@@ -85,7 +85,7 @@ export function cheat(section, link, source) {
     $("cheat-less").hidden = !better;
     $("less-label").textContent = $("less").ariaValueText = `${$("less").value}% less sea than the best file`;
     $("cheat-answer").textContent = answer(trick, less, r, name);
-    $("cheat-notes").replaceChildren(...notes(trick, r, best.key, name).map(text => node("p", {}, text)));
+    $("cheat-notes").replaceChildren(...notes(trick, r, best.key, name).map(text => node("p", {}, tie(text))));
     [r.ours, r.other].forEach((pay, i) => bars[i](pay));
   };
   $("cheat-all").textContent = percent(play(x, "all").other.you);

@@ -1,6 +1,5 @@
 // The home exam: how much sea a team of networks needs, on nights that none of them has seen, against the file to beat.
 // The same numbers as in src/lastping/score.py and src/lastping/validator.py. A team is an average: every member draws its own ellipse.
-import { OUT } from "./lessons.js";
 
 const SPREAD = 0.01, UNIT = 10, ONE_QUESTION = 3, REACH = [24, 48, 72].map(h => 260 / 24 * (h + 3));
 const FLOOR = REACH.map(r => SPREAD / (Math.PI * r * r)), limit = x => Math.max(-4, Math.min(4, x));

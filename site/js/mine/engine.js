@@ -1,7 +1,7 @@
 // The foreman, in a thread of its own so that the page stays smooth. It has the lessons, hands them out to the learners, keeps every
 // finished network, picks the best team of five and says when there is a better file. What to train next stands in plan.js.
 import { BATCH, OUT, PARCEL, again, open } from "./lessons.js";
-import { ahead, choose, densities, marks } from "./team.js";
+import { ahead, choose, densities } from "./team.js";
 import { RECIPE, TEAM, next } from "./plan.js";
 import { inside, spawn } from "./thread.js";
 import { write } from "./file.js";

@@ -77,6 +77,7 @@ async function drifting(page, lat, lon, north, east) {
   const lines = Array.from({ length: 61 }, (_, k) => `${new Date(end - (60 - k) * 36e5).toISOString()},${(lat - (60 - k) * north).toFixed(4)},${(lon - (60 - k) * east).toFixed(4)}`);
   return { name: "track.csv", mimeType: "text/csv", buffer: Buffer.from(["time,lat,lon", ...lines].join("\n")) };
 }
+const told = async (page, where = "#tool-text") => (await page.textContent(where)).replaceAll("\u00a0", " ");           // a number and its unit stay on one line
 const answered = page => page.waitForFunction(() => document.querySelector("#tool-text.bad") || / on your device/.test(document.querySelector("#tool-text").textContent), null, { timeout: 60000 });
 
 for (const phone of [false, true]) {
@@ -87,20 +88,23 @@ for (const phone of [false, true]) {
     await page.waitForSelector("#hero-chart .ring");
     await page.locator("#hero-chart").scrollIntoViewIfNeeded();           // with a record from another address a note stands on top and pushes the chart down
     const box = await page.locator("#hero-chart").boundingBox();
-    const [x, y] = [box.x + box.width * 0.6, box.y + Math.min(box.height * 0.45, 500)];
+    const [x, y] = [box.x + box.width * 0.6, box.y + Math.min(box.height * 0.45, 500)], place = () => page.evaluate(() => Math.round(document.querySelector("#hero-chart").getBoundingClientRect().top + scrollY)), before = await place();
     await (phone ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
     await page.waitForSelector("#hero-chart .found");
-    assert.match(await page.textContent("#hero-text"), /You were [\d.]+\skm off\..*found it after [\d,]+\skm²\. The model was 90% sure that it was inside the outer ring, and (it was|this time it was not)\./);
-    if (phone) assert.ok(await page.evaluate(() => { const { top, bottom } = document.querySelector("#hero-text").getBoundingClientRect(); return top >= 0 && bottom <= innerHeight; }), "the answer in words is in view");
+    assert.equal(await place(), before, "the chart stays where it is when the answer comes");
+    assert.equal(await page.locator("#hero-text").isVisible(), phone, "beside the chart the answer takes the place of the question");
+    assert.match(await page.textContent("#hero-answer"), /You were [\d.]+\skm off\..*found it after [\d,]+\skm²\. The model was 90% sure that it was inside the outer ring, and (it was|this time it was not)\./);
+    if (phone) await page.waitForFunction(() => document.querySelector("#hero-answer").getBoundingClientRect().top >= 0 && document.querySelector("#hero-next").getBoundingClientRect().bottom <= innerHeight, null, { timeout: 3000 });           // the answer in words and the way to the next buoy come into view
     assert.equal(await page.locator("#hero-chart .tint").count(), 4);
     await page.locator("#hero-next").click();
     await page.waitForSelector("#hero-chart .ring");
     assert.equal(await page.locator("#hero-chart .found").count(), 0);
+    assert.deepEqual([await page.textContent("#hero-answer"), await page.locator("#hero-text").isVisible()], ["", true]);
     await page.locator("#hero-hours button").nth(2).click();
     assert.match(await page.textContent("#hero-text"), /72 hours later/);
     await page.locator("#hero-show").focus();                                 // the two buttons take turns, and the keyboard goes from one to the other
     await page.keyboard.press("Enter");
-    assert.match(await page.textContent("#hero-text"), /^The model's best single guess/);
+    assert.match(await page.textContent("#hero-answer"), /^The model's best single guess/);
     assert.equal(await page.evaluate(() => document.activeElement.id), "hero-next");
     await page.keyboard.press("Enter");
     await page.waitForFunction(() => document.activeElement.id === "hero-show");
@@ -131,7 +135,7 @@ for (const phone of [false, true]) {
     const { page, problems, close } = await open("find", phone);
     await page.locator("#example").click();
     await page.waitForFunction(() => document.querySelector("#tool-text.bad") || / on your device/.test(document.querySelector("#tool-text").textContent), null, { timeout: 60000 });
-    assert.match(await page.textContent("#tool-text"), /answered in \d+ ms on your device/);
+    assert.match(await told(page), /answered in \d+ ms on your device/);
     const area = async h => {
       await page.locator("#elapsed").fill(String(h));
       return Number((await page.locator("#facts dd").nth(3).textContent()).replace(/[^\d]/g, ""));
@@ -219,7 +223,7 @@ test("a track that is given while the page is still loading is read as soon as i
 
 test("on a slow connection the buoy that was pressed last is shown", async () => {
   const { page, problems, close } = await open("find", false);
-  const other = page.locator("#loose-list button, #gone-list button").last(), text = () => page.textContent("#tool-text");
+  const other = page.locator("#loose-list button, #gone-list button").last(), text = () => told(page);
   if (await other.count()) {
     const free = await hold(page, "**/world.bin");
     await page.locator("#example").click();
@@ -245,7 +249,7 @@ test("an hour that is pressed before the first track has arrived counts, and the
   await page.waitForSelector("#hero-chart .ring");
   assert.match(await page.textContent("#hero-text"), / where you think it was 48 hours later\.$/);
   await page.locator("#hero-show").click();
-  assert.match(await page.textContent("#hero-text"), /^The model's best single guess/);
+  assert.match(await page.textContent("#hero-answer"), /^The model's best single guess/);
   assert.equal(await page.locator("#hero-hours button").nth(1).getAttribute("aria-pressed"), "true");
   assert.deepEqual(problems, []);
   await close();
@@ -309,7 +313,7 @@ test("the whole search area lies inside the chart, and the first buoy is a typic
   const { page, problems, close } = await open("", false);
   await page.locator("#hero-show").click();
   await page.waitForSelector("#hero-chart .found");
-  assert.match(await page.textContent("#hero-text"), /inside the outer ring, and it was\. /);
+  assert.match(await page.textContent("#hero-answer"), /inside the outer ring, and it was\. /);
   const inside = id => page.evaluate(id => {
     const box = document.querySelector(id), a = box.querySelector(".tint.t3").getBBox();
     return a.x >= 0 && a.y >= 0 && a.x + a.width <= box.clientWidth && a.y + a.height <= box.clientHeight;
@@ -343,7 +347,7 @@ test("a buoy that really went silent is shown with its map and, if it came back,
     const back = (await b.textContent()).includes("heard again after");
     await b.click();
     await page.waitForFunction(code => document.querySelector("#tool-text").textContent.includes(code), (await b.locator("b").textContent()).replace("Buoy ", ""));
-    assert.match(await page.textContent("#tool-text"), back ? /It was heard again \d+ hours later, [\d.]+ km from the middle/ : /nobody knows yet|not been heard again/);
+    assert.match(await told(page), back ? /It was heard again \d+ hours later, [\d.]+ km from the middle/ : /nobody knows yet|not been heard again/);
     assert.equal(await page.locator("#tool-chart .found").count(), back ? 1 : 0);
     assert.equal(await page.locator("#tool-chart .tint").count(), 4);
   }
@@ -377,7 +381,7 @@ test("weather buoys that are adrift are shown with tonight's map and, a day late
   for (const [k, b] of drawn.entries()) {
     await buttons[k].click();
     await page.waitForFunction(code => document.querySelector("#tool-text").textContent.startsWith(`Buoy ${code}`), b.code);
-    const said = await page.textContent("#tool-text");
+    const said = await told(page);
     assert.equal(await page.locator("#tool-chart .found").count(), /km from the middle of the map, (in|out)side/.test(said) ? 1 : 0);
     assert.equal(await page.locator("#tool-chart .tint").count(), 4);
     assert.ok(!/undefined|NaN|null/.test(said), said);
@@ -394,7 +398,7 @@ test("a buoy adrift that has sent nothing for three days is not said to report s
     await route.fulfill({ response, json });
   }));
   await page.waitForFunction(() => /No map for buoy/.test(document.querySelector("#loose-text").textContent));
-  assert.match(await page.textContent("#loose-text"), /^3 anchored buoys .* 2 of them still report, so that somebody can go and get them\. .* No map for buoy 99990: it has sent nothing for three days\./);
+  assert.match(await page.textContent("#loose-text"), /^Three anchored buoys .* Two of them still report, so that somebody can go and get them\. .* No map for buoy 99990: it has sent nothing for three days\./);
   assert.deepEqual(problems, []);
   await close();
 });
@@ -443,7 +447,7 @@ test("the newest map of a buoy adrift and the feed of all maps are linked as soo
 
 test("who votes, and whose answers stand behind each vote, is shown as soon as the record has it", async () => {
   const row = (uid, name, work, more = {}) => ({ uid, hotkey: `5Validator${uid}${"x".repeat(30)}`, stake: 0.25, trust: 1, voted_at: "2027-01-05T06:55:00Z", night: "2027-01-05", work, copied_from: null, label: name ? { name, ours: true } : {}, ...more });
-  const rows = [row(5, "<b>odd</b>", "none", { night: null, trust: 0 }), row(0, "Our nightly job", "this record", { stake: 0.5 }), row(4, "", "copied", { copied_from: 0, trust: 0.98 })];
+  const rows = [row(3, "<b>odd</b>", "none", { night: null, trust: 0, stake: 0.2 }), row(0, "Our nightly job", "this record", { stake: 0.5 }), row(4, "", "copied", { copied_from: 0, trust: 0.98, stake: 0.3 })];           // whoever has more votes comes first
   for (const validators of [null, { block: 8733000, rows }]) {
     const { page, problems, close } = await open("champions", true, page => page.route(/record\/index\.json/, async route => {
       const response = await route.fetch(), json = await response.json();
@@ -453,10 +457,10 @@ test("who votes, and whose answers stand behind each vote, is shown as soon as t
     assert.equal(await page.locator("#voters").isVisible(), Boolean(validators));
     if (validators) {
       const cells = await page.locator("#voters tbody tr").evaluateAll(r => r.map(x => [...x.children].map(c => c.textContent)));
-      assert.deepEqual(cells, [["Our nightly jobLast Ping, validator 0", "50.0%", "100%", "5 January, the answers of this record"], ["5Vali…xxxxvalidator 4", "25.0%", "98%", "5 January, copied from validator 0 and worth nothing under this key"],
-        ["<b>odd</b>Last Ping, validator 5", "25.0%", "0%", "none yet, so nobody can see what this vote rests on"]]);
+      assert.deepEqual(cells, [["Our nightly jobLast Ping, validator 0", "50.0%", "100%", "5 January, the answers of this record"], ["5Vali…xxxxvalidator 4", "30.0%", "98%", "5 January, copied from validator 0 and worth nothing under this key"],
+        ["<b>odd</b>Last Ping, validator 3", "20.0%", "0%", "none yet, so nobody can see what this vote rests on"]]);
       assert.deepEqual(await page.locator("#voters tbody tr").first().locator("td.n").evaluateAll(c => c.map(x => getComputedStyle(x, "::before").content)), ['"Share of the vote "', '"Agrees with the others "', '"Newest fingerprint: "']);
-      assert.doesNotMatch(await page.locator("#voters").textContent(), /all of them are ours/);
+      assert.doesNotMatch(await page.locator("#voters").textContent(), /all of them are ours|vote for the same thing/);
       assert.match(await page.locator("#voters").textContent(), /after block 8,733,000/);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
@@ -493,13 +497,40 @@ test("what has happened so far is worked out from the record, the same on every 
   await page.goto(at("nights"));
   await page.waitForFunction(READY.nights);
   assert.deepEqual(await said(), [right, right, undefined]);
-  const rows = await page.locator("#log tr").allTextContents(), nights = await page.evaluate(async () => { const { RECORD, Source } = await import("./js/data.js"); return (await Source.open(RECORD)).index.nights.length; });
+  const rows = await page.locator("#log tr, #older tr").allTextContents(), nights = await page.evaluate(async () => { const { RECORD, Source } = await import("./js/data.js"); return (await Source.open(RECORD)).index.nights.length; });
   assert.equal(rows.length, nights);
   for (const row of rows) assert.match(row, /^\d+ \w+(Does not count(: .+)?)?[\d,]+(not yet|[\d,]+){3}(no|(\d+ \w+, )?\d\d:\d\d UTC, block [\d,]+)$/);
   await page.goto(at("find"));
   await page.waitForFunction(READY.find);
   assert.match(await page.textContent("#gone-text"), /Since \d+ \w+ this has happened (once|twice|\d+ times)\.|In our rehearsal on past nights this happened/);
   assert.doesNotMatch(await page.textContent("#gone-text"), /fallen silent since/);
+  assert.deepEqual(problems, []);
+  await close();
+});
+
+test("the log shows a week, and the older nights are folded away", async () => {
+  const { page, problems, close } = await open("nights", true, page => page.route(/record\/index\.json/, async route => {
+    const response = await route.fetch(), json = await response.json(), first = Date.parse(json.nights[0].night), days = Array.from({ length: 9 }, (_, k) => new Date(first - (9 - k) * 864e5).toISOString().slice(0, 10));
+    await route.fulfill({ response, json: { ...json, nights: [...days.map(night => ({ ...json.nights[0], night })), ...json.nights] } });           // made up: the record has no files of these nights
+  }));
+  const all = await page.evaluate(async () => { const { RECORD, Source } = await import("./js/data.js"); return (await Source.open(RECORD)).index.nights.length; });
+  assert.deepEqual([await page.locator("#log tr").count(), await page.locator("#older tr").count(), await page.locator("#older tr").first().isVisible()], [7, all - 7, false]);
+  await page.getByText("Older nights").tap();
+  assert.equal(await page.locator("#older tr").last().isVisible(), true);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  assert.deepEqual(problems, []);
+  await close();
+});
+
+test("a tap on a buoy of the world map brings its chart into view, on a phone held sideways too", async () => {
+  const { page, problems, close } = await open("nights", true), log = await page.evaluate(() => document.querySelector("#log-older").hidden);
+  assert.equal(log, await page.locator("#log tr").count() <= 7, "nothing is folded away as long as there is nothing older");
+  for (const [width, height] of [[360, 740], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    const at = await page.evaluate(() => { document.querySelector("#world").scrollIntoView({ block: "start", behavior: "instant" }); const b = [...document.querySelectorAll("#world .dots circle")].map(c => c.getBoundingClientRect()).find(b => b.top > 40 && b.bottom < innerHeight - 40); return [b.left + b.width / 2, b.top + b.height / 2]; });
+    await page.touchscreen.tap(...at);
+    await page.waitForFunction(() => { const { top, bottom } = document.querySelector("#one-chart").getBoundingClientRect(); return top >= -1 && bottom <= innerHeight + 1; }, null, { timeout: 5000 });
+  }
   assert.deepEqual(problems, []);
   await close();
 });
@@ -519,7 +550,7 @@ test("a tracker that seldom reports is given to a file that knows such tracks", 
   });
   await page.setInputFiles("#file", { name: "track.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
   await page.waitForFunction(() => document.querySelector("#tool-text.bad") || / on your device/.test(document.querySelector("#tool-text").textContent), null, { timeout: 60000 });
-  const said = await page.textContent("#tool-text");
+  const said = await told(page);
   assert.ok(said.startsWith(`Our public file “${ours}” answered in`), said);
   assert.match(said, /This tracker reports about every 6 hours, so the area is usually larger/);
   assert.deepEqual(problems, []);
@@ -597,17 +628,22 @@ test("no label of the guessing chart is cut or lies on another one", async () =>
   }
 });
 
-test("after its first finished night the live exam speaks of one night, and of a reward only once there is a subnet", async () => {
-  for (const netuid of [null, 417]) {
+test("after its first finished night the live exam speaks of one night, and until somebody gets in it says why nobody is paid", async () => {
+  for (const [netuid, champion] of [[null, false], [417, false], [417, true]]) {
     const { page, problems, close } = await open("champions", true, page => page.route(/record\/index\.json/, async route => {
-      const response = await route.fetch(), json = await response.json();
-      const scores = { [json.nights[0].night]: Object.fromEntries(json.line.map(({ key }, i) => [key, [7.5, 100 + i, 500 + i, 1200 + i]])) };          // made up
-      await route.fulfill({ response, json: { ...json, netuid, scores } });
+      const response = await route.fetch(), json = await response.json(), { night } = json.nights[0], line = json.line.filter(e => e.base), against = line.at(-1).key;          // the rest is made up
+      if (champion) line.push({ ...line[0], key: "5Champion-9", hotkey: "5ChampionOfTheVeryFirstNights", base: false, status: "champion", block: 9, share: 0.18, ratio: 0.95, against, days: [night], label: {} });
+      const scores = { [night]: Object.fromEntries(line.map(({ key }, i) => [key, [7.5, 100 - i, 500 - i, 1200 - i]])) };
+      await route.fulfill({ response, json: { ...json, netuid, scores, line, ...champion && { reached: { less: 0.05, night }, burned: 0.82 } } });
     }));
-    const said = await page.locator("#lines > .line").innerText();
-    assert.match(said, /One night so far, \d+ \w+\./);
-    assert.equal(/The subnet itself is not open yet, .* nobody is paid\./.test(said), netuid === null, said);
-    assert.equal(/The miners' reward today/.test(said), netuid !== null, said);
+    const said = await page.locator("#lines > .line").innerText(), why = await page.textContent("#live"), rows = await page.locator("#lines > .line tbody tr").allInnerTexts();
+    assert.match(said, /One night so far, \d+\s\w+\./);
+    assert.equal(/The subnet itself is not open yet, .* nobody is paid\./.test(why), netuid === null, why);
+    assert.equal(/There is no champion in the live race yet\..* So nobody has been paid yet, /.test(why), netuid !== null && !champion, why);
+    assert.equal(why === "", champion, why);
+    assert.equal(/The miners' pay today/.test(said), champion, said);
+    assert.equal(rows[0].startsWith("5Cham…ghts"), champion, "who earns something stands first, by its short address");
+    assert.equal(rows.filter(r => /nothing$/.test(r.trim())).length, rows.length - champion, "the others earn nothing");
     assert.deepEqual(problems, []);
     await close();
   }
@@ -630,6 +666,45 @@ test("every circle of the champions has its whole label, on a small phone too", 
     }
   }
   assert.match(await page.textContent("#lines .sizes figcaption"), /every buoy and all three maps together/);
+  assert.deepEqual(problems, []);
+  await close();
+});
+
+test("a long line stays clear: whoever is in comes first, files of one miner have numbers, and no name of a stranger pushes anything out of sight", async () => {
+  const long = "north-atlantic-drift-research-group-lab on GitHub", odd = "x".repeat(140);
+  const change = async route => {                                                                          // all miners here are made up
+    const response = await route.fetch(), json = await response.json(), { night } = json.nights[0], free = json.line.filter(e => e.base);
+    const file = (key, who, status, more = {}) => ({ ...free[0], key, hotkey: `5${who}WhoHasAnAddressAsLongAsThis`, base: false, status, block: 9, days: [], label: {}, why: "", note: "", against: free.at(-1).key, ratio: null, asks: null, sha256: "0".repeat(64), ...more });
+    const champion = share => ({ share, ratio: 0.95, days: [night] }), alice = { label: { name: "alice on GitHub" } };
+    const line = [...free, file("a", "Alice", "champion", { ...champion(0.1), ...alice }), file("b", "Bob", "failed", { why: `no valid answer for 5 nights, the last on ${night}: operator ${odd}.y is not a standard operator`, label: { name: long } }),
+      file("c", "Carol", "void", { note: "the server answered 404" }), file("d", "Alice", "champion", { ...champion(0.2), ...alice, against: "a" }), file("e", "Dave", "champion", { ...champion(0.05), label: { name: long.replace("lab", "two") } }), file("f", "Eve", "waiting")];
+    const scores = { [night]: Object.fromEntries(line.filter(e => ["base", "champion"].includes(e.status)).map(({ key }, i) => [key, [7.5, 100 - i, 500 - i, 1200 - i]])) };
+    await route.fulfill({ response, json: { ...json, netuid: 417, scores, line, best: "d", reached: { less: 0.05, night }, burned: 0.65 } });
+  };
+  const { page, problems, close } = await open("champions", true, page => page.route(/record\/index\.json/, change)), names = await page.evaluate(async () => { const { RECORD, Source } = await import("./js/data.js"), s = await Source.open(RECORD); return s.index.line.filter(e => e.base).map(e => s.name(e.key)); });
+  for (const width of [360, 820]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.reload();
+    await page.waitForSelector("#lines .sizes svg");
+    const seen = await page.evaluate(() => {
+      const line = document.querySelector("#lines > .line"), svg = line.querySelector(".sizes svg"), [, , W, H] = svg.getAttribute("viewBox").split(" ").map(Number), k = svg.getBoundingClientRect().width / W, box = line.querySelector(".scroll");
+      return { rows: [...line.querySelectorAll("tbody th")].map(e => e.firstChild.textContent), labels: [...svg.querySelectorAll("text")].map(t => t.textContent), cut: [...svg.querySelectorAll("text")].filter(t => { const b = t.getBBox(); return b.x + b.width > W || b.y < 0 || b.y + b.height > H; }).length,
+        letters: 15 * k, wide: box.scrollWidth - box.clientWidth, words: line.textContent };
+    });
+    assert.deepEqual(seen.rows, ["alice on GitHub, file 2", "alice on GitHub, file 1", long.replace("lab", "two"), "5EveW…This", ...names, long, "5Caro…This"]);
+    assert.deepEqual([seen.cut, seen.wide], [0, 0], `${width} px`);
+    assert.ok(seen.letters > 11, `${width} px: letters of ${seen.letters} px`);
+    assert.ok(seen.labels.some(t => /^alice on.*, file 2, /.test(t)) && seen.labels.some(t => /^alice on.*, file 1, /.test(t)), seen.labels.join("\n"));
+    assert.match(seen.words, /Out: no valid answer for five nights, the last on \d+\s\w+: it uses an operator that is not a standard one\./);
+    assert.match(seen.words, /Void: the server answered 404\. Its miner can lock it again\./);
+    assert.ok(!seen.words.includes(odd));
+    assert.match(seen.words, /5EveW…ThisNo name given/);                                               // its address stands there already
+  }
+  for (const [name, theirs] of [["", false], ["how", true]]) {                                               // the home page names the area that our own file leaves
+    await page.goto(at(name));
+    await page.waitForFunction(() => document.querySelector("#best-file").href);
+    assert.equal((await page.getAttribute("#best-file", "href")).includes("0".repeat(64)), theirs, name);
+  }
   assert.deepEqual(problems, []);
   await close();
 });
@@ -781,8 +856,8 @@ test("when the live record cannot be reached, every page says that it shows the 
 test("the browser gives the answers of the record", async () => {
   const { page, close } = await open("find", false);
   const result = await page.evaluate(async () => {
-    const [{ RECORD, HOURS, Source }, { parseTrack, toCase, toInputs }, { ask }, { middle, field }, { moveKm, km }] = await Promise.all(
-      ["data", "track", "model", "area", "geo"].map(m => import(`./js/${m}.js`)));
+    const [{ RECORD, HOURS, Source }, { readTracks }, { toCase, toInputs }, { ask }, { middle, field }, { moveKm, km }] = await Promise.all(
+      ["data", "tables", "track", "model", "area", "geo"].map(m => import(`./js/${m}.js`)));
     const source = await Source.open(RECORD), row = source.nights(n => n.world).at(-1);
     const night = await source.night(row.night), world = await source.world(row.night), sha = source.entry(night.shown).sha256;
     const off = [], ratio = [];
@@ -791,7 +866,7 @@ test("the browser gives the answers of the record", async () => {
         const [lat, lon] = moveKm(night.lat[i], night.lon[i], e, n);
         return `${new Date((night.start[i] + h * 3600) * 1000).toISOString()},${lat.toFixed(6)},${lon.toFixed(6)}`;
       });
-      const { maps } = await ask(source, sha, toInputs(toCase(parseTrack("time,lat,lon\n" + lines.join("\n"))), [world]));
+      const { maps } = await ask(source, sha, toInputs(toCase(readTracks("time,lat,lon\n" + lines.join("\n")).get("tracker")), [world]));
       HOURS.forEach((_, h) => {
         const theirs = night.map(i, h);
         off.push(km(middle(maps[h]), middle(theirs)) / Math.sqrt(field(theirs).areas[1]));
@@ -811,8 +886,8 @@ test("the browser gives the answers of the record", async () => {
 test("a tracker that still reports can be tested: the end of its track is hidden, and the marks are those of the exam", async () => {
   const { page, problems, close } = await open("find", false);
   const result = await page.evaluate(async () => {
-    const [{ RECORD, HOURS, Source }, { parseTrack, toInputs }, { ask }, { middle }, { moveKm, km }, { cuts, compare }] = await Promise.all(
-      ["data", "track", "model", "area", "geo", "trial"].map(m => import(`./js/${m}.js`)));
+    const [{ RECORD, HOURS, Source }, { readTracks }, { toInputs }, { ask }, { middle }, { moveKm, km }, { cuts, compare }] = await Promise.all(
+      ["data", "tables", "track", "model", "area", "geo", "trial"].map(m => import(`./js/${m}.js`)));
     const source = await Source.open(RECORD), rows = source.nights(n => n.world), at = n => Date.parse(n.night) / 1000, nights = rows.map(n => [n.night, at(n)]).reverse();
     const pair = rows.findLast(n => n.known[0] !== null && rows.some(m => at(m) === at(n) + 86400)), next = rows.find(m => at(m) === at(pair) + 86400);
     const [first, second, world] = await Promise.all([source.night(pair.night), source.night(next.night), source.world(pair.night)]), sha = source.entry(first.shown).sha256;
@@ -820,7 +895,7 @@ test("a tracker that still reports can be tested: the end of its track is hidden
     const off = [], verdict = [];
     for (const [i, j] of same.filter((_, k) => k % Math.ceil(same.length / 60) === 0)) {
       const lines = (await second.track(j)).map(([h, e, n]) => [second.start[j] + h * 3600, ...moveKm(second.lat[j], second.lon[j], e, n)]);
-      const [part] = cuts(parseTrack("time,lat,lon\n" + lines.map(([t, ...p]) => `${new Date(t * 1000).toISOString()},${p.map(v => v.toFixed(6))}`).join("\n")), nights);
+      const [part] = cuts(readTracks("time,lat,lon\n" + lines.map(([t, ...p]) => `${new Date(t * 1000).toISOString()},${p.map(v => v.toFixed(6))}`).join("\n")).get("tracker"), nights);
       if (!part || part.night !== pair.night) continue;                                  // one that was too short or lay still
       const mine = compare(part, (await ask(source, sha, toInputs(part.known, [world]))).maps), theirs = first.map(i, 0);
       off.push(Math.abs(mine.miss - km(middle(theirs), first.truthAt(i, 0))) + Math.abs(mine.stayed - Math.hypot(...first.truthAt(i, 0))));
@@ -839,18 +914,18 @@ for (const phone of [false, true]) test(`${phone ? "phone" : "desktop"}: one but
   const { page, problems, close } = await open("find", phone), press = id => page.locator(id)[phone ? "tap" : "click"]();
   await press("#example");
   await answered(page);
-  const said = await page.textContent("#tool-text"), place = await page.textContent("#facts dd");
+  const said = await told(page), place = await page.textContent("#facts dd");
   assert.equal(await page.textContent("#test"), "Test it: hide the last day of this track");
   await press("#test");
   await page.waitForFunction(() => /^The last \d+ hours of this track are hidden/.test(document.querySelector("#tool-text").textContent), null, { timeout: 60000 });
-  assert.match(await page.textContent("#tool-text"), / Really it was [\d.]+ km from the middle of the map, (in|out)side the 90% area\.$/);
+  assert.match(await told(page), / Really it was [\d.]+ km from the middle of the map, (in|out)side the 90% area\.$/);
   assert.equal(await page.locator("#tool-chart .found").count(), 1);
   assert.match(await page.textContent("#elapsed-label"), /^Example, a real buoy: 2[1-7] hours after the last ping that the file saw, /);
   const rows = await page.locator("#tested-rows tr").allTextContents();
   assert.ok(rows.length >= 1 && rows.every(r => /^\d+ hours hidden([\d.]+ km){3}(yes|no)$/.test(r)), rows.join("|"));
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "wider than the screen");
   await press("#test");
-  assert.equal(await page.textContent("#tool-text"), said);
+  assert.equal(await told(page), said);
   assert.equal(await page.textContent("#facts dd"), place);
   assert.equal(await page.locator("#tool-chart .found").count(), 0);
   assert.equal(await page.locator("#tested").isVisible(), false);
@@ -990,7 +1065,7 @@ test("a wrong file gets a clear sentence", async () => {
   const give = async (name, text) => {
     await page.locator("#file").setInputFiles({ name, mimeType: "text/plain", buffer: Buffer.from(text) });
     await page.waitForFunction(() => document.querySelector("#tool-text.bad"));
-    return page.textContent("#tool-text");
+    return told(page);
   };
   const hours = (n, step, move) => Array.from({ length: n }, (_, k) => `2026-12-${String(20 + Math.floor(k * step / 24)).padStart(2, "0")} ${String(Math.floor(k * step % 24)).padStart(2, "0")}:00,40,${(-30 + k * move).toFixed(3)}`).join("\n");
   assert.match(await give("a.csv", ""), /empty/);
@@ -1003,6 +1078,7 @@ test("a wrong file gets a clear sentence", async () => {
   assert.match(await give("e.csv", "time,lat,lon\n" + hours(60, 1, 0)), /hardly moves/);
   assert.match(await give("f.csv", "time,lat,lon\n2020-01-01 00:00,40,-30\n2020-01-01 12:00,40,-30.1\n2020-01-02 00:00,40,-30.2\n2020-01-02 12:00,40,-30.3"), /too old/);
   assert.match(await give("g.gpx", "<gpx><trk></trk></gpx>"), /no points/);
+  assert.match(await give("g.kml", "<kml><Document></Document></kml>"), /^This is no GPX file\. Please save the track as GPX or CSV\.$/);
   assert.match(await give("j.csv", "time,lat,lon\n" + hours(60, 1, 0.02).replaceAll("2026-", "2036-")), /^This track ends in the future\. Please check the dates/);
   assert.match(await give("k.csv", "time,lat,lon\n" + hours(60, 1, 0.02).replaceAll(",40,", ",N 40 6.9,")), /^Line 2 has no position that I can read\. Write latitude and longitude as decimal numbers, like 44\.115 and -67\.472\.$/);
   assert.match(await give("l.csv", "time,lat,lon\n" + hours(60, 1, 0.8)), /faster than anything drifts\. Was it on board a ship\?/);          // every step looks like a wrong position, and all of them are thrown away
@@ -1012,11 +1088,40 @@ test("a wrong file gets a clear sentence", async () => {
   await close();
 });
 
+test("a file with more than one tracker asks which one", async () => {
+  const { page, problems, close } = await open("find", false);
+  const boats = await Promise.all([["boat 10", 40, -30], ["boat 2", 34.08, 138.26], ["<b>boat", 10, 10]].map(async ([name, lat, lon]) =>
+    (await drifting(page, lat, lon, 0.01, 0.01)).buffer.toString().split("\n").slice(1).map(line => `${name},${line.replace("T", " ").replace(".000Z", "")}`)));
+  const fleet = "\uFEFF" + ["Tracker;Time;Lat;Lon", ...boats.flat().map(line => line.replaceAll(",", ";"))].join("\r\n"), chosen = async name => {
+    await page.selectOption("#tracker", { label: (await page.locator("#tracker option").allTextContents()).find(v => v.startsWith(name + ",")) });
+    await answered(page);
+    return page.textContent("#elapsed-label");
+  };
+  await page.setInputFiles("#file", { name: "fleet.csv", mimeType: "text/csv", buffer: Buffer.from(fleet, "utf16le") });          // as a spreadsheet writes it
+  await page.waitForSelector("#fleet:not([hidden])");
+  assert.equal(await told(page), "There are three trackers in this file.");
+  assert.deepEqual((await page.locator("#tracker option").allTextContents()).map(v => v.split(",")[0]), ["Choose one", "<b>boat", "boat 2", "boat 10"]);
+  assert.match(await page.locator("#tracker option").last().textContent(), /^boat 10, last ping \d+ \w+ at 00:00 UTC$/);
+  assert.deepEqual([await page.locator("#tool-out").isVisible(), await page.locator("#tool-chart .tint").count()], [false, 0], "nothing is drawn before somebody has chosen");
+  assert.match(await chosen("boat 10"), /^boat 10: /);
+  assert.match(await page.textContent("#facts"), /^Look here first(39°5\d|40°0\d)\.\d′N (29°5\d|30°0\d)\.\d′W/);
+  assert.match(await told(page), / No time zone is named in this track, so its times were read as UTC\.$/);
+  assert.equal(await page.locator("#fleet").isVisible(), true, "for the next one");
+  assert.match(await chosen("boat 2"), /^boat 2: /);
+  assert.match(await page.textContent("#facts"), /^Look here first3\d°\d\d\.\d′N 13\d°\d\d\.\d′E/);
+  await page.setInputFiles("#file", await drifting(page, 40, -30, 0.01, 0.01));
+  await answered(page);
+  assert.equal(await page.locator("#fleet").isVisible(), false);
+  assert.doesNotMatch(await told(page), /time zone/);
+  assert.deepEqual(problems, []);
+  await close();
+});
+
 test("a place far from every sea is not answered with a map, and one lost on the coast is", async () => {
   const { page, problems, close } = await open("find", false);
   await page.setInputFiles("#file", await drifting(page, 48.2, 16.4, 0.004, 0.006));                                                          // Vienna
   await answered(page);
-  assert.match(await page.textContent("#tool-text.bad"), /^By our coastline this last position lies more than 50 km from the sea\. Are latitude and longitude in the right order\?$/);
+  assert.match(await told(page, "#tool-text.bad"), /^By our coastline this last position lies more than 50 km from the sea\. Are latitude and longitude in the right order\?$/);
   assert.equal(await page.locator("#tool-out").isVisible(), false);
   assert.deepEqual(problems, []);
   await close();
@@ -1029,7 +1134,7 @@ test("lines that are pasted are read like a file, and lines that are typed as so
   await answered(page);
   await field.tap();
   await page.evaluate(text => { document.querySelector("#tool-text").textContent = ""; document.execCommand("insertText", false, text); }, "nonsense");
-  assert.deepEqual([await page.textContent("#tool-text"), await page.locator("#tool-out").isVisible(), await page.locator("#tool-chart .tint").count()], ["When all lines are in, click beside the box.", false, 0]);          // nobody is told off while typing, and no old answer stays
+  assert.deepEqual([await told(page), await page.locator("#tool-out").isVisible(), await page.locator("#tool-chart .tint").count()], ["When all lines are in, click beside the box.", false, 0]);          // nobody is told off while typing, and no old answer stays
   await page.locator("h1").first().evaluate(() => document.activeElement.blur());
   await page.waitForFunction(() => document.querySelector("#tool-text.bad"));
   await field.fill("");
@@ -1042,27 +1147,24 @@ test("lines that are pasted are read like a file, and lines that are typed as so
   await close();
 });
 
-test("a table is read the way people write it", async () => {
+test("a track becomes one position for each hour, however often the tracker reports", async () => {
   const { page, problems, close } = await open("find", false);
   const seen = await page.evaluate(async () => {
-    const { parseTrack, toCase } = await import("./js/track.js"), { cutAtDateLine } = await import("./js/geo.js"), { km2 } = await import("./js/area.js");
+    const { readTracks } = await import("./js/tables.js"), { toCase } = await import("./js/track.js"), { cutAtDateLine } = await import("./js/geo.js"), { km2 } = await import("./js/area.js");
     const two = k => String(k).padStart(2, "0"), day = k => `2026-12-${20 + Math.floor(k / 24)}`, hour = k => `${two(k % 24)}:00`;
     const table = (head, row, step = 1) => [head, ...Array.from({ length: Math.floor(72 / step) + 1 }, (_, k) => row(k * step))].join("\n");
     const line = table("time,lat,lon", k => `${day(k)} ${hour(k)},40,${(-30 + k * 0.01).toFixed(3)}`);
+    const point = (tag, k, time = `<time>${day(k)}T${hour(k)}:00Z</time>`) => `<${tag} lat="40" lon="${(-30 + k * 0.01).toFixed(3)}">${time}</${tag}>`;
     const cases = {
-      line, columns: table("Date;Time;Latitude;Longitude", k => `${day(k)};${hour(k)};40,0;${(-30 + k * 0.01).toFixed(3).replace(".", ",")}`),
-      stamp: table("date,time,lat,lon", k => `${day(k)},${Date.parse(`${day(k)}T${hour(k)}:00Z`) / 1000},40,${(-30 + k * 0.01).toFixed(3)}`),
+      line, gpx: `<gpx xmlns="http://www.topografix.com/GPX/1/1">${point("wpt", 100)}<trk><trkseg>${table("", k => point("trkpt", k))}${point("trkpt", 80, "")}</trkseg></trk></gpx>`,          // with a mark that somebody has set, and a point without a time
       daily: table("time,lat,lon", k => `${day(k)} ${two(k % 24)}:0${k % 7},40,${(-30 + k * 0.01).toFixed(3)}`, 24),
-      odd: table("time,lat,lon", k => `${day(k)} ${hour(k)},40,${(-30 + k * 0.01).toFixed(3)}`, 7),
-      quoted: table("time,lat,lon", k => `${day(k)} ${hour(k)},"40,0","${(-30 + k * 0.01).toFixed(3).replace(".", ",")}"`),
-      dotted: table("Date;Time;Lat;Lon", k => `${20 + Math.floor(k / 24)}.12.2026;${hour(k)};40,0;${(-30 + k * 0.01).toFixed(3).replace(".", ",")}`),
-      noaa: table("platform_code,time,latitude,longitude\n,UTC,degrees_north,degrees_east", k => `4401,${day(k)}T${hour(k)}:00Z,40,${(-30 + k * 0.01).toFixed(3)}`) };
-    const read = Object.fromEntries(Object.entries(cases).map(([k, v]) => { const c = toCase(parseTrack(v)); return [k, [new Date(c.time * 1000).toISOString(), c.every, c.ok.flatMap((v, h) => v ? [h] : []), c.track[24].map(v => Math.round(v))]]; }));
+      odd: table("time,lat,lon", k => `${day(k)} ${hour(k)},40,${(-30 + k * 0.01).toFixed(3)}`, 7) };
+    const read = Object.fromEntries(Object.entries(cases).map(([k, v]) => { const c = toCase(readTracks(v).get("tracker")); return [k, [new Date(c.time * 1000).toISOString(), c.every, c.ok.flatMap((v, h) => v ? [h] : []), c.track[24].map(v => Math.round(v))]]; }));
     return { read, areas: [96, 104, 1996, 12340, 99600].map(km2),
       cut: cutAtDateLine([[[179, 0], [182, 0], [182, 1], [179, 1], [179, 0]]]), whole: cutAtDateLine([[[1, 0], [2, 0], [2, 1], [1, 0]]]).length };
   });
-  const { line, daily, odd, ...same } = seen.read;
-  for (const [name, got] of Object.entries(same)) assert.deepEqual(got, line, name);
+  const { line, gpx, daily, odd } = seen.read;
+  assert.deepEqual(gpx, line);
   assert.deepEqual(line, ["2026-12-23T00:00:00.000Z", 1, Array.from({ length: 73 }, (_, k) => k), [-20, 0]]);
   assert.deepEqual(daily.slice(2, 3), [[0, 24, 48, 72]]);
   assert.ok(Math.abs(daily[1] - 24) < 0.1);

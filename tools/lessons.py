@@ -121,7 +121,7 @@ def empty_file(mean, scale):
     m.graph.node.extend(nodes)
     onnx.checker.check_model(m)
     body = bytearray(m.SerializeToString())
-    places, k = [], 0
+    places = []
     for name in names:                           # find each piece by filling it with numbers that stand nowhere else
         t = next(t for t in m.graph.initializer if t.name == name + ".16")
         sign = hashlib.sha256(name.encode()).digest()

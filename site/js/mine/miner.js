@@ -1,7 +1,7 @@
 // The miner without a face. The page (page.js) and the console (mine/cli.mjs) show what stands in `view` and pass on what the person wants.
 //
 // It trains networks as long as it is on. As soon as there are test coins it buys a place in the subnet, and as soon as its file is good
-// enough it locks that file on the chain and puts it into the box. Later a better file takes the place of the old one.
+// enough it locks that file on the chain and puts it into the box. Then it rests until there are new lessons.
 import { bytes } from "../bytes.js";
 import { NODE, spawn } from "./thread.js";
 import { sha256 } from "./hash.js";
@@ -10,22 +10,20 @@ import { DAY, HOUR, deadline, firstNight } from "./nights.js";
 
 const MINUTE = 6e4;
 export const DOOR = 0.05;                        // a first file goes in when it needs so much less sea than our best free one: then five nights are enough to decide
-export const BETTER = 0.003;                     // on the day of the lock, so much less sea makes a new file worth it: only the last lock before midnight UTC counts
-export const STEP = 0.02;                        // after that, the rules ask for 2% less sea than the file that is in the race already
-export const PAUSE = 3 * DAY;                    // between two files on different days. Three can wait at a time, and a decision takes about eight days
+export const STEP = 0.02;                        // the next one has to need 2% less sea than the file that is in the race already, as the rules ask
+export const PAUSE = 3 * DAY;                    // between two files. Three can wait at a time, and a decision takes about eight days
 const QUIET = 20 * MINUTE;                       // before midnight UTC no new lock: the file has to be in the box when the validators fetch it
 const LATE = 15 * MINUTE;                        // a transaction is good for 64 blocks, about 13 minutes. What has not arrived by then never does
 const QUIETLY = ["engine", "lessons", "wrong", "room"];                  // troubles that do not come from the chain or the box, so an answer from there does not end them
 
-// What to do with the newest file. `last` is the lock that stands on the chain, whichever computer of this miner wrote it. In the last minutes
-// before midnight nothing goes in any more, so then the rule of the next day holds already.
+// What to do with the newest file. `last` is the lock that stands on the chain, whichever computer of this miner wrote it. A second lock on the
+// same day would take the place of the first one, but at the end of the line, behind everybody who has come in between. So the first one stays.
 export function wish(file, last, now) {
   if (last?.void) last = null;
-  const today = last && Math.floor(last.at / DAY) === Math.floor((now + QUIET) / DAY);
-  if (last && (!file || last.sha === file.sha || file.ahead > last.ahead - (today ? BETTER : STEP))) return { do: "race", fixed: !today };
+  if (last && (!file || last.sha === file.sha || file.ahead > last.ahead - STEP)) return { do: "race" };
   if (!file) return { do: "learn" };
   if (file.ahead > -DOOR) return { do: "learn", weak: true };
-  if (last && !today && now - last.at < PAUSE) return { do: "wait", until: last.at + PAUSE };
+  if (last && now - last.at < PAUSE) return { do: "wait", until: last.at + PAUSE };
   if (now % DAY > DAY - QUIET) return { do: "wait", until: Math.ceil(now / DAY) * DAY };
   return { do: "lock" };
 }
@@ -220,7 +218,8 @@ export async function openMiner({ store, settings, chain, box, wallet, test, hea
     if (!keys) return false;
     const there = await chain.look({ network, netuid, coldkey: keys.coldkey, hotkey: keys.hotkey });
     if (there.now) ahead = there.now - now();
-    if (there.uid === null) { const { register, lock } = await chain.needs({ network, netuid }); view.need = register + lock; }
+    const outside = there.uid === null, price = async () => { const { register, lock } = await chain.needs({ network, netuid }); view.need = lock + (outside ? register : 0); };
+    if (outside) await price();
     tell({ coins: there.free, uid: there.uid, chain: { block: there.block, at: now() } });
     const last = await newest(there.lock);
     tell({ last });
@@ -230,19 +229,22 @@ export async function openMiner({ store, settings, chain, box, wallet, test, hea
       await remember(view.locks.filter(l => l !== one));                                // it never came onto the chain, or a newer one stands there: nobody will ask for this file
       if (!view.locks.some(l => l.sha === one.sha)) await keep(`body ${one.sha}`, undefined);
     }
-    const next = wish(view.file, last, chainNow());
-    tell({ step: there.uid === null ? "coins" : next.do, next });
-    if (there.uid === null) {
-      if (!view.on && next.do !== "lock" && !last || there.free < view.need) return false;
+    const next = wish(view.file, last, chainNow()), lock = next.do === "lock";
+    if (lock && !outside) await price();                                                // the place may have cost so much that too little is left for the lock
+    const few = (lock || outside) && there.free < view.need;
+    tell({ step: outside || few ? "coins" : next.do, next });
+    if (few) return false;
+    if (outside) {
+      if (!view.on && !lock && !last) return false;
       await ask(() => { tell({ step: "place", busy: "place" }); return chain.register({ network, netuid, wallet: keys }); });
       return true;
     }
-    if (next.fixed && view.on && !further && view.open?.lessons === last.lessons) {                                            // more learning would only cost electricity
+    if (next.do === "race" && view.on && !further && view.open?.lessons === last.lessons) {                                    // more learning would only cost electricity
       await stop();
       await keep("rest", resting = last.lessons);
       tell({ rest: true });
     }
-    return next.do === "lock" && enter(last);
+    return lock && enter(last);
   }
 
   // The lock that stands on the chain. Another computer of the same miner may have written it, then the notes in its file say how good it is.

@@ -1,6 +1,5 @@
 // A local chart around one last ping, drawn the way nautical charts are: graduated frame, buff land,
 // slanted lettering for the sea, and blue tints that get deeper where the object most likely is.
-import { moveKm } from "./geo.js";
 import { field, atSea, answered } from "./area.js";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -193,7 +192,7 @@ export class SeaChart {
   }
 
   name(W, H) {
-    return el("text", { x: W * (W > 700 ? 0.72 : 0.5), y: this.scene.wind && W < 700 && this.corner[1] > H / 2 ? FRAME + 34 : H - FRAME - 40, class: "sea-name", "text-anchor": "middle" }, seaName(this.scene.lat, this.scene.lon));
+    return el("text", { x: W * (W > 700 ? 0.72 : 0.5), y: this.scene.wind && W < 700 && this.corner[1] > H / 2 ? FRAME + 34 : H - FRAME - (W < 420 ? 62 : 40), class: "sea-name", "text-anchor": "middle" }, seaName(this.scene.lat, this.scene.lon));
   }
 
   scale(W, H) {
@@ -306,4 +305,3 @@ export async function loadLand(url) {
   });
 }
 
-export { moveKm };

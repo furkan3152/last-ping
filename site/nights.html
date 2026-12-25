@@ -46,6 +46,10 @@
       <thead><tr><th scope="col">Night</th><th scope="col">Buoys asked about</th><th scope="col">Heard again after 24&nbsp;h</th><th scope="col">48&nbsp;h</th><th scope="col">72&nbsp;h</th><th scope="col">Answers sealed</th></tr></thead>
       <tbody id="log"></tbody>
     </table></div>
+    <details id="log-older" hidden><summary>Older nights</summary><div class="scroll"><table class="log">
+      <thead><tr><th scope="col">Night</th><th scope="col">Buoys asked about</th><th scope="col">Heard again after 24&nbsp;h</th><th scope="col">48&nbsp;h</th><th scope="col">72&nbsp;h</th><th scope="col">Answers sealed</th></tr></thead>
+      <tbody id="older"></tbody>
+    </table></div></details>
     <p class="note">A buoy that is not heard again counts for nobody. The seal is a fingerprint of all questions and answers of a night, written to the Bittensor chain hours before the first truth. The time is the one that the chain gave the block. The night of 23&nbsp;December came before the subnet opened, so it has none. The questions, the answers and the true places of every night lie in the <a href="https://github.com/furkan3152/last-ping-record">public record</a>.</p>
   </section>
 </main>
@@ -80,7 +84,7 @@
   <div class="fine">
     <p><b>If someone is missing at sea, call the coast guard first.</b> In most of Europe dial 112. Last Ping is a research tool and knows objects, not people. It has been tested on drifting buoys and one glider, not on boats, rafts or persons. Not to be used for navigation.</p>
     <p>Buoys: NOAA OSMC. Winds: NOAA GFS. Currents: HYCOM ESPC-D-V02 and NOAA AOML. Coastlines: Natural Earth, simplified. The coast above is the south shore of the Black Sea.</p>
-    <p>Built by Furkan Akdoğan for the 2026 Bittensor Global Hackathon. <span id="updated"></span></p>
+    <p>Built by Furkan Akdoğan for the 2026 Bittensor Global Hackathon. Subnet 775 on the Bittensor testnet. <span id="updated"></span></p>
   </div>
 </footer>
 <script src="vendor/internmap.min.js"></script><script src="vendor/d3-array.min.js"></script><script src="vendor/d3-geo.min.js"></script><script src="vendor/d3-contour.min.js"></script><script src="vendor/topojson-client.min.js"></script>

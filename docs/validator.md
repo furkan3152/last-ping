@@ -7,7 +7,7 @@ A validator asks, runs the files, looks up the truth, scores and pays. All of th
 No wallet, no account, no graphics card. One night takes about half a minute.
 
 ```bash
-python3 -m venv lp && . lp/bin/activate          # on Windows: py -m venv lp, then lp\Scripts\activate
+python3 -m venv lp && . lp/bin/activate   # Windows: py -m venv lp, then lp\Scripts\activate
 pip install https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip
 
 lastping verify 2026-12-09 --record https://furkan3152.github.io/last-ping-record/rehearsal      # one night of the rehearsal
@@ -22,7 +22,7 @@ It begins with **the whole record**: is every night there since the start, and d
 Then, for every night, it recomputes from the public record:
 
 1. the hash of the question
-2. whether everybody who was in the race was asked, with the file whose hash is sealed in the lock
+2. whether everybody who was in the race was asked, with the file whose hash stands in the lock
 3. the answers of every file, by running it again. If the record says that a file was too slow or broken, that is tried as well: too slow means slower than our strong
    formula by a fixed factor, so your computer can judge it too. Only between two and four times it cannot be sure, and says so. A file that is missing in the record is reported
 4. the fingerprint of the question and all answers
@@ -54,8 +54,8 @@ says how much the new map differs, and asks the night again with it. If that mov
 **What only the validator knows.** That a file was not at its address in time, for example, or that a source did not answer and a night was never asked.
 The command names every such case below its result. [What it compares and what not](design.md#what-a-cheat-would-try), and [against which lies it was tried](../tests/test_lies.py).
 
-A job on GitHub is set up to do both checks [every morning](https://github.com/furkan3152/last-ping/actions/workflows/check.yml) at 08:10 UTC, on a machine that is not ours. A night that has been asked by then is compared with the very map that it was asked with.
-When NOAA's list is late, the night is asked later in the day and checked on the next morning, with NOAA's new map. You can also press [one button on the page](https://lastping.org/check), and your own browser recomputes a night without installing anything.
+A job on GitHub does both checks [once a day](https://github.com/furkan3152/last-ping/actions/workflows/check.yml), on a machine that is not ours. It is planned for 08:10 UTC, but GitHub can start it hours later. If NOAA has replaced its map by then, the night is compared with the new one,
+and the command says how much that one differs. You can also press [one button on the page](https://lastping.org/check), and your own browser recomputes a night without installing anything.
 
 Differences are printed line by line. If you find one, please open an issue: it is the most useful thing you can do for us.
 
@@ -77,13 +77,14 @@ A small Linux machine is enough: one processor core, 2 GB of memory, 10 GB of di
 ```bash
 pip install "lastping[data,chain] @ https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip"
 lastping join --wallet validator
+btcli stake add --netuid 775 --amount-tao 0.02 -w validator -n test                # without stake there is no permit, and without a permit no vote
 git clone --depth 1 https://github.com/furkan3152/last-ping-record record          # right before the first run
 lastping run --record ./record --wallet validator --every 6
 ```
 
-Do not leave out the third line. A new validator needs the locks and the nights of the past, so it takes the public record along and goes on from there. From then on your job downloads everything for itself.
+Do not leave out the line with `git clone`. A new validator needs the locks and the nights of the past, so it takes the public record along and goes on from there. From then on your job downloads everything for itself.
 
-`join` is signed by your coldkey. Do that step on your own computer and copy only the hotkey to the server. Leave out the wallet and add `--no-chain` to watch without paying anybody.
+`join` and `stake add` are signed by your coldkey. Do these two steps on your own computer and copy only the hotkey to the server. Leave out the wallet and add `--no-chain` to watch without paying anybody.
 
 Do you publish your record? Then let the job run twice: first with `--unsigned`, which asks, answers and scores but signs nothing, and once more without it after you have published. So nothing stands on the chain that nobody can look
 up, even if your machine dies in between. Our [server job](../deploy) does it this way.
@@ -109,7 +110,7 @@ It can be stopped at any moment and started again at any time. Nothing is done t
 ### What you should know
 
 - Start it every six hours. Weights lapse after 5,000 blocks, about 16 hours. And NOAA's list grows in steps: when it does not cover the night yet, the job waits for its next start.
-- The chain takes no weights from a new validator at first. It has to be registered for 100 blocks, about 20 minutes, and it needs a permit, which the chain gives out only once in 360 blocks, 72 minutes. If your first pass comes earlier, the chain calls it a bad request. The job writes that into the record and ends with 1. The next pass pays.
+- The chain takes no weights from a new validator at first. It has to be registered for 100 blocks, about 20 minutes, and it needs a permit. The chain gives one only to a key with stake, once in 360 blocks, 72 minutes. If your first pass comes earlier, the chain calls it a bad request. The job writes that into the record and ends with 1. The next pass pays.
 - HYCOM deletes its forecasts after about nine days, and NOAA replaces its satellite maps. The job keeps a small copy of what it used in `raw/`, for 16 days, so that others can check it. Leave it there.
 - A night has to be asked within 24 hours of its midnight, or its fingerprint comes after the first truth and the night does not count.
 - Files of strangers run in a separate process that gives up root, may not open any file or connection, and is stopped when it takes four times as long as our strong formula

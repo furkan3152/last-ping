@@ -88,12 +88,18 @@ def other_rules(**parts):
         vars(line).update(kept)
 
 
-def shares(entries, scores, days, margin=line.MARGIN, steps=True):
+def crown(entries, verdicts, scores, days):
+    """The best file gets everything, as in subnets that compare model files. Getting in is as hard as with us."""
+    held = line.stretches(entries, verdicts, scores, days)
+    return {held[-1][0]: 1.0} if held else {}
+
+
+def shares(entries, scores, days, margin=line.MARGIN, steps=True, pay=line.pay):
     """Pay after the last night. Without `steps` every file is paid for how good it is, not for what it added to the ones before it."""
     with other_rules(MARGIN=margin):
         verdicts = line.decide(entries, scores, days)
         if steps:
-            return line.pay(entries, verdicts, scores, days)
+            return pay(entries, verdicts, scores, days)
         window = line.pay_window(entries, verdicts, days)
         base = [e.key for e in entries if e.base]
         mean = lambda k: math.fsum(scores[d].get(k, scores[d][base[0]]) for d in window) / len(window)
@@ -149,6 +155,15 @@ def twins(nights, every=3, good=5, lead=0.09):
     noon = lambda k: dt.datetime(2026, 12, 31, 12, tzinfo=dt.timezone.utc).timestamp() + 86400 * k
     files = [line.Entry(f"twin-{k}", f"twin-{k}", noon(k), k + 1, 0) for k in range(0, nights, every or nights)]
     scores = {d: {"ours": 8.0, **{f"twin-{k}": 8.0 - lead * (not every or n - k < good) for k in range(0, n + 1, every or nights)}} for n, d in enumerate(days)}
+    return [line.Entry("ours", "ours", 0, 0, 0, True), *files], scores, days
+
+
+def overtaken(nights, after, leads=(0.09, 0.025)):
+    """A file with a step of 9%, and `after` nights later another one that is 2.5% better still. Then nobody finds anything more."""
+    days = [dt.date(2027, 1, 1) + dt.timedelta(days=k) for k in range(nights)]
+    noon = lambda k: dt.datetime(2026, 12, 31, 12, tzinfo=dt.timezone.utc).timestamp() + 86400 * k
+    files = [line.Entry(k, k, noon(n), n + 1, 0) for k, n in (("first", 0), ("second", after)) if n < nights]
+    scores = {d: {"ours": 8.0, "first": 8.0 - leads[0], **({"second": 8.0 - sum(leads)} if n >= after else {})} for n, d in enumerate(days)}
     return [line.Entry("ours", "ours", 0, 0, 0, True), *files], scores, days
 
 
@@ -357,6 +372,8 @@ def main():
     row(f"Our rules, and {a.crowd} more accounts lock the best file again", many, more)
     row("Everybody is paid for how good the file is", entries, scores, steps=False, margin=0.0)
     row(f"The same, and {a.crowd} more accounts", many, more, steps=False, margin=0.0)
+    row("The best file gets everything", entries, scores, pay=crown)
+    row(f"The same, and {a.crowd} more accounts lock it again", many, more, pay=crown)
     row("Any step counts, not only 2% and more", entries, scores, margin=0.0)
     row("Our own better files do not stand on the line", first + [e for e in entries if not e.base], scores)
     row("What nobody has earned is handed out as well", entries, scores, burn=False)
@@ -364,6 +381,10 @@ def main():
     print(f"\n| A step of {1 - math.exp(-0.09):.0%}, {a.nights} nights | one honest file | a new twin every three days |\n|---|--:|--:|")
     for text, rule in ("Every file has its own clock, our first rule", own_clocks), ("**No bit of the way is paid twice, our rule now**", line.pay):
         print(f"| {text} | " + " | ".join(f"{pool_days(*twins(a.nights, every), rule):.1f} days of the pool" for every in (0, 3)) + " |")
+
+    print(f"\n| A file brings {1 - math.exp(-0.09):.0%}. After 60 days another one brings 2.5% more, and then nobody finds anything. {a.nights} nights | the first file | the second one |\n|---|--:|--:|")
+    for text, rule in ("The best file gets everything", crown), ("**Every file is paid for its own step, our rule**", line.pay):
+        print(f"| {text} | " + " | ".join(f"{pool_days(*overtaken(a.nights, 60), rule, k):.1f} days of the pool" for k in ("first", "second")) + " |")
 
     print("\n| Somebody led by 15% for twelve nights. Two months later a file comes that keeps such a lead | that file earns in 120 days |\n|---|--:|")
     for text, rule in ("The clock of a stretch runs on while nobody holds it, our second rule", one_clock), ("**It runs only while a file holds that stretch, our rule now**", line.pay):

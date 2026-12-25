@@ -91,7 +91,7 @@ async function computer(world, options = {}) {
   return { context, problems, async page(where = "") {
     const page = await context.newPage();
     await page.goto(`${origin}/last-ping/mine.html${where}`);
-    await page.waitForFunction(() => !document.querySelector("#go").disabled || document.querySelector("#now").textContent);
+    await page.waitForFunction(() => !document.querySelector("#go").disabled || !document.querySelector("#now").textContent.startsWith("Loading. If"));
     return page;
   } };
 }
@@ -120,10 +120,24 @@ test("one button, some test coins, and the file is in the race", async () => {
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), address);
   assert.equal(world.chain.came.length, 0);
 
+  await says(page, "called", en.called(await page.inputValue("#name")));             // before the file goes in, somebody has to say that it can have a name
+  await page.click("#rename");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "name");
   await page.fill("#name", "Deniz Feneri");
   await page.click("#naming button");
-  await says(page, "name-note", en.nameKept);
+  await says(page, "name-note", en.nameKept(true));
   assert.equal(await page.inputValue("#name"), "deniz-feneri");
+  await says(page, "called", en.called("deniz-feneri"));
+
+  await page.reload();                                                               // at work means at work, also on the next visit
+  await says(page, "now", en.busy(1));
+  await page.click("#go");
+  await says(page, "now", en.pausedReady);
+  await page.reload();                                                               // and paused means paused
+  await says(page, "now", en.again(1));
+  assert.deepEqual([await text(page, "address"), await page.inputValue("#name"), await text(page, "go")], [address, "deniz-feneri", en.on]);
+  await page.click("#go");
+  await says(page, "now", en.busy(1));
 
   world.closed = BOXES;                                                              // an internet provider that closes the box
   world.chain.best.state.accounts[address] = { nonce: 0, free: 2e9 };                // the faucet
@@ -132,6 +146,8 @@ test("one button, some test coins, and the file is in the race", async () => {
   world.closed = BOXES.slice(1);                                                     // one that closes only what lies under pages.dev, as we saw it in Turkey
   await says(page, "enter", "Handed in on");
   assert.equal(await text(page, "trouble"), "");
+  await says(page, "now", `${en.rest} ${en.mayClose}`);                              // the file is in the race, and the computer rests
+  assert.deepEqual([await text(page, "go"), await page.isVisible("#called"), await page.isVisible("#tell")], [en.on, false, true]);
   assert.deepEqual([world.chain.came.length, world.box.length], [2, 1]);
   assert.match(world.box[0].url, /^https:\/\/box\.lastping\.org\/f\/deniz-feneri\/[0-9a-f]{16}\.onnx$/);
   assert.ok(world.box[0].body.equals(made["/made/body"]));
@@ -149,17 +165,13 @@ test("one button, some test coins, and the file is in the race", async () => {
   assert.equal(await second.isDisabled("#go"), true);
   await second.close();
 
-  await page.click("#go");
-  await says(page, "now", en.paused);
-  assert.equal(await text(page, "go"), en.on);
-  await page.reload();                                                               // paused means paused, also on the next visit
-  await says(page, "now", en.again(1));
-  assert.deepEqual([await text(page, "address"), await page.inputValue("#name"), await text(page, "go")], [address, "deniz-feneri", en.on]);
+  await page.reload();                                                               // it still rests on the next visit, until somebody wants more
+  await says(page, "enter", "Handed in on");
+  await says(page, "now", en.rest);
   await page.click("#go");
   await says(page, "now", en.busy(1));
-  await page.reload();                                                               // and at work means at work
-  await says(page, "go", en.pause);
-  await says(page, "enter", "Handed in on");
+  await page.click("#go");
+  await says(page, "now", en.paused);
   assert.deepEqual([world.chain.came.length, world.box.length], [2, 1]);
 
   // A phone opens the link of the same miner.
@@ -172,6 +184,18 @@ test("one button, some test coins, and the file is in the race", async () => {
   assert.ok(await narrow(phone));
   assert.deepEqual([...home.problems, ...other.problems], []);
   await home.context.close(); await other.context.close();
+});
+
+test("a page of which a part does not arrive says what to do", async () => {
+  for (const [part, id, words] of [["words", "now", "load the page again"], ["miner", "trouble", en.broken]]) {
+    const home = await computer({ chain: new Chain(), box: [] });
+    await home.context.route(`**/js/mine/${part}.js`, route => route.abort());
+    const page = await home.context.newPage();
+    await page.goto(`${origin}/last-ping/mine.html`);
+    await says(page, id, words);
+    assert.deepEqual([await page.isDisabled("#go"), await text(page, "go"), /Your computer trains small neural networks/.test(await text(page, "learn"))], [true, en.go, true]);
+    await home.context.close();
+  }
 });
 
 test("a link with another miner asks before it takes the place of the one that is here", async () => {

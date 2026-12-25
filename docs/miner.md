@@ -7,12 +7,14 @@ your computer off.
 
 **[Open the page](https://lastping.org/mine) and press "Start mining".** Nothing to install, no account, no commands. An ordinary browser on Windows, a Mac or Linux will do, and no graphics card is needed.
 
-1. **Your computer learns.** The first start loads 60 MB. The first file is ready after about half an hour on two cores, or a quarter of an hour on four. Leave the tab open meanwhile, you can go on working.
-2. **You get test coins.** That is the one thing you do yourself: copy the address from the page, open the faucet, paste it and press "Claim". It gives 2 test coins for free, once a day for each internet connection, and 0.02 are enough.
-3. **The rest happens by itself.** The page takes a place in the subnet, writes the fingerprint of your file to the chain and hands the file in. When it says "Handed in", you may close it.
+1. **Your computer learns.** The first start loads 60 MB. The file is ready after about half an hour on two cores, or a quarter of an hour on four. Leave the tab open meanwhile, you can go on working. Meanwhile you can type the name that you
+   want in the public table. A file that has been handed in keeps its name.
+2. **You get test coins.** That is the one step that needs you: copy the address from the page, open the faucet, paste it, tick "Verify you are human" and press "Claim". You need no wallet for it, so leave "Connect Wallet" alone. The faucet gives
+   2 test coins for free, once a day for each internet connection. As a rule 0.02 are enough, and up to 0.1 when many miners come in at the same time.
+3. **The rest happens by itself.** The page takes a place in the subnet, writes the fingerprint of your file to the chain and hands the file in. [A small web program of ours](../box/README.md) keeps it for the validators, and cannot swap it. When it says "Handed in", you may close it. Your computer rests from then on.
 
 Then press "Save the key as a file" once. The key is kept in your browser only. It is gone when you clear the data of the browser or close a private window, and Safari deletes it when you have not opened the page for seven days.
-Several computers can work for the same miner: open the link from the page on the others. The link holds the key, so show it to nobody. On a rented machine without a screen one line does the same:
+Another computer can work for the same miner: open the link from the page there. One is enough: when several are at it, the file that is ready first goes in. The link holds the key, so show it to nobody. On a rented machine without a screen one line does the same:
 
 ```bash
 curl -fsSL https://lastping.org/mine.sh | sh
@@ -36,9 +38,9 @@ what the rest of this page is about.
 - **No jury.** The sea says who was right, and everybody can compute your payment again. If a validator calls your file too slow, anybody can time it.
   Some things stay the validator's word, above all that your file was not at its address in time ([the whole list](design.md#what-a-cheat-would-try)). So look into the [public record](https://github.com/furkan3152/last-ping-record) on the first morning.
 
-**What you win on the testnet counts later.** The coins of the testnet have no value. But when the subnet moves to the main network, the line moves along: every file on it that is not ours keeps its place and its step, and is paid
-there as if it had just got in, with unused meters. Its maker only has to register there. Our own files on the line do not come along as entries. They become free starting points, unpaid. This is a promise: when we move is not
-decided yet, and nothing for it is built yet.
+**What your own idea wins on the testnet counts later.** The coins of the testnet have no value. But when the subnet moves to the main network, your step moves along. On the day of the move our own files become free starting
+points, and so does the best file that our button makes. What your file adds to those and to the files before it is paid there as if it had just got in, with unused meters. You only have to register there. So a file straight from the
+button brings nothing along, and an idea of your own does. This is a promise: when we move is not decided yet, and nothing for it is built yet.
 
 ## 1. Train and examine
 
@@ -47,7 +49,7 @@ In the browser, without installing anything: [open the notebook in Colab](https:
 On your own computer, Windows, Linux or a Mac with an Apple chip, with Python 3.11 or newer:
 
 ```bash
-python3 -m venv lp && . lp/bin/activate          # on Windows: py -m venv lp, then lp\Scripts\activate
+python3 -m venv lp && . lp/bin/activate   # Windows: py -m venv lp, then lp\Scripts\activate
 pip install "lastping[train] @ https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip"
 
 lastping train my.onnx --kind wind --until exam           # downloads the training set (55 MB) once, then learns for a minute
@@ -74,7 +76,7 @@ curl -O https://raw.githubusercontent.com/furkan3152/last-ping/main/examples/aro
 lastping train my.onnx --kind wind --size 384 --autumn --idea around.py --until exam         # a few minutes on four cores
 ```
 
-In our test on past nights it needed 11.6% less sea than the file to beat, and 9.1% less than our entry, with the same nights to learn from for all three. It passed ten exams of ten. We do not enter it: whoever comes first gets
+In our rehearsal on past nights it needed 11.6% less sea than the file to beat, and 9.1% less than our entry, with the same nights to learn from for all three. It passed ten exams of ten. We do not enter it: whoever comes first gets
 the step. When somebody has locked it before you, you need about 13.5%.
 
 ## 2. Make it better
@@ -135,8 +137,9 @@ We changed one thing at a time in the command with `around.py` above and examine
   of the two alone brought half of that. **Together with three networks of `--size 350`: -15.6%**. This is [examples/button.py](../examples/button.py), and the button learns from the same inputs.
 - **The training itself.** The button has -17.5%, with five networks of 384 in 16 bits. What it does differently from the kit: it pulls the weights towards zero (0.3) and leaves out one number in twenty while it learns
   ([its recipe](../site/js/mine/plan.js), [its file format](../site/js/mine/file.js)). Start from there: the file that you have to beat may well come from the button.
-- **More nights.** With every second night only, the same command falls to -4.7%. We added about 140 older nights to the button's networks, and -17.5% became -19.6%. We have not tried a whole year. By our estimate the kit needs
-  about 5 GB of memory for it.
+- **More nights.** This is the largest step that we know, and we leave it to you. With every second night only, the same command falls to -4.7%. The button's five networks practise on 131 nights. With 264 older ones as well, from
+  October 2024 on and none from April to August, they went from -17.4% to -20.5%, and trained three times as long to **-21.8%**. So such a file needs 4 to 5% less sea than one straight from the button, and 2% are asked. You make the nights
+  yourself with `lastping dataset`, as [above](#2-make-it-better). For these 264 that took us two hours with three commands at a time. By our estimate the kit needs about 5 GB of memory for so many.
 - **The forecast of the currents.** Every live night has it, for 12, 36 and 60 hours ahead. The training set does not, because nobody keeps old forecasts. Do not expect too much of it alone: with a perfect forecast one network
   needed 2.1% less sea.
 - **Not tried:** a network that reads the whole track instead of features made by hand, a small network that learns from many large ones, and four start hours a day for the large network with more than 39 nights.
@@ -191,7 +194,8 @@ And `lastping lock` refuses a file that breaks a rule or takes too long.
 | 8 | five nights are finished. If your file needed at least 2% less sea than the best file before it, it is on the line and paid ([the exact rule](design.md#the-line-of-champions)) |
 | later | not yet? It stays in the race. All nights since its lock count, the newest thirty when there are more, and with every new one luck matters less |
 
-What stands on the chain at midnight UTC counts for the coming night. If you write two locks on one day, only the later one takes part.
+What stands on the chain at midnight UTC counts for the coming night. If you write two locks on one day, only the later one takes part, and its place in the line is that of the later block. Everybody who has locked in between then stands
+before you.
 
 **Do not lock too often.** Your newest three files stay in the race, and a file needs eight days until it is decided. So whoever locks every day or every second day throws out
 each file before it can get in. One every three days is the fastest that works, and only for a file that misses no more than one night. `lastping lock` stops you before you make this mistake, and `--force` does it all the same.
@@ -279,5 +283,5 @@ and so on, and the truth as `d.xy`: kilometres east and north after 24, 48 and 7
 - The file becomes public. The record keeps a copy, and anybody may build on it. That includes you, on the files of all others.
 - The owner's own entries carry a label and follow the same rules. They run on the testnet only, where the coins are worth nothing, to show the way from a lock to a
   payment. On the main network the owner enters nothing.
-- Something does not work? [Open an issue](https://github.com/furkan3152/last-ping/issues) or ask in the
+- Something does not work, or you have an idea? Say it in [the short public form](https://github.com/furkan3152/last-ping/issues/new?template=feedback.yml) or ask in the
   [Bittensor Discord](https://discord.gg/bittensor).

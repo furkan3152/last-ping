@@ -3,7 +3,7 @@ import { answered, extent, middle } from "./area.js";
 import { blockNamed } from "./chain.js";
 import { FOREIGN, HOURS, RECORD, Source } from "./data.js";
 import { km } from "./geo.js";
-import { date } from "./words.js";
+import { date, tie } from "./words.js";
 
 export const $ = id => document.getElementById(id);
 export const number = n => n.toLocaleString("en-US");
@@ -26,7 +26,7 @@ export async function openRecord() {
   const [live, rehearsal] = await Promise.all([Source.open(RECORD), Source.open(RECORD + "rehearsal/")]), sources = [live, rehearsal].filter(Boolean), { index } = sources[0] ?? {};
   if (!index) say("The public record cannot be reached right now. Please try again in a minute.");
   else if (!live && !FOREIGN) say("The live record cannot be reached right now. What you see here is our rehearsal on past nights.");
-  if (index) $("updated").textContent = `Record updated ${index.updated_at.replace("T", " ").replace(/:\d\dZ/, " UTC")}.` + (live?.index.netuid ? ` Subnet ${live.index.netuid} on the Bittensor ${live.index.network === "test" ? "testnet" : live.index.network}.` : "");
+  if (index) $("updated").textContent = tie(`Record updated on ${date(index.updated_at.slice(0, 10))} at ${index.updated_at.slice(11, 16)} UTC.`);
   return { live, rehearsal, sources };
 }
 
@@ -48,9 +48,9 @@ export function choice(box, options, value, change) {
   }));
 }
 
-// The best file that anybody can download: the leader of the race, or the last of our own free ones.
-export function bestFile(sources) {
-  const from = sources.find(s => s.nights(n => n.world).length), best = from?.entry(from.index.best) ?? from?.index.line.filter(e => e.base).at(-1);
+// The best file that anybody can download: the leader of the race, or the last of our own free ones. Beside a number that was measured with ours it has to be ours.
+export function bestFile(sources, ours = false) {
+  const from = sources.find(s => s.nights(n => n.world).length), best = (ours ? null : from?.entry(from.index.best)) ?? from?.index.line.filter(e => e.base).at(-1);
   if (best) $("best-file").href = `${from.base}files/${best.sha256}.onnx`;
 }
 

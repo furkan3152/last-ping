@@ -15,7 +15,7 @@ import { npz } from "../js/numpy.js";
 import { bits, half, number } from "../js/mine/half.js";
 import { notes, write } from "../js/mine/file.js";
 import { turns } from "../js/mine/lessons.js";
-import { BETTER, DOOR, PAUSE, STEP, openMiner, wish } from "../js/mine/miner.js";
+import { DOOR, PAUSE, STEP, openMiner, wish } from "../js/mine/miner.js";
 import { DAY, HOUR, deadline, decided, firstNight } from "../js/mine/nights.js";
 import { proof } from "../js/mine/proof.js";
 import { fate, steps } from "../js/mine/steps.js";
@@ -140,13 +140,12 @@ test("when a file goes into the race", () => {
   assert.equal(wish(null, null, NOON).do, "learn");
   assert.equal(wish({ ...file, ahead: -DOOR + 0.001 }, null, NOON).do, "learn");
   assert.equal(wish(file, null, NOON).do, "lock");
-  assert.equal(wish(file, last(), NOON).do, "lock");                                                  // still the same day, nobody has fetched the old one
+  for (const at of [NOON - 2 * HOUR, NOON - DAY]) assert.deepEqual(wish(file, last({ at }), NOON), { do: "race" });          // a little better is not enough, and a second lock on the same day would lose the place in the line
   assert.equal(wish(file, last({ sha: "b" }), NOON).do, "race");
-  assert.equal(wish(file, last({ ahead: -0.15 + BETTER / 2 }), NOON).do, "race");
   assert.equal(wish(file, last({ ahead: -0.2 }), NOON).do, "race");
-  assert.deepEqual(wish(null, last(), NOON), { do: "race", fixed: false });                               // a second computer has handed in a file, this one has none yet
-  assert.deepEqual(wish(file, last({ at: NOON - DAY }), NOON), { do: "race", fixed: true });               // from the next day on, a little better is not enough
+  assert.equal(wish(null, last(), NOON).do, "race");                                                      // a second computer has handed in a file, this one has none yet
   const step = last({ ahead: file.ahead + STEP });
+  assert.deepEqual(wish(file, step, NOON), { do: "wait", until: step.at + PAUSE });
   assert.deepEqual(wish(file, { ...step, at: NOON - DAY }, NOON), { do: "wait", until: NOON - DAY + PAUSE });
   assert.equal(wish(file, { ...step, at: NOON - PAUSE }, NOON).do, "lock");
   assert.deepEqual(wish(file, null, NOON + 11.8 * HOUR), { do: "wait", until: NOON + 12 * HOUR });        // the file would not be in the box in time
@@ -161,6 +160,12 @@ test("every trouble has its sentence, and a share is said in per cent", () => {
   for (const where of ["engine", "lessons", "room", "check", "wrong", "chain", "refused", "box", "closed", "other"]) assert.doesNotMatch(complaint({ where, text: "why" }), /undefined/, where);
   assert.match(words.learnDone(-0.164, false), /16\.4% less sea/);
   assert.match(words.learnWeak(0.031), /3\.1% more sea/);
+});
+
+test("before its program has arrived, the page says the same", () => {
+  const page = readFileSync(new URL("../mine.html", import.meta.url), "utf8");
+  for (const id of ["learn", "coins", "enter", "sea"]) assert.ok(page.includes(`<li id="${id}"><h2>${words[id]}</h2><p>${words[`${id}0`]}</p>`), id);
+  assert.ok(page.includes(`id="go" disabled>${words.go}</button>`) && page.includes(`<h2>${words.nets}</h2>`));
 });
 
 test("the four steps say what is true at that moment", () => {
@@ -182,6 +187,8 @@ test("the four steps say what is true at that moment", () => {
   assert.deepEqual(coins({ coins: 2, need: 3.5 }), [words.coinsDear(2, 3.5), false]);                    // the faucet does not help, waiting does
   assert.deepEqual(coins({ coins: 0, need: 3.5 }), [words.coins0, true]);
   assert.deepEqual(coins({ coins: 1.9, uid: 7 }), [words.coinsDone(7), false]);
+  assert.deepEqual(coins({ coins: 0.004, uid: 7, step: "coins", need: 0.0144 }), [words.coinsFew(0.004, 0.0144), true]);          // the place has cost so much that the lock is too dear now
+  assert.equal(at({ ...there, coins: 0.004, step: "coins" }).states, "2100");
 
   const enter = more => at({ ...there, ...more }).text.enter;
   assert.equal(enter({ next: { do: "wait", until: NIGHT } }), words.enterSoon(NIGHT));
@@ -198,7 +205,12 @@ test("the four steps say what is true at that moment", () => {
   assert.match(at({ ...there, last }, NIGHT - HOUR).text.sea, /^Its first night begins on/);
   const sea = entry => at({ ...there, last, listed: [{ block: 5, days: [], ...entry }] }).text.sea;
   assert.equal(sea({ status: "ok" }), words.seaWait(NIGHT, decided(NOON), false));
-  assert.equal(sea({ status: "waiting", days: ["2026-12-27", "2026-12-28"], ratio: 0.93, asks: 0.02 }), words.states.waiting(2, 0.93, 0.02));
+  assert.equal(sea({ status: "waiting", days: ["2026-12-27", "2026-12-28"], ratio: 0.93, asks: 0.02 }), "2 of 5 nights so far. It needs 7.0% less sea than the best file before it, and the rules ask for 2.0% less. On 3 January at the earliest you know whether it earns something.");
+  const five = { status: "waiting", days: Array(5), asks: 0.02 };
+  assert.match(sea({ ...five, ratio: 1.004 }), /^5 nights so far\. It needs 0\.4% more sea .* You did nothing wrong, .* Thank you for taking part\.$/);
+  assert.doesNotMatch(sea({ ...five, ratio: 0.93 }), /nothing wrong|at the earliest/);
+  assert.equal(fate({ ...five, ratio: 1.004 }, NOON), words.states.waiting(5, 1.004, 0.02));               // in the table it stays short
+  assert.doesNotMatch(at({ ...there, last, listed: [{ block: 5, ...five, days: Array(4) }] }, decided(NOON) + HOUR).text.sea, /at the earliest/);          // a night was left out
   assert.equal(sea({ status: "champion", days: Array(5), share: 0.3 }), words.states.champion(0.3));
   assert.equal(sea({ status: "failed", why: "too close to a file before it" }), "Out. Too close to a file before it");
   assert.equal(fate({ status: "void", days: [] }, NOON), words.states.void);
@@ -290,48 +302,49 @@ test("the whole life of a miner", async t => {
   await miner.tend();
   assert.deepEqual([calls.length, w.view.trouble.where, w.view.uid, w.view.locks.length], [1, "closed", 7, 0]);
   w.closed = false;
+  w.free = 0.0143;                                                                   // the place was so dear that too little is left for the lock: this has to be said, and nothing is tried
   await miner.tend();
-  assert.equal(calls.length, 3, calls.join());
+  assert.deepEqual([calls.length, w.view.step, w.view.need, w.view.trouble], [1, "coins", 0.0144, null]);
+  w.free = 2;
+  w.shut = true;                                                                     // the lock stands, but the box does not answer
+  await miner.tend();
+  assert.equal(calls.length, 2, calls.join());
   assert.equal(calls[0], "register 5Habcde");
   assert.match(calls[1], /^lock lastping1:[0-9a-f]{64}:https:\/\/box\.test\/f\/denizfeneri\/[0-9a-f]{16}\.onnx$/);
-  assert.equal(calls[2], "put denizfeneri 5Habcde a");
-  assert.deepEqual([w.view.step, w.view.locks.length, w.view.last.sent, w.view.trouble], ["race", 1, true, null]);
-
-  w.shut = true;                                                                     // a better file on the same day, but the box does not answer
-  await miner.threads(2);
-  await w.until(v => v.trouble?.where === "box");
-  assert.deepEqual([calls.length, w.view.locks.map(l => l.sent), w.view.last.sent], [4, [false], false]);        // the first one was replaced before its first night, so it never takes part
+  assert.deepEqual([w.view.trouble.where, w.view.locks.map(l => l.sent), w.view.last.sent], ["box", [false], false]);
   await miner.stop();
   miner.close();
 
   w.shut = false;                                                                    // another visit, on which the file goes where it belongs
   miner = await w.open();
-  assert.deepEqual([w.view.on, w.view.name, w.view.file.ahead, w.view.locks.length, w.view.nets.length], [false, "denizfeneri", -0.17, 1, 1]);
+  assert.deepEqual([w.view.on, w.view.name, w.view.file.ahead, w.view.locks.length, w.view.nets.length], [false, "denizfeneri", -0.16, 1, 1]);
+  await miner.start();
+  await w.until(v => v.open);
   await miner.tend();
-  assert.deepEqual([calls.at(-1), w.view.last.sent, w.view.trouble], ["put denizfeneri 5Habcde b", true, null]);
+  assert.deepEqual([calls.length, calls[2], w.view.step, w.view.last.sent, w.view.trouble], [3, "put denizfeneri 5Habcde a", "race", true, null]);
+  assert.deepEqual([w.view.on, w.view.rest], [false, true]);                         // the file is in the race, and the computer rests
+
+  await miner.threads(2);                                                            // a file that is a little better changes nothing: a second lock would go to the end of the line
+  await w.until(v => v.file.ahead === -0.17);
+  await miner.tend();
+  assert.deepEqual([calls.length, w.view.step, w.view.locks.length], [3, "race", 1]);
 
   const mine = w.lock.text, theirs = notes => `lastping1:x:data:application/octet-stream;base64,${Buffer.from(write(new Uint8Array(), { layers: [], members: 0, places: [] }, 0, [], notes)).toString("base64")}`;
   w.lock = { text: theirs({ practice: "-0.2000", lessons: "old" }), at: w.time, block: 200 };          // a second computer of the same miner had a better one
   await miner.tend();
-  assert.deepEqual([w.view.step, w.view.last.ahead, w.view.trouble, calls.length], ["race", -0.2, null, 5]);
+  assert.deepEqual([w.view.step, w.view.last.ahead, w.view.trouble, calls.length], ["race", -0.2, null, 3]);
   w.lock = { text: theirs({ producer: "somebody" }), at: w.time, block: 201 };                         // a file from another program: hands off
   await miner.tend();
   assert.equal(w.view.trouble.where, "other");
-  assert.equal(calls.length, 5);
+  assert.equal(calls.length, 3);
 
-  w.lock = { text: mine, at: w.time, block: 202 };                                   // the next day this file is fixed, and the computer rests until somebody wants more
-  await miner.start();
-  await w.until(v => v.open);
+  w.lock = { text: mine, at: w.time, block: 202 };
   await miner.tend();
-  assert.deepEqual([w.view.on, w.view.rest], [true, false]);
+  assert.equal(w.view.rest, true);
+  await miner.start();                                                               // it rests until somebody wants more
+  await miner.tend();
+  assert.deepEqual([w.view.on, w.view.rest, calls.length], [true, false, 3]);
   assert.equal((await w.open()).wasOn, true);
-  w.time += DAY;
-  await miner.tend();
-  await w.until(v => v.work[0] === true);
-  assert.deepEqual([w.view.step, w.view.on, w.view.rest], ["race", false, true]);
-  await miner.start();
-  await miner.tend();
-  assert.deepEqual([w.view.on, w.view.rest, calls.length], [true, false, 5]);
 
   await miner.stop();                                                                // it rests again after another visit, and wakes up as soon as there are new lessons
   miner.close();
@@ -351,17 +364,17 @@ test("the whole life of a miner", async t => {
   await miner.tend();
   await w.until(v => v.open?.lessons === "new");
   await miner.tend();
-  assert.deepEqual([w.view.on, w.view.rest, w.view.trouble, calls.length], [true, false, null, 5]);
+  assert.deepEqual([w.view.on, w.view.rest, w.view.trouble, calls.length], [true, false, null, 3]);
 
   w.time += PAUSE;                                                                   // the page is closed just when the chain has taken the next lock
   w.cut = true;
   await miner.threads(3);
-  await w.until(v => calls.length === 6 && v.busy === "lock");
+  await w.until(v => calls.length === 4 && v.busy === "lock");
   miner.close();
   w.cut = false;
   miner = await w.open();
   await miner.tend();
-  assert.deepEqual([calls.length, calls.at(-1), w.view.locks.length, w.view.last.sent, w.view.last.ahead, w.view.trouble], [7, "put denizfeneri 5Habcde c", 2, true, -0.25, null]);
+  assert.deepEqual([calls.length, calls.at(-1), w.view.locks.length, w.view.last.sent, w.view.last.ahead, w.view.trouble], [5, "put denizfeneri 5Habcde c", 2, true, -0.25, null]);
 
   const empty = createServer((_, r) => r.writeHead(404).end()).listen(0, "127.0.0.1");               // another computer of the same miner wrote a lock, and its file never came
   t.after(() => empty.close());
@@ -373,10 +386,10 @@ test("the whole life of a miner", async t => {
   await miner.threads(4);
   await w.until(v => v.file.ahead === -0.3 && v.step === "race");
   await miner.tend();
-  assert.deepEqual([calls.length, w.view.trouble], [7, null]);                        // it may still be on its way
+  assert.deepEqual([calls.length, w.view.trouble], [5, null]);                        // it may still be on its way
   w.time += 16 * MINUTE;
   await miner.tend();
-  assert.deepEqual([calls.length, calls.at(-1), w.view.trouble], [9, "put denizfeneri 5Habcde d", null]);
+  assert.deepEqual([calls.length, calls.at(-1), w.view.trouble], [7, "put denizfeneri 5Habcde d", null]);
 });
 
 test("a file that nobody could fetch in its first night goes in once more", async t => {

@@ -15,16 +15,16 @@
 **Where it stands on 25 December 2026.** The exam has run every night since 23 December, with more than 1,100 real buoys a night. A night is finished after three days, and the small picture above counts them. Subnet 775
 opened on 24 December, and [our first fingerprint](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732869) and
 [our first weights](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732872) are on the chain. So far everybody in it is us.
-Three validators vote. Each downloaded the night of 25 December for itself, and all three came to the same answers. The files in the race carry our own label: [our entry](examples/around.py), and
-[cheats that we built](examples/cheats), one more each day, which should earn nothing. The first pay can come on 2 January, and as things stand it would go to our own entry. Until then the miners' part is burned. We have
-no customer yet.
+Three validators vote, all ours, and the first one holds 93 of 100 votes. Each downloaded the night of 25 December for itself, and all three came to the same answers. From the night of 26 December on files of our own are in the
+race, labelled as ours: [our entry](examples/around.py), a test of our button, and [cheats that we built](examples/cheats), one more each day, which should earn nothing. The first pay can come on 2 January, to our own entry if
+it passes its first five nights. In our tests it passed seven exams of ten, but a [first look at live nights](docs/evidence.md#the-button) is less kind to it. Until then the miners' part is burned. We have no customer yet.
 
 ## Who needs this
 
 A storm tears a weather buoy off its anchor. A fishing raft drifts on with a satellite buoy that has stopped answering. Somebody has to sail out and get it, and needs a day or two to be there. Where should the ship steer?
 
 - **Weather services.** On 23 December 2026 the US National Data Buoy Center [listed](https://www.ndbc.noaa.gov/data/stations/station_table.txt) seven of its anchored buoys as adrift, with their transmitters still working. The list says where
-  they were. Every night Last Ping draws where those that still move will be in one, two and three days. **[Look at them](https://lastping.org/find)**, or open
+  they were. Every night Last Ping draws where those that still move will be in one, two and three days. **[Look at them](https://lastping.org/find#loose)**, or open
   the newest map of one buoy in your own map software: each one that still moves has [an address](https://furkan3152.github.io/last-ping-record/watch/42057.geojson) that never changes.
 - **Tuna fleets.** In 2025 the fleets of the eastern Pacific reported
   [8,136 lost signals](https://www.iattc.org/GetAttachment/32c3df36-e15e-4378-9ace-73f0e6f799e4/FAD-10-01_Floating-object-fishery-indicators-a-2025-report-EN.pdf) of buoys on their rafts, and 1,984 that came back.
@@ -42,7 +42,7 @@ The sea did not. Last Ping asks a question like it every night, about more than 
 
 ## How it works
 
-![One night. The day before, the miner trains one file at home and seals it on the chain, and from then on it cannot change. At 00:00 UTC the validator asks about more than 1,000 real buoys as if each had just gone silent. From 06:00 it runs every file, each one draws where to look, and all answers are sealed on the chain. One, two and three days later the sea says who was right, because the buoys never really stopped and NOAA lists where they are. Every six hours the validator votes on who is paid: a file is paid for sea that nobody saved before, and a copy gets nothing](docs/media/one-night.png)
+![One night. The day before, the miner trains one file at home and locks it on the chain, and from then on it cannot change. At 00:00 UTC the validator asks about more than 1,000 real buoys as if each had just gone silent. From 06:00 it runs every file, each one draws where to look, and all answers are sealed on the chain. One, two and three days later the sea says who was right, because the buoys never really stopped and NOAA lists where they are. Every six hours the validator votes on who is paid: a file is paid for sea that nobody saved before, and a copy gets nothing](docs/media/one-night.png)
 
 - **The miner** trains one model file at home, with [one button](https://lastping.org/mine) or with an idea of its own, writes its fingerprint to the chain and puts it online. No server to keep running, no graphics card. A miner is a file.
 - **The validator** runs every file on the same buoys, in a process that can open nothing. It scores the maps, sets the weights and publishes everything it did. One command recomputes it.
@@ -71,7 +71,7 @@ Before the start we ran the nightly job over 29 past nights as if each one were 
 In about a minute, with Python 3.11 or newer. No account, no key, no graphics card:
 
 ```bash
-python3 -m venv lp && . lp/bin/activate          # on Windows: py -m venv lp, then lp\Scripts\activate
+python3 -m venv lp && . lp/bin/activate   # Windows: py -m venv lp, then lp\Scripts\activate
 pip install https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip
 lastping verify 2026-12-09 --record https://furkan3152.github.io/last-ping-record/rehearsal
 ```
@@ -80,13 +80,16 @@ This downloads one night, lets all ten files of that night answer it again on yo
 
 Without installing anything: [press a button](https://lastping.org/check), and your browser recomputes a night, or asks a public node of Bittensor what our validator wrote there. [More checks](JUDGES.md#check-it), from NOAA's list to the chain.
 
+A machine of GitHub does all of it once a day, for the live nights: [![The last daily check](https://github.com/furkan3152/last-ping/actions/workflows/check.yml/badge.svg)](https://github.com/furkan3152/last-ping/actions/workflows/check.yml)
+
 ## Take part
 
 - **Press the button:** [this page](https://lastping.org/mine) trains small networks on your computer, examines them on 14 nights that they have never seen, trains the best five once more with those
   nights too, makes a wallet, and hands them in as one file. The one thing you do yourself is to get free test coins. In our first full run, on two cores, the five needed 17.5% less sea in that exam than our best free file.
-  For a rented machine there is [one line](docs/miner.md#the-shortest-way-one-button) that does the same. All files from this button are alike, so the first good one gets in, and after it only a better idea does.
+  In a [first look at two live nights](docs/evidence.md#the-button) their file needed 15.0% less. For a rented machine there is [one line](docs/miner.md#the-shortest-way-one-button) that does the same.
+  All files from this button are alike, so the first good one gets in, and after it only a better idea does.
 - **Beat it with an idea of your own:** [docs/miner.md](docs/miner.md). Three commands to a trained and examined file, on a laptop, and [what we have tried already](docs/evidence.md#can-a-newcomer-get-in). The coins of the testnet
-  are worth nothing. We promise that the place you win there moves along to the main network. There is no date for that yet, and nothing for it is built.
+  are worth nothing. We promise that the step which your own idea makes there moves along to the main network. There is no date for that yet, and nothing for it is built.
 - **Check us, or validate beside us:** [docs/validator.md](docs/validator.md).
 - **Find something of yours:** open the [page](https://lastping.org/find) and drop a CSV or GPX file, or type `lastping find track.csv`. The model runs on your side, and the track stays with you.
   If your tracker still reports, [test us with it](docs/your-trackers.md): the last days of its track are hidden, and it says itself how far off the map was.
@@ -105,13 +108,13 @@ polkadot-api ([licences](site/vendor/LICENSES.txt)).
 src/lastping/        the rules, the nightly job, the chain, the command line
 src/lastping/kit/    what a miner needs: training set, features, network, export
 src/lastping/files/  the five unpaid files every miner starts from
-examples/            an idea of your own for the network, in one small class, and the cheats that we enter ourselves
+examples/            ideas for the network in one small class, and the cheats that we enter
 site/                the pages, plain JavaScript without a build step
-mine/                the one-button miner for a console, and its training step in C, which the page runs as WebAssembly
-box/                 a small program on the web that keeps the miners' files for the validators
+mine/                the one-button miner for a console, and its training step in C
+box/                 a small web program that keeps the miners' files for the validators
 tests/  tools/       tests, and the scripts behind the numbers
-docs/                design, evidence, miner, validator, business, slides
-deploy/              how the nightly job runs on a small server
+docs/                design, evidence, miner, validator, trackers, business, notebook, slides
+deploy/              how the nightly job and the website run on a server
 ```
 
 Code: MIT licence.

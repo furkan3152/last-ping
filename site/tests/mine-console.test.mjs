@@ -23,12 +23,13 @@ function start(home, ...options) {
   p.end = new Promise(done => p.on("close", done));
   return p;
 }
+const written = home => existsSync(file(home, "key.txt")) && key(home);                 // the file is there a moment before its content
 const until = async (what, p) => { for (let i = 0; i < 500; i++) { if (what()) return; await new Promise(r => setTimeout(r, 20)); } assert.fail(`${what}\n${p.said}`); };
 const file = (home, name) => join(folder, home, name), view = home => JSON.parse(readFileSync(file(home, "view.json"), "utf8")), key = home => readFileSync(file(home, "key.txt"), "utf8").trim();
 
 test("a miner that is stopped and started again is the same one", { skip: process.platform === "win32" }, async () => {
   let p = start("a", "--name", "Deniz Feneri");
-  await until(() => existsSync(file("a", "key.txt")) && /Get test coins: It needs about/.test(p.said), p);
+  await until(() => written("a") && /Get test coins: It needs about/.test(p.said), p);
   const { coldkey, name, on } = view("a"), secret = key("a");
   assert.deepEqual([name, on, statSync(file("a", "key.txt")).mode & 0o777], ["deniz-feneri", true, 0o600]);
   assert.ok(p.said.includes(coldkey) && p.said.includes(file("a", "key.txt")) && !p.said.includes(secret), p.said);
@@ -53,7 +54,7 @@ test("a miner that is stopped and started again is the same one", { skip: proces
   assert.deepEqual([view("a").coldkey, view("a").name, key("a")], [coldkey, "deniz-feneri", secret]);
 
   const other = start("b", secret, "--name", "deniz-feneri");                        // a second computer with the same key
-  await until(() => existsSync(file("b", "key.txt")), other);
+  await until(() => written("b"), other);
   assert.equal(view("b").coldkey, coldkey);
   if (existsSync("/proc/self/cmdline")) assert.equal(readFileSync(`/proc/${other.pid}/cmdline`, "utf8").replace(/\0+$/, ""), "last-ping cli.mjs");          // the list of programs does not show the key
   const window = start("b");                                                         // Ctrl+C stops the miner, also in a window that only shows it
@@ -61,7 +62,7 @@ test("a miner that is stopped and started again is the same one", { skip: proces
   window.kill("SIGINT");
   assert.deepEqual([await window.end, await other.end], [0, 0]);
   const third = start("c");
-  await until(() => existsSync(file("c", "key.txt")), third);
+  await until(() => written("c"), third);
   third.kill("SIGTERM");
   await third.end;
   const taken = start("c", secret);
@@ -70,6 +71,12 @@ test("a miner that is stopped and started again is the same one", { skip: proces
   const damaged = start("d", secret.slice(1));
   assert.equal(await damaged.end, 1);
   assert.match(damaged.said, /^This key is damaged/m);
+});
+
+test("the help names the line that works on every computer", async () => {
+  const p = start("help", "--help");
+  assert.equal(await p.end, 0);
+  for (const line of ["curl -fsSL https://lastping.org/mine.sh | sh -s -- [KEY] [--threads N]", "curl -fsSL https://lastping.org/mine.sh | sh -s -- --stop"]) assert.ok(p.said.includes(line), p.said);
 });
 
 test("the picture shows every step, within the width and the height of the window", () => {

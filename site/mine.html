@@ -28,24 +28,25 @@
   <nav id="menu" popover aria-label="Pages"><a href="how">How it works</a><a href="nights">Nights</a><a href="find">Find a tracker</a><a href="champions">Champions</a><a href="check">Check us</a><a href="video">Film</a><a href="https://github.com/furkan3152/last-ping">GitHub</a><a class="button main" href="mine" aria-current="page">Take part</a></nav>
 </header>
 <p class="foreign" id="notice" hidden></p>
+<noscript><p class="foreign">This page needs JavaScript, because your own browser does the learning.</p></noscript>
 
 <main id="main">
   <section class="work" aria-labelledby="title">
     <div class="do">
-      <h1 id="title" data-word="title"></h1>
-      <p class="what" data-word="what"></p>
+      <h1 id="title">Mine with this computer</h1>
+      <p class="what">Mining here means that your computer learns where a buoy drifts after its last ping, and writes what it has learned into a file. When this file needs at least 5% less sea to search than our best free one, and you have got some free test coins, it enters the race of our Bittensor subnet. There is nothing to install.</p>
       <div class="go">
-        <button type="button" class="main" id="go" disabled></button>
-        <div class="power" id="power" hidden><span id="power-name" data-word="share"></span><div class="choice" id="power-choice" role="group" aria-labelledby="power-name"></div></div>
+        <button type="button" class="main" id="go" disabled>Start mining</button>
+        <div class="power" id="power" hidden><span id="power-name">Use of the processor</span><div class="choice" id="power-choice" role="group" aria-labelledby="power-name"></div></div>
       </div>
-      <p class="now" id="now" aria-live="polite"></p>
+      <p class="now" id="now" aria-live="polite">Loading. If this line stays for a minute, load the page again.</p>
       <p class="bad" id="trouble" role="alert"></p>
-      <ol class="steps" id="steps">
-        <li id="learn"><h2 data-word="learn"></h2><p></p><progress max="1" hidden></progress></li>
-        <li id="coins"><h2 data-word="coins"></h2><p></p>
-          <div class="address" hidden><code id="address"></code><button type="button" id="copy-address"></button><a class="button" id="faucet" href="https://taoswap.org/testnet-faucet" target="_blank" rel="noopener" data-word="faucet"></a><p class="note" id="coins-now"></p></div></li>
-        <li id="enter"><h2 data-word="enter"></h2><p></p><button type="button" id="backup-now" data-word="backup" hidden></button></li>
-        <li id="sea"><h2 data-word="sea"></h2><p></p></li>
+      <ol class="steps">
+        <li id="learn"><h2>Learn</h2><p>Your computer trains small neural networks on the tracks of real buoys.</p><progress max="1" hidden></progress></li>
+        <li id="coins"><h2>Get test coins</h2><p>The one step that needs you. A website called a faucet gives away free test coins, 2 at a time. Your computer needs about 0.02 of them to enter, and up to 0.1 when many come in at the same time.</p>
+          <div class="address" hidden><code id="address"></code><button type="button" id="copy-address">Copy the address</button><a class="button" id="faucet" href="https://taoswap.org/testnet-faucet" target="_blank" rel="noopener">Open the faucet</a><p class="note" id="coins-now"></p></div></li>
+        <li id="enter"><h2>Enter the race</h2><p>Your computer signs the file and hands it in. You do nothing.</p><p class="note" id="called" hidden><span id="called-name"></span> <button type="button" class="link" id="rename">Choose another name</button></p><button type="button" id="backup-now" hidden>Save the key as a file</button></li>
+        <li id="sea"><h2>The sea decides</h2><p>Once your file is handed in, you can switch the computer off. Every day the file answers new questions, and three days later real buoys have shown who was right.</p><a class="button" id="tell" href="https://github.com/furkan3152/last-ping/issues/new?template=feedback.yml" target="_blank" rel="noopener" hidden>Tell us how it went</a></li>
       </ol>
     </div>
 
@@ -53,39 +54,47 @@
       <figure>
         <div class="chart" id="chart"></div>
         <figcaption><p id="chart-area"></p><p class="note" id="chart-text"></p>
-          <div class="controls"><div class="choice" id="hours" role="group" aria-label="Hours after the last signal"></div><button type="button" id="another" data-word="another" hidden></button></div></figcaption>
+          <div class="controls"><div class="choice" id="hours" role="group" aria-label="Hours after the last ping"></div><button type="button" id="another" hidden>Another buoy</button></div></figcaption>
       </figure>
       <figure>
-        <h2 data-word="nets"></h2>
+        <h2>Your networks</h2>
         <div class="nets" id="nets"></div>
-        <figcaption class="note" data-word="nets0"></figcaption>
+        <figcaption class="note">Every dot is one network. The further right, the less sea has to be searched. The five that are best together learn once more from all nights and become your file.</figcaption>
       </figure>
     </div>
   </section>
 
   <section class="yours" id="yours" aria-labelledby="miner" hidden>
     <div>
-      <h2 id="miner" data-word="miner"></h2>
+      <h2 id="miner">Your miner</h2>
       <dl id="facts"></dl>
-      <form id="naming"><label for="name" data-word="name"></label><input id="name" maxlength="24" autocomplete="off" spellcheck="false"><button data-word="save"></button><p class="note" id="name-note" aria-live="polite"></p></form>
-      <p class="note" data-word="miner0"></p>
-      <button type="button" id="backup" data-word="backup"></button>
+      <form id="naming"><label for="name">Name in the public table</label><input id="name" maxlength="24" autocomplete="off" spellcheck="false"><button>Save</button><p class="note" id="name-note" aria-live="polite">Choose it before your file goes in. A file that has been handed in keeps its name.</p></form>
+      <p class="note">The secret key of your miner is not shown here, and it stands only in this browser. Save it as a file: it is gone when you clear the data of the browser or close a private window, and Safari deletes it by itself when you have not opened this page for seven days.</p>
+      <button type="button" id="backup">Save the key as a file</button>
     </div>
     <div>
-      <h2 data-word="second"></h2>
-      <p data-word="second0"></p>
-      <div class="controls"><button type="button" id="copy-link"></button><button type="button" id="copy-console"></button></div>
+      <h2>Another computer</h2>
+      <p>Open this link on another computer of yours, and it works for the same miner. One computer is enough: when several are at it, the file that is ready first goes in. The link and the line for a rented machine both hold the secret key. Whoever has one of them has this miner, so show them to nobody.</p>
+      <div class="controls"><button type="button" id="copy-link">Copy the link</button><button type="button" id="copy-console">Copy the line for a rented machine</button></div>
     </div>
-    <div class="files" id="files" hidden><h2 data-word="files"></h2><div class="scroll"><table><thead><tr id="files-head"></tr></thead><tbody id="files-body"></tbody></table></div></div>
+    <div class="files" id="files" hidden><h2>Files you have handed in</h2><div class="scroll"><table><thead><tr><th scope="col">Handed in</th><th scope="col">In practice</th><th scope="col">Now</th></tr></thead><tbody id="files-body"></tbody></table></div></div>
   </section>
 
   <section aria-labelledby="good">
-    <h2 id="good" data-word="good"></h2>
-    <dl class="ask" id="ask"></dl>
+    <h2 id="good">Good to know</h2>
+    <dl class="ask">
+      <div><dt>Who is paid?</dt><dd>The first file that needs clearly less sea than all files before it. The rules ask for 2% less, and this page waits for 5%, so that five nights are enough to show it. Everybody who presses this button gets a similar file, so as a rule only the first one is paid. A later one has to beat it by 2%, and for that it takes an idea of your own. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/miner.md#try-an-idea-of-your-own">How to try your own idea</a>.</dd></div>
+      <div><dt>What do I earn?</dt><dd>If your file is paid: test coins of our subnet, which are worth no money, and your name in the public table. Last Ping runs on the testnet of Bittensor. If it moves to the main network one day, we promise that the step which an idea of your own has made here moves along, so keep your key. A file straight from this button brings nothing along: what the button makes becomes a free starting point for everybody then. There is no date for that yet, and nothing for it is built.</dd></div>
+      <div><dt>May I close this page?</dt><dd>While it learns, leave the tab open and the computer awake. The tab may stay in the background. If you close it, only the networks that were just learning start again. A file that is handed in stays in the race without your computer.</dd></div>
+      <div><dt>What do others see?</dt><dd>When you start, this page makes a miner for you. It has a name, two public addresses, which work like account numbers, and a secret key, which works like a password. Others see the name, the addresses and the file that you have handed in. A copy of the file earns nothing. The key stays in this browser, unless you copy the link or the line for a rented machine that the page offers after the start: both hold it.</dd></div>
+      <div><dt>Where does my file go?</dt><dd>Into a store on the web that we run, and from there to the validators. Your computer sends it only after its fingerprint stands on the chain, so nobody can hand it in before you, not even we.</dd></div>
+      <div><dt>Do I need a graphics card?</dt><dd>No. The rules allow only small files, and an ordinary processor trains them in minutes.</dd></div>
+      <div><dt>Something is unclear or did not work?</dt><dd>Then please say so, a few honest lines are enough. The form is on GitHub and needs an account there. Everybody can read what you write. <a href="https://github.com/furkan3152/last-ping/issues/new?template=feedback.yml">Open the short form</a>.</dd></div>
+    </dl>
   </section>
 </main>
 
-<dialog id="which" aria-labelledby="which-text"><p id="which-text" data-word="adopt"></p><form method="dialog" class="controls"><button value="old" class="main" data-word="adoptOld" autofocus></button><button value="new" data-word="adoptNew"></button></form></dialog>
+<dialog id="which" aria-labelledby="which-text"><p id="which-text">This link carries another miner, and this browser can hold only one. If you take the one from the link, the key of your present miner is saved as a file first and then deleted here.</p><form method="dialog" class="controls"><button value="old" class="main" autofocus>Keep mine</button><button value="new">The one from the link</button></form></dialog>
 
 <div class="coast" aria-hidden="true"></div>
 <footer>
@@ -117,10 +126,9 @@
   <div class="fine">
     <p><b>If someone is missing at sea, call the coast guard first.</b> In most of Europe dial 112. Last Ping is a research tool and knows objects, not people. It has been tested on drifting buoys and one glider, not on boats, rafts or persons. Not to be used for navigation.</p>
     <p>Buoys: NOAA OSMC. Winds: NOAA GFS. Currents: HYCOM ESPC-D-V02 and NOAA AOML. Coastlines: Natural Earth, simplified. The coast above is the south shore of the Black Sea.</p>
-    <p>Built by Furkan Akdoğan for the 2026 Bittensor Global Hackathon. <span id="updated"></span></p>
+    <p>Built by Furkan Akdoğan for the 2026 Bittensor Global Hackathon. Subnet 775 on the Bittensor testnet. <span id="updated"></span></p>
   </div>
 </footer>
-<noscript><p class="foreign">This page works with JavaScript only.</p></noscript>
 <script src="vendor/internmap.min.js"></script><script src="vendor/d3-array.min.js"></script><script src="vendor/d3-contour.min.js"></script><script src="vendor/topojson-client.min.js"></script>
 <script type="module" src="js/mine/page.js"></script>
 </body>

@@ -141,6 +141,19 @@ test("on a phone the menu opens and closes with its button, closes with a tap be
   await close();
 });
 
+test("on a phone held sideways the whole menu is in view, and on a tablet every part of the home page begins at the same edge", async () => {
+  const { page, close } = await open({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
+  await page.goto(address);
+  await page.getByRole("button", { name: "Menu" }).tap();
+  assert.deepEqual(await page.locator("#menu a").evaluateAll(all => all.filter(a => { const b = a.getBoundingClientRect(); return b.top < 0 || b.bottom > innerHeight; }).map(a => a.textContent)), []);
+  await page.keyboard.press("Escape");
+  for (const width of [360, 600, 820]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert.equal(await page.evaluate(() => new Set(["#title", ".what", ".go-on", ".game h2", "#sea-title"].map(css => Math.round(document.querySelector(css).getBoundingClientRect().left))).size), 1, `${width} px`);
+  }
+  await close();
+});
+
 test("a wrong address gets a page that looks like the others and leads back, however deep it lies", async () => {
   const root = address.replace("last-ping/", "");
   for (const [at, first] of [[address + "nowhere", address], [address + "a/b/c.html", address], [root + "nowhere", root], [root + "a/b/c", root]]) {
@@ -167,7 +180,7 @@ test("a tablet that is turned while the menu is open keeps the menu in its place
 
 test("old links to a part of the one page that we had until 25 December lead on to the page where that part is now", async () => {
   const { page, close } = await open({});
-  for (const [old, now] of [["#tonight", "nights"], ["#silent", "find"], ["#champions", "champions"], ["#cheat", "champions#cheat"], ["#check", "check"], ["?record=x#silent", "find?record=x"], ["#how", "#how"], ["", ""]]) {
+  for (const [old, now] of [["#tonight", "nights"], ["#silent", "find#loose"], ["#champions", "champions"], ["#cheat", "champions#cheat"], ["#check", "check"], ["?record=x#silent", "find?record=x#loose"], ["#how", "#how"], ["", ""]]) {
     await page.goto("about:blank");
     await page.goto(address + old);
     await page.waitForURL(address + now);

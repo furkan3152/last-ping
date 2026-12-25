@@ -45,6 +45,7 @@
           <button type="button" id="hero-next" hidden>Another buoy</button>
         </div>
         <p id="hero-text" aria-live="polite">Loading a real buoy from the record…</p>
+        <p id="hero-answer" aria-live="polite"></p>
         <p class="score" id="hero-score"></p>
       </div>
     </div>
@@ -72,7 +73,7 @@
   <section id="how" aria-labelledby="how-title">
     <h2 id="how-title">An exam every night</h2>
     <p class="wide">More than a thousand buoys drift on the oceans and report where they are. Every night Last Ping treats each one as if it had just gone silent. <b>Miners</b> are the people who compete: they send in prediction programs. <b>Validators</b> are the referees: they ask the questions, score the answers and publish everything. On Bittensor such a contest is called a subnet.</p>
-    <ol class="steps4" id="steps">
+    <ol class="steps4">
       <li><dl class="seal" id="step-lock"></dl><p><b>Lock</b>A miner finishes a prediction program, called a model file, and writes its fingerprint to the public Bittensor chain. After that the file cannot change.</p></li>
       <li><div class="chart" id="step-ask"></div><p><b>Ask</b>The validator turns every drifting buoy into a question: this was its last ping, at midnight world time (UTC). Where will it be?</p></li>
       <li><div class="chart" id="step-answer"></div><p><b>Answer</b>The validator runs every locked file. Each one draws a map for 24, 48 and 72 hours later, before anyone can know.</p></li>
@@ -153,7 +154,7 @@
   <div class="fine">
     <p><b>If someone is missing at sea, call the coast guard first.</b> In most of Europe dial 112. Last Ping is a research tool and knows objects, not people. It has been tested on drifting buoys and one glider, not on boats, rafts or persons. Not to be used for navigation.</p>
     <p>Buoys: NOAA OSMC. Winds: NOAA GFS. Currents: HYCOM ESPC-D-V02 and NOAA AOML. Coastlines: Natural Earth, simplified. The coast above is the south shore of the Black Sea.</p>
-    <p>Built by Furkan Akdoğan for the 2026 Bittensor Global Hackathon. <span id="updated"></span></p>
+    <p>Built by Furkan Akdoğan for the 2026 Bittensor Global Hackathon. Subnet 775 on the Bittensor testnet. <span id="updated"></span></p>
   </div>
 </footer>
 <script src="vendor/internmap.min.js"></script><script src="vendor/d3-array.min.js"></script><script src="vendor/d3-geo.min.js"></script><script src="vendor/d3-contour.min.js"></script><script src="vendor/topojson-client.min.js"></script>

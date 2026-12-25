@@ -13,7 +13,7 @@ import { $, bestFile, choice, clearest, finished, number, openRecord, reachOf, r
 const coasts = loadLand("data/land-50m.json"), { live, sources } = await openRecord();
 let land50;
 const from = sources.find(s => s.nights(finished).length), row = from?.nights(finished).at(-1), last = live?.nights(n => n.on_chain?.ok).at(-1);
-bestFile(sources);
+bestFile(sources, true);
 if (live) $("so-far").textContent = soFar(live.index);
 if (last) $("sealed").replaceChildren(`The answers of ${date(last.night)} were sealed on the chain at `, ...sealed(last, live.index.network), ".");
 if (row) {
@@ -30,7 +30,7 @@ if (row) {
 async function hero(night) {
   const chart = new SeaChart($("hero-chart"), { land: land50, focus: W => [W > 900 ? ((document.querySelector(".hero .title").getBoundingClientRect().right + 20) / W + 1) / 2 : 0.5, 0.5], onTap: tap,          // the title lies on the chart
     left: () => document.querySelector(".hero .title").getBoundingClientRect().right + 21 });
-  const see = () => small.matches && $("hero-text").scrollIntoView({ block: "nearest" });           // on a phone the words stand above the chart, and the buttons below it
+  const see = () => small.matches && $(open ? "hero-next" : "hero-text").scrollIntoView({ block: "nearest" });           // on a phone the question stands above the chart, and the answer and then the buttons below it
   const good = typical(night), [usual] = good;
   let i, h = 0, guess = null, open = false, track, tries = [];
 
@@ -60,19 +60,20 @@ async function hero(night) {
     chart.show({ lat: night.lat[i], lon: night.lon[i], time: start, track, reach, wind, guess, ping, map: open ? map : null, truth: open ? truth : null,
       label: open ? `Buoy ${night.code[i]}: its track, the search area after ${HOURS[h]} hours, and the place where it really was` : `Track of buoy ${night.code[i]} before its last ping` });
     const when = `${clock(start)} UTC on ${date(new Date(start * 1000).toISOString().slice(0, 10))}`;
-    const text = $("hero-text");
-    if (!open) text.textContent = tie(`This buoy sent its last ping at ${when}. Click or tap the chart where you think it was ${HOURS[h]} hours later.`);
+    $("hero-text").textContent = tie(`This buoy sent its last ping at ${when}. Click or tap the chart where you think it was ${HOURS[h]} hours later.`);
+    $("hero-text").className = open ? "answered" : "";
+    if (!open) $("hero-answer").textContent = "";
     else {
       const f = field(map), area = swept(f, map, ...truth), hit = density(map, ...truth) >= f.levels.at(-1);
       const you = guess ? `You were ${dist(km(guess, truth))} km off. ` : "";
-      text.textContent = tie(`${you}The model's best single guess was ${dist(km(middle(map), truth))} km off. Searching the darkest blue first, you would have found it after ${km2(area)} km².`
+      $("hero-answer").textContent = tie(`${you}The model's best single guess was ${dist(km(middle(map), truth))} km off. Searching the darkest blue first, you would have found it after ${km2(area)} km².`
         + ` The model was 90% sure that it was inside the outer ring, and ${hit ? "it was" : "this time it was not"}. The buoy never really went silent, that is how we know.`);
     }
     $("hero-show").hidden = open;
     $("hero-next").hidden = !open;
     const mean = k => tries.reduce((s, t) => s + t[k], 0) / tries.length;                  // of two or three tries none is typical
     $("hero-score").textContent = (tries.length > 1 ? `After ${tries.length} tries you were ${dist(mean(0))} km off on average, the model ${dist(mean(1))} km.`
-      : night.source.index.replay ? "A real buoy from our test on past nights. The model had learned only from nights before 22 November. " : "")
+      : night.source.index.replay ? "A real buoy from our rehearsal on past nights. The model had learned only from nights before 22 November. " : "")
       + (i === usual && tries.length < 2 ? "This one is a typical case, the next ones are picked at random." : "");
   }
 
@@ -92,8 +93,8 @@ async function steps(night) {
     .flatMap(([name, what]) => [node("dt", {}, name), node("dd", {}, what)]));
   for (const [id, more, label] of [["step-ask", {}, "The track of a buoy up to its last ping"], ["step-answer", { map }, "The same track, and the search area that the file drew"], ["step-pay", { map, truth }, "The same search area, and the place where the buoy really was"]])
     new SeaChart($(id), { land: land50, bare: true }).show({ ...scene, ...more, label });
-  $("steps-text").textContent = `One real question${index.replay ? " from our rehearsal on past nights" : ""}: buoy ${night.code[i]} in the night of ${date(night.night)}, and where it was 24 hours later. Searching the darkest blue first, it was found after ${km2(night.swept[0][i])} km².`
-    + (index.replay ? " The rehearsal wrote nothing to the real chain." : file.base ? " The file is one of our free ones. It was published before the start, so it has no lock on the chain." : "");
+  $("steps-text").textContent = tie(`One real question${index.replay ? " from our rehearsal on past nights" : ""}: buoy ${night.code[i]} in the night of ${date(night.night)}, and where it was 24 hours later. Searching the darkest blue first, it was found after ${km2(night.swept[0][i])} km².`
+    + (index.replay ? " The rehearsal wrote nothing to the real chain." : file.base ? " The file is one of our free ones. It was published before the start, so it has no lock on the chain." : ""));
 }
 
 // --- how things stand ------------------------------------------------------------------------

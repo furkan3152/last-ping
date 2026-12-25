@@ -47,13 +47,13 @@ fetch_node() {
     "Linux aarch64")              build=linux-arm64  sum=b6f6681e3560e4d61ffbcd6686e25640624276f4b6b28015647bbeee0fb9a5a8 ;;
     "Darwin arm64")               build=darwin-arm64 sum=a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14 ;;
     "Darwin x86_64")              build=darwin-x64   sum=584e8ea7a28ae61bd74d550c23883026b6febf7c0def35588a0ff62128875272 ;;
-    *) stop "There is no ready-made Node.js for this computer. Install Node.js 22 or newer and start again." ;;
+    *) stop "There is no ready-made Node.js for this computer. Install Node.js 22.12 or newer and start again." ;;
   esac
   echo "Fetching Node.js $version from nodejs.org, about 60 MB…"
   curl -fL --progress-bar "https://nodejs.org/dist/$version/node-$version-$build.tar.gz" -o "$home/node.tgz" || stop "Node.js could not be fetched from nodejs.org. Is this computer online?"
   [ "$( (sha256sum "$home/node.tgz" 2> /dev/null || shasum -a 256 "$home/node.tgz") | cut -d ' ' -f 1)" = "$sum" ] || stop "Node.js did not arrive as it should. Start again."
   unpack "$home/node.tgz" "$home/node" 1
-  "$node" --version > /dev/null || stop "The Node.js from nodejs.org does not run on this computer. Install Node.js 22 or newer and start again."
+  "$node" --version > /dev/null || stop "The Node.js from nodejs.org does not run on this computer. Install Node.js 22.12 or newer and start again."
 }
 
 stop() { echo "$1" >&2; exit 1; }

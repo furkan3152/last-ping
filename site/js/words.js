@@ -1,18 +1,20 @@
 // Sentences that have to be true in every state of the record. site/tests/words.test.mjs tries them with made-up ones.
 import { offsetKm } from "./geo.js";
+import { NIGHTS, decided } from "./mine/nights.js";
 
-// A number stays with what it counts, and a day with its month, when a line ends between them.
-export const tie = text => text.replace(/(\d) (km|MB|h\b|January|February|March|April|May|June|July|August|September|October|November|December)/g, "$1\u00a0$2");
+// A number stays with what it counts, a day with its month and an hour with its zone, when a line ends between them.
+export const tie = text => text.replace(/(\d) (km|MB|UTC|h\b|January|February|March|April|May|June|July|August|September|October|November|December)/g, "$1\u00a0$2");
 
 export const inWords = n => ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][n] ?? n.toLocaleString("en-US");
+export const first = text => text[0].toUpperCase() + text.slice(1);
 export const date = (d, more = {}) => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC", ...more });
 export const dist = v => v < 10 ? v.toFixed(1) : Math.round(v).toString();
 export const FEW = 5;                             // from so many cases on there is a typical one
 const HOUR = 36e5, DAY = 24 * HOUR;
 const LOOKS = [0, 6, 12, 18].map(h => h * HOUR + 50 * 6e4);        // when the server looks at the world again, as in deploy/render.yaml
 const NO_MAP = { stranded: "it hardly moves", aboard: "it moves like a ship", frozen: "its position never changes", short: "too little of its track is known", silent: "it has sent nothing for three days" };
-const some = (n, one, many = one + "s") => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
-const nightsOf = days => days.length > 3 ? `${days.length} nights` : `The night${days.length > 1 ? "s" : ""} of ${days.map(d => date(d)).join(", ").replace(/, ([^,]*)$/, " and $1")}`;
+const number = n => n.toLocaleString("en-US"), some = (n, one, many = one + "s") => `${number(n)} ${n === 1 ? one : many}`;
+const nightsOf = days => days.length > 3 ? `${first(inWords(days.length))} nights` : `The night${days.length > 1 ? "s" : ""} of ${days.map(d => date(d)).join(", ").replace(/, ([^,]*)$/, " and $1")}`;
 const clock = t => `${new Date(t).toISOString().slice(11, 16)} UTC`;
 const lastPass = updated => `Our server last wrote to the record on ${date(updated.slice(0, 10))} at ${clock(updated)}.`;
 const nextLook = now => { const day = Math.floor(now / DAY) * DAY; return clock([...LOOKS, DAY + LOOKS[0]].map(v => day + v).find(t => t > now)); };
@@ -28,20 +30,32 @@ export function soFar({ nights, scores, line, netuid, network, last_payment: las
   const missing = absent.filter(d => d !== late), lost = nights.filter(n => !n.valid && n.cases);
   const others = line.filter(e => !e.base && !e.label?.ours && ["waiting", "champion"].includes(e.status)), earn = others.filter(e => e.share > 0);
   const paid = earn.filter(e => last?.ok && Object.values(last.to).includes(e.hotkey)), alone = others.length === 1;
-  const which = (list, is, are) => alone ? `it ${is}` : `${list.length} of them ${list.length === 1 ? is : are}`;
+  const which = (list, is, are) => alone ? `it ${is}` : `${inWords(list.length)} of them ${list.length === 1 ? is : are}`;
+  const count = asked > 10 ? number : inWords;                                                                                 // both numbers in the same way
   return [
     `The nightly exam has run since ${date(nights[0].night, { year: "numeric" })}${netuid === null ? "" : `, now as subnet ${netuid} on the Bittensor ${network === "test" ? "testnet" : network}`}: `
-      + `${some(asked, "night")} asked, ${done ? `${done} finished` : `none finished yet${young ? ", because each takes three days" : ""}`}.`,
+      + `${count(asked)} night${asked === 1 ? "" : "s"} asked, ${done ? `${count(done)} finished` : `none finished yet${young ? ", because each takes three days" : ""}`}.`,
     late && `The night of ${date(late)} has not been asked yet${Date.parse(updated) >= Date.parse(late) + 6 * HOUR ? `, because the public data for it are late. We look again at ${nextLook(now)}.` : `. ${lastPass(updated)}`}`,
     missing.length && `${nightsOf(missing)} ${missing.length === 1 ? "is" : "are"} missing.`,
     lost.length && `${nightsOf(lost.map(n => n.night))} ${lost.length === 1 ? "does" : "do"} not count${lost.length === 1 && lost[0].note ? `: ${lost[0].note}` : ""}.`,
     netuid === null ? "The subnet is not open yet, so nobody else takes part and nobody is paid."
       : !others.length ? "No file from anybody else is in the race yet."
-      : `${alone ? "1 file from somebody else is" : `${others.length} files from others are`} in the race, `
+      : `${alone ? "One file from somebody else is" : `${first(inWords(others.length))} files from others are`} in the race, `
         + (paid.length ? `${which(paid, "is paid", "are paid")}${network === "test" ? ", in test coins that are worth no money" : ""}.`
           : earn.length ? `${which(earn, "has", "have")} earned a share that the chain has not taken yet.`
           : reached ? `${alone ? "it is not" : "none of them is"} paid at the moment.` : `${alone ? "it has not" : "none of them has"} been paid yet.`),
   ].filter(Boolean).join(" ");
+}
+
+// The live race for as long as nobody has got in: why nobody is paid, and when that can change.
+export function noChampion({ nights, line, netuid }, now = Date.now()) {
+  const waiting = line.filter(e => !e.base && e.status === "waiting"), judged = waiting.filter(e => e.days.length >= NIGHTS).length, due = decided(Math.min(now, ...waiting.map(e => 1000 * e.locked_at)));
+  return `${netuid === null ? "The subnet itself is not open yet, so the nightly exam runs without a chain and nobody is paid." : "There is no champion in the live race yet."} `
+    + `The exam has run since ${date(nights[0].night)}, and ${inWords(line.filter(e => e.base).length)} free files of ours answer every night. They are never paid. `
+    + "A new file needs five finished nights, and a night is finished when we know where its buoys were 72 hours later. "
+    + (judged ? `${judged === 1 ? "One file has had its five nights, and it does not save" : `${first(inWords(judged))} files have had their five nights, and none of them saves`} enough sea yet. ` : "")
+    + "So nobody has been paid yet, and the whole miners' pay is burned."
+    + (!judged && due > now ? ` The first file can be paid on ${date(new Date(due).toISOString().slice(0, 10), { year: "numeric" })} at the earliest.` : "");
 }
 
 // The newest thing that the sea has said about the live exam.
@@ -68,7 +82,7 @@ export const hid = ({ hours, miss, inside }) => `The last ${Math.round(hours)} h
 // A night of which nobody knows an answer yet. The server begins at 06:50 UTC and needs some minutes.
 export function waiting({ night, files }, cases, updated, now = Date.now()) {
   const due = Date.parse(night) + 31 * HOUR, left = due - now, day = date(new Date(due).toISOString().slice(0, 10)), h = Math.floor(left / HOUR), m = Math.floor(left / 6e4) % 60;          // a day and seven hours after midnight
-  return `${files === 1 ? "1 prediction file has" : `${files} prediction files have each`} drawn maps for ${some(cases, "buoy")}. Where the buoys really were 24 hours later is not in the record yet. `
+  return `${files === 1 ? "One prediction file has" : `${first(inWords(files))} prediction files have each`} drawn maps for ${some(cases, "buoy")}. Where the buoys really were 24 hours later is not in the record yet. `
     + (left > 0 ? `The first results come in ${h ? `${some(h, "hour")} and ` : ""}${some(m, "minute")}, on ${day} around 07:00 UTC, or later that day if the public list of buoy positions is late.`
       : Date.parse(updated) >= due - HOUR ? `The first results are late, because the public list of buoy positions does not reach that far yet. We look again at ${nextLook(now)}.`
       : `The first results have been due since 07:00 UTC on ${day}. ${lastPass(updated)}`);
@@ -91,17 +105,27 @@ export const spelled = name => name.replace(/, ([A-Z]{2})$/, (all, code) => LAND
 
 // Buoys of the public list that have really stopped. One buoy can do that more than once, so it is the times that are counted.
 export function foundSilent({ asked, returned, inside, since }, replay) {
-  const times = n => n === 1 ? "once" : n === 2 ? "twice" : `${n} times`;
+  const times = n => n === 1 ? "once" : n === 2 ? "twice" : `${inWords(n)} times`;
   const good = inside === returned ? returned === 1 ? ", inside our 90% area" : ", each time inside our 90% area" : `, ${times(inside)} inside our 90% area`;
   return `${replay ? "In our rehearsal on past nights this happened" : `Since ${date(since)} this has happened`} ${times(asked)}. `
-    + (returned ? `${asked === 1 ? "The buoy" : `In ${returned === 1 ? "one" : returned} of these cases the buoy`} was heard again within three days${good}.` : replay ? "No buoy was heard again within three days." : "No such buoy has been heard again so far.");
+    + (returned ? `${asked === 1 ? "The buoy" : `In ${inWords(returned)} of these cases the buoy`} was heard again within three days${good}.` : replay ? "No buoy was heard again within three days." : "No such buoy has been heard again so far.");
 }
 
-// A file that waits. All nights since its lock count, the newest thirty at most (RACE_NIGHTS in src/lastping/config.py). A night without an answer does not.
+// Why a file or a lock went wrong. The record holds the whole text. Names inside a file and the address of a lock are the words of a stranger, so the page says only what our program says, and the rest in words of its own.
+const SAID = /^(the |takes |needs |did not |crashed |weights |maps has |a map |operator functions |longer than |only plain |too many |not of the form )/;
+const MEANT = [[/ is not a standard operator$/, "it uses an operator that is not a standard one"], [/^operator \w+ draws /, "it draws random numbers, but a file must always give the same answer"], [/^unknown input /, "it asks for an input that no file gets"],
+  [/^(cannot find|bad address)\b| is not a public address$/, "its address leads nowhere"], [/^download failed/, "the download failed"]];
+export const plainly = why => MEANT.find(([known]) => known.test(why))?.[1] ?? (SAID.test(why) ? why.replace(/more than (\d) times as long as strong$/, (_, n) => `more than ${inWords(+n)} times as long as our strong formula`) : "it stopped with an error");
+export function reason(text) {
+  const [what, why] = text.split(/: (.*)/s);
+  return tie(what.replace(/\d{4}-\d\d-\d\d/, d => date(d))).replace(/\b\d(?= (nights|newer)\b)/, n => inWords(+n)) + (why ? `: ${plainly(why)}` : "");
+}
+
+// A file that waits. Its finished nights since the lock count, the newest thirty at most (RACE_NIGHTS in src/lastping/config.py). A night without an answer does not.
 export function inTheRace({ days, ratio, asks, why }, best) {
-  const n = days.length, full = n >= 30, less = 1 - ratio, missed = why && ` ${why[0].toUpperCase()}${why.slice(1).replace(/\d{4}-\d\d-\d\d/, d => date(d))}.`;
-  return (!n ? "In the race. Its first night is still to come, and it needs at least five."
-    : `Has raced for ${some(n, "night")}${full ? " or more" : ""}` + (ratio ? `. Over ${full ? `the newest ${n}` : "all of them"} it needs ${Math.abs(less) < 0.0005 ? "as much" : `${(100 * Math.abs(less)).toFixed(1)}% ${less > 0 ? "less" : "more"}`} sea ${Math.abs(less) < 0.0005 ? "as" : "than"} ${best}, `
+  const n = days.length, full = n >= 30, less = 1 - ratio, missed = why && ` ${first(reason(why))}.`;
+  return (!n ? "In the race. None of its nights is finished yet. Each one takes three days, and it needs at least five."
+    : `Has raced for ${inWords(n)} finished night${n === 1 ? "" : "s"}${full ? " or more" : ""}` + (ratio ? `. Over ${full ? `the newest ${n}` : "all of them"} it needs ${Math.abs(less) < 0.0005 ? "as much" : `${(100 * Math.abs(less)).toFixed(1)}% ${less > 0 ? "less" : "more"}`} sea ${Math.abs(less) < 0.0005 ? "as" : "than"} ${best}, `
       + `and the rules ask for ${Math.ceil(1000 * (asks ?? 0.02) - 1e-6) / 10}% less.` : " and needs at least five.")) + (missed || "");
 }
 

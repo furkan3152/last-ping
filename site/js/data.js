@@ -1,21 +1,19 @@
 // Everything the page shows comes from the public record. Nothing is typed in by hand.
 // ?record= shows the record of somebody else. The page of the miner, where a key is open, knows ours only.
+import { get } from "./bytes.js";
+
 const asked = document.documentElement.dataset.netuid ? null : new URLSearchParams(location.search).get("record");
 const at = where => new URL(where, location.href).href.replace(/\/?$/, "/"), ours = at(document.documentElement.dataset.record);
 export const RECORD = asked ? at(asked) : ours;
 export const FOREIGN = RECORD !== ours;
 export const HOURS = [24, 48, 72];
 const OURS = { starter: "Starter network", plain: "Plain formula", strong: "Strong formula", "past-winds": "Past winds", "five-networks": "Five networks" };
+// A miner without a name is called by the beginning and the end of the address.
+export const short = h => h.length > 14 ? `${h.slice(0, 5)}…${h.slice(-4)}` : h;
 const TRACK_HOURS = 121, LAND = -128;
 // The one file of the rehearsal that the record does not have. A test fails as soon as it does, then these three lines go.
 export const CLOSED = "580803dfa2d2f5653e98f229c838d003585cf3a7aa5a7d139963d554205ebf4f";
 export const WHY_CLOSED = "This is the best file of our rehearsal. It is better than the one that we have entered, so there is still a step to win: the first miner who gets as good as this one is paid for it. We publish this file as soon as somebody has done that, and on 19 January 2027 at the latest.";
-
-async function get(url) {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`${r.status} ${url}`);
-  return r;
-}
 
 async function unzip(response) {
   return new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
@@ -34,9 +32,12 @@ export class Source {
   }
 
   nights(test = () => true) { return this.index.nights.filter(n => n.valid && test(n)); }
-  row(date) { return this.index.nights.find(n => n.night === date); }
   entry(key) { return this.index.line.find(e => e.key === key); }
-  name(key) { return this.entry(key)?.label?.name ?? OURS[key] ?? key; }
+  // Of several files of one miner each has its number.
+  name(key) {
+    const e = this.entry(key), its = e?.hotkey ? this.index.line.filter(o => o.hotkey === e.hotkey) : [];
+    return `${e?.label?.name ?? OURS[key] ?? short(e?.hotkey || key)}${its.length > 1 ? `, file ${its.indexOf(e) + 1}` : ""}`;
+  }
   // These change when the truth comes in. The date of the index is asked for with them, so that the browser never takes an old copy.
   fresh(date, name) { return get(`${this.base}nights/${date}/${name}.json?${this.index.updated_at}`).then(r => r.json()); }
   night(date) { return this.keep("n" + date, async () => new Night(this, await this.fresh(date, "view"))); }

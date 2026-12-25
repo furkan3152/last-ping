@@ -10,4 +10,7 @@ node_modules/
 /record/
 /wallets/
 *.key
-.env
+*.env
+# made by the steps of box/README.md and deploy/site.yaml
+/box/wrangler.toml
+/site/mine.tgz
