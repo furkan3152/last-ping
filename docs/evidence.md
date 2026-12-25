@@ -373,6 +373,8 @@ Typical miss after 24, 48 and 72 hours, in kilometres:
 | All five, each with the same weight | 531 | 36, 70, 103 | 17, 35, 59 | 14, 28, 44 | 84, 88, 92% |
 
 - After two days the map is off by half as much as the last known place, or by less, in all five cases.
+- They are harder to find than the small ones. A ship that searches the likeliest water first would typically have found the British buoy after 840, 2,560 and 6,510 km², one, two and three days after a ping. For a small
+  buoy it is [115 km² after a day](#against-opendrift).
 - **In two of the five a simple guess was as good as we were, or better:** it goes on as it went before. These buoys drifted more steadily than a small one does, and our files do not know such objects.
 - The areas hold 84 to 92% instead of 90%. On the first day they are too small, for the buoy of July 2026 by far.
 - **For these heavy objects our strongest formula is as good as the networks:** 14, 26 and 44 km. What the networks know beyond it they have learned

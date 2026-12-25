@@ -187,20 +187,22 @@ def ask(r, start, end, files, source, log=print):
             for n, m in maps.items():
                 one = np.asarray(m[k][j], float)
                 row[n] = float(np.hypot(*(watch.middle(one) - xy)))
-                row[n, "inside"] = bool(watch.searched(one, xy) <= watch.area(one))
+                row[n, "searched"] = watch.searched(one, xy)
+                row[n, "inside"] = bool(row[n, "searched"] <= watch.area(one))
             out.append(row)
     return out
 
 
 def table(rows, files):
-    lines = ["| after | places | " + " | ".join(["it stayed", "same speed as before", *files]) + " | " + " | ".join(f"{n}, inside its 90% area" for n in files) + " |",
-             "|--:|--:|" + "--:|" * (2 + 2 * len(files))]
+    lines = ["| after | places | " + " | ".join(["it stayed", "same speed as before", *files, *(f"{n}, {what}" for what in ("inside its 90% area", "searched until found") for n in files)]) + " |",
+             "|--:|--:|" + "--:|" * (2 + 3 * len(files))]
     for hours in HORIZONS:
         r = [x for x in rows if x["hours"] == hours]
         if r:
             miss = [f"{np.median([x[n] for x in r]):.0f} km" for n in ("stayed", "same speed", *files)]
             inside = [f"{np.mean([x[n, 'inside'] for x in r]):.0%}" for n in files]
-            lines.append(f"| {hours} h | {len(r)} | " + " | ".join(miss + inside) + " |")
+            sea = [f"{np.median([x[n, 'searched'] for x in r]):,.0f} km²" for n in files]
+            lines.append(f"| {hours} h | {len(r)} | " + " | ".join(miss + inside + sea) + " |")
     return "\n".join(lines)
 
 
