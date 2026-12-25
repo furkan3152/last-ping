@@ -33,16 +33,14 @@ export function soFar({ nights, scores, line, netuid, network, last_payment: las
   ].filter(Boolean).join(" ");
 }
 
-// How the maps of the buoys adrift have done after a day. With a handful of marks nothing is typical, so every case is told.
-export function marked(day, cases) {
-  if (!day.n) return "The first maps are drawn, the buoys have not marked them yet.";
-  if (day.n >= FEW) return `${day.n} of these maps have been marked by the buoys so far. After a day a buoy was typically ${dist(day.stayed)} km from its last place. The middle of the map typically missed it by ${dist(day.miss)} km, `
-    + `a guess from its speed of the day before by ${dist(day.kept)} km. ${day.inside} of ${day.n} ${day.inside === 1 ? "was" : "were"} inside the 90% area.`;
-  const better = c => c.stayed < c.miss && c.stayed <= c.kept ? " Here its last place was a better guess than the map." : c.kept < c.miss ? " Here its old speed was a better guess than the map." : "";
-  return `${day.n === 1 ? "One of these maps has been marked by its buoy" : `${day.n} of these maps have been marked by the buoys`} so far. `
-    + cases.map(c => `Map of ${date(c.night)}: after a day buoy ${c.code} was ${dist(c.stayed)} km from its last place, ${c.inside ? "inside" : "outside"} the 90% area. The middle of the map missed it by ${dist(c.miss)} km, `
-      + `a guess from its speed of the day before by ${dist(c.kept)} km.${better(c)} `).join("") + (day.n === 1 ? "One case proves nothing." : "So few cases prove nothing.");
+// How the maps of the buoys adrift have done after a day: how far off its last place, a guess from its old speed and the middle of the map were.
+// With a handful of maps nothing is typical, so each one has a row of its own.
+export function farOff(day, cases) {
+  const row = (name, more, { stayed, kept, miss }, inside) => ({ name, more, far: [stayed, kept, miss].map(v => `${dist(v)} km`), best: [stayed, kept, miss].indexOf(Math.min(stayed, kept, miss)), inside });
+  return !day.n ? [] : day.n >= FEW ? [row("All maps so far", `${day.n} maps, typical values`, day, `${day.inside} of ${day.n}`)]
+    : cases.map(c => row(`Buoy ${c.code}`, `map of ${date(c.night)}`, c, c.inside ? "yes" : "no"));
 }
+export const fewProve = n => n === 0 ? "The first maps are drawn. How good they are is known a day later." : n === 1 ? "One case proves nothing." : n < FEW ? "So few cases prove nothing." : "";
 
 // Tonight's question, as long as nobody knows an answer. The server begins at 06:50 UTC (deploy/render.yaml) and needs some minutes.
 export function waiting({ night, files }, cases, now = Date.now()) {

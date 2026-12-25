@@ -9,7 +9,8 @@ import { champions, voters } from "./champions.js";
 import { chainAsker, NODES } from "./chain.js";
 import { cheat } from "./cheat.js";
 import { checker } from "./check.js";
-import { date, dist, FEW, foundSilent, marked, noMap, soFar, waiting } from "./words.js";
+import { cell, node } from "./dom.js";
+import { date, dist, farOff, FEW, fewProve, foundSilent, noMap, soFar, waiting } from "./words.js";
 
 const $ = id => document.getElementById(id);
 const number = n => n.toLocaleString("en-US");
@@ -45,9 +46,8 @@ if (live) $("so-far").textContent = soFar(live.index);
 // --- the question ------------------------------------------------------------------------
 
 async function hero() {
-  const from = sources.find(s => s.nights(n => n.known[2] !== null).length) ?? sources[0];
-  const row = from.nights(n => n.known[2] !== null).at(-1) ?? from.nights(n => n.known[0] !== null).at(-1);
-  if (!row) { $("hero-text").textContent = "The first night is still being examined."; return; }
+  const from = sources.find(s => s.nights(n => n.known[2] !== null).length), row = from?.nights(n => n.known[2] !== null).at(-1);
+  if (!row) { $("hero-text").textContent = "The first night is not finished yet. Three days after its midnight you can guess here where a real buoy went."; return; }
   const night = await from.night(row.night);
   const chart = new SeaChart($("hero-chart"), { land: land50, focus: (W, H) => W > 900 ? [0.64, 0.5] : [0.5, 0.5], onTap: tap,
     left: () => document.querySelector(".hero .title").getBoundingClientRect().right + 21 });                              // the title lies on the chart
@@ -268,7 +268,7 @@ async function silent() {
     return button;
   }
 
-  // Anchored buoys that broke loose and still report: src/lastping/adrift.py draws and marks one map a night for each of them that moves.
+  // Anchored buoys that broke loose and still report: src/lastping/adrift.py draws one map a night for each of them that moves, and compares it later with where the buoy was.
   async function loose() {
     const s = sources.find(v => v.index.adrift?.now.length);
     if (!s) return;
@@ -283,7 +283,10 @@ async function silent() {
     $("loose-text").append(none.map(v => " " + v).join(""));
     const drew = n => s.adrift(n.night).catch(e => { if (!/^404/.test(e.message)) throw e; return []; });                 // the list could not be read that night, so nothing was drawn
     const nights = marks[24].n < FEW ? s.nights(n => n.night >= since) : [], rows = await Promise.all(nights.map(drew));
-    $("loose-marks").textContent = marked(marks[24], rows.flatMap((r, k) => r.filter(v => v.later?.[24]).map(v => ({ code: v.code, night: nights[k].night, ...v.later[24] }))));
+    const off = farOff(marks[24], rows.flatMap((r, k) => r.filter(v => v.later?.[24]).map(v => ({ code: v.code, night: nights[k].night, ...v.later[24] }))));
+    $("loose-off").replaceChildren(...off.map(({ name, more, far, best, inside }) => node("tr", {}, node("th", { scope: "row" }, name, node("small", {}, more)),
+      ...far.map((v, i) => cell(["Last place", "Old speed", "Our map"][i], i === best ? node("b", {}, v) : v)), cell("Inside our 90% area", inside))));
+    $("loose-few").textContent = fewProve(marks[24].n);
   }
 
   function loosened(b) { return b.since ? `, adrift since ${date(b.since, +b.since.slice(0, 4) === new Date().getUTCFullYear() ? {} : { year: "numeric" })}` : ""; }
@@ -301,7 +304,7 @@ async function silent() {
     if (asked) look();
   }
 
-  // Buoys of the public list that really stopped: src/lastping/watch.py finds them every night and marks its own maps when they are back.
+  // Buoys of the public list that really stopped: src/lastping/watch.py finds them every night, and compares its own maps with where they were when they are back.
   function gone() {
     const rows = sources.flatMap(s => [...(s.index.silent?.now ?? []).map(b => ({ ...b, source: s })), ...(s.index.silent?.back ?? []).slice().reverse().map(b => ({ ...b, source: s }))]);
     if (!rows.length) return;

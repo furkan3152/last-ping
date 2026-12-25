@@ -2,13 +2,14 @@
 // record, and then who gets in and what it earns. The same steps as `lastping verify`.
 import { CLOSED, HOURS, WHY_CLOSED } from "./data.js";
 import { density } from "./area.js";
+import { node } from "./dom.js";
 import { decide } from "./line.js";
 import { session } from "./model.js";
 import { shares } from "./pay.js";
 
 const REACH = HOURS.map(h => 260 / 24 * (h + 3)), SPREAD = 0.01;                       // as in src/lastping/score.py
 const RULES = 1, ONE_QUESTION = 3, YARDSTICK = "strong";                                // as in src/lastping/config.py
-const text = new TextEncoder(), node = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
+const text = new TextEncoder();
 
 async function get(url) {
   const r = await fetch(url);
@@ -161,7 +162,7 @@ export function checker(button, box, source, night) {
       const r = await check(source, night, ({ key, done, of, row }) => {
         if (!row) { state.textContent = `${source.name(key)}: ${number(done)} of ${number(of)} buoys`; return; }
         body.append(node("tr", { className: row.right ? "" : "bad" }, node("th", { scope: "row" }, source.name(row.key)),
-          node("td", {}, row.ran ? (row.same ? "the same" : `different, up to ${row.far.toFixed(1)} km`) : `not run, its published answers were marked. ${row.closed ? WHY_CLOSED : "The record does not have the file."}`),
+          node("td", {}, row.ran ? (row.same ? "the same" : `different, up to ${row.far.toFixed(1)} km`) : `not run, its published answers were scored. ${row.closed ? WHY_CLOSED : "The record does not have the file."}`),
           node("td", { className: "n", title: "Score here" }, row.score.toFixed(4)), node("td", { className: "n", title: "In the record" }, row.recorded.toFixed(4))));
       });
       const ran = r.rows.filter(x => x.ran).length;

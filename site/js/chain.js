@@ -1,5 +1,7 @@
 // Asks the Bittensor chain what our validator wrote there, and compares it with the record. The browser asks a public node by itself,
 // with plain HTTPS requests. Nothing of ours is in between.
+import { node } from "./dom.js";
+
 export const NODES = {
   test: ["https://test.finney.opentensor.ai", "https://test.chain.opentensor.ai"],
   finney: ["https://archive.chain.opentensor.ai", "https://entrypoint-finney.opentensor.ai"],
@@ -73,7 +75,6 @@ export async function askChain({ netuid, network, last_payment: paid, nights }) 
 
 // --- on the page -----------------------------------------------------------------------------------------------------
 
-const node = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
 const day = t => new Date(t).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }).replace(" at ", ", ") + " UTC";
 
 export function chainAsker(button, box, source) {

@@ -9,12 +9,13 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://furkan3152.github.io/last-ping/">
 <meta property="og:title" content="Last Ping: where is it now?">
-<meta property="og:description" content="Something drifting at sea goes silent. Last Ping maps where to look, and the sea itself marks it every night. A Bittensor subnet, number 775 on the testnet.">
+<meta property="og:description" content="Something drifting at sea goes silent. Last Ping maps where to look, and every night the sea itself says who was right. A Bittensor subnet, number 775 on the testnet.">
 <meta property="og:image" content="https://furkan3152.github.io/last-ping/preview.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/archivo-latin-standard-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="alternate" type="application/atom+xml" title="New maps of weather buoys that are adrift" href="https://furkan3152.github.io/last-ping-record/watch/feed.xml">
 </head>
 <body>
 <a class="skip" href="#tonight">Skip the chart</a>
@@ -25,7 +26,7 @@
   <div class="title">
     <p class="brand"><a href="#top">Last Ping</a></p>
     <h1>Where is it now?</h1>
-    <p class="what">When something drifting at sea goes silent, Last Ping draws where to look. It is a Bittensor subnet, number 775 on the testnet: miners compete for the best map, and every night the sea itself marks them.</p>
+    <p class="what">When something drifting at sea goes silent, Last Ping draws where to look. It is a Bittensor subnet, number 775 on the testnet: miners compete for the best map, and every night the sea itself says who was right.</p>
     <p class="lead" id="hero-text" aria-live="polite">Loading a real buoy from the record…</p>
     <div class="controls">
       <div class="choice" id="hero-hours" role="group" aria-label="Hours after the last ping"></div>
@@ -35,20 +36,20 @@
     <p class="score" id="hero-score"></p>
   </div>
   <nav aria-label="Page">
-    <a href="#tonight">Tonight</a><a href="#silent">Mine went silent</a><a href="#champions">Champions</a><a href="#cheat" id="to-cheat" hidden>Try to cheat</a><a href="https://github.com/furkan3152/last-ping">GitHub</a>
+    <a href="#how">How it works</a><a href="#tonight">Tonight</a><a href="#silent">Mine went silent</a><a href="#champions">Champions</a><a href="#cheat" id="to-cheat" hidden>Try to cheat</a><a href="#check">Check us</a><a href="https://github.com/furkan3152/last-ping">GitHub</a>
   </nav>
 </header>
 
 <main>
-  <section class="how" aria-labelledby="how-title">
+  <section id="how" class="how" aria-labelledby="how-title">
     <p class="note" id="so-far"></p>
-    <h2 id="how-title">Every night the sea marks the exam</h2>
-    <p class="wide">More than a thousand buoys drift on the oceans and report where they are. Last Ping treats each one as if it had just gone silent, and pays only for models that make the search area smaller.</p>
+    <h2 id="how-title">An exam every night</h2>
+    <p class="wide">More than a thousand buoys drift on the oceans and report where they are. Last Ping treats each one as if it had just gone silent, and pays only for models that make the search area smaller. <b>Miners</b> bring the models. <b>Validators</b> ask the questions, score the answers and publish everything.</p>
     <ol>
       <li><b>Lock</b> A miner writes the fingerprint of a model file to the chain. After that the file cannot change.</li>
-      <li><b>Ask</b> At midnight UTC every drifting buoy becomes a question: this was its last ping, where will it be?</li>
-      <li><b>Answer</b> Each locked file draws a map for 24, 48 and 72 hours later, before anyone can know.</li>
-      <li><b>Pay</b> The buoys never really stopped. Where they turn up decides who earns, and no progress means no pay.</li>
+      <li><b>Ask</b> The validator turns every drifting buoy into a question: this was its last ping, at midnight UTC. Where will it be?</li>
+      <li><b>Answer</b> The validator runs every locked file. Each one draws a map for 24, 48 and 72 hours later, before anyone can know.</li>
+      <li><b>Pay</b> The buoys never really stopped. Where they turn up decides which miner earns, and no progress means no pay.</li>
     </ol>
   </section>
 
@@ -91,8 +92,14 @@
     <div class="gone" id="loose" hidden>
       <h3>Weather and tsunami buoys adrift right now</h3>
       <p class="wide" id="loose-text"></p>
-      <p class="wide"><span id="loose-marks"></span> In five older cases with 531 questions the middle of our map was typically 14 km from the buoy after a day, a guess from its speed of the day before 17 km and its last place 36 km. In two of the five the guess from its speed was as good as our map or better, in a third one on the first day only. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md#weather-buoys-that-tore-loose">The five cases</a></p>
       <div class="nights" id="loose-list" role="group" aria-label="Weather and tsunami buoys adrift right now"></div>
+      <h4>How far off, a day after the last report</h4>
+      <div class="scroll"><table class="off">
+        <thead><tr><th scope="col">Map</th><th scope="col">The place of its last report</th><th scope="col">A guess from its old speed</th><th scope="col">The middle of our map</th><th scope="col">Inside our 90% area</th></tr></thead>
+        <tbody id="loose-off"></tbody>
+        <tbody><tr><th scope="row">Five older drifts<small>531 questions, typical values</small></th><td class="n" data-name="Last place">36 km</td><td class="n" data-name="Old speed">17 km</td><td class="n" data-name="Our map"><b>14 km</b></td><td class="n" data-name="Inside our 90% area">84%</td></tr></tbody>
+      </table></div>
+      <p class="note"><span id="loose-few"></span> In two of the five older drifts the guess from the old speed was as good as our map or better, in a third one on the first day only. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md#weather-buoys-that-tore-loose">The five drifts</a></p>
     </div>
     <div class="gone" id="gone" hidden>
       <h3>Buoys that really went silent</h3>
@@ -173,12 +180,12 @@
 
   <section id="check" class="check" aria-labelledby="check-title">
     <h2 id="check-title">Do not take our word for it</h2>
-    <p class="wide">Every question, answer, truth and payment is published. Press the first button, and your own device puts one whole night to the published files again, marks the answers, applies the pay rule and compares everything with the record. Press the second one, and it asks a public node of the Bittensor network what the validator wrote there.</p>
+    <p class="wide">Every question, answer, truth and payment is published. Press the first button, and your own device puts one whole night to the published files again, scores the answers, applies the pay rule and compares everything with the record. Press the second one, and it asks a public node of the Bittensor network what the validator wrote there.</p>
     <p class="two"><button type="button" id="check-run" class="main" hidden>Recompute a night here</button><button type="button" id="chain-run" hidden>Ask the chain</button></p>
     <div id="check-out"></div>
     <div id="chain-out"></div>
     <p class="wide">The command line does both. With <code>--rebuild</code> it also compares every buoy with the list that NOAA keeps, and with <code>--chain</code> every lock and payment with the Bittensor chain. Both need <a href="https://github.com/furkan3152/last-ping/blob/main/docs/validator.md#you-do-not-believe-us-check">one more line</a>:</p>
-    <pre><code>python3 -m venv lp &amp;&amp; . lp/bin/activate          # on Windows: py -m venv lp, then lp\Scripts\activate
+    <pre><code>python3 -m venv lp &amp;&amp; . lp/bin/activate      # on Windows: py -m venv lp, then lp\Scripts\activate
 pip install https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip
 lastping verify <span id="check-night">2026-12-23</span></code></pre>
     <p class="wide">Think you can beat the champion? A laptop is enough. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/miner.md">How to compete</a></p>

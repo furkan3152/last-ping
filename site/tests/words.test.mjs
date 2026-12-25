@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { soFar, marked, noMap, foundSilent, waiting, inTheRace, whoseAnswers } from "../js/words.js";
+import { soFar, farOff, fewProve, noMap, foundSilent, waiting, inTheRace, whoseAnswers } from "../js/words.js";
 
 const read = name => readFileSync(new URL(`../../${name}`, import.meta.url), "utf8");
 const night = (d, more = {}) => ({ night: `2027-01-${String(d).padStart(2, "0")}`, valid: true, cases: 1170, files: 5, note: "", ...more });
@@ -53,25 +53,26 @@ test("the first results of a night are announced, and nothing is promised when t
   assert.match(waiting(tonight, 1164, at(6, 0) + (start + 30) * 6e4), /have been due since/);
 });
 
-test("a handful of marked maps is told case by case, and nothing is called typical", () => {
+test("each of a handful of maps has a row of its own, and nothing is called typical", () => {
   const one = { code: "21413", night: "2026-12-23", after: 24, inside: true, kept: 20.2, miss: 13, stayed: 10.7 }, two = { code: "44027", night: "2026-12-24", after: 24, inside: false, kept: 9.1, miss: 8.24, stayed: 30 };
-  assert.equal(marked({ n: 0, inside: 0, kept: null, miss: null, stayed: null }, []), "The first maps are drawn, the buoys have not marked them yet.");
-  assert.equal(marked({ n: 1, ...one }, [one]), "One of these maps has been marked by its buoy so far. Map of 23 December: after a day buoy 21413 was 11 km from its last place, inside the 90% area. "
-    + "The middle of the map missed it by 13 km, a guess from its speed of the day before by 20 km. Here its last place was a better guess than the map. One case proves nothing.");
-  const said = marked({ n: 2, inside: 1, kept: 14.7, miss: 10.6, stayed: 20.4 }, [one, two]);
-  for (const part of [/^2 of these maps have been marked by the buoys so far\./, /Map of 23 December: after a day buoy 21413 was 11 km/, /Map of 24 December: after a day buoy 44027 was 30 km from its last place, outside the 90% area\. .* by 8\.2 km, .* by 9\.1 km\. So few cases prove nothing\.$/]) assert.match(said, part);
-  assert.doesNotMatch(said, /typical/);
-  assert.match(marked({ n: 1 }, [{ ...two, kept: 5 }]), /Here its old speed was a better guess than the map\./);
-  assert.match(marked({ n: 5, inside: 4, kept: 14.7, miss: 10.6, stayed: 20.4 }, []), /^5 of these maps .* typically 20 km .* typically missed it by 11 km, .* by 15 km\. 4 of 5 were inside/);
+  assert.deepEqual(farOff({ n: 0, inside: 0, kept: null, miss: null, stayed: null }, []), []);
+  const rows = farOff({ n: 2, inside: 1, kept: 14.7, miss: 10.6, stayed: 20.4 }, [one, two]);
+  assert.deepEqual(rows, [{ name: "Buoy 21413", more: "map of 23 December", far: ["11 km", "20 km", "13 km"], best: 0, inside: "yes" },
+    { name: "Buoy 44027", more: "map of 24 December", far: ["30 km", "9.1 km", "8.2 km"], best: 2, inside: "no" }]);
+  assert.equal(farOff({ n: 1 }, [{ ...two, kept: 5 }])[0].best, 1, "a simple guess that was better than our map is the bold one");
+  assert.deepEqual(farOff({ n: 5, inside: 4, kept: 14.7, miss: 10.6, stayed: 20.4 }, []), [{ name: "All maps so far", more: "5 maps, typical values", far: ["20 km", "15 km", "11 km"], best: 2, inside: "4 of 5" }]);
+  assert.deepEqual([0, 1, 4, 5].map(fewProve), ["The first maps are drawn. How good they are is known a day later.", "One case proves nothing.", "So few cases prove nothing.", ""]);
 });
 
 test("the older cases on the page are those of docs/evidence.md", () => {
   const cases = [...read("docs/evidence.md").matchAll(/^\| .*(?:UK Met Office|PIRATA|RAMA|All five).* \| (\d+) \| ([\d, ]+) \| \**([\d, ]+)\** \| ([\d, ]+) \|/gm)].map(([, n, ...km]) => [+n, ...km.map(v => v.split(", ").map(Number))]);
-  const [questions, stayed, kept, ours] = cases.pop(), asGood = cases.map(([, , kept, ours]) => kept.map((v, k) => v <= ours[k]).join());        // after one, two and three days
+  const inside = read("docs/evidence.md").match(/^\| All five.* \| (\d+), \d+, \d+% \|$/m)[1], [questions, stayed, kept, ours] = cases.pop(), asGood = cases.map(([, , kept, ours]) => kept.map((v, k) => v <= ours[k]).join());        // after one, two and three days
   assert.equal(cases.reduce((s, [n]) => s + n, 0), questions);
   assert.deepEqual(asGood.sort(), ["false,false,false", "false,false,false", "true,false,false", "true,true,true", "true,true,true"]);
-  assert.ok(read("site/index.html").includes(` In five older cases with ${questions} questions the middle of our map was typically ${ours[0]} km from the buoy after a day, a guess from its speed of the day before ${kept[0]} km and its last place ${stayed[0]} km. `
-    + "In two of the five the guess from its speed was as good as our map or better, in a third one on the first day only. "), "site/index.html says something else");
+  const page = read("site/index.html"), row = page.match(/<th scope="row">Five older drifts<small>(\d+) questions, typical values<\/small><\/th>(.*)<\/tr>/);
+  assert.equal(+row[1], questions);
+  assert.deepEqual([...row[2].matchAll(/<td [^>]+>(.*?)<\/td>/g)].map(m => m[1]), [`${stayed[0]} km`, `${kept[0]} km`, `<b>${ours[0]} km</b>`, `${inside}%`]);
+  assert.ok(page.includes(" In two of the five older drifts the guess from the old speed was as good as our map or better, in a third one on the first day only. "));
 });
 
 test("the glider on the page is the one of docs/evidence.md", () => {

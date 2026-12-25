@@ -194,7 +194,7 @@ def picture(page):
     counts = f"{asked} night{'s' * (asked != 1)} asked, {finished} finished, {missing or 'none'} missing" + f", {out} not counted" * (out > 0)
     right = f"by {day(last, '%b')}: {counts}"
     said = (f"Last Ping: the {'rehearsal on past nights starts with' if page['replay'] else 'nightly exam has been live since'} {day(first, '%B %Y')}. "
-            f"By the night of {day(last, '%B %Y')}: {counts}. A night is finished when the buoys have marked it, after three days."
+            f"By the night of {day(last, '%B %Y')}: {counts}. A night is finished after three days, when it is known where the buoys were."
             + ("" if page["replay"] else f" It is {subnet} on the Bittensor {net}." if subnet else " It has no subnet number yet."))
     a, b = (round(sum(4 if c in " ,.:ijlft" else 10 if c in "mwMW" else 6.8 for c in text)) for text in (left, right))
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{a + b + 28}" height="20" role="img">

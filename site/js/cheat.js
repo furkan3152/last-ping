@@ -1,5 +1,6 @@
 // "Try to cheat": the visitor enters our rehearsal with a trick, and the rules of the exam say what it gets. Nothing is prepared.
 // Every number is worked out from the scores in the record at the moment in which a trick is picked.
+import { node } from "./dom.js";
 import { decide } from "./line.js";
 import { FULL_PAY, PAY_DAYS, shares } from "./pay.js";
 import { date } from "./words.js";
@@ -8,7 +9,6 @@ const CHEATS = ["exact-copy", "nearly-a-copy", "same-recipe", "average", "bluff"
 const REAL = { change: ["nearly-a-copy"], join: ["average"], smaller: ["bluff"], all: CHEATS };           // these tricks were really played, so they have scores of their own
 const ACCOUNTS = 60, BLOCK = 12;
 const sum = list => list.reduce((s, v) => s + v, 0);
-const node = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
 export const percent = v => `${(100 * v).toFixed(1).replace(/^(0|100)\.0$/, "$1")}%`;
 
 // The visitor against our three honest files. The cheats that were not picked stay out, or their part of the second bar would be neither honest nor the visitor's.
