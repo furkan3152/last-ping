@@ -405,6 +405,20 @@ def test_a_file_is_locked_before_anybody_can_see_it(published, capsys, monkeypat
     assert main(call) == 1 and "lastping join" in capsys.readouterr().err
 
 
+def test_a_wallet_without_coins_is_told_its_address_and_where_to_get_some(monkeypatch, capsys):
+    """This is the first thing that stops a newcomer, and the chain's own words do not name the address."""
+    chain, free = OneMiner(member=False), [0.0]
+    chain.wallet.coldkeypub = types.SimpleNamespace(ss58_address="5Cold")
+    chain.purse, chain.join = lambda wallet: (free[0], 0.0058), lambda wallet: chain.done.append("joined") or {"ok": True}
+    monkeypatch.setattr(cli, "_chain", lambda a: chain)
+    assert main(["join"]) == 1 and not chain.done
+    said = capsys.readouterr().err
+    assert said.startswith("error: a place in the subnet costs 0.0058 TAO now, and this wallet has 0.0000. Its address is 5Cold") and "https://taoswap.org/testnet-faucet" in said
+    assert main(["join", "--network", "finney"]) == 1 and "faucet" not in capsys.readouterr().err
+    free[0] = 1.0
+    assert main(["join"]) == 0 and chain.done == ["joined"] and capsys.readouterr().out == "registered\n"
+
+
 def test_a_pass_that_needs_a_person_ends_with_an_error(tmp_path, monkeypatch, capsys):
     fine = {"trouble": []}
     monkeypatch.setattr("lastping.view.publish", lambda *a, **k: None)

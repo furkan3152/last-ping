@@ -189,6 +189,10 @@ class Chain:
         sent = self.send("weights", self.bt.SetWeights(netuid=self.netuid, weights={int(k): float(v) for k, v in weights.items()}))
         return {**sent, "hotkey": self.hotkey}
 
+    def purse(self, wallet):
+        """(free TAO of a wallet, what a place in this subnet costs now)."""
+        return self.s.query(self.bt.storage.System.Account, [wallet.coldkeypub.ss58_address])["data"]["free"] / 1e9, int(self._state("Burn")) / 1e9
+
     def join(self, wallet):
         return self.send("register", self.bt.BurnedRegister(netuid=self.netuid), wallet)
 

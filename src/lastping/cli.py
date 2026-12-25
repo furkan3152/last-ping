@@ -326,6 +326,10 @@ def join(a):
     if chain.wallet.hotkey.ss58_address in chain.uids():
         print("this hotkey is already registered")
         return 0
+    free, price = chain.purse(chain.wallet)
+    if free <= price:
+        raise ValueError(f"a place in the subnet costs {price:.4f} TAO now, and this wallet has {free:.4f}. Its address is {chain.wallet.coldkeypub.ss58_address}"
+                         + (". Test TAO is free: https://taoswap.org/testnet-faucet" if a.network == "test" else ""))
     done = chain.join(chain.wallet)
     print("registered" if done["ok"] else f"failed: {done['note']}")
     return 0 if done["ok"] else 1
