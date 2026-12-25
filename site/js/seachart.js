@@ -265,15 +265,19 @@ export class SeaChart {
 
   tints(f) {
     const g = el("g", { class: "tints" });
-    const make = d3.contours().size([f.size, f.size]).smooth(true), top = [Infinity, 0];
+    const make = d3.contours().size([f.size, f.size]).smooth(true), outer = [];
     const px = v => (this.x(f.west) + v * f.cell * this.k), py = v => (this.y(f.north) + v * f.cell * this.k);
     f.levels.map((level, i) => [level, i]).reverse().forEach(([level, i]) => {
       const shape = make.contour(f.values, level).coordinates;
       const d = shape.map(poly => poly.map(ring => "M" + ring.map(([a, b]) => `${px(a).toFixed(1)} ${py(b).toFixed(1)}`).join("L") + "Z").join("")).join("");
       g.append(el("path", { d, class: `tint t${i}` }));
-      if (i === f.levels.length - 1) for (const [a, b] of shape[0]?.[0] ?? []) if (py(b) < top[0]) { top[0] = py(b); top[1] = px(a); }
+      if (i === f.levels.length - 1) outer.push(...shape[0]?.[0] ?? []);
     });
-    return [g, el("g", { class: "tints" }, ...Number.isFinite(top[0]) ? [el("text", { x: top[1], y: top[0] - 6, "text-anchor": "middle" }, "90%")] : [])];
+    if (!outer.length) return [g, ""];
+    const end = side => outer.reduce((a, b) => side * b[1] > side * a[1] ? b : a), above = end(-1), below = end(1);          // written above the ring, or below it if the track comes in from above
+    const crossed = this.scene.track.some(([, e, n]) => Math.abs(this.x(e) - px(above[0])) < 24 && Math.abs(this.y(n) - py(above[1]) + 10) < 12);
+    const [a, y] = crossed ? [below[0], py(below[1]) + 15] : [above[0], py(above[1]) - 6];
+    return [g, el("g", { class: "tints" }, el("text", { x: px(a), y, "text-anchor": "middle" }, "90%"))];
   }
 
   found() {

@@ -129,7 +129,7 @@ figure { margin: 0; }
 dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: .25rem 1.2rem; } dt { color: var(--soft); } dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .bad { color: #8c1130; font-weight: 550; } .good { font-weight: 600; } .good::before { content: ""; display: inline-block; width: .42em; height: .8em; border: solid var(--t0); border-width: 0 .2em .2em 0; transform: rotate(42deg); margin: 0 .7em .05em .2em; }
 .gone { display: grid; gap: .7rem; } .gone[hidden] { display: none; } .gone h4 { margin: 1rem 0 0; } .off { max-width: 62rem; } .off thead th:not(:first-child) { text-align: right; } .gone .nights { margin-top: .3rem; } .gone .nights b { font-variant-numeric: tabular-nums; }
-#save { justify-self: start; } #watch { margin-top: .8rem; }
+#save, #test { justify-self: start; } #watch { margin-top: .8rem; }
 
 /* champions */
 #lines { display: grid; gap: 4rem; }

@@ -5,12 +5,13 @@ import { field, atSea, best, swept, between, middle, density, answered, extent, 
 import { cutAtDateLine, km, moveKm, place } from "./geo.js";
 import { parseTrack, toCase, toInputs, TrackProblem } from "./track.js";
 import { ask } from "./model.js";
+import { compare, cuts } from "./trial.js";
 import { champions, voters } from "./champions.js";
 import { chainAsker, NODES } from "./chain.js";
 import { cheat } from "./cheat.js";
 import { checker } from "./check.js";
 import { cell, node } from "./dom.js";
-import { date, dist, farOff, FEW, fewProve, foundSilent, newest, noMap, soFar, spelled, trouble, waiting } from "./words.js";
+import { date, dist, farOff, FEW, fewProve, foundSilent, hid, newest, noMap, soFar, spelled, tried, trouble, waiting } from "./words.js";
 
 const $ = id => document.getElementById(id);
 const number = n => n.toLocaleString("en-US");
@@ -241,17 +242,17 @@ async function silent() {
       if (!from) throw new TrackProblem("No wind and current maps have been published yet.");
       say(`Reading ${name}…`);
       pressed(null);
-      $("tool-out").hidden = $("watch").hidden = true;         // the numbers and the chart of the question before are no answer to this one
+      $("tool-out").hidden = $("watch").hidden = $("tested").hidden = true;         // the numbers and the chart of the question before are no answer to this one
       $("tool-chart").replaceChildren(empty);
       look();
       const lines = await text();
       if (mine !== turn) return;
-      const asked = toCase(parseTrack(lines));
+      const points = parseTrack(lines), asked = toCase(points);
       const nights = from.nights(n => n.world).map(n => [n.night, Date.parse(n.night + "T00:00:00Z") / 1000]).reverse();
       const [last] = nights, first = nights.at(-1);
       if (asked.time > Date.now() / 1000 + 3600) throw new TrackProblem("This track ends in the future. Please check the dates, and that the times are in UTC.");
       if (asked.time > last[1] + 36 * 3600) throw new TrackProblem(`The newest wind and current maps are from ${date(last[0])}, and this track ends later. Try again after 07:00 UTC, when the next maps are in.`);
-      if (asked.time < first[1] - 24 * 3600) throw new TrackProblem(`This track is too old. The oldest wind and current maps that we keep are from ${date(first[0])}.`);
+      if (asked.time < first[1] - 24 * 3600) throw new TrackProblem(`This track is too old. The oldest wind and current maps that we keep are from ${date(first[0])}. For older tracks there is a script: docs/your-trackers.md in our repository.`);
       const own = nights.find(n => n[1] <= asked.time) ?? first;
       const wanted = [...new Set([nights.find(n => n[1] <= asked.time + 72 * 3600) ?? last, own].map(n => n[0]))];
       say("Fetching the winds and currents…");
@@ -276,6 +277,7 @@ async function silent() {
         + (since > 72 ? " The last ping is more than three days old, which is as far as the model looks." : "")
         + (c.ashore ? " By our simplified coastline the last ping lies on land, but that line is coarse." : ""));
       draw();
+      offer(cuts(points, nights), file);
       look();
     } catch (e) {
       if (mine !== turn) return;
@@ -283,6 +285,39 @@ async function silent() {
       if (!(e instanceof TrackProblem)) console.error(e);
       say(e instanceof TrackProblem ? e.message : `The model could not run here: ${trouble(e)}`, true);
     }
+  }
+
+  // How good would the map have been for this very thing? The end of its track is hidden, and the same file draws the map from the rest.
+  function offer(parts, file) {
+    const button = $("test"), now = { c, answer, hour: $("elapsed").value, said: $("tool-text").textContent };
+    const show = (what, hour, said) => { ({ c, answer } = what); coast(); $("elapsed").value = hour; say(said); draw(); look(); };
+    const ready = () => { $("tested").hidden = true; button.textContent = "Test it: hide the last day of this track"; button.onclick = test; };
+    button.hidden = !parts.length;
+    ready();
+
+    async function test() {
+      const mine = ++turn;
+      say("Fetching the winds and currents of those days, about 4 MB each…");
+      look();
+      try {
+        const worlds = await Promise.all(parts.map(part => from.world(part.night))), answers = [];
+        for (const [k, part] of parts.entries()) answers.push(await ask(from, file.sha256, toInputs(part.known, [worlds[k]])));
+        if (mine !== turn) return;
+        const rows = parts.map((part, k) => compare(part, answers[k].maps));
+        $("tested-rows").replaceChildren(...asRows(tried(rows)));
+        $("tested").hidden = false;
+        button.textContent = "Back to the map from the whole track";
+        button.onclick = () => { turn++; ready(); show(now, now.hour, now.said); };
+        show({ c: parts[0].known, answer: answers[0] }, Math.round(rows[0].hours), hid(rows[0]));
+      } catch (e) {
+        if (mine === turn) say(`The test could not run here: ${trouble(e)}`, true);
+      }
+    }
+  }
+
+  function asRows(off) {
+    return off.map(({ name, more, far, best, inside }) => node("tr", {}, node("th", { scope: "row" }, name, ...more ? [node("small", {}, more)] : []),
+      ...far.map((v, i) => cell(["Last place", "Old speed", "Our map"][i], i === best ? node("b", {}, v) : v)), cell("Inside our 90% area", inside)));
   }
 
   function pressed(button) { for (const o of document.querySelectorAll("#gone-list button, #loose-list button")) o.setAttribute("aria-pressed", o === button); }
@@ -311,8 +346,7 @@ async function silent() {
     const nights = marks[24].n < FEW ? s.nights(n => n.night >= since) : [], rows = await Promise.all(nights.map(drew)), counted = new Set();
     const first = ({ code, last }) => !counted.has(code + last) && counted.add(code + last);                              // a report of which two nights drew a map counts once, as in src/lastping/adrift.py
     const off = farOff(marks[24], rows.flatMap((r, k) => r.filter(v => v.later?.[24] && first(v)).map(v => ({ code: v.code, night: nights[k].night, ...v.later[24] }))));
-    $("loose-off").replaceChildren(...off.map(({ name, more, far, best, inside }) => node("tr", {}, node("th", { scope: "row" }, name, node("small", {}, more)),
-      ...far.map((v, i) => cell(["Last place", "Old speed", "Our map"][i], i === best ? node("b", {}, v) : v)), cell("Inside our 90% area", inside))));
+    $("loose-off").replaceChildren(...asRows(off));
     $("loose-few").textContent = fewProve(marks[24].n);
   }
 
@@ -362,6 +396,7 @@ async function silent() {
     coast();
     $("elapsed").value = Math.max(1, Math.min(72, Math.round(hour)));
     $("tool-out").hidden = false;
+    $("test").hidden = $("tested").hidden = true;             // the record marks these maps itself
     draw();
   }
 
@@ -379,7 +414,7 @@ async function silent() {
     if (empty.isConnected) $("tool-chart").replaceChildren(chart.svg);
     const reach = Math.max(reachOf(track, 1), extent(answer.maps[2]));
     const likely = [[0, 0], ...HOURS.filter(v => v < h).map((v, k) => middle(answer.maps[k])), [e, n]];
-    const truth = c.seen?.find(p => Math.round(p.after) === h)?.xy ?? null, after = `${h} ${h === 1 ? "hour" : "hours"} after the last ping`;
+    const truth = c.seen?.find(p => Math.round(p.after) === h)?.xy ?? null, after = `${h} ${h === 1 ? "hour" : "hours"} after the last ping${c.hidden ? " that the file saw" : ""}`;
     chart.show({ lat: c.lat, lon: c.lon, time: c.time, track, map, field: f, reach: truth ? Math.max(reach, 1.2 * Math.hypot(...truth)) : reach, likely, wind: c.wind, truth,
       label: `Search area ${after}` });
     $("elapsed-label").textContent = `${after}, ${clock(c.time + h * 3600)} UTC on ${date(new Date((c.time + h * 3600) * 1000).toISOString().slice(0, 10))}`;

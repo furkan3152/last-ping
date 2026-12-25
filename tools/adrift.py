@@ -8,6 +8,7 @@ trained on small drifting buoys only. They have never seen an object like this o
 of NOAA's satellite maps only the last version is kept, corrected in the days after.
 
 `--only redwing-20251011T1511` asks the same about an underwater glider that could not dive any more and drifted for four months in 2026.
+`--tracks old.csv` asks about old tracks of your own, since August 2024: a table with the columns id, time (UTC), latitude and longitude.
 """
 
 import argparse
@@ -15,6 +16,7 @@ import collections
 import csv
 import dataclasses
 import datetime as dt
+import hashlib
 import io
 import json
 import pathlib
@@ -116,19 +118,34 @@ def surfacings(code, first, last, cache):
     return Reports(np.full(len(t), code), t, lat, lon)
 
 
-def near(r, box=8.0):
-    """The box around the whole drift, in steps of the ocean model's thinned grid."""
-    lon = np.mod(r.lon, 360)
-    return Box(int((r.lat.min() - box + 80) / 0.24), int((r.lat.max() + box + 80) / 0.24),
-               max(0, int((lon.min() - box) / 0.48)), min(749, int((lon.max() + box) / 0.48)))
+def around(r, cache, box=8.0):
+    """The sources for these places. The currents cover a box around them, in steps of the ocean model's thinned grid, so the folder is for them alone."""
+    source, lon = Nearby(cache), np.mod(r.lon, 360)
+    source.box = Box(max(0, int((r.lat.min() - box + 80) / 0.24)), min(708, int((r.lat.max() + box + 80) / 0.24)),
+                     max(0, int((lon.min() - box) / 0.48)), min(749, int((lon.max() + box) / 0.48))) if np.ptp(lon) < 180 else Box(0, 708, 0, 749)
+    return source
 
 
-def ask(code, first, last, files, cache, log=print):
-    r = (surfacings if code == GLIDER[0] else track)(code, first, last, cache)
-    source = Nearby(cache / code)
-    source.box = near(r) if np.ptp(np.mod(r.lon, 360)) < 180 else Box(0, 708, 0, 749)
-    start, end = (dt.datetime.fromisoformat(d).replace(tzinfo=UTC).timestamp() for d in (first, last))
-    cases, seen = [], set()
+def drifts(only, cache):
+    """The drifts that we know of: name, headline, places, first and last question, and the sources."""
+    for code, what, first, last in (*CASES, GLIDER) if only else CASES:
+        if only in (None, code):
+            r = (surfacings if code == GLIDER[0] else track)(code, first, last, cache)
+            start, end = (dt.datetime.fromisoformat(d).replace(tzinfo=UTC).timestamp() for d in (first, last))
+            yield code, f"{what} ({code}), adrift from {first}", r, start, end, around(r, cache / code)
+
+
+def yours(table, cache):
+    """The same for a table of somebody else, with everything that is in it."""
+    every = watch.read_trackers(table)
+    source = around(every, cache / hashlib.sha256(table.read_bytes()).hexdigest()[:16])
+    for code in np.unique(every.code):
+        r = Reports(*(v[every.code == code] for v in (every.code, every.time, every.lat, every.lon)))
+        yield str(code), str(code), r, r.time[0], r.time[-1], source
+
+
+def ask(r, start, end, files, source, log=print):
+    code, cases, seen = r.code[0], [], set()
     for x in np.arange(start, end + 1, STEP_H * 3600):
         i = int(np.argmin(np.abs(r.time - x)))
         if abs(r.time[i] - x) > 3 * 3600 or r.time[i] in seen:
@@ -140,19 +157,20 @@ def ask(code, first, last, files, cache, log=print):
     nights = sorted({dt.datetime.fromtimestamp(c["time"], UTC).date() for c in cases})
     log(f"{code}: {len(r.time)} positions, {len(cases)} questions, maps of {len(nights)} nights")
 
-    def around(night):
-        path = cache / code / f"{night}.bin"
+    def of(night):
+        path = source.cache / f"{night}.bin"
         if not path.exists():
             try:
                 body = world(night, source, max_age=4)
             except SourceNotReady as e:
                 log(f"  {night}: {e}")
                 return None
+            path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(body)
         return night, watch.World(path.read_bytes())
 
     with ThreadPoolExecutor(6) as pool:
-        worlds = dict(w for w in pool.map(around, nights) if w)
+        worlds = dict(w for w in pool.map(of, nights) if w)
     cases = [c for c in cases if dt.datetime.fromtimestamp(c["time"], UTC).date() in worlds]
     maps = {n: watch.draw(f, cases, lambda t: [worlds[dt.datetime.fromtimestamp(t, UTC).date()]]) for n, f in files.items()}
     out = []
@@ -191,22 +209,22 @@ def main():
     a.add_argument("--files", nargs="+", required=True, metavar="NAME=FILE")
     a.add_argument("--cache", type=pathlib.Path, default="cache", help="folder for downloads")
     a.add_argument("--only", help=f"number of one buoy, or {GLIDER[0]} for the glider")
+    a.add_argument("--tracks", type=pathlib.Path, metavar="TABLE.csv", help="old tracks of your own instead: id, time (UTC), latitude, longitude")
     a.add_argument("--out", type=pathlib.Path, help="write every single result to this JSON file")
     a = a.parse_args()
     files = dict(f.split("=", 1) for f in a.files)
     a.cache.mkdir(parents=True, exist_ok=True)
     every = {}
-    for code, what, first, last in (*CASES, GLIDER) if a.only else CASES:
-        if a.only in (None, code):
-            every[code] = ask(code, first, last, files, a.cache)
-            print(f"\n{what} ({code}), adrift from {first}\n\n{table(every[code], files)}\n", flush=True)
-            if code == GLIDER[0]:                                       # it drifted for four months. Does one of them decide everything?
-                months = collections.defaultdict(list)
-                for x in every[code]:
-                    months[f"{dt.datetime.fromtimestamp(x['time'], UTC):%B %Y}"].append(x)
-                print("\n".join(f"{m}\n\n{table(rows, files)}\n" for m, rows in months.items()))
+    for code, headline, r, start, end, source in yours(a.tracks, a.cache) if a.tracks else drifts(a.only, a.cache):
+        every[code] = ask(r, start, end, files, source)
+        print(f"\n{headline}\n\n{table(every[code], files)}\n", flush=True)
+        if code == GLIDER[0]:                                           # it drifted for four months. Does one of them decide everything?
+            months = collections.defaultdict(list)
+            for x in every[code]:
+                months[f"{dt.datetime.fromtimestamp(x['time'], UTC):%B %Y}"].append(x)
+            print("\n".join(f"{m}\n\n{table(rows, files)}\n" for m, rows in months.items()))
     if len(every) > 1:
-        print(f"All of them, every buoy with the same weight\n\n{together(every, files)}")
+        print(f"All of them, every one with the same weight\n\n{together(every, files)}")
     if a.out:
         a.out.write_text(json.dumps({c: [{" ".join(k) if isinstance(k, tuple) else k: v for k, v in x.items()} for x in r] for c, r in every.items()}))
 

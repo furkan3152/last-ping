@@ -692,6 +692,67 @@ test("the browser gives the answers of the record", async () => {
   await close();
 });
 
+test("a tracker that still reports can be tested: the end of its track is hidden, and the marks are those of the exam", async () => {
+  const { page, problems, close } = await open(false);
+  const result = await page.evaluate(async () => {
+    const [{ RECORD, HOURS, Source }, { parseTrack, toInputs }, { ask }, { middle }, { moveKm, km }, { cuts, compare }] = await Promise.all(
+      ["data", "track", "model", "area", "geo", "trial"].map(m => import(`./js/${m}.js`)));
+    const source = await Source.open(RECORD), rows = source.nights(n => n.world), at = n => Date.parse(n.night) / 1000, nights = rows.map(n => [n.night, at(n)]).reverse();
+    const pair = rows.findLast(n => n.known[0] !== null && rows.some(m => at(m) === at(n) + 86400)), next = rows.find(m => at(m) === at(pair) + 86400);
+    const [first, second, world] = await Promise.all([source.night(pair.night), source.night(next.night), source.world(pair.night)]), sha = source.entry(first.shown).sha256;
+    const same = [...second.code.keys()].map(j => [first.code.indexOf(second.code[j]), j]).filter(([i, j]) => i >= 0 && first.truthAt(i, 0) && Math.abs(first.start[i] + 86400 - second.start[j]) < 60);
+    const off = [], verdict = [];
+    for (const [i, j] of same.filter((_, k) => k % Math.ceil(same.length / 60) === 0)) {
+      const lines = (await second.track(j)).map(([h, e, n]) => [second.start[j] + h * 3600, ...moveKm(second.lat[j], second.lon[j], e, n)]);
+      const [part] = cuts(parseTrack("time,lat,lon\n" + lines.map(([t, ...p]) => `${new Date(t * 1000).toISOString()},${p.map(v => v.toFixed(6))}`).join("\n")), nights);
+      if (!part || part.night !== pair.night) continue;                                  // one that was too short or lay still
+      const mine = compare(part, (await ask(source, sha, toInputs(part.known, [world]))).maps), theirs = first.map(i, 0);
+      off.push(Math.abs(mine.miss - km(middle(theirs), first.truthAt(i, 0))) + Math.abs(mine.stayed - Math.hypot(...first.truthAt(i, 0))));
+      verdict.push(mine.inside === first.swept[0][i] <= first.area90[0][i]);
+    }
+    off.sort((a, b) => a - b);
+    return { cases: off.length, typical: off[off.length >> 1], most: off[Math.floor(off.length * 0.95)], same: verdict.filter(Boolean).length / verdict.length };
+  });
+  console.log("track with a hidden day against record:", JSON.stringify(result));
+  assert.ok(result.cases >= 20 && result.typical < 0.6 && result.most < 4 && result.same >= 0.95, JSON.stringify(result));
+  assert.deepEqual(problems, []);
+  await close();
+});
+
+for (const phone of [false, true]) test(`${phone ? "phone" : "desktop"}: one button hides the last day, shows where the tracker was, and leads back`, async () => {
+  const { page, problems, close } = await open(phone), press = id => page.locator(id)[phone ? "tap" : "click"]();
+  await press("#example");
+  await answered(page);
+  const said = await page.textContent("#tool-text"), place = await page.textContent("#facts dd");
+  assert.equal(await page.textContent("#test"), "Test it: hide the last day of this track");
+  await press("#test");
+  await page.waitForFunction(() => /^The last \d+ hours of this track are hidden/.test(document.querySelector("#tool-text").textContent), null, { timeout: 60000 });
+  assert.match(await page.textContent("#tool-text"), / Really it was [\d.]+ km from the middle of the map, (in|out)side the 90% area\.$/);
+  assert.equal(await page.locator("#tool-chart .found").count(), 1);
+  assert.match(await page.textContent("#elapsed-label"), /^2[1-7] hours after the last ping that the file saw, /);
+  const rows = await page.locator("#tested-rows tr").allTextContents();
+  assert.ok(rows.length >= 1 && rows.every(r => /^\d+ hours hidden([\d.]+ km){3}(yes|no)$/.test(r)), rows.join("|"));
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "wider than the screen");
+  await press("#test");
+  assert.equal(await page.textContent("#tool-text"), said);
+  assert.equal(await page.textContent("#facts dd"), place);
+  assert.equal(await page.locator("#tool-chart .found").count(), 0);
+  assert.equal(await page.locator("#tested").isVisible(), false);
+  await press("#test");                                                       // and once more, and then another track in the middle of it
+  await page.waitForSelector("#tested-rows tr");
+  await page.setInputFiles("#file", { name: "short.csv", mimeType: "text/csv", buffer: Buffer.from((await drifting(page, 40, -30, 0.01, 0.01)).buffer.toString().split("\n").filter((_, k) => !k || k > 20).join("\n")) });
+  await answered(page);
+  assert.equal(await page.locator("#tested").isVisible(), false, "old marks");
+  assert.equal(await page.locator("#test").isVisible(), false, "40 hours of track are too short to hide a day");
+  if (await page.locator("#loose-list button").count()) {
+    await press("#loose-list button >> nth=0");
+    await page.waitForFunction(() => /^Buoy /.test(document.querySelector("#tool-text").textContent));
+    assert.equal(await page.locator("#test").isVisible(), false, "the record marks its own maps");
+  }
+  assert.deepEqual(problems, []);
+  await close();
+});
+
 test("land is left out of the search area", async () => {
   const { page, problems, close } = await open(false);
   const areas = await page.evaluate(async () => {

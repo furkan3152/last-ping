@@ -46,14 +46,20 @@ export function newest({ night, hours, seen, asked, miss, inside }) {
     + `typically ${dist(miss)} km from the middle of the best file's map, and ${inside}% of them were inside the area that it had given a 90% chance.`;
 }
 
-// How the maps of the buoys adrift have done after a day: how far off its last place, a guess from its old speed and the middle of the map were.
-// With a handful of maps nothing is typical, so each one has a row of its own.
+// One line of a table: how far off the last place, a guess from the old speed and the middle of the map were.
+const row = (name, more, { stayed, kept, miss }, inside) => ({ name, more, far: [stayed, kept, miss].map(v => `${dist(v)} km`), best: [stayed, kept, miss].indexOf(Math.min(stayed, kept, miss)), inside });
+
+// How the maps of the buoys adrift have done after a day. With a handful of maps nothing is typical, so each one has a row of its own.
 export function farOff(day, cases) {
-  const row = (name, more, { stayed, kept, miss }, inside) => ({ name, more, far: [stayed, kept, miss].map(v => `${dist(v)} km`), best: [stayed, kept, miss].indexOf(Math.min(stayed, kept, miss)), inside });
   return !day.n ? [] : day.n >= FEW ? [row("All so far", `${day.buoys ? `${day.n} reports of ${some(day.buoys, "buoy")}` : `${day.n} maps`}, typical values`, day, `${day.inside} of ${day.n}`)]
     : cases.map(c => row(`Buoy ${c.code}`, `map of ${date(c.night)}`, c, c.inside ? "yes" : "no"));
 }
 export const fewProve = n => n === 0 ? "The first maps are drawn. How good they are is known a day later." : n === 1 ? "One case proves nothing." : n < FEW ? "So few cases prove nothing." : "";
+
+// The end of a track was hidden, and the map was drawn from the rest.
+export const tried = cases => cases.map(c => row(`${Math.round(c.hours)} hours hidden`, "", c, c.inside ? "yes" : "no"));
+export const hid = ({ hours, miss, inside }) => `The last ${Math.round(hours)} hours of this track are hidden, and the same file drew this map from the rest. `
+  + `Really it was ${dist(miss)} km from the middle of the map, ${inside ? "inside" : "outside"} the 90% area.`;
 
 // A night of which nobody knows an answer yet. The server begins at 06:50 UTC and needs some minutes.
 export function waiting({ night, files }, cases, updated, now = Date.now()) {

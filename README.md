@@ -86,6 +86,7 @@ Without installing anything: [press a button](https://furkan3152.github.io/last-
   main network. There is no date for that yet, and nothing for it is built.
 - **Check us, or validate beside us:** [docs/validator.md](docs/validator.md).
 - **Find something of yours:** open the [page](https://furkan3152.github.io/last-ping/#silent) and drop a CSV or GPX file, or type `lastping find track.csv`. The model runs on your side, and the track stays with you.
+  If your tracker still reports, [test us with it](docs/your-trackers.md): the last days of its track are hidden, and it says itself how far off the map was.
 - **Found a hole in the rules?** Please open an issue. It is the most useful thing you can do for us. [More ways to help](CONTRIBUTING.md)
 
 ## Disclosure

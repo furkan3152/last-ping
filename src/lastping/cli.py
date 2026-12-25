@@ -46,6 +46,10 @@ def main(argv=None):
         (["--hours"], {"type": float, "help": "hours after the last ping, by default until now"}),
         (["--file"], {"type": pathlib.Path, "help": "use this model file, not the best one of the record"}),
         (["--out"], {"type": pathlib.Path, "help": "write the maps to this JSON file"}), (["--now"], {"help": "pretend that it is this time (UTC)"}))
+    add("trial", trial, "how good would the maps have been for your own trackers? Your tracks stay on this computer",
+        (["track"], {"type": pathlib.Path, "help": TABLE}), record,
+        (["--file"], {"type": pathlib.Path, "help": "use this model file, not the best one of the record"}),
+        (["--out"], {"type": pathlib.Path, "help": "write every single case to this JSON file"}))
     add("exam", exam, "examine a file on recorded nights, exactly as the subnet does", file, record,
         (["--nights"], {"type": int, "default": EXAM_NIGHTS}))
     add("train", train, "train the starter network and write one ONNX file", (["out"], {"type": pathlib.Path}),
@@ -142,6 +146,27 @@ def find(a):
         a.out.write_text(json.dumps(out, indent=1))
         print(f"written: {a.out}")
     return 1 if refused and not out else 0
+
+
+def trial(a):
+    import json
+
+    import numpy as np
+
+    from . import trial as own
+    from . import watch
+    from .record import open_record
+
+    _must_be_there(a.track, f"a {TABLE}")
+    if a.file:
+        _must_be_there(a.file, MODEL)
+    record, trackers = open_record(a.record), watch.read_trackers(a.track)
+    rows, left = own.trial(record, trackers, a.file)
+    print("\n".join(own.told(rows, left, len(np.unique(trackers.code)), next(iter(watch.nights_with_maps(record)), "never"))))
+    if a.out:
+        a.out.write_text(json.dumps(rows, indent=1))
+        print(f"written: {a.out}")
+    return 0 if rows else 1
 
 
 # --- for miners ----------------------------------------------------------------------------

@@ -66,7 +66,7 @@
 
   <section id="silent" aria-labelledby="silent-title">
     <h2 id="silent-title">My tracker went silent</h2>
-    <p class="wide">Give the last days of its track. The best public file runs here in your browser and draws where to look. Your track never leaves this page.</p>
+    <p class="wide">Give the last days of its track. The best public file runs here in your browser and draws where to look. Your track never leaves this page. Does your tracker still report? Then test us: the page can hide the last days of its track, draw the map from the rest, and show how far off it was.</p>
     <div class="spread tool">
       <form id="tool">
         <label class="drop" id="drop"><input type="file" id="file" accept=".csv,.txt,.tsv,.gpx"><b>Drop a CSV or GPX file</b><span>or tap to choose one. It needs the time (UTC), latitude and longitude, at least one day of track, and a last position that is no older than three days.</span></label>
@@ -77,6 +77,7 @@
           <input type="range" id="elapsed" min="1" max="72" step="1" value="24">
           <dl id="facts"></dl>
           <button type="button" id="save">Save the search area as a map file</button>
+          <button type="button" id="test" hidden></button>
         </div>
         <p id="tool-text" class="note" role="status"></p>
       </form>
@@ -90,6 +91,14 @@
         </ul>
         <p class="note" id="watch" hidden>For whoever goes to fetch it: <a id="watch-map">the newest map of this buoy</a> as a file for map programs (GeoJSON), always at the same address, and <a id="watch-feed">a news feed</a> that announces every new map.</p>
       </figure>
+    </div>
+    <div class="gone" id="tested" hidden>
+      <h3>How far off, with the end of this track hidden</h3>
+      <div class="scroll"><table class="off">
+        <thead><tr><th scope="col">Track</th><th scope="col">The place of its last report</th><th scope="col">A guess from its old speed</th><th scope="col">The middle of our map</th><th scope="col">Inside our 90% area</th></tr></thead>
+        <tbody id="tested-rows"></tbody>
+      </table></div>
+      <p class="note">Each map knows only the winds and currents that were forecast on the day where the track was cut. One track proves little. A table with a whole fleet can be tested the same way on your own computer: <a href="https://github.com/furkan3152/last-ping/blob/main/docs/your-trackers.md">one command</a>.</p>
     </div>
     <div class="gone" id="loose" hidden>
       <h3>Weather and tsunami buoys adrift right now</h3>

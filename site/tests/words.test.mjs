@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { soFar, newest, farOff, fewProve, noMap, foundSilent, spelled, waiting, inTheRace, whoseAnswers, trouble } from "../js/words.js";
+import { soFar, newest, farOff, fewProve, hid, noMap, foundSilent, spelled, tried, waiting, inTheRace, whoseAnswers, trouble } from "../js/words.js";
 
 const read = name => readFileSync(new URL(`../../${name}`, import.meta.url), "utf8");
 const night = (d, more = {}) => ({ night: `2027-01-${String(d).padStart(2, "0")}`, valid: true, cases: 1170, files: 5, note: "", ...more });
@@ -77,6 +77,8 @@ test("each of a handful of maps has a row of its own, and nothing is called typi
   const all = { n: 5, inside: 4, kept: 14.7, miss: 10.6, stayed: 20.4 }, told = { name: "All so far", more: "5 maps, typical values", far: ["20 km", "15 km", "11 km"], best: 2, inside: "4 of 5" };
   assert.deepEqual(farOff(all, []), [told]);                                              // a record from before the buoys were counted
   assert.deepEqual(farOff({ ...all, buoys: 3 }, []), [{ ...told, more: "5 reports of 3 buoys, typical values" }]);
+  assert.deepEqual(tried([{ hours: 24.2, stayed: 30.1, kept: 9.14, miss: 8.2, inside: false }]), [{ name: "24 hours hidden", more: "", far: ["30 km", "9.1 km", "8.2 km"], best: 2, inside: "no" }]);
+  assert.equal(hid({ hours: 23.8, miss: 8.2, inside: false }), "The last 24 hours of this track are hidden, and the same file drew this map from the rest. Really it was 8.2 km from the middle of the map, outside the 90% area.");
   assert.deepEqual([0, 1, 4, 5].map(fewProve), ["The first maps are drawn. How good they are is known a day later.", "One case proves nothing.", "So few cases prove nothing.", ""]);
 });
 

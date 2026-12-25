@@ -101,9 +101,10 @@ the watch, but not yet an exam of its own.
    The letter can name one address that always holds the newest map of that buoy, for the map software on the owner's own desk ([an example](https://furkan3152.github.io/last-ping-record/watch/42057.geojson)). And a
    [feed](https://furkan3152.github.io/last-ping-record/watch/feed.xml) tells of every new map, and a day later how far off it was. Both are free and need no account. We know of nobody who uses them yet.
 2. **Recovery teams.** [FAD Watch](https://iotc.org/sites/default/files/documents/2025/08/IOTC-2025-WPEB21AS-32_-_FADWatch_project_paper_rev2.pdf) in the
-   Seychelles writes that without the buoy's position a recovery depends on "right time, right place". We would offer a free trial on its own old cases: would
-   the map have led the boat to the raft?
-3. **Makers of trackers.** A "where will it be" button in software that is open all day reaches many users at once.
+   Seychelles writes that without the buoy's position a recovery depends on "right time, right place". Such a team can [try the map on its own old
+   cases](your-trackers.md), for free and without us: would it have led the boat to the raft?
+3. **Makers of trackers.** A "where will it be" button in software that is open all day reaches many users at once. A maker can [test it on its own
+   trackers](your-trackers.md) before it talks to us.
 4. **To the miners:** [a notebook](first-file.ipynb) that trains and examines a first file in the browser, for everybody who liked the DARPA challenge of 2021
    and for groups that work on ocean drift.
 

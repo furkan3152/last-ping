@@ -124,23 +124,27 @@ def _mark(record, night, at):
         for h in HORIZONS:
             if not len(r.time) or str(h) in row.get("later", {}) or r.time[-1] < row["last"] + h * HOUR:
                 continue
-            after = (r.time - row["last"]) / HOUR
-            i = int(np.argmin(np.where(after <= HORIZONS[-1], np.abs(after - h), 1e9)))
-            row.setdefault("later", {})[str(h)] = _compare(row, at, after[i], r.lat[i], r.lon[i]) if abs(after[i] - h) <= NEAR_H else None
+            m = known(row, r, h)
+            row.setdefault("later", {})[str(h)] = {"at": at, **m} if m else None
             changed = True
     if changed:
         record.write(name, rows)
 
 
-def _compare(row, at, after, lat, lon):
-    xy = np.array(offset_km(row["lat"], row["lon"], lat, lon), float)
+def known(row, r, h, near=NEAR_H):
+    """What the report that comes next to `h` hours after the last ping says about the map. None if there is none around that time."""
+    hours = (r.time - row["last"]) / HOUR
+    i = int(np.argmin(np.where(hours <= HORIZONS[-1], np.abs(hours - h), 1e9)))
+    if abs(hours[i] - h) > near:
+        return None
+    after, xy = hours[i], np.array(offset_km(row["lat"], row["lon"], r.lat[i], r.lon[i]), float)
     one = between(row["maps"], after)
     if not one[:, 0].any():                                                      # the file gave no answer for this hour
         return None
     ago = min((p for p in row["track"] if p[0]), key=lambda p: abs(p[0] + 24))                 # its speed over the last day
     kept = np.array(ago[1:]) * after / ago[0]
     km = lambda v: round(float(np.hypot(*v)), 1)
-    return {"at": at, "after": round(float(after), 1), "xy": (np.round(xy, 1) + 0.0).tolist(), "inside": searched(one, xy) <= area(one),
+    return {"after": round(float(after), 1), "xy": (np.round(xy, 1) + 0.0).tolist(), "inside": searched(one, xy) <= area(one),
             "miss": km(middle(one) - xy), "stayed": km(xy), "kept": km(kept - xy)}
 
 
