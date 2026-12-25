@@ -65,7 +65,7 @@ test("a miner that is stopped and started again is the same one", { skip: proces
 test("the picture shows every step in both languages, within the width of the window", () => {
   const net = (id, mark, set = "practice") => ({ id, mark, set }), NOON = Date.parse("2026-12-26T12:00:00Z");
   const begin = { on: true, name: "deniz-feneri", coldkey: "5C".padEnd(48, "x"), loading: 0.4, nets: [], work: [], glimpses: {}, team: null, file: null, locks: [], coins: 0, need: 0.016, uid: null, busy: null, trouble: null, rest: false, way: { done: 0, minutes: null } };
-  const life = [begin, { ...begin, loading: null, nets: [net(1, -0.1)], glimpses: { 2: { id: 2, mark: 0.3 } }, way: { done: 0.3, minutes: 12 } }, { ...begin, loading: null, coins: 2, busy: "place", way: { done: 1, minutes: 1 } },
+  const life = [{ ...begin, on: false, coldkey: undefined, hotkey: undefined, loading: null, need: null, coins: null, way: { done: 0, minutes: null } }, begin, { ...begin, loading: null, nets: [net(1, -0.1)], glimpses: { 2: { id: 2, mark: 0.3 } }, way: { done: 0.3, minutes: 12 } }, { ...begin, loading: null, coins: 2, busy: "place", way: { done: 1, minutes: 1 } },
     { ...begin, loading: null, way: null, uid: 7, busy: "box", file: { ahead: -0.17 }, team: { ahead: -0.17 }, nets: [net(1, -0.1), net(2, -0.12), net(3, 0, "all")], locks: [{ at: NOON, ahead: -0.17, sent: false }] },
     { ...begin, loading: null, way: null, on: false, rest: true, uid: 7, file: { ahead: -0.17 }, team: { ahead: -0.17 }, nets: [net(1, -0.1)], locks: [{ at: NOON, ahead: -0.17, sent: true }], trouble: { where: "chain", text: "why" } }];
   for (const [lang, w] of Object.entries(WORDS)) for (const isTTY of [true, false]) {
@@ -77,6 +77,14 @@ test("the picture shows every step in both languages, within the width of the wi
     assert.doesNotMatch(plain, /undefined|NaN|null|\[object|=>/, lang);
     for (const words of [w.learn, w.coins, w.enter, w.sea, w.place, w.enterBox, w.trouble.chain]) assert.ok(plain.replace(/\s+/g, " ").includes(words), `${lang}: ${words}`);
     if (isTTY) for (const line of plain.split("\n")) assert.ok(line.replace(/\r/g, "").length <= 72, `${lang}: ${line}`);
+  }
+  for (const w of Object.values(WORDS)) for (const v of life) for (const rows of [24, 30, 50]) {          // the usual window of a remote console has 24 lines: what matters stays in it
+    let all = "";
+    picture({ isTTY: true, columns: 80, rows, on() {}, write: t => { all += t; } }, w, { key: "/home/me/.last-ping/key.txt", page: "https://example.org/mine.html" }).show(v);
+    const plain = all.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "");
+    assert.ok(plain.split("\n").length <= rows, `${plain.split("\n").length} lines in ${rows}`);
+    assert.doesNotMatch(plain, /undefined/);
+    for (const words of [w.learn, w.coins, w.enter, w.sea, ...v.coldkey && v.uid === null && !(v.coins >= v.need) ? [v.coldkey] : []]) assert.ok(plain.includes(words), `${rows}: ${words}`);
   }
   for (const columns of [undefined, 0, 1, 12, 41, 300]) {                                          // some consoles on the web say 0 at first
     const screen = picture({ isTTY: true, columns, on() {}, write() {} }, WORDS.en, { key: "/home/me/.last-ping/key.txt", page: "https://example.org/mine.html" });

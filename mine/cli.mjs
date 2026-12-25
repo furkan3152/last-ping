@@ -1,7 +1,7 @@
 // The miner in a console, for a computer without a screen. The same program as on the page (site/mine.html), only the face is another one.
 //   node mine/cli.mjs [KEY]   with the key of a miner that already exists, or without one for a new miner
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { availableParallelism, homedir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -47,7 +47,7 @@ if (alive) {
   writeFileSync(at("pid"), String(process.pid));
   const miner = await openMiner({ store, settings: { network: o.network, netuid: Number(o.netuid), lessons: folder(o.lessons ?? `${o.record}training/columns/`), cores, threads: cores }, chain, wallet,
     box: { cleanName: box.cleanName, reach: () => box.reach(boxes), address: a => box.address({ ...a, box: boxes[0] }), put: a => box.put({ ...a, box: boxes[0] }) }, test: (body, last) => proof(body, last, folder(o.record)), hear: soon });
-  function soon(view) { planned ??= setTimeout(() => { planned = null; draw(view); }, 250); }
+  function soon(view) { planned ??= setTimeout(() => { planned = null; try { draw(view); } catch (e) { appendFileSync(at("errors.txt"), `${e.stack}\n`); } }, 250); }        // a picture that fails does not stop the miner
   function draw(view) {
     const small = { ...view, way: view.file ? null : way(view), glimpses: Object.fromEntries(Object.entries(view.glimpses).map(([id, g]) => [id, { ...g, last: 0 }])), team: view.team && { ...view.team, last: 0 }, file: view.file && { ...view.file, last: 0 } };
     writeFileSync(at("view.json~"), JSON.stringify(small)); renameSync(at("view.json~"), at("view.json"));             // for a second start that only looks
