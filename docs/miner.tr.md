@@ -24,7 +24,7 @@ sonra nerede olacak? Üç gün sonra gerçek yerlerine bakılır ve cevaplar pua
 | Bellek | 4 GB (eğitim en çok 2,1 GB kullandı) |
 | Disk | 3 GB boş yer |
 | Ekran kartı | gerekmez |
-| Süre | 2 çekirdekte kurulum 1-2 dakika, eğitim 4 dakika, sınav yarım dakika |
+| Süre | 2 çekirdekte kurulum 1-2 dakika, eğitim 4-6 dakika, sınav yarım dakika |
 | Hesap | GitHub hesabı |
 
 Üç yoldan birini seç:
@@ -104,7 +104,7 @@ btcli wallet balance -w miner -n test                                 # adresini
 
 - Gizli kelimeleri kâğıda yaz ve **kimseye gösterme, bize de**. Cüzdanına dönmenin tek yolu onlar.
 - Bu cüzdanı yalnız test ağı için kullan. Gerçek para koyma.
-- Test parasını [taoswap.org/testnet-faucet](https://taoswap.org/testnet-faucet) adresinden al. Katılmak bir test TAO'nun küçük bir parçası tutar.
+- Test parasını [taoswap.org/testnet-faucet](https://taoswap.org/testnet-faucet) adresinden al. Katılmak bir test TAO'nun yüzde birinden az tutar.
 
 ## 6. Kilitle, sonra yayınla
 

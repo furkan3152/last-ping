@@ -343,7 +343,7 @@ In the same pass the job makes `status.svg`, a small picture for the top of a RE
   A night that waits for the rest would wait for ever. So from 18:00 UTC on it is asked with what is there, if one side of midnight has at least 500 buoys.
 - **A report is corrected later.** We built the same question twice, 34 minutes apart. NOAA had changed the positions of 2 of 1,173 buoys
   in between. So a question is frozen once, and the reports it was made from stay in the record.
-- **A file crashes or takes too long.** While it is in the race, its row starts again. Once it is a champion, it adds nothing on that
+- **A file crashes or takes too long.** While it is in the race, that night does not count for it, and after five such nights in a row it is out. Once it is a champion, it adds nothing on that
   night, and loses one night of pay. The first version of this rule threw a file out for one slow night. In our own rehearsal it hit a file on a
   night when the machine was busy, so we changed it and ran the rehearsal again.
 - **What is too long?** More than four times as long as our strong formula needs for the same questions, measured on the same machine in the same night: about five seconds on a
@@ -392,6 +392,7 @@ paid for, and the price rises with every new one. If it happens, the files move 
   owner enters nothing.
 - **Heavy things.** On [five weather buoys that really tore loose](evidence.md#weather-buoys-that-tore-loose) our strongest formula was as good as the networks, and for two of them a simple guess
   was as good or better. The exam asks about small buoys, so that is what the files learn. What could help is a [private exam](business.md#monetization) on a customer's own kind of object, with many old tracks: five were too few to learn from.
-- **One validator.** A second one can start from the public code and the public sources today, and [we have tried it](evidence.md#a-second-validator-with-its-own-downloads).
-  But nobody except us does it so far.
+- **All validators are ours.** Since 25 December three of them vote on the testnet, each with its own key, its own downloads and its own record. They can show that separate machines
+  come to the same pay, but not that anybody else agrees. And the first one decides alone: the chain lends the votes of its root validators to the validator of a subnet's owner, so
+  it holds about 93 of 100 votes. That changes when somebody else validates. The code and the sources are public, and [it can start today](validator.md#run-it-beside-us).
 - **Three days.** The map ends after 72 hours. Longer times are the first extension.
