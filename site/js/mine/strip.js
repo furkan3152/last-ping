@@ -1,6 +1,6 @@
 // Every network as a dot on one line: how much less sea it needs than our best free file. While it learns it moves to the right.
 import { el, widthOf } from "../seachart.js";
-import { DOOR } from "./miner.js";
+import { DOOR } from "./work.js";
 
 const LEFT = 0.06, RIGHT = -0.2, R = 6;
 

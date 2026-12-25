@@ -4,7 +4,7 @@ import { words as w } from "./words.js";
 
 const DEAR = 0.1;                                                        // entering takes 0.016 test coins. This much only when many come in at the same time
 
-// `v` is the view of miner.js and in `v.way` what way.js says. The state of a step is 0 before it, 1 while it lasts and 2 afterwards.
+// `v` is the view of work.js and in `v.way` what way.js says. The state of a step is 0 before it, 1 while it lasts and 2 afterwards.
 export function steps(v, now = Date.now()) {
   const good = !!v.file && !v.next?.weak, there = v.uid !== null && v.step !== "coins", enough = v.need && v.coins >= v.need, dear = v.coins > 0 && v.need > DEAR && !enough;          // with a place but without coins for the lock it is not there yet
   const last = v.last ?? v.locks.findLast(l => l.block) ?? null, handed = !!last?.sent && !last.void, wait = v.next?.do === "wait" && v.next.until;

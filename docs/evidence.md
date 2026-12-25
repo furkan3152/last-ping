@@ -441,7 +441,7 @@ lastping train my.onnx --kind wind --size 384 --autumn --until exam     # two mi
 lastping exam my.onnx                                                   # "5 were enough in 10 of 10 tries"
 ```
 
-(`--until exam` means 21 November as long as the exam at home uses the rehearsal nights. From about 31 December on there are enough live nights. Then it uses those, the date moves along, and the
+(`--until exam` means 21 November as long as the exam at home uses the rehearsal nights. From 30 December on, when five live nights are finished, it uses those, the date moves along, and the
 numbers will not be exactly these.)
 
 - **Why did we not put this file on the line ourselves?** We found it on 24 December, when the live exam had already begun. We leave the step open: whoever comes first gets it. On the testnet that
@@ -470,7 +470,7 @@ only 1.2% further. So we tried what costs nothing: more nights to learn from, an
 The small networks had nothing left to learn from another autumn, and the large one learns a few nights by heart. Together they are the next step. Three of them are 2.1% better than one, which would have been the step
 after that in eight exams of ten. All of this is a few minutes of training on four cores. And it was one autumn: the public sources [go back to 14 August 2024](miner.md#2-make-it-better).
 
-**We leave these steps to others too.** Behind our own entry, one small network, there is even more room: with the same idea, `--size 384` and `--autumn` a file needs 9.1% less sea than our entry, in ten exams of ten. What five larger networks bring stands [further down](#the-button).
+**We leave these steps to others too.** How much room there is behind our own entry, one small network, stands [above](#can-a-newcomer-get-in). What five larger networks bring stands [further down](#the-button).
 
 **What else helps, and what does not.** On 25 December we changed one thing at a time in that command and examined the files at home against the file to beat, as in the first table. Where there are two
 numbers we trained twice, from two random starts. So a difference of less than one point says little:

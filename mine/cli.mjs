@@ -6,7 +6,7 @@ import { availableParallelism, homedir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { openMiner } from "../site/js/mine/miner.js";
+import { openMiner } from "../site/js/mine/work.js";
 import { openStore } from "../site/js/mine/store.js";
 import { proof } from "../site/js/mine/proof.js";
 import { complaint, words as w } from "../site/js/mine/words.js";

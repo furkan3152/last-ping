@@ -15,7 +15,7 @@ import { npz } from "../js/numpy.js";
 import { bits, half, number } from "../js/mine/half.js";
 import { notes, write } from "../js/mine/file.js";
 import { turns } from "../js/mine/lessons.js";
-import { DOOR, PAUSE, STEP, openMiner, wish } from "../js/mine/miner.js";
+import { DOOR, PAUSE, STEP, openMiner, wish } from "../js/mine/work.js";
 import { DAY, HOUR, deadline, decided, firstNight } from "../js/mine/nights.js";
 import { proof } from "../js/mine/proof.js";
 import { fate, steps } from "../js/mine/steps.js";

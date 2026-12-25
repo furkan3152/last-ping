@@ -51,10 +51,10 @@ before(async () => {
   const [body, { maps }, ...truth] = await Promise.all([fromRecord(`rehearsal/files/${line.find(e => e.key === KEY).sha256}.onnx`), ...[`maps/${KEY}`, "truth-24", "truth-48", "truth-72"].map(name => npz(`${record}${at}/${name}.npz`))]);
   const [count, , k] = maps.shape, map = (q, h) => Array.from({ length: k }, (_, j) => maps.values.subarray(((q * 3 + h) * k + j) * 6, ((q * 3 + h) * k + j + 1) * 6));
   const dense = Float32Array.from({ length: 30 }, (_, i) => density(map(Math.floor(i / 3), i % 3), ...truth[i % 3].xy.values.subarray(2 * Math.floor(i / 3), 2 * Math.floor(i / 3) + 2)));
-  const miner = await readFile(path.join(site, "js/mine/miner.js"), "utf8"), quick = miner.replace("every = 12000", "every = 1500");
+  const miner = await readFile(path.join(site, "js/mine/work.js"), "utf8"), quick = miner.replace("every = 12000", "every = 1500");
   assert.notEqual(quick, miner);
   Object.assign(made, {
-    "/last-ping/js/mine/miner.js": Buffer.from(quick),
+    "/last-ping/js/mine/work.js": Buffer.from(quick),
     "/last-ping/mine.html": Buffer.from((await readFile(path.join(site, "mine.html"), "utf8")).replaceAll(`="${OURS}`, '="/last-ping-record/')),
     "/made/body": body, "/made/dense": Buffer.from(dense.buffer), "/last-ping/js/mine/engine.js": Buffer.from(ENGINE.replace("TURNS", count)),
     "/last-ping-record/training/columns/index.json": Buffer.from(JSON.stringify({ id: "test", exam: [NIGHT], best: "five-networks-6", record: "rehearsal/", turn: { name: "turn" } })),
@@ -187,7 +187,7 @@ test("one button, some test coins, and the file is in the race", async () => {
 });
 
 test("a page of which a part does not arrive says what to do", async () => {
-  for (const [part, id, words] of [["words", "now", "load the page again"], ["miner", "trouble", en.broken]]) {
+  for (const [part, id, words] of [["words", "now", "load the page again"], ["work", "trouble", en.broken]]) {
     const home = await computer({ chain: new Chain(), box: [] });
     await home.context.route(`**/js/mine/${part}.js`, route => route.abort());
     const page = await home.context.newPage();

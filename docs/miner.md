@@ -52,8 +52,10 @@ On your own computer, Windows, Linux or a Mac with an Apple chip, with Python 3.
 python3 -m venv lp && . lp/bin/activate   # Windows: py -m venv lp, then lp\Scripts\activate
 pip install "lastping[train] @ https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip"
 
-lastping train my.onnx --kind wind --until exam           # downloads the training set (55 MB) once, then learns for a minute
-lastping exam my.onnx                                     # the last 14 finished nights, scored exactly as the subnet does it
+# downloads the training set (55 MB) once, then learns for a minute
+lastping train my.onnx --kind wind --until exam
+# the last finished nights, 14 at most, scored exactly as the subnet does it
+lastping exam my.onnx
 ```
 
 On Linux add `--extra-index-url https://download.pytorch.org/whl/cpu` to the second line. Otherwise pip also downloads several gigabytes of
@@ -162,8 +164,10 @@ testnet wallet on it, and delete the server when you have locked: the file is al
 
 ```bash
 pip install "lastping[chain] @ https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip"
-btcli wallet create -w miner -H default           # prints two sets of words, for your money and for your place in the race. Write both down
-btcli wallet balance -w miner -n test             # shows your address
+# prints two sets of words, for your money and for your place in the race. Write both down
+btcli wallet create -w miner -H default
+# shows your address
+btcli wallet balance -w miner -n test
 ```
 
 You have no test TAO? The [faucet](https://taoswap.org/testnet-faucet) gives some to any address. Joining the subnet costs a small

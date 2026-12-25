@@ -91,4 +91,4 @@ We publish it as soon as somebody has matched it, and on 19 January 2027 at the 
 3. [sandbox.py](src/lastping/sandbox.py): where a stranger's file runs and can open nothing.
 4. [validator.py](src/lastping/validator.py): one night, step by step. Start at `run_once`.
 5. [test_lies.py](tests/test_lies.py): the lies that a validator could tell.
-6. [site/js/mine](site/js/mine): the one-button miner. Start at [miner.js](site/js/mine/miner.js), it says what happens when.
+6. [site/js/mine](site/js/mine): the one-button miner. Start at [work.js](site/js/mine/work.js), it says what happens when.

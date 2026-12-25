@@ -1,4 +1,4 @@
-// The page of the miner: it shows what miner.js is doing and passes on what the person wants. What never changes stands in mine.html, and everything heavy is loaded later.
+// The page of the miner: it shows what work.js is doing and passes on what the person wants. What never changes stands in mine.html, and everything heavy is loaded later.
 import { node } from "../dom.js";
 import { DAY } from "./nights.js";
 import { fate, steps } from "./steps.js";
@@ -13,7 +13,7 @@ let miner, sea, old = false, alone = true, story = null, drawn = {}, screen, pla
 // --- the button --------------------------------------------------------------------------------------------------------
 
 async function open() {
-  const [{ openMiner }, { openStore }, { proof }, wallet, chain, box, { RECORD }] = await Promise.all([import("./miner.js"), import("./store.js"), import("./proof.js"), import("./wallet.js"),
+  const [{ openMiner }, { openStore }, { proof }, wallet, chain, box, { RECORD }] = await Promise.all([import("./work.js"), import("./store.js"), import("./proof.js"), import("./wallet.js"),
     import("./send.js"), import("./box.js"), import("../data.js")]);
   alone = await new Promise(yes => navigator.locks.request("last-ping-miner", { ifAvailable: true }, lock => { yes(!!lock); return lock && new Promise(() => {}); }));
   if (!alone) {                                                          // as soon as the other tab is closed, from the beginning, and with the key of the link if there was one

@@ -6,7 +6,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -38,6 +38,12 @@ test("every page has a title, a description and an address of its own, one main 
     levels.reduce((a, b) => { assert.ok(b <= a + 1, `${file(p)}: a heading ${b} after a heading ${a}`); return b; });
     assert.equal(new Set(ids(html[p])).size, ids(html[p]).length, `${file(p)}: a name is given twice`);
   }
+});
+
+test("no file has a name that a blocker of hidden coin miners stops", () => {                                  // Opera and AdBlock use the list NoCoin, and it closes every address with "/miner.js" in it
+  const names = readdirSync(site, { recursive: true }).map(f => `/${f.replaceAll("\\", "/")}`);
+  assert.ok(names.includes("/js/mine/work.js"));
+  assert.deepEqual(names.filter(f => /miner[^/]*\.js$|coin[^/]*\.js$|\/(c|cn|hash|helper|nano|crn|bootstrap|cryptonight)\.wasm$/i.test(f)), []);
 });
 
 test("every link inside the site leads to a page and a part that exist, and every document we link to is there", () => {

@@ -192,7 +192,7 @@ export class SeaChart {
   }
 
   name(W, H) {
-    return el("text", { x: W * (W > 700 ? 0.72 : 0.5), y: this.scene.wind && W < 700 && this.corner[1] > H / 2 ? FRAME + 34 : H - FRAME - (W < 420 ? 62 : 40), class: "sea-name", "text-anchor": "middle" }, seaName(this.scene.lat, this.scene.lon));
+    return el("text", { x: W * (W > 700 ? 0.72 : 0.5), y: this.scene.wind && W < 700 && this.corner[1] > H / 2 ? FRAME + 34 : H - FRAME - (W < 420 && innerWidth > 900 ? 62 : 40), class: "sea-name", "text-anchor": "middle" }, seaName(this.scene.lat, this.scene.lon));
   }
 
   scale(W, H) {

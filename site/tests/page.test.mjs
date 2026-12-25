@@ -1176,6 +1176,17 @@ test("a track becomes one position for each hour, however often the tracker repo
   await close();
 });
 
+test("on the check page the newest answer stands first", async t => {
+  const { page, close } = await open("check", false);
+  if (await page.locator("#chain-run").isHidden()) { await close(); return t.skip("this record has paid nobody yet"); }
+  const first = () => page.evaluate(() => document.querySelector("#chain-out").compareDocumentPosition(document.querySelector("#check-out")) & Node.DOCUMENT_POSITION_FOLLOWING ? "the chain" : "the night");
+  for (const [button, stands] of [["#check-run", "the night"], ["#chain-run", "the chain"]]) {
+    await page.locator(button).evaluate(b => b.click());
+    assert.equal(await first(), stands);
+  }
+  await close();
+});
+
 test("the browser asks a public node what stands on the chain, and says so when none answers", async t => {
   const { page, problems, close } = await open("check", false);
   const live = await page.evaluate(async () => { const { RECORD, Source } = await import("./js/data.js"); return (await Source.open(RECORD)).index; });

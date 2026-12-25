@@ -16,3 +16,4 @@ if (live?.index.last_payment && NODES[live.index.network]) {
   $("chain-run").hidden = false;
   chainAsker($("chain-run"), $("chain-out"), live);
 }
+for (const [run, out, other] of [["check-run", "check-out", "chain-out"], ["chain-run", "chain-out", "check-out"]]) $(run).addEventListener("click", () => $(other).before($(out)));      // the newest answer stands first
