@@ -460,6 +460,28 @@ after that in eight exams of ten. All of this is a few minutes of training on fo
 
 **We leave these steps to others too.** Behind our own entry, one small network, there is even more room: with the same idea, `--size 384` and `--autumn` a file needs 9.1% less sea than our entry, in ten exams of ten.
 
+**What else helps, and what does not.** On 25 December we changed one thing at a time in that command and examined the files at home against the file to beat, as in the first table. Where there are two
+numbers we trained twice, from two random starts. So a difference of less than one point says little:
+
+| What we changed | Search area | Second start |
+|---|--:|--:|
+| nothing: one network with the good idea, `--size 384` and `--autumn` | -11.6% | -10.9% |
+| the wind of the next three days in steps of six hours, not as one arrow a day | -12.7% | -13.1% |
+| what the wind does to the top layer of the sea: it pushes, the turning of the earth bends the push into circles, friction ends it | -12.6% | -12.4% |
+| **both of these wind ideas** | **-13.7%** | **-13.6%** |
+| three networks instead of one | -13.5% | |
+| the same three, with their weights stored in 16 bits instead of 32. The file shrinks from 3.1 to 1.7 MB | -13.5% | |
+| five networks, stored in the same way, 2.7 MB | -13.9% | |
+| only every second night to learn from, as many steps of training | -4.7% | |
+| the places of the last day hour by hour, as they are | -11.7% | |
+| the way carried through the map of the currents, step by step | -11.5% | |
+| how near the coast is, and on which side | -11.4% | |
+| a map of two areas out of one network | -11.4% | |
+| `--size 512` | -10.7% | |
+| the whole map of the currents as it is | -9.0% | |
+
+The last six did not help us. The strongest hint is the line with half of the nights: it needs 8% more sea. So a whole year of nights may well be the largest step that is left. We have not tried it.
+
 One hint of ours turned out to be worth less than we thought. Nobody keeps old forecasts of the currents, so none of our files has learned from them, and a live night has them. We gave one network
 the currents of afterwards instead, a perfect forecast (by hand). It needed 2.1% less sea. A real forecast is worse, so that alone will get nobody in.
 

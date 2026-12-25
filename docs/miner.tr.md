@@ -1,27 +1,29 @@
-# Madenci rehberi, kısa Türkçe
+# Kısa madenci rehberi
 
 Bu sayfa en kısa yoldur. Bütün ayrıntılar İngilizce rehberde: [miner.md](miner.md).
 
-Denizde sürüklenen bir şey susunca nerede aranmalı? Last Ping bunun haritasını çizer. Her gece 1.000'den fazla gerçek şamandıra için sorulur: 1, 2 ve 3 gün
+Denizde sürüklenen bir cihazın sinyali kesilince onu nerede aramalı? Last Ping bunun haritasını çizer. Her gece 1.000'den fazla gerçek şamandıra için sorulur: 1, 2 ve 3 gün
 sonra nerede olacak? Üç gün sonra gerçek yerlerine bakılır ve cevaplar puanlanır.
 
 **Madenci bir dosyadır.** Küçük bir model eğitirsin, dosyanı internete koyarsın, sonra bilgisayarını kapatabilirsin.
 
-## Önce bil
+## Başlamadan önce
 
-- **Burada para yok.** Last Ping test ağında çalışıyor. Test parasının değeri sıfır. Kimseden para istemiyoruz, kimseye para sözü vermiyoruz.
-- **Ne kazanırsın?** Dosyan yeterince iyiyse listeye girer. Her gece gerçek şamandıralarla sınanır ve sonucu herkes kendi bilgisayarında yeniden hesaplayabilir. Last Ping bir gün ana ağa
-  geçerse listedeki dosyan yerini ve payını korur. Ne zaman geçeceği belli değil.
-- **Kopya sıfır alır.** Yalnız ilerleme sayılır: dosyan, önündeki en iyi dosyadan en az %2 daha az deniz aratmalı.
+- **Burada para yok.** Last Ping, Bittensor'un test ağında çalışıyor (775 numaralı alt ağ). Oradaki paranın değeri sıfır. Kimseden para istemiyoruz, kimseye kazanç sözü vermiyoruz.
+- **Ne kazanırsın?** Dosyan yeterince iyiyse listeye girer. Her gece gerçek şamandıralarla sınanır ve sonucu herkes kendi bilgisayarında yeniden hesaplayabilir.
+- **Bir gün ana ağa geçersek** listedeki dosyan yerini ve ilerlemesini korur. Bunun için ana ağa kendin kaydolman gerekir, o kayıt gerçek para tutar. Ne zaman geçeceğimiz belli değil, bunun için henüz bir
+  şey de yazılmadı.
+- **Kopya sıfır alır.** Yalnız ilerleme sayılır: dosyanın çizdiği arama alanı, önündeki en iyi dosyanınkinden en az %2 küçük olmalı.
+- **Herkes listeye giremez,** çünkü her adım bir öncekinden iyi olmak zorunda. Giremeyen dosya da her gece sınanır ve [sayfada](https://furkan3152.github.io/last-ping/#champions) GitHub adınla görünür.
 - **Bir kişi, bir hesap, kendi dosyası.**
-- **Dosyan herkese açık olur.** Başkaları onun üstüne kurabilir, sen de onlarınkinin üstüne.
+- **Dosyan herkese açık olur.** Başkaları onu alıp geliştirebilir, sen de onlarınkini.
 
 ## Ne lazım?
 
 | | |
 |---|---|
 | İşlemci | 2 çekirdek yeter |
-| Bellek | 4 GB (eğitim en çok 2,1 GB kullandı) |
+| Bellek | 4 GB (eğitim en çok 2,3 GB kullandı) |
 | Disk | 3 GB boş yer |
 | Ekran kartı | gerekmez |
 | Süre | 2 çekirdekte kurulum 1-2 dakika, eğitim 4-6 dakika, sınav yarım dakika |
@@ -29,10 +31,10 @@ sonra nerede olacak? Üç gün sonra gerçek yerlerine bakılır ve cevaplar pua
 
 Üç yoldan birini seç:
 
-1. **Kendi bilgisayarın.** Linux ya da Mac, Python 3.11 veya yenisi. Windows'ta önce [WSL](https://learn.microsoft.com/windows/wsl/install) gerekir: PowerShell'i yönetici olarak aç,
-   `wsl --install` yaz, bilgisayarı yeniden başlat ve "Ubuntu"yu aç. Eğitim arka planda çalışır, bilgisayarını kullanmaya devam edersin.
+1. **Kendi bilgisayarın.** Linux ya da Apple işlemcili Mac (M1 ve sonrası), Python 3.11 veya yenisi. Windows'ta önce [WSL](https://learn.microsoft.com/windows/wsl/install) gerekir: PowerShell'i yönetici olarak aç,
+   `wsl --install` yaz, bilgisayarı yeniden başlat ve "Ubuntu"yu aç. Eğitim sürerken bilgisayarını kullanmaya devam edebilirsin.
 2. **Saatlik kiralık makine.** Ubuntu 24.04 kurulu, 2 çekirdek ve 4 GB bellekli en ucuz makine yeter. [DigitalOcean](https://www.digitalocean.com/pricing/droplets) böyle bir makine için 25 Aralık 2026'da saatte 3,6 sent
-   istiyordu. **İşin bitince makineyi sil**, yoksa ücret yazmaya devam eder. Çoğu şirket kripto para kazmayı yasaklar. Burada kimse para kazmıyor, bir model eğitiyorsun.
+   istiyordu. Hazır tarifle bütün yol bir saatten kısa sürer. **İşin bitince makineyi sil**, yoksa ücret işlemeye devam eder. Çoğu şirket kripto para kazmayı yasaklar. Burada para kazılmıyor, bir model eğitiliyor.
 3. **Tarayıcıda, bedava.** GitHub'da kendi deponu aç, `Code`, `Codespaces`, `+`. Açılan pencere bir Linux bilgisayarıdır. Bu yolu biz henüz denemedik, komutlar aynı.
 
 ## 1. Kur
@@ -46,12 +48,15 @@ mkdir -p ~/lastping && cd ~/lastping
 
 Pencereyi kapatıp yeniden açarsan önce şunu yaz: `. ~/lp/bin/activate && cd ~/lastping`
 
+**Ekran kartını kullanmak istersen** üçüncü satırı `--extra-index-url …` bölümü olmadan yaz ve eğitim komutuna `--device cuda` ekle. 3 GB'tan fazla iner, diskte 10 GB yer ayır. İşlemci sürümünü çoktan kurduysan önce
+`pip uninstall -y torch` yaz. Bizde ekran kartı yok, o yüzden bunu gerçek bir kartta deneyemedik. Nasıl gittiğini bize yaz.
+
 ## 2. Hazır tarifi dene
 
 ```bash
 curl -O https://raw.githubusercontent.com/furkan3152/last-ping/main/examples/around.py
-lastping train my.onnx --kind wind --size 384 --autumn --idea around.py --until exam
-lastping exam my.onnx
+lastping train tarif.onnx --kind wind --size 384 --autumn --idea around.py --until exam
+lastping exam tarif.onnx
 ```
 
 Sınavın sonunda şöyle bir satır görürsün:
@@ -60,7 +65,17 @@ Sınavın sonunda şöyle bir satır görürsün:
 against the file to beat (five-networks-6): -11.6% search area
 ```
 
-Eksi ne kadar büyükse o kadar iyi. Bu tarif herkese açık: ilk kilitleyen o adımı alır. Sonra gelenin ondan da en az %2 iyi olması gerekir. O yüzden sıra sende.
+Yani bu dosyanın arama alanı, geçmen gereken dosyanınkinden %11,6 daha küçük. Yeter mi? Bu, senden önce hangi dosyaların kilitlendiğine bağlı:
+
+| Senden önce kilitlenen en iyi dosya | Sınavda hedefin |
+|---|---|
+| yalnız bizim dosyalarımız | -%5 |
+| bu hazır tarif | -%13,5 |
+| tarifi %2 geçen bir dosya | -%15,5 |
+
+`lastping status` bekleyen dosyaları gösterir. Bizim dışımızda biri varsa onu en az hazır tarif kadar iyi say. Bu tarif herkese açık: onu ilk kilitleyen listeye onunla girebilir, sonra gelene kendi fikri gerekir.
+
+31 Aralık dolayında sınav yeni gecelere geçer. O zaman sayılar biraz değişir.
 
 ## 3. Kendi fikrini ekle
 
@@ -68,71 +83,106 @@ Eksi ne kadar büyükse o kadar iyi. Bu tarif herkese açık: ilk kilitleyen o a
 
 ```bash
 cp around.py fikrim.py
-lastping train my.onnx --kind wind --size 384 --autumn --idea fikrim.py --until exam
-lastping exam my.onnx
+lastping train fikrim.onnx --kind wind --size 384 --autumn --idea fikrim.py --until exam
+lastping exam fikrim.onnx
 ```
 
-Herkes ayrı bir fikir denerse daha çok kişi listeye girebilir. Başlamak için on yol:
+Herkes ayrı bir fikir denerse daha çok kişi listeye girebilir. Çoğu fikir tutmaz, bu normal. Bazılarını 25 Aralık'ta kendimiz denedik:
 
-| | Fikir | Bildiğimiz |
-|--:|---|---|
-| 1 | **Üç ağın ortalaması.** `--networks 3` ekle | denedik: tek ağdan %2,1 iyi |
-| 2 | **Daha çok gece.** Kaynaklar 14 Ağustos 2024'e kadar gidiyor: `lastping dataset İLK SON daha.npz` | bir sonbahar eklemek büyük ağa çok yaradı, bir yıl denenmedi |
-| 3 | **Günde dört başlangıç.** Aynı komuta `--hours 0,6,12,18` ekle | küçük ağda işe yaradı, büyük ağda denenmedi |
-| 4 | **İzin tamamını okuyan ağ.** Elle yazılmış özellikler yerine 121 saatlik izi okuyan bir ağ | denenmedi |
-| 5 | **Son saatler.** Susmadan hemen önce hangi yöne dönüyordu, hızlanıyor muydu? | denenmedi |
-| 6 | **Rüzgâr gün gün.** Önümüzdeki üç günün rüzgârı tek toplam yerine ayrı ayrı | denenmedi |
-| 7 | **Deniz çapası var mı?** Çapasını yitiren şamandıra rüzgârla gider. İzi bunu ele verir | denenmedi |
-| 8 | **Kıyı.** `current_ok` karada sıfırdır. Kara ne kadar yakın, hangi yönde? | denenmedi |
-| 9 | **İki ihtimal.** Bir harita beşe kadar elips alır. "Ya döner ya düz gider" diyen bir ağ | denenmedi |
-| 10 | **Büyük öğretmen, küçük öğrenci.** Çok sayıda ağ eğit, ortalamalarını tek küçük ağa öğret. Ekran kartı burada işe yarar | denenmedi |
+| | Fikir | Sınav ne dedi? | Nasıl? |
+|--:|---|---|---|
+| | hazır tarif | -%11,6 | |
+| 1 | **Üç ağın ortalaması** | **-%13,5** | komuta `--networks 3` ekle |
+| 2 | **Rüzgâr altı saatte bir.** Tarif önümüzdeki her gün için tek bir ortalama rüzgâra bakıyor | -%12,7 | `fikrim.py` |
+| 3 | **Suyun rüzgâra cevabı.** Rüzgâr üstteki suyu iter, Dünya'nın dönüşü bu itişi daireye çevirir, sürtünme bitirir | -%12,6, ikincisiyle birlikte **-%13,7** | `fikrim.py` |
+| 4 | **Daha çok gece** | denenmedi. Gecelerin yarısıyla yalnız -%4,7 çıktı, yani en büyük adım burada olabilir | aşağıda |
+| 5 | **Günde dört başlangıç** | büyük ağda 39 geceyle yetmedi, daha çok geceyle denenmedi | aşağıda |
+| 6 | **Yarı boy sayılar.** Ağırlıkları 32 yerine 16 bit sakla, 3 MB'a beş ağ sığsın | **-%13,9** | kendi kodun |
+| 7 | **İzin tamamını okuyan ağ.** Elle yazılmış özellikler yerine 121 saatlik izin kendisi | denenmedi | kendi kodun |
+| 8 | **Büyük öğretmen, küçük öğrenci.** Çok sayıda ağ eğit, ortalamalarını tek küçük ağa öğret. Ekran kartı burada işe yarar | denenmedi | kendi kodun |
+| 9 | **Eğitimin kendisi.** Katman sayısı, öğrenme hızı, süre | denenmedi. Yalnız genişletmek yetmiyor: `--size 512` ile -%10,7 | kendi kodun |
+| 10 | **İkisini birleştir.** Örneğin 3, 4 ve 6 | denenmedi | |
 
-Bir dosya en fazla 3 MB olabilir. Fikrin nasıl yazılacağını İngilizce rehberde [altı satırlık bir örnek](miner.md#try-an-idea-of-your-own) gösteriyor.
+- **Bir puandan küçük farka güvenme.** Aynı tarif başka bir rastgele başlangıçla -%10,9 verdi.
+- **Şunlar bize yaramadı:** kıyının yakınlığı, tek ağdan iki alan çizmek, akıntı haritasının tamamı, son günün saatlik yerleri.
+- Birinci fikri kendi fikrinle birleştirirsen `--size 350` yaz. Yoksa dosya 3 MB'ı aşar.
 
-**Ekran kartın varsa** kurulum satırından `--extra-index-url …` bölümünü çıkar ve eğitim komutuna `--device cuda` ekle. Bizde ekran kartı olmadığı için bunu gerçek bir kartta deneyemedik. Nasıl gittiğini bize yaz.
+**4 ve 5, daha çok gece:** kaynaklar 14 Ağustos 2024'e kadar gidiyor. Önce iki ek paket kur, sonra geceleri indir. Bir gece yaklaşık 100 saniye sürer, yani bu üç ay iki buçuk saat:
+
+```bash
+pip install "lastping[data] @ https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip"
+lastping dataset 2025-02-01 2025-04-30 daha.npz
+lastping train fikrim.onnx --kind wind --size 384 --autumn --more daha.npz --idea fikrim.py --until exam
+```
+
+Günde dört başlangıç için `dataset` komutuna `--hours 0,6,12,18` ekle. Bütün bir yıl için tahminimizce 5 GB bellek gerekir.
+
+**2 ve 3, `fikrim.py`:** `Idea` sınıfı yalnız hesap yapar. İki şey döndürür: oklar (doğu ve kuzey) ve düz sayılar. Birim önemli değil, kit her sayıyı kendisi ölçekler. İçine koyduğun katmanlar eğitilmez.
+[Altı satırlık bir örnek](miner.md#try-an-idea-of-your-own) ve [girdilerin tablosu](miner.md#what-the-file-must-look-like) İngilizce rehberde. Ağ şunları zaten görüyor, onları yeniden vermek bir şey kazandırmaz:
+
+- son 1, 2, 3, 4, 6, 8 … 120 saatin ortalama sürüklenmesi
+- izin 16 ayrı yoldan geleceğe uzatılmış hâli: düz gidiş, eğri, Dünya'nın dönüşünden gelen halkalar, gelgit, geçmiş rüzgâra verdiği cevap
+- bulunduğu yerdeki akıntı, modelden ve uydudan. `around.py` ile çevresindeki de
+- geçmiş ve önümüzdeki üç günün ortalama rüzgârı, gün gün
+- enlem ve izin ne kadarının bilindiği
+
+**6 ile 9 arası, kendi kodun:** [net.py](../src/lastping/kit/net.py) ve [train.py](../src/lastping/kit/train.py) ile başla. Sonunda yalnız dosya sayılır: [nasıl olması gerektiği burada](miner.md#what-the-file-must-look-like).
 
 ## 4. Son kez eğit
 
-Sınavdan memnunsan aynı komutu bir kez daha, bu sefer `--until exam` olmadan çalıştır. Dosyan böylece son geceleri de öğrenir.
+Sınavdan memnunsan aynı komutu bir kez daha çalıştır, bu sefer `--until exam` olmadan ve `my.onnx` adıyla:
+
+```bash
+lastping train my.onnx --kind wind --size 384 --autumn --idea fikrim.py
+```
+
+Dosyan böylece son geceleri de öğrenir. Onu yeniden sınava sokma: sınavın gecelerini artık bildiği için sonuç gerçek olmayacak kadar iyi çıkar.
 
 ## 5. Cüzdan ve test parası
 
 ```bash
-btcli wallet create -w miner -H default --no-password                 # ekrana gizli kelimeler yazar
-btcli wallet balance -w miner -n test                                 # adresini gösterir, 5 ile başlar
+btcli wallet create -w miner -H default --no-password                 # iki takım gizli kelime yazar
+btcli wallet balance -w miner -n test                                 # para adresini gösterir, 5 ile başlar
 ```
 
-- Gizli kelimeleri kâğıda yaz ve **kimseye gösterme, bize de**. Cüzdanına dönmenin tek yolu onlar.
+- **İki takım kelimeyi de** kâğıda yaz ve **kimseye gösterme, bize de**. `coldkey` takımı paranın, `hotkey` takımı yarışmadaki yerinin anahtarıdır. Kaybedersen geri getirmenin başka yolu yok.
 - Bu cüzdanı yalnız test ağı için kullan. Gerçek para koyma.
-- Test parasını [taoswap.org/testnet-faucet](https://taoswap.org/testnet-faucet) adresinden al. Katılmak 25 Aralık'ta 0,004 test TAO tutuyordu.
+- Test parası için [taoswap.org/testnet-faucet](https://taoswap.org/testnet-faucet) sayfasını aç. En alttaki `Claim Testnet Tokens` bölümüne para adresini yapıştır, `Connect Wallet` gerekmez. Bir seferde 2 test TAO
+  verir, aynı internet bağlantısına günde bir kez. Katılmak 25 Aralık'ta 0,004 tutuyordu.
 
 ## 6. Kilitle, sonra yayınla
 
-Sıra önemli: **önce kilitle, sonra dosyayı internete koy.** Tersini yaparsan başkası dosyanı senden önce kilitleyebilir.
+Kilitlemek, dosyanın parmak izini ve koyacağın adresi zincire yazmaktır. Dosyanı kimse göremez, ama o gün sende olduğu belli olur. Sıra önemli: **önce kilitle, sonra dosyayı internete koy.** Tersini yaparsan başkası
+dosyanı senden önce kilitleyebilir.
 
-1. GitHub'da herkese açık boş bir depo aç, örneğin `last-ping-model`. Dosyayı henüz yükleme.
-2. Katıl ve kilitle. `KULLANICI` yerine GitHub adını yaz:
+1. GitHub'da herkese açık (`Public`) bir depo aç, örneğin `last-ping-model`. `Add README` seçeneğini işaretle, yoksa yükleme düğmesi çıkmaz. Dosyanı henüz yükleme.
+2. Adresi dene: tarayıcıda `https://raw.githubusercontent.com/KULLANICI/last-ping-model/main/README.md` açılmalı. `KULLANICI` yerine GitHub adını yaz.
+3. Katıl ve kilitle:
 
    ```bash
    lastping join --wallet miner
-   ADRES=https://raw.githubusercontent.com/KULLANICI/last-ping-model/main/my.onnx
-   lastping lock my.onnx --url $ADRES --wallet miner
+   lastping lock my.onnx --url https://raw.githubusercontent.com/KULLANICI/last-ping-model/main/my.onnx --wallet miner
    ```
-3. "locked" yazısını görünce `my.onnx` dosyasını depoya yükle: `Add file`, `Upload files`, `Commit changes`. Makine kiralıksa dosyayı önce kendi bilgisayarına indir: `scp root@MAKİNENİN_ADRESİ:lastping/my.onnx .`
-4. Bak bakalım doğru dosya mı görünüyor: `lastping lock my.onnx --url $ADRES --check`
+4. `locked` yazısını görünce `my.onnx` dosyasını hemen depoya yükle: `Add file`, `Upload files`, `Commit changes`. Dosya nerede?
+   - Windows: Ubuntu penceresine `explorer.exe .` yaz, klasör açılır.
+   - Kiralık makine: dosyayı önce kendi bilgisayarına indir, `scp root@MAKİNENİN_ADRESİ:lastping/my.onnx .`
+   - Codespaces: `cp my.onnx /workspaces/last-ping-model/`, sonra o klasörde `git add my.onnx && git commit -m model && git push`
+5. Doğru dosya mı görünüyor? `lock` komutu sonunda sana bir komut yazar, `Look with:` sözünden sonra. Onu kopyala ve çalıştır. `the address serves this very file` yazmalı. Yazmazsa beş dakika sonra yeniden dene, GitHub
+   yeni dosyayı geç gösterebilir.
 
-Dosya ertesi sabah 06:00 UTC'ye (Türkiye saatiyle 09:00) kadar orada olmalı.
+**Son saat:** kilitledikten sonra gelen ilk 09:00 (Türkiye saati). Dosyan o saatte adreste değilse kilit geçersiz olur ve yeniden kilitlemen gerekir. `lastping status` dosyanı gösterene kadar da orada bırak.
 
-**%2'den az iyiyse kilitleme.** Dosyan herkese açık olur, sana bir şey getirmez ve başkası onun üstüne eksik parçayı ekleyebilir. Üç günde birden sık da kilitleme: yarışta yalnız son üç dosyan kalır.
+**Sınavda hedefini tutturmadan kilitleme.** Dosyan herkese açık olur, sana bir şey getirmez ve başkası eksik parçayı ekleyip senin yerine listeye girebilir. Üç günde birden sık da kilitleme: yarışta yalnız son üç dosyan
+kalır. Kilitledikten sonra `my.onnx` dosyasını değiştirme, yeni denemelere başka ad ver.
 
 ## 7. İzle
 
 | Gün | Ne olur? |
 |---|---|
 | 0 | kilitlersin |
-| 1 | dosyan ilk gecesini cevaplar |
-| 8 | beş gece sonuçlanmıştır. En az %2 iyiysen listedesin. Değilsen yarışta kalırsın ve her yeni gece de sayılır |
+| 1 | dosyan ilk gecesini cevaplar. Akşam `lastping status` yaz. Satırında `void` varsa dosyan zamanında adreste değildi: yeniden kilitle |
+| 8 | beş gece sonuçlanmıştır. Yeterince iyiysen listedesin. Değilsen yarışta kalırsın ve her yeni gece de sayılır |
 
-`lastping status` herkesin yerini gösterir. Aynısı [sayfada](https://furkan3152.github.io/last-ping/#champions) var.
+`lastping status` herkesin yerini gösterir. Aynısı [sayfada](https://furkan3152.github.io/last-ping/#champions) var. Bize inanman gerekmez: `lastping verify 1` son geceyi kendi bilgisayarında yeniden hesaplar.
 
 Bir şey çalışmazsa [GitHub'da yaz](https://github.com/furkan3152/last-ping/issues). Türkçe yazabilirsin.

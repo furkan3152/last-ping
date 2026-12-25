@@ -59,7 +59,7 @@ On 24 December, before anybody was paid, twelve attacks of our own got through. 
 
 | Where | What |
 |---|---|
-| **On subnet 775,** since 24 December | the exam, the fingerprints and the weights of three validators, and since 25 December two locked files: [our entry](examples/around.py) and [an exact copy](examples/cheats) that should earn nothing. All of them are ours. The pay is burned until a file has passed five nights |
+| **On subnet 775,** since 24 December | the exam, the fingerprints and the weights of three validators, and since 25 December the first files of the race: [our entry](examples/around.py) and [cheats that we built](examples/cheats), one more each day, which should earn nothing. All of them are ours and carry our label. The pay is burned until a file has passed five nights |
 | **In a replay of 29 past nights,** without a chain | the comparison with OpenDrift, the five cheats, the second validator. All files are ours |
 | **On a private Bittensor chain,** on our computer | [four validators and eight miners](docs/evidence.md#four-validators-one-copies-one-lies). The one that lied had a trust of 0.00 and moved nothing |
 | **Nowhere yet** | customers, private exams, other kinds of objects, maps for more than three days |

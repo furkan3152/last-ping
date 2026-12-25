@@ -3,7 +3,7 @@
 A miner is one file. You train it, examine it at home, write its fingerprint to the chain and put it on the web. Then you can switch
 your computer off.
 
-*Türkçe: [kısa rehber](miner.tr.md), the shortest way in Turkish, with ten ideas to choose from.*
+*Türkçe: [kısa rehber](miner.tr.md), the shortest way in Turkish.*
 
 ## Why join
 
@@ -28,7 +28,7 @@ decided yet, and nothing for it is built yet.
 
 In the browser, without installing anything: [open the notebook in Colab](https://colab.research.google.com/github/furkan3152/last-ping/blob/main/docs/first-file.ipynb).
 
-On your own computer, Windows, macOS or Linux with Python 3.11 or newer:
+On your own computer, Windows, Linux or a Mac with an Apple chip, with Python 3.11 or newer:
 
 ```bash
 python3 -m venv lp && . lp/bin/activate          # on Windows: py -m venv lp, then lp\Scripts\activate
@@ -42,12 +42,13 @@ On Linux add `--extra-index-url https://download.pytorch.org/whl/cpu` to the sec
 graphics card software that nobody needs here.
 
 You do not need a graphics card. If you have one, `lastping train … --device cuda` uses it, and you can try more ideas in the same time. For that you
-need [the PyTorch that fits your card](https://pytorch.org/get-started/locally). We have no such card, so we could test this way only without one: please tell us how it went.
+need [the PyTorch that fits your card](https://pytorch.org/get-started/locally). The one from the line for Linux above does not: remove it first with `pip uninstall torch`. We have no such card, so we could test this
+way only without one: please tell us how it went.
 
 `--until exam` keeps the newest nights out of the training: your file learns from no later night than the file you compare it with, so the comparison is fair. A date works too. `lastping exam` prints for every
 night your score, the score of the file you have to beat, and the difference in search area. A file gets in when it needs 2% less sea over all its nights,
 five at least. At the end you read how often five nights would have been enough, and it warns you if your file has learned from later nights than the other one.
-The exam knows only the files on the line. `lastping status` also shows those that are still waiting: you have to be a little better than each one that was locked before yours, by 0.2%.
+The last lines name the files that were locked before yours and still wait. Each of them has to be beaten too, by 0.2% while it waits, and by up to 2% once it is on the line.
 
 This first file will not get in. It is one of those that we give to everybody. This one would, as long as nobody but us stands on the line before you. It starts from the idea in our own
 entry, [examples/around.py](../examples/around.py), which is public since the day we locked it:
@@ -57,8 +58,8 @@ curl -O https://raw.githubusercontent.com/furkan3152/last-ping/main/examples/aro
 lastping train my.onnx --kind wind --size 384 --autumn --idea around.py --until exam         # a few minutes on four cores
 ```
 
-In our test on past nights, with the same nights to learn from for both, it needed 9.1% less sea than our entry and passed ten exams of ten. We do not enter it. Whoever comes first gets
-the step.
+In our test on past nights it needed 11.6% less sea than the file to beat, and 9.1% less than our entry, with the same nights to learn from for all three. It passed ten exams of ten. We do not enter it: whoever comes first gets
+the step. When somebody has locked it before you, you need about 13.5%.
 
 ## 2. Make it better
 
@@ -73,7 +74,8 @@ The kit makes everything that stands on the line unpaid:
 | `--kind wind --networks 5`, with four times the examples | five of them, averaged | 5% less than `wind` |
 
 The last one is the file to beat. For it we made examples for four start hours a day instead of one, straight from the public sources:
-`lastping dataset FIRST LAST more.npz --hours 0,6,12,18`, with two dates. The sources go back to 14 August 2024. Each night takes a few minutes of downloading and costs nothing.
+`lastping dataset FIRST LAST more.npz --hours 0,6,12,18`, with two dates. The sources go back to 14 August 2024. A night took us 100 seconds for one start hour, and it costs nothing. The command needs
+`pip install "lastping[train,data] @ https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip"`. Then `lastping train … --more more.npz` learns from your nights as well.
 
 ### Try an idea of your own
 
@@ -94,17 +96,34 @@ lastping train my.onnx --kind wind --idea where.py --until exam
 [examples/where.py](../examples/where.py) tells the network where on Earth it is. That saves half a percent of sea: too little to get in, but it
 shows how the thing works in six lines.
 
-You are free to do something entirely different. Only the file counts. Things that we have not tried, or not far enough:
+`forward` gets many questions at once. Every input has [its shape and its unit](#what-the-file-must-look-like). The arrows that you return point east and north, `[questions, any number, 2]`, and the plain numbers are
+`[questions, any number]`. Units do not matter, the kit scales every number itself. Nothing inside `Idea` is trained: layers of its own would stay as they start.
 
-- reading the whole track with a network, instead of features made by hand
-- the last hours before the silence. Which way was the object just turning?
-- the wind of the days ahead, day by day, instead of one sum
-- buoys with and without a sea anchor. Their tracks give them away
-- tides, and the daily turn of the wind near a coast
-- **the forecast of the currents.** Every live night has it, for 12, 36 and 60 hours ahead. The training set does not, because nobody keeps old
-  forecasts. Do not expect too much of it alone: with a perfect forecast one network needed 2.1% less sea
-- **more nights and a larger network, both at once.** `--autumn` adds the nights of October to December 2025, and `--size 384` makes the network larger. Neither of the two got in alone.
-  Together they did, without any idea. Joined to a good idea they saved 11.6%. None of our own files has used them
+These things the network sees already, so an idea has to add something else:
+
+- the mean drift over the last 1, 2, 3, 4, 6, 8 and so on up to 120 hours
+- the track carried into the future in 16 ways: straight on, in a curve, with the circles that come from the turning of the earth, with tides, and with the answer that the object gave to past winds
+- the current at its place, from the model and from satellites, and with `around.py` the current around it
+- the mean wind of the last three days and of the next three, day by day
+- the latitude, and how much of the track is known
+
+You are free to do something entirely different. Only the file counts. If you write your own training, start from [net.py](../src/lastping/kit/net.py) and [train.py](../src/lastping/kit/train.py).
+
+### Where the next step may be
+
+We changed one thing at a time in the command with `around.py` above and examined the files at home. That command itself has -11.6%, and -10.9% from another random start. So do not trust a difference of less than one point:
+
+- **More networks.** `--networks 3` has -13.5%, and the file just fits into 3 MB. Together with an idea of your own add `--size 350`. With the weights stored in 16 bits instead of 32 the file scores the same and is almost half
+  as large. Then five networks fit: -13.9%. The kit cannot do that yet, you need your own code for it.
+- **The wind in more detail:** -13.7%. We added the wind in steps of six hours, and what such a wind does to the top layer of the sea: it pushes, the turning of the earth bends the push into circles, and friction ends it. Each
+  of the two alone brought half of that.
+- **More nights.** With every second night only, the same command falls to -4.7%. So more of them may well be the largest step that is left. We have not tried a whole year. By our estimate it needs
+  about 5 GB of memory.
+- **The forecast of the currents.** Every live night has it, for 12, 36 and 60 hours ahead. The training set does not, because nobody keeps old forecasts. Do not expect too much of it alone: with a perfect forecast one network
+  needed 2.1% less sea.
+- **Not tried:** a network that reads the whole track instead of features made by hand, a small network that learns from many large ones, and four start hours a day for the large network with more than 39 nights.
+
+What did not help us: the coast, two areas out of one network, the whole map of the currents, `--size 512`. [All numbers](evidence.md#and-after-that)
 
 Live nights become training material as soon as they are finished:
 `lastping dataset FIRST LAST new.npz --from-record https://furkan3152.github.io/last-ping-record`
@@ -122,7 +141,7 @@ testnet wallet on it, and delete the server when you have locked: the file is al
 
 ```bash
 pip install "lastping[chain] @ https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip"
-btcli wallet create -w miner -H default           # write the words down, they are the only way back
+btcli wallet create -w miner -H default           # prints two sets of words, for your money and for your place in the race. Write both down
 btcli wallet balance -w miner -n test             # shows your address
 ```
 
@@ -139,8 +158,8 @@ lastping lock my.onnx --url https://example.org/my.onnx --check              # d
 
 **Lock first, publish afterwards.** Whoever locks a file first owns it. If you put it on the web before, somebody could lock it before you.
 
-The address must be https. The "raw" address of a file in a public GitHub repository will do. The file has to be there before 06:00 UTC of the
-next day, and may go as soon as `lastping status` lists it: the public record keeps a copy.
+The address must be https. The "raw" address of a file in a public GitHub repository will do: `https://raw.githubusercontent.com/YOU/REPOSITORY/main/my.onnx`. You know it before the file is there. GitHub can show a new file
+five minutes late. The file has to be there before 06:00 UTC of the next day, otherwise the lock is void and you need a new one. It may go as soon as `lastping status` lists it: the public record keeps a copy.
 
 **Below 2%, do not lock.** The file becomes public and earns nothing, and somebody else can add the missing bit to it and take the whole step. `lastping exam` says so too.
 And `lastping lock` refuses a file that breaks a rule or takes too long.
