@@ -39,6 +39,9 @@ lastping exam my.onnx                                     # the last 14 finished
 On Linux add `--extra-index-url https://download.pytorch.org/whl/cpu` to the second line. Otherwise pip also downloads several gigabytes of
 graphics card software that nobody needs here.
 
+You do not need a graphics card. If you have one, `lastping train … --device cuda` uses it, and you can try more ideas in the same time. For that you
+need [the PyTorch that fits your card](https://pytorch.org/get-started/locally). We have no such card, so we could test this way only without one: please tell us how it went.
+
 `--until exam` keeps the newest nights out of the training: your file learns from no later night than the file you compare it with, so the comparison is fair. A date works too. `lastping exam` prints for every
 night your score, the score of the file you have to beat, and the difference in search area. A file gets in when it needs 2% less sea over all its nights,
 five at least. At the end you read how often five nights would have been enough, and it warns you if your file has learned from later nights than the other one.

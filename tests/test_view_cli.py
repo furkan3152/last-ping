@@ -327,6 +327,8 @@ def test_mistakes_get_one_sentence(published, tmp_path, capsys, monkeypatch):
     assert capsys.readouterr().err == "error: this record has no night 2020-01-01, only 2027-01-02 to 2027-01-05\n"
     assert main(["verify", "all", "--record", str(tmp_path)]) == 1
     assert capsys.readouterr().err == f"error: there is no record at {tmp_path}\n"
+    assert main(["train", str(tmp_path / "x.onnx"), "--data", str(tmp_path / "missing.npz"), "--device", "cuda:99"]) == 1
+    assert capsys.readouterr().err.startswith("error: PyTorch cannot use cuda:99 here. Take its version for your graphics card from https://pytorch.org")
     monkeypatch.setitem(sys.modules, "eccodes", None)
     assert main(["dataset", "2026-12-01", "2026-12-01", str(tmp_path / "x.npz"), "--cache", str(tmp_path)]) == 1
     assert capsys.readouterr().err == "error: eccodes is missing. Install it with: pip install \"lastping[data]\"\n"

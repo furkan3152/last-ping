@@ -307,6 +307,16 @@ def test_a_larger_network_is_one_number():
     assert layers("strong", size=32) == [12]                                    # a formula has no such layers
 
 
+@pytest.mark.parametrize("kind", ["plain", "strong", "starter", "wind"])
+def test_everything_that_the_training_needs_goes_to_the_graphics_card(kind):
+    """The machines of these tests have none. PyTorch's empty device complains like one when something was left behind."""
+    from lastping.kit import train as kit
+
+    d = small_set()
+    head = kit.fit(kind, *kit.lessons(kind, d.inputs, d.xy), epochs=1, batch=4, device="meta")
+    assert {x.device.type for x in [*head.parameters(), *head.buffers()]} == {"meta"}
+
+
 def test_a_file_that_would_be_too_large_is_refused_before_the_training(monkeypatch):
     from lastping.kit import train as kit
 

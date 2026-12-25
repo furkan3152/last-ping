@@ -56,6 +56,7 @@ def main(argv=None):
                            "help": "average so many networks, each from another random start. A map has room for five"}),
         (["--size"], {"type": int, "help": "how wide the two layers of a network are, 128 if you say nothing. A larger one needs more nights to learn from"}),
         (["--idea"], {"type": pathlib.Path, "help": "Python file with a class Idea: what your network should know as well (examples/where.py)"}),
+        (["--device"], {"default": "cpu", "help": "cuda trains on a graphics card. You do not need one, but you can try more ideas in the same time"}),
         (["--seed"], {"type": int, "default": 0}), (["--until"], {"help": "last night to learn from, for example 2026-11-21, or the word exam: "
                                                                                 "then your file knows as much as the one it meets in the exam at home, and no more"}))
     add("dataset", dataset, "make a training set from the public sources, or from the finished nights of a record",
@@ -268,18 +269,24 @@ def _local(where):
 
 def train(a):
     import numpy as np
+    import torch
 
     from .kit.dataset import Dataset
     from .kit.net import export
     from .kit.train import train as learn
 
+    try:
+        torch.zeros(1).to(a.device)                                    # before the downloads
+    except (RuntimeError, AssertionError):
+        raise ValueError(f"PyTorch cannot use {a.device} here. Take its version for your graphics card from https://pytorch.org/get-started/locally, "
+                         "or leave out --device") from None
     idea = runpy.run_path(str(a.idea))["Idea"]() if a.idea else None   # first, for a wrong name costs a long download otherwise
     d = Dataset.load(*[_local(x) for x in ([*a.data, AUTUMN] if a.autumn else a.data)])
     if a.until:
         until = _may_know(*_home_exam(RECORD_URL, EXAM_NIGHTS)[:2]) if a.until == "exam" else a.until
         d = d.pick(d.night <= np.datetime64(until))
     print(f"{len(d)} questions from {len(np.unique(d.night))} nights, the last one {d.night.max()}")
-    export(learn(a.kind, d, range(a.seed, a.seed + a.networks), log=print, idea=idea, size=a.size), a.out, d.night.max())
+    export(learn(a.kind, d, range(a.seed, a.seed + a.networks), log=print, idea=idea, size=a.size, device=a.device), a.out, d.night.max())
     print(f"written: {a.out}. Next: lastping exam {a.out}")
 
 
