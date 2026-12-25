@@ -197,6 +197,7 @@ miner is away the pay is burned, and with the same key they can join again and a
 *The improved copy (12), still open.* Files are public after the lock, and building on them is wanted. But a step of 0.8% should not be paid, and nobody should get in before the file that they built on. It happens when the original misses two nights, because the copy then has its five nights first.
 It also happens when the original is only just good enough and needs longer: with 2.1% and no missed night in about a third of the tries (by hand). The original gets in a little later and is paid for its own part, so the damage is small. Why is it still open? By the scores alone an improved copy
 looks like an honest file that is as much better and came a day later, and that one is welcome. We tried a rule that keeps the copy out. It also shut out an honest file with 3% that came a day after one with 1.9%, in 57 tries of 100 instead of 45 (by hand). That is the worse mistake.
+[A test](../tests/test_line.py) says how it should be. It is marked as one that has to fail, and it will complain on the day when a new rule closes the hole.
 
 *What the seventh repair could have cost.* Behind a file that has only just its 2%, a lucky file might get in more easily, because on its weak nights the one before it asks for less. We played 200 files that are exactly as good as a file that brings 2.5%,
 and no better, over 80 nights, four times. None of them got in.
@@ -515,7 +516,7 @@ The chain part, from opening the subnet to a copy that earns nothing, runs as a 
 ```bash
 git clone https://github.com/furkan3152/last-ping && cd last-ping
 git clone https://github.com/furkan3152/last-ping-record ../record
-pip install -e ".[train,data,chain,dev]"                                            # on Windows without chain, the Bittensor library does not run there
+pip install -e ".[train,data,server,dev]"                                           # on Windows without server, the Bittensor library does not run there
 
 python tools/cheats.py                                                            # what a cheat would get, two minutes
 python tools/evidence.py --rare five-networks                                     # the tables, five minutes

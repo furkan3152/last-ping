@@ -533,6 +533,16 @@ def test_a_copy_with_a_hair_changed_does_not_overtake_either():
         assert v["copy"].status != "champion" or v["a"].status == "champion" and v["a"].days[-1] <= v["copy"].days[-1]
 
 
+@pytest.mark.xfail(strict=True, reason="attack 12 in docs/evidence.md, the one that is still open")
+def test_a_slightly_improved_copy_does_not_get_in_before_its_original():
+    """The original brings 2.5% and has no answer on two of its first five nights. A day after its lock somebody improves it by 0.8% and locks that."""
+    s = flat(starter=8.0, original=8.0 - 0.0253, copy=8.0 - 0.0253 - 0.008)
+    for k in 1, 3:
+        del s[DAYS[k]]["original"]
+    first_in = lambda name: next(k for k in range(40) if run([START, entry("original"), entry("copy", 0)], s, k)[0][name].status == "champion")
+    assert first_in("original") <= first_in("copy")
+
+
 def test_without_an_answer_of_our_own_files_nobody_gets_in():
     """The validator never judges such a night. If a strange record holds five of them, a file that still waits must not
     become the bar."""

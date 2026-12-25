@@ -1,4 +1,4 @@
-"""Every command that our texts print can be typed as it stands."""
+"""Every command that our texts print can be typed as it stands, and a number that stands in several texts is the same in all of them."""
 
 import argparse
 import pathlib
@@ -67,3 +67,23 @@ def test_every_file_that_a_command_names_is_there(text):
     """Commands of the repository run in its folder. What a reader makes or downloads is not ours."""
     for name in re.findall(r"(?:python|pytest|--idea|=)\s*((?:tools|tests|examples|src|deploy)/[\w./-]+)", text.read_text(encoding="utf-8")):
         assert (ROOT / name).exists(), name
+
+
+def test_the_front_texts_say_the_numbers_of_the_evidence():
+    """A few numbers stand in several places. Their home is docs/evidence.md, and every other place has to follow it."""
+    read = lambda name: " ".join((ROOT / name).read_text(encoding="utf-8").split())
+    evidence = (ROOT / "docs/evidence.md").read_text(encoding="utf-8")
+    row = lambda start, cell: re.search(rf"^\| \**{start}[^|]*\|(.*)\|$", evidence, re.M)[1].split("|")[cell].strip()
+    plain, corrected, ours = (row(name, 3) for name in ("OpenDrift as it is, with the maps worked out afterwards", "OpenDrift corrected with the track", "Five networks, the best file that we give away"))
+    honest, cheats, crowd = row(r"Our rules\*", 0), row("Everybody is paid for how good the file is", 1), row("The same, and 60 more accounts", 1)
+    lies, wrong = row("The check now, all lies together", 0), re.search(r"(\d+) of the lies end with the word `WRONG`", evidence)[1]
+    buoys, best = re.search(r"([\d,]+) buoys, [\d,]+ places", evidence)[1], re.search(r"it needed ([\d.]+%) less sea", " ".join(evidence.split()))[1]
+    subnet = re.search(r'key: NETUID\s+value: "(\d+)"', (ROOT / "deploy/render.yaml").read_text())[1]
+    said = {
+        "README.md": [f"number {subnet} on the testnet", f"On {buoys} buoys", f"left {plain} to search after a day, and {corrected} when", f"The best file that we give away: {ours}.",
+                      f"shared {honest} of the pay", f"all {lies} lies", f"It calls {wrong} of them wrong"],
+        "JUDGES.md": [f"subnet **{subnet}**", f"[{ours} to search]", f"the free standard, {plain.split()[0]}.", f"the five would have got {cheats}, and all together {crowd}",
+                      f"[{lies} lies]", f"{wrong} are called wrong", f"[beat our own entry by {best}]"],
+        "docs/business.md": [f"left {plain} to search", f"9.5 km and {corrected}", f"km and {ours}"],
+        "site/index.html": [f"number {subnet} on the testnet", f"OpenDrift, {plain}<", f"with the track, {corrected}<", f"Our free file, {ours}<"]}
+    assert [(name, words) for name, all_words in said.items() for words in all_words if words not in read(name)] == []
