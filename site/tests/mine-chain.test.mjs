@@ -193,6 +193,8 @@ test("what is already there is not sent again", async () => {
   assert.deepEqual([place.states, again.states], [["done"], ["done"]]);
   assert.equal(chain.came.length, 1);
   assert.equal(chain.asked.filter(m => m === "author_submitExtrinsic").length, 1);
+  const anew = await go(lock, { text: TEXT, after: first.block });                   // the file came too late for its night: the same words in a newer block are a new entry
+  assert.deepEqual([anew.ok, anew.block > first.block, chain.came.length], [true, true, 2], anew.note);
 });
 
 test("the page keeps the description of the chain until the chain has a new one", async () => {

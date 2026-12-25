@@ -1,6 +1,6 @@
 // The foreman, in a thread of its own so that the page stays smooth. It has the lessons, hands them out to the learners, keeps every
 // finished network, picks the best team of five and says when there is a better file. What to train next stands in plan.js.
-import { BATCH, OUT, PARCEL, open } from "./lessons.js";
+import { BATCH, OUT, PARCEL, again, open } from "./lessons.js";
 import { ahead, choose, densities, marks } from "./team.js";
 import { RECIPE, TEAM, next } from "./plan.js";
 import { inside, spawn } from "./thread.js";
@@ -27,7 +27,7 @@ async function start({ lessons, threads, saved = [], limit = Infinity, recipe })
   const here = name => new URL(name, import.meta.url).href;
   const [data, body] = await Promise.all([
     open(lessons, (done, all) => say({ loading: done / all, megabytes: all / 1e6 })),
-    bytes(here(WebAssembly.validate(RELAXED) ? "learn-relaxed.wasm" : "learn.wasm"))]);
+    again(() => bytes(here(WebAssembly.validate(RELAXED) ? "learn-relaxed.wasm" : "learn.wasm")))]);
   L = { ...data, sets: { practice: until(data, data.about.practice_until), all: until(data, data.about.nights.at(-1)) } };
   const Q = L.questions, last = (L.exam.from / 3) + L.exam.night.indexOf(L.exam.nights - 1);
   L.y6 = new Float32Array(Q.length * 6); L.days3 = new Float32Array(Q.length * 3);
@@ -141,12 +141,12 @@ function keep(net) {
   say({ drop: worst.id });
 }
 
-// A new team has to be better by a thousandth, or the file would change for nothing.
+// A new team has to be better by a thousandth, or the file would change for nothing. And it waits until the file of the present team is there.
 function teams() {
   const pool = nets.filter(n => n.set === "practice");
   if (pool.length) {
     const c = choose(pool.map(n => cut(n, L.choice)), L.choice, TEAM);
-    if (!now || c.team.length > now.nets.length || c.ahead < now.choice - 0.001) {
+    if (!now || c.team.length > now.nets.length || now.file && c.ahead < now.choice - 0.001) {
       const team = c.team.map(i => pool[i]);
       now = { nets: team, choice: c.ahead, ahead: ahead(team.map(n => cut(n, L.exam)), L.exam) };
       say({ team: { ahead: now.ahead, choice: now.choice, members: team.map(n => n.id), last: team.map(n => n.last) } });
@@ -159,7 +159,7 @@ function teams() {
   const notes = { lessons: L.about.id, learned_until: L.about.nights.at(-1), practice: now.ahead.toFixed(4) };
   const body = write(empty, L.about.file, L.columns, finals.map(n => n.weights), notes), from = L.last * 3;
   const dense = Float32Array.from({ length: PROOF * 3 }, (_, i) => finals.reduce((s, n) => s + n.dense[from + i], 0) / TEAM);            // the first questions of the last night
-  say({ file: { body: body.buffer, ahead: now.ahead, nets: name, lessons: L.about.id, last: { night: L.about.exam.at(-1), dense } } }, [body.buffer]);
+  say({ file: { body: body.buffer, ahead: now.ahead, nets: name, lessons: L.about.id, last: { night: L.about.exam.at(-1), record: L.about.record, dense } } }, [body.buffer]);
 }
 
 // --- parcels -----------------------------------------------------------------------------------------------------
@@ -195,7 +195,7 @@ function report() {
   const wait = told + 200 - Date.now();
   if (wait > 0) return void (waiting = setTimeout(report, wait));
   told = Date.now();
-  say({ work: [...learners].map(l => l.net && { id: l.net.id, set: l.net.set, done: l.done / l.net.steps, looks: l.done * BATCH, loss: l.loss }), nets: nets.length });
+  say({ work: [...learners].map(l => l.net && { id: l.net.id, set: l.net.set, of: l.net.of, done: l.done / l.net.steps, looks: l.done * BATCH, loss: l.loss }), nets: nets.length });
 }
 
 function mix(list, dice) { for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(dice() * (i + 1)), t = list[i]; list[i] = list[j]; list[j] = t; } }

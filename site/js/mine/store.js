@@ -29,13 +29,15 @@ async function folder(where) {
   const [fs, path, v8] = await Promise.all([import("node:fs/promises"), import("node:path"), import("node:v8")]);
   await fs.mkdir(where, { recursive: true, mode: 0o700 });
   const at = key => path.join(where, encodeURIComponent(key)), read = async file => v8.deserialize(await fs.readFile(file));
+  async function write(key, value) {
+    if (value === undefined) return fs.rm(at(key), { force: true });
+    await fs.writeFile(at(key) + "~", v8.serialize(value), { mode: 0o600 });             // first beside it, so that a power cut never leaves half a wallet
+    await fs.rename(at(key) + "~", at(key));
+  }
+  let before = null;
   return {
     get: key => read(at(key)).catch(e => { if (e.code !== "ENOENT") throw e; }),
-    async set(key, value) {
-      if (value === undefined) return fs.rm(at(key), { force: true });
-      await fs.writeFile(at(key) + "~", v8.serialize(value), { mode: 0o600 });           // first beside it, so that a power cut never leaves half a wallet
-      await fs.rename(at(key) + "~", at(key));
-    },
+    set: (key, value) => before = Promise.allSettled([before]).then(() => write(key, value)),              // one after the other, as in a database
     async all(prefix) {
       const names = (await fs.readdir(where)).filter(n => !n.endsWith("~") && decodeURIComponent(n).startsWith(prefix));
       return Promise.all(names.sort().map(n => read(path.join(where, n))));

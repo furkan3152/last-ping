@@ -109,7 +109,7 @@ test("one button, some test coins, and the file is in the race", async () => {
 
   await page.click("#go");
   await says(page, "go", en.pause);
-  await says(page, "learn", "Your file needs 16.0% less sea than our best free one");  // the program of the validators has run it
+  await says(page, "learn", en.learnDone(-0.16, true));                              // the program of the validators has run it
   await says(page, "chart-area", "Blue is where your networks would search");
   await page.waitForSelector("#coins.now-on .address:not([hidden])");
   const address = await text(page, "address");
@@ -133,9 +133,12 @@ test("one button, some test coins, and the file is in the race", async () => {
   assert.deepEqual([world.chain.came.length, world.box.length], [2, 1]);
   assert.match(world.box[0].url, /^https:\/\/lastping\.pages\.dev\/f\/deniz-feneri\/[0-9a-f]{16}\.onnx$/);
   assert.ok(world.box[0].body.equals(made["/made/body"]));
-  assert.match(await text(page, "coins"), /Your miner has place 1 in the subnet/);
-  assert.match(await text(page, "sea"), /The first night begins on .*After five nights/);
+  await says(page, "coins", en.coinsDone(1));
+  assert.match(await text(page, "sea"), /Its first night begins on .*Five nights are needed/);
   assert.equal(await page.locator("#files-body tr").count(), 1);
+  const [saved] = await Promise.all([page.waitForEvent("download"), page.click("#backup-now")]);          // now the key is worth something
+  assert.match(await readFile(await saved.path(), "utf8"), new RegExp(`Link with the key: .*#key=.*\nAddress \\(coldkey\\):  ${address}`));
+  await page.waitForSelector("#backup-now", { state: "hidden" });
   assert.match(await text(page, "files-body"), /16\.0% less sea.*Its first night begins on/s);
   assert.ok(await narrow(page));
 
@@ -162,7 +165,7 @@ test("one button, some test coins, and the file is in the race", async () => {
   const link = await page.evaluate(() => navigator.clipboard.readText()), other = await computer(world, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }), phone = await other.page(link.slice(link.indexOf("#")));
   assert.equal(new URL(phone.url()).hash, "");                                        // the key does not stay in the address bar
   assert.deepEqual([await text(phone, "address"), await phone.inputValue("#name"), await text(phone, "go")], [address, "deniz-feneri", en.go]);
-  await says(phone, "coins", "place 1");
+  await says(phone, "coins", en.coinsDone(1));
   assert.match(await text(phone, "now"), /A phone can do it too/);
   assert.ok(await narrow(phone));
   assert.deepEqual([...home.problems, ...other.problems], []);
@@ -174,16 +177,19 @@ test("a link with another miner asks before it takes the place of the one that i
   let page = await home.page(`#key=${mine.secret}`);
   assert.equal(await text(page, "address"), mine.coldkey);
   for (const [button, address] of [["old", mine.coldkey], ["new", theirs.coldkey]]) {
+    const next = await home.context.newPage(), files = [];
+    next.on("download", d => files.push(d));
+    await next.goto(`${origin}/last-ping/mine.html#key=${theirs.secret}`);           // while the miner of this browser is open in another tab
+    await says(next, "now", en.elsewhere);
     await page.close();
-    page = await home.context.newPage();
-    await page.goto(`${origin}/last-ping/mine.html#key=${theirs.secret}`);
+    page = next;
     await page.click(`#which button[value=${button}]`);
     await page.waitForFunction(() => !document.querySelector("#go").disabled);
-    assert.equal(await text(page, "address"), address);
+    assert.deepEqual([await text(page, "address"), new URL(page.url()).hash, files.length], [address, "", button === "new" ? 1 : 0]);
+    if (files.length) assert.ok((await readFile(await files[0].path(), "utf8")).includes(mine.secret));               // the old one is not lost
   }
   await page.close();
-  page = await home.page(`#key=${mine.secret.slice(0, -1)}`).catch(e => assert.fail(e));
-  await page.click("#which button[value=new]").catch(() => {});
+  page = await home.page(`#key=${mine.secret.slice(0, -1)}`);                         // a damaged key is no choice, so nobody is asked
   await says(page, "trouble", "This key is damaged");
   assert.equal(await text(page, "address"), theirs.coldkey);
   assert.deepEqual(home.problems, []);

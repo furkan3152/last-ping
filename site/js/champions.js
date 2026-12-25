@@ -48,10 +48,11 @@ function line(source) {
   if (!paid) box.append(node("p", { className: "wide" }, NO_SUBNET));
   let h = 1;
   const figure = node("figure", { className: "sizes" }), pick = node("div", { className: "choice" });
-  HOURS.forEach((v, j) => pick.append(node("button", { type: "button", textContent: `${v} h`, ariaPressed: String(j === h), onclick: e => {
-    h = j; for (const b of pick.children) b.ariaPressed = String(b === e.target); draw();
-  } })));
-  const draw = () => figure.replaceChildren(...sizes(x, nights, names, h), pick);
+  HOURS.forEach((v, j) => pick.append(node("button", { type: "button", textContent: `${v} h`, onclick: () => { h = j; draw(); } })));
+  const draw = () => {
+    [...pick.children].forEach((b, j) => b.setAttribute("aria-pressed", j === h));             // older browsers know the attribute only, not the property
+    figure.replaceChildren(...sizes(x, nights, names, h), pick);
+  };
   draw();
   box.append(figure, ...paid ? [pay(x, names)] : [], table(x, names, nights));
   return box;

@@ -1,12 +1,11 @@
 // The lessons: past nights as the numbers that a network looks at, and where the buoys really were. Made by tools/lessons.py.
 import { bytes } from "../bytes.js";
+import { sha256 } from "./hash.js";
 
 export const BATCH = 512, PARCEL = 16 * BATCH, OUT = 12;                  // rows in one step, rows in one parcel, numbers in one answer
 
-const unzip = async packed => {
-  const [a, b] = new Uint8Array(packed, 0, 2);
-  return a === 0x1f && b === 0x8b ? new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer() : packed;     // some servers unpack it themselves
-};
+const zipped = body => { const [a, b] = new Uint8Array(body, 0, Math.min(2, body.byteLength)); return a === 0x1f && b === 0x8b; };
+const unzip = async body => zipped(body) ? new Response(new Blob([body]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer() : body;      // some servers unpack it themselves
 
 // Everything in one place: x [rows, columns] in small whole numbers, the rest as it is. `hear(done, all)` counts the bytes.
 export async function open(base, hear = () => {}) {
@@ -19,7 +18,9 @@ export async function open(base, hear = () => {}) {
   const line = async () => {
     while (next < about.parts.length) {
       const i = next++, p = about.parts[i];
-      fill(out, from[i], p.rows, await unzip(await fetchPart(base + p.name)), k => when.get(day(p.nights[0]) + k));
+      const body = await unzip(await fetchPart(base + p.name));
+      if (body.byteLength !== p.rows * (n + 30)) throw new Error("A part of the lessons arrived damaged.");
+      fill(out, from[i], p.rows, body, k => when.get(day(p.nights[0]) + k));
       out.plain.fill(1, from[i], from[i] + p.plain);
       hear(done += p.bytes, all);
     }
@@ -47,18 +48,23 @@ export async function turns(base) {
   return { about, turn: new Float32Array(await unzip(await fetchPart(base + about.turn.name))) };
 }
 
-const index = async base => JSON.parse(new TextDecoder().decode(await bytes(`${base}index.json?${Math.floor(Date.now() / 36e5)}`)));      // a new one is seen within the hour
+const index = async base => JSON.parse(new TextDecoder().decode(await again(() => bytes(`${base}index.json?${Math.floor(Date.now() / 36e5)}`))));      // a new one is seen within the hour
 
-// A part that has been here before is not downloaded again. Its name changes when its content does.
+// A part that has been here before is not downloaded again. Its name ends with the first letters of its checksum, so a damaged one is noticed and fetched once more.
 async function fetchPart(url) {
-  const shelf = globalThis.caches ? await caches.open("last-ping-lessons").catch(() => null) : null, there = await shelf?.match(url);
-  if (there) return there.arrayBuffer();
-  const body = await again(() => bytes(url));
-  await shelf?.put(url, new Response(body.slice(0))).catch(() => {});
-  return body;
+  const sum = url.match(/-([0-9a-f]{8})\.gz$/)?.[1], whole = async body => zipped(body) && (!sum || (await sha256(new Uint8Array(body))).startsWith(sum));
+  const shelf = globalThis.caches ? await caches.open("last-ping-lessons").catch(() => null) : null, there = await (await shelf?.match(url))?.arrayBuffer();
+  if (there && await whole(there)) return there;
+  return again(async () => {
+    const body = await bytes(url);
+    if (await whole(body)) await shelf?.put(url, new Response(body.slice(0))).catch(() => {});
+    else if (zipped(body)) throw new Error("A part of the lessons arrived damaged.");
+    return body;
+  });
 }
 
-async function again(what, times = 4) {
+// Tries a download once more when it fails, after one, two and three seconds.
+export async function again(what, times = 4) {
   for (let k = 1; ; k++) try { return await what(); } catch (e) { if (k === times) throw e; await new Promise(r => setTimeout(r, 1000 * k)); }
 }
 

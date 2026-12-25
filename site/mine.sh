@@ -4,13 +4,20 @@
 #   curl -fsSL https://furkan3152.github.io/last-ping/mine.sh | sh -s -- [KEY] [--threads N] [--name NAME]
 #
 # KEY is the key of a miner that you already have. Without one you get a new miner. The same line again shows it once more, and --stop stops it.
-# Everything goes into the folder ~/.last-ping, nothing else is touched. It needs curl and tar, and it fetches Node.js for itself if there is none.
+# Everything goes into the folder ~/.last-ping, or into the one that you choose with --home FOLDER, and nothing else is touched. It needs curl, tar
+# and about 300 MB on the disk, and it fetches Node.js for itself if there is none.
 set -eu
 
 main() {
   site=${LAST_PING_SITE:-https://furkan3152.github.io/last-ping}
-  home=${LAST_PING_HOME:-$HOME/.last-ping}
-  mkdir -p "$home"
+  home=${LAST_PING_HOME:-${HOME:-/root}/.last-ping} before=
+  for word; do
+    [ "$before" != --home ] || home=$word
+    case $word in --home=*) home=${word#--home=} ;; esac
+    before=$word
+  done
+  mkdir -p "$home" && [ -w "$home" ] || stop "Nothing can be written into the folder $home. Choose another one with --home FOLDER."
+  command -v tar > /dev/null || stop "This needs the program tar. Install it and start again."
   node=$(command -v node || true)
   if [ -z "$node" ] || ! new_enough "$node"; then
     node=$home/node/bin/node
@@ -27,7 +34,7 @@ main() {
 # unpack FILE FOLDER OUTER: without so many of the outer folders in the file. First beside the old folder, so that half a download never takes its place.
 unpack() {
   rm -rf "$2.new" && mkdir -p "$2.new"
-  tar -xzf "$1" -C "$2.new" --strip-components "$3" 2> /dev/null || stop "A download did not arrive as it should. Start again."
+  tar -xozf "$1" -C "$2.new" --strip-components "$3" || stop "A download could not be unpacked, the reason stands above. This needs about 300 MB on the disk."
   rm -rf "$2" "$1" && mv "$2.new" "$2"
 }
 

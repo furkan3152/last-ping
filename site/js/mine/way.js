@@ -3,11 +3,20 @@ import { TEAM } from "./plan.js";
 
 const past = [];
 
-export function way({ nets, work }, now = Date.now()) {
-  const part = set => Math.min(TEAM, nets.filter(n => n.set === set).length + work.reduce((s, x) => s + (x?.set === set ? x.done : 0), 0)), done = (part("practice") + part("all")) / (2 * TEAM);
-  if (past.length && (done < past.at(-1).done || done && !past[0].done)) past.length = 0;              // a new start, or the first step: before it the lessons came in
-  past.push({ now, done });
+// A file takes ten networks: five that practise, and the same five once more with all nights. With many threads others are learning beside them.
+export function way({ nets, work, team }, now = Date.now()) {
+  const busy = work.filter(Boolean), all = [...nets.map(n => ({ ...n, done: 1 })), ...busy], sum = all.reduce((s, n) => s + n.done, 0);
+  const best = right => all.filter(right).map(n => n.done).sort((a, b) => b - a).slice(0, TEAM), full = team?.members.length === TEAM;
+  const needed = [...best(n => n.set === "practice"), ...best(n => n.set === "all" && (!full || team.members.includes(n.of)))];
+
+  if (past.length && (sum < past.at(-1).sum || sum && !past[0].sum)) past.length = 0;                    // a new start, or the first step: before it the lessons came in
+  past.push({ now, sum });
   while (past.length > 2 && now - past[0].now > 90000) past.shift();
-  const speed = (done - past[0].done) / (now - past[0].now);
-  return { done, minutes: now - past[0].now > 20000 && speed > 0 ? (1 - done) / speed / 60000 : null };
+  const time = now - past[0].now, speed = (sum - past[0].sum) / time / busy.length;                      // of one thread, in networks
+
+  // Every thread takes the next network when it is done with its own.
+  const threads = work.map(n => n ? 1 - n.done : 0);
+  let end = Math.max(0, ...needed.map(done => 1 - done));
+  for (let left = 2 * TEAM - needed.length; left > 0 && threads.length; left--) { threads.sort((a, b) => a - b); end = Math.max(end, ++threads[0]); }
+  return { done: needed.reduce((s, done) => s + done, 0) / (2 * TEAM), minutes: time > 20000 && speed > 0 ? end / speed / 60000 : null };
 }

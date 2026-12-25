@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { newWallet } from "../js/mine/wallet.js";
 import { words as w } from "../js/mine/words.js";
 import { picture } from "../../mine/picture.mjs";
 
@@ -30,10 +31,14 @@ test("a miner that is stopped and started again is the same one", { skip: proces
   await until(() => existsSync(file("a", "key.txt")) && /Get test coins: It needs about/.test(p.said), p);
   const { coldkey, name, on } = view("a"), secret = key("a");
   assert.deepEqual([name, on, statSync(file("a", "key.txt")).mode & 0o777], ["deniz-feneri", true, 0o600]);
-  assert.ok(p.said.includes(coldkey) && !p.said.includes(secret), p.said);
+  assert.ok(p.said.includes(coldkey) && p.said.includes(file("a", "key.txt")) && !p.said.includes(secret), p.said);
 
   const looks = start("a");                                                          // a second start shows the first one and does not disturb it
   await until(() => looks.said.includes(coldkey), looks);
+  for (const [option, words] of [[["--threads", "1"], w.atWork], [["--name", "other"], w.atWork], [[(await newWallet()).secret], w.otherKey(join(folder, "a"))]]) {
+    const no = start("a", ...option);
+    assert.deepEqual([await no.end, no.said.trim()], [1, words]);
+  }
   p.kill("SIGHUP");                                                                  // the window is closed, and the miner goes on
   await new Promise(r => setTimeout(r, 300));
   assert.equal(p.exitCode, null);
@@ -50,6 +55,11 @@ test("a miner that is stopped and started again is the same one", { skip: proces
   const other = start("b", secret, "--name", "deniz-feneri");                        // a second computer with the same key
   await until(() => existsSync(file("b", "key.txt")), other);
   assert.equal(view("b").coldkey, coldkey);
+  if (existsSync("/proc/self/cmdline")) assert.equal(readFileSync(`/proc/${other.pid}/cmdline`, "utf8").replace(/\0+$/, ""), "last-ping cli.mjs");          // the list of programs does not show the key
+  const window = start("b");                                                         // Ctrl+C stops the miner, also in a window that only shows it
+  await until(() => window.said.includes(coldkey), window);
+  window.kill("SIGINT");
+  assert.deepEqual([await window.end, await other.end], [0, 0]);
   const third = start("c");
   await until(() => existsSync(file("c", "key.txt")), third);
   third.kill("SIGTERM");
@@ -64,10 +74,10 @@ test("a miner that is stopped and started again is the same one", { skip: proces
 
 test("the picture shows every step, within the width and the height of the window", () => {
   const net = (id, mark, set = "practice") => ({ id, mark, set }), NOON = Date.parse("2026-12-26T12:00:00Z");
-  const begin = { on: true, name: "deniz-feneri", coldkey: "5C".padEnd(48, "x"), loading: 0.4, nets: [], work: [], glimpses: {}, team: null, file: null, locks: [], coins: 0, need: 0.016, uid: null, busy: null, trouble: null, rest: false, way: { done: 0, minutes: null } };
+  const begin = { on: true, name: "deniz-feneri", coldkey: "5C".padEnd(48, "x"), loading: 0.4, nets: [], work: [], glimpses: {}, team: null, file: null, locks: [], listed: [], coins: 0, need: 0.016, uid: null, busy: null, trouble: null, rest: false, way: { done: 0, minutes: null } };
   const life = [{ ...begin, on: false, coldkey: undefined, hotkey: undefined, loading: null, need: null, coins: null, way: { done: 0, minutes: null } }, begin, { ...begin, loading: null, nets: [net(1, -0.1)], glimpses: { 2: { id: 2, mark: 0.3 } }, way: { done: 0.3, minutes: 12 } }, { ...begin, loading: null, coins: 2, busy: "place", way: { done: 1, minutes: 1 } },
     { ...begin, loading: null, way: null, uid: 7, busy: "box", file: { ahead: -0.17 }, team: { ahead: -0.17 }, nets: [net(1, -0.1), net(2, -0.12), net(3, 0, "all")], locks: [{ at: NOON, ahead: -0.17, sent: false }] },
-    { ...begin, loading: null, way: null, on: false, rest: true, uid: 7, file: { ahead: -0.17 }, team: { ahead: -0.17 }, nets: [net(1, -0.1)], locks: [{ at: NOON, ahead: -0.17, sent: true }], trouble: { where: "chain", text: "why" } }];
+    { ...begin, loading: null, way: null, on: false, rest: true, uid: 7, file: { ahead: -0.17 }, team: { ahead: -0.17 }, nets: [net(1, -0.1)], locks: [{ at: NOON, block: 5, ahead: -0.17, sent: true }], trouble: { where: "chain", text: "why" } }];
   for (const isTTY of [true, false]) {
     let all = "";
     const out = { isTTY, columns: 72, on() {}, write: t => { all += t; } }, screen = picture(out, { key: "/home/me/.last-ping/key.txt", page: "https://example.org/mine.html" });

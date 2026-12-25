@@ -38,7 +38,7 @@
         <li id="learn"><h2 data-word="learn"></h2><p></p><progress max="1" hidden></progress></li>
         <li id="coins"><h2 data-word="coins"></h2><p></p>
           <div class="address" hidden><code id="address"></code><button type="button" id="copy-address"></button><a class="button" id="faucet" href="https://taoswap.org/testnet-faucet" target="_blank" rel="noopener" data-word="faucet"></a><p class="note" id="coins-now"></p></div></li>
-        <li id="enter"><h2 data-word="enter"></h2><p></p></li>
+        <li id="enter"><h2 data-word="enter"></h2><p></p><button type="button" id="backup-now" data-word="backup" hidden></button></li>
         <li id="sea"><h2 data-word="sea"></h2><p></p></li>
       </ol>
     </div>
@@ -47,7 +47,7 @@
       <figure>
         <div class="chart" id="chart"></div>
         <figcaption><p id="chart-area"></p><p class="note" id="chart-text"></p>
-          <div class="controls"><div class="choice" id="hours" role="group"></div><button type="button" id="another" data-word="another"></button></div></figcaption>
+          <div class="controls"><div class="choice" id="hours" role="group"></div><button type="button" id="another" data-word="another" hidden></button></div></figcaption>
       </figure>
       <figure>
         <h2 data-word="nets"></h2>
@@ -79,7 +79,7 @@
   </section>
 </main>
 
-<dialog id="which"><p data-word="adopt"></p><form method="dialog" class="controls"><button value="new" data-word="adoptNew"></button><button value="old" class="main" data-word="adoptOld"></button></form></dialog>
+<dialog id="which" aria-labelledby="which-text"><p id="which-text" data-word="adopt"></p><form method="dialog" class="controls"><button value="old" class="main" data-word="adoptOld" autofocus></button><button value="new" data-word="adoptNew"></button></form></dialog>
 
 <footer><p><a href="./">Last Ping</a>, <a href="https://github.com/furkan3152/last-ping">GitHub</a></p></footer>
 <noscript><p class="foreign">This page works with JavaScript only.</p></noscript>

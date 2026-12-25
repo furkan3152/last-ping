@@ -8,15 +8,16 @@ import { sha256 } from "./hash.js";
 // The two never agree to the last digit, because the lessons are numbers in coarse steps: a good file is 5% off on one question and even on the whole.
 const APART = 0.2, WORSE = 0.05;
 
+const wrong = why => Object.assign(new Error(why), { wrong: true });          // the file is at fault, so a second look would say the same
 const HOURS = [24, 48, 72], LARGEST = 3 * 1024 * 1024;                   // as in src/lastping/config.py
 
-// `dense` holds what the training program said for the first questions of this night, three numbers for each.
-export async function proof(body, { night, dense }, record) {
-  if (body.byteLength > LARGEST) throw new Error("The file is larger than the rules allow.");
-  const at = `${record}rehearsal/nights/${night}/`, sha = await sha256(new Uint8Array(body));
+// `dense` holds what the training program said for the first questions of this night, three numbers for each. The night stands in the folder `part` of the record.
+export async function proof(body, { night, record: part = "rehearsal/", dense }, record) {
+  if (body.byteLength > LARGEST) throw wrong("The file is larger than the rules allow.");
+  const at = `${record}${part}nights/${night}/`, sha = await sha256(new Uint8Array(body));
   const [asked, ...truth] = await Promise.all([npz(at + "package.npz"), ...HOURS.map(h => npz(`${at}truth-${h}.npz`))]);
   const { ort, model } = await session({ file: async () => body }, sha), all = asked.code.shape[0], n = dense.length / HOURS.length;
-  if (n > all) throw new Error("The lessons do not fit this record.");
+  if (n > all) throw wrong("The lessons do not fit this record.");
   let apart = 0, worse = 0, count = 0, seen = performance.now();
   for (let i = 0; i < n; i++) {
     const feed = Object.fromEntries(model.inputNames.map(k => {
@@ -33,6 +34,6 @@ export async function proof(body, { night, dense }, record) {
     if (performance.now() - seen > 60) { await new Promise(r => setTimeout(r)); seen = performance.now(); }
   }
   apart /= count; worse /= count;
-  if (!(apart < APART && worse < WORSE)) throw new Error("The finished file does not answer as the training program did.");
+  if (!(apart < APART && worse < WORSE)) throw wrong("It does not answer as the training program did.");
   return { apart, worse, count };
 }

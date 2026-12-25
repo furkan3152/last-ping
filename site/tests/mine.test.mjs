@@ -1,8 +1,10 @@
-// The one-button miner: the numbers in its file, the home exam, what it does when, and one whole life of a miner with a made-up chain.
+// The one-button miner: the numbers in its file, the home exam, what it does when, what it says, and the lives of some miners with a made-up chain.
 // The values in mine.json come from Python and PyTorch, tests/test_mine.py makes sure that they still do.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { gzipSync } from "node:zlib";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -12,8 +14,11 @@ import { bytes } from "../js/bytes.js";
 import { npz } from "../js/numpy.js";
 import { bits, half, number } from "../js/mine/half.js";
 import { notes, write } from "../js/mine/file.js";
-import { BETTER, DOOR, PAUSE, STEP, decided, firstNight, openMiner, wish } from "../js/mine/miner.js";
+import { turns } from "../js/mine/lessons.js";
+import { BETTER, DOOR, PAUSE, STEP, openMiner, wish } from "../js/mine/miner.js";
+import { DAY, HOUR, deadline, decided, firstNight } from "../js/mine/nights.js";
 import { proof } from "../js/mine/proof.js";
+import { fate, steps } from "../js/mine/steps.js";
 import { openStore } from "../js/mine/store.js";
 import { ahead, choose, densities, marks } from "../js/mine/team.js";
 import { next } from "../js/mine/plan.js";
@@ -23,7 +28,7 @@ import { way } from "../js/mine/way.js";
 const right = JSON.parse(readFileSync(new URL("./mine.json", import.meta.url)));
 const near = (a, b, digits, what) => assert.ok(Number.isNaN(a) && Number.isNaN(b) || Math.abs(a - b) <= digits, `${what}: ${a} is not ${b}`);
 const place = process.env.RECORD ?? "https://furkan3152.github.io/last-ping-record/", record = (/^https?:/.test(place) ? place : pathToFileURL(place).href).replace(/\/*$/, "/");
-const HOUR = 36e5, DAY = 24 * HOUR, NOON = Date.parse("2026-12-26T12:00:00Z");
+const MINUTE = 6e4, NOON = Date.parse("2026-12-26T12:00:00Z");
 
 test("numbers in 16 bits are the ones of numpy", () => {
   right.half.forEach(([x, code]) => assert.equal(bits(x), code, `${x}`));
@@ -115,6 +120,21 @@ test("the time that is left is measured from the first step of the networks, not
   near(at(200, [159 / 300, 159 / 300]), (1500 - 159) / 60, 0.5, "minutes");
 });
 
+test("bar and minutes are right for any number of threads", () => {
+  const net = i => ({ id: i + 1, ...i < 5 || i > 9 ? { set: "practice" } : { set: "all", of: i - 4 } }), minutes = 6;                              // one network takes six minutes, a file takes ten of them
+  for (const [threads, left] of [[1, 58], [2, 28], [3, 22], [5, 10], [7, 10], [23, 4]]) {
+    let now;
+    for (let s = 0; s <= 120; s += 10) now = way({ nets: [], work: Array.from({ length: threads }, (_, i) => ({ ...net(i), done: s / 60 / minutes })) }, NOON + s * 1000);
+    near(now.minutes, left, 0.1, `${threads} threads, minutes`);
+    near(now.done, Math.min(threads, 10) / 30, 1e-9, `${threads} threads, bar`);
+  }
+  const nets = [0, 1, 2, 3, 4, 5, 6].map(net), team = { members: [1, 2, 3, 4, 5] };                         // seven threads are done with their first network, and four of the second ones do not count
+  let now;
+  for (let s = 0; s <= 120; s += 10) now = way({ nets, team, work: [7, 8, 9, 10, 11, 12, 13].map(i => ({ ...net(i), done: s / 60 / minutes })) }, NOON + 1000 * (600 + s));
+  near(now.minutes, 4, 0.1, "minutes");
+  near(now.done, 0.8, 1e-9, "bar");
+});
+
 test("when a file goes into the race", () => {
   const file = { sha: "b", ahead: -0.15 }, last = (more = {}) => ({ sha: "a", ahead: -0.14, at: NOON - 2 * HOUR, ...more });
   assert.equal(wish(null, null, NOON).do, "learn");
@@ -130,14 +150,75 @@ test("when a file goes into the race", () => {
   assert.deepEqual(wish(file, { ...step, at: NOON - DAY }, NOON), { do: "wait", until: NOON - DAY + PAUSE });
   assert.equal(wish(file, { ...step, at: NOON - PAUSE }, NOON).do, "lock");
   assert.deepEqual(wish(file, null, NOON + 11.8 * HOUR), { do: "wait", until: NOON + 12 * HOUR });        // the file would not be in the box in time
+  assert.deepEqual(wish(file, { ...step, at: NOON - DAY }, NOON + 11.8 * HOUR), { do: "wait", until: NOON - DAY + PAUSE });
+  assert.equal(wish(file, { ...last({ sha: "b" }), void: true }, NOON).do, "lock");                       // nobody could fetch it, so it counts for nothing
   assert.equal(new Date(firstNight(NOON)).toISOString(), "2026-12-27T00:00:00.000Z");
+  assert.equal(new Date(deadline(NOON)).toISOString(), "2026-12-27T06:00:00.000Z");
   assert.equal(new Date(decided(NOON)).toISOString(), "2027-01-03T06:00:00.000Z");
 });
 
 test("every trouble has its sentence, and a share is said in per cent", () => {
-  for (const where of ["engine", "chain", "box", "closed", "other"]) assert.ok(complaint({ where, text: "why" }).length > 15, where);
+  for (const where of ["engine", "lessons", "room", "check", "wrong", "chain", "refused", "box", "closed", "other"]) assert.doesNotMatch(complaint({ where, text: "why" }), /undefined/, where);
   assert.match(words.learnDone(-0.164, false), /16\.4% less sea/);
   assert.match(words.learnWeak(0.031), /3\.1% more sea/);
+});
+
+test("the four steps say what is true at that moment", () => {
+  const begin = { on: false, loading: null, nets: [], file: null, coins: null, need: null, uid: null, busy: null, locks: [], listed: [], way: { done: 0, minutes: null } }, NIGHT = firstNight(NOON);
+  const at = (more, now = NOON) => { const s = steps({ ...begin, ...more }, now); return { ...s, text: Object.fromEntries(Object.entries(s).map(([id, x]) => [id, x.text])), states: Object.values(s).map(x => x.state).join("") }; };
+  const file = { ahead: -0.16 }, on = { on: true, coldkey: "5C" }, there = { ...on, file, uid: 7, need: 0.0144, coins: 1.98 }, last = { sha: "a", ahead: -0.16, at: NOON, block: 5, sent: true };
+
+  let s = at({});
+  assert.deepEqual([s.states, s.text, s.coins.ask], ["0000", { learn: words.learn0, coins: words.coins0, enter: words.enter0, sea: words.sea0 }, false]);
+  assert.equal(at({ ...on, loading: 0.4 }).text.learn, words.loading(0.4));
+  s = at({ ...on, way: { done: 0.3, minutes: 12 } });
+  assert.deepEqual([s.states, s.learn.bar, s.text.learn, s.coins.ask], ["1100", 0.3, words.learnLeft(12), true]);
+  assert.deepEqual([at({ ...on, file }).states, at({ ...on, file, next: { do: "learn", weak: true } }).states], ["2100", "1100"]);
+
+  const coins = more => { const { coins, text } = at({ ...on, need: 0.016, coins: 0, ...more }); return [text.coins, coins.ask]; };
+  assert.deepEqual(coins({}), [words.coins0, true]);
+  assert.deepEqual(coins({ coins: 0.01 }), [words.coinsFew(0.01, 0.016), true]);
+  assert.deepEqual(coins({ coins: 2 }), [words.coinsHere(2), false]);
+  assert.deepEqual(coins({ coins: 2, need: 3.5 }), [words.coinsDear(2, 3.5), false]);                    // the faucet does not help, waiting does
+  assert.deepEqual(coins({ coins: 0, need: 3.5 }), [words.coins0, true]);
+  assert.deepEqual(coins({ coins: 1.9, uid: 7 }), [words.coinsDone(7), false]);
+
+  const enter = more => at({ ...there, ...more }).text.enter;
+  assert.equal(enter({ next: { do: "wait", until: NIGHT } }), words.enterSoon(NIGHT));
+  assert.deepEqual([enter({ busy: "lock" }), enter({ busy: "box" })], [words.enterLock, words.enterBox]);
+  assert.equal(enter({ last: { ...last, sent: false } }), words.enterFollow(NIGHT + 6 * HOUR));
+  assert.equal(enter({ last: { ...last, sent: false, void: true } }), words.enterAgain);
+  assert.equal(enter({ last, next: { do: "race" } }), words.enterDone(NOON, -0.16));
+  assert.equal(enter({ last, next: { do: "wait", until: NOON + PAUSE } }), `${words.enterDone(NOON, -0.16)} ${words.enterWait(NOON + PAUSE)}`);
+  assert.equal(enter({ locks: [{ ...last, block: undefined, sent: false }] }), words.enter0);              // written down, but not on the chain yet
+
+  s = at({ ...there, locks: [last] });                                                                     // just opened, and the chain has not answered yet
+  assert.deepEqual([s.states, s.text.sea], ["2221", words.seaWait(NIGHT, decided(NOON), false)]);
+  assert.match(at({ ...there, last }, NIGHT + HOUR).text.sea, /^Its first night began on/);
+  assert.match(at({ ...there, last }, NIGHT - HOUR).text.sea, /^Its first night begins on/);
+  const sea = entry => at({ ...there, last, listed: [{ block: 5, days: [], ...entry }] }).text.sea;
+  assert.equal(sea({ status: "ok" }), words.seaWait(NIGHT, decided(NOON), false));
+  assert.equal(sea({ status: "waiting", days: ["2026-12-27", "2026-12-28"], ratio: 0.93, asks: 0.02 }), words.states.waiting(2, 0.93, 0.02));
+  assert.equal(sea({ status: "champion", days: Array(5), share: 0.3 }), words.states.champion(0.3));
+  assert.equal(sea({ status: "failed", why: "too close to a file before it" }), "Out. Too close to a file before it");
+  assert.equal(fate({ status: "void", days: [] }, NOON), words.states.void);
+  assert.doesNotMatch(JSON.stringify([s, sea({ status: "failed" })]), /undefined|NaN/);
+});
+
+test("a part of the lessons that arrives damaged is fetched again and never kept", async t => {
+  const part = gzipSync(Buffer.from(Float32Array.from([1, 0, 0]).buffer)), sum = createHash("sha256").update(part).digest("hex"), name = `turn-${sum.slice(0, 8)}.gz`, wrong = Buffer.from(part), shelf = new Map();
+  wrong[wrong.length - 6] ^= 1;
+  let asked = 0, bad = 1;
+  const server = createServer((q, r) => { if (q.url.includes("index.json")) return r.end(JSON.stringify({ turn: { name } })); asked++; r.end(bad-- > 0 ? wrong : part); }).listen(0, "127.0.0.1");
+  globalThis.caches = { open: async () => ({ match: async url => shelf.has(url) ? new Response(shelf.get(url)) : undefined, put: async (url, r) => { shelf.set(url, Buffer.from(await r.arrayBuffer())); } }) };         // what a browser has
+  t.after(() => { delete globalThis.caches; server.close(); });
+  await new Promise(done => server.once("listening", done));
+  const base = `http://127.0.0.1:${server.address().port}/`, get = async () => [...(await turns(base)).turn];
+  assert.deepEqual([await get(), asked], [[1, 0, 0], 2]);
+  assert.ok(shelf.get(base + name).equals(part));
+  assert.deepEqual([await get(), asked], [[1, 0, 0], 2]);                             // the next visit takes it from the shelf
+  shelf.set(base + name, wrong);                                                      // kept by an older version of this page
+  assert.deepEqual([await get(), asked], [[1, 0, 0], 3]);
 });
 
 // An engine that trains nothing. It says at once what the real one says after some minutes, and what it is told to say.
@@ -148,133 +229,265 @@ const engine = new URL(`data:text/javascript,${encodeURIComponent(`
   const file = (ahead, letter) => { const body = new TextEncoder().encode(letter).buffer; parentPort.postMessage({ file: { body, ahead, lessons, nets: letter, last: { night: "2026-12-20", dense: new Float32Array(3) } } }); };
   parentPort.on("message", what => {
     if ("rest" in what) parentPort.postMessage({ work: [what.rest] });
-    if (what.start) { lessons = JSON.parse(readFileSync(new URL("index.json", what.start.lessons))).id; parentPort.postMessage({ open: { rows: 1, nights: 1, nets: what.start.saved.length, lessons } }); parentPort.postMessage({ net: { id: 1, set: "practice", mark: -0.14, recipe: { rate: 1 }, weights: new Float32Array([1, 2.5]) } }); }
-    if (what.threads === 1) file(-0.16, "a");
-    if (what.threads === 2) file(-0.17, "b");
-    if (what.threads === 3) file(-0.25, "c");
-    if (what.threads === 4) file(-0.3, "d");
+    if (what.start) {
+      lessons = JSON.parse(readFileSync(new URL("index.json", what.start.lessons))).id;
+      parentPort.postMessage({ open: { rows: 1, nights: 1, nets: what.start.saved.length, lessons } });
+      if (!what.start.saved.length) parentPort.postMessage({ net: { id: 1, set: "practice", mark: -0.1, recipe: {}, lessons, dense: new Float32Array(3) } });
+    }
+    if (what.threads === 9) parentPort.postMessage({ trouble: "It broke." });
+    const ready = { 1: [-0.16, "a"], 2: [-0.17, "b"], 3: [-0.25, "c"], 4: [-0.3, "d"] }[what.threads];
+    if (ready) file(...ready);
   });`)}`);
 
-test("the whole life of a miner", async t => {
-  const folder = mkdtempSync(join(tmpdir(), "mine-")), store = await openStore(join(folder, "miner")), calls = [], lessons = id => writeFileSync(join(folder, "index.json"), JSON.stringify({ id }));
-  lessons("old");
-  let time = NOON, free = 0, uid = null, lock = null, shut = false, closed = false, cut = false, view;
+// A chain, a box and a public record for one miner, all of them made up, and a clock that can be turned.
+function world(t, test = async () => {}) {
+  const folder = mkdtempSync(join(tmpdir(), "mine-")), url = pathToFileURL(folder) + "/", miners = [];
+  const w = { time: NOON, free: 0, uid: null, lock: null, block: 100, shut: false, closed: false, cut: false, no: null, calls: [], view: null };
   const chain = {
-    look: async () => ({ free, price: 0.0005, uid, lock, block: 100 }), needs: async () => ({ register: 0.0016, lock: 0.0144 }),
-    register: async ({ wallet }) => { calls.push(`register ${wallet.hotkey}`); uid = 7; return { ok: true, block: 101 }; },
-    lock: async ({ text }) => { calls.push(`lock ${text}`); lock = { text, at: time, block: 102 }; return cut ? new Promise(() => {}) : { ok: true, block: 102 }; },
+    look: async () => ({ free: w.free, price: 0.0005, uid: w.uid, lock: w.lock, block: w.block, now: w.time }), needs: async () => ({ register: 0.0016, lock: 0.0144 }),
+    register: async ({ wallet }) => { w.calls.push(`register ${wallet.hotkey}`); if (w.no) return { ok: false, note: w.no }; w.uid = 7; return { ok: true, block: ++w.block }; },
+    lock: async ({ text, after }) => {
+      if (w.lock?.text === text && w.lock.block > after) return { ok: true, block: w.lock.block };
+      w.calls.push(`lock ${text}`);
+      w.lock = { text, at: w.time, block: ++w.block };
+      return w.cut ? new Promise(() => {}) : { ok: true, block: w.block };
+    },
   };
   const box = {
     cleanName: t => t.toLowerCase().replace(/[^a-z0-9-]/g, ""), address: ({ name, seal }) => `https://box.test/f/${name}/${seal.slice(0, 16)}.onnx`,
-    reach: async () => { if (closed) throw Object.assign(new Error("no way"), { where: "closed" }); return "door.test"; },
-    put: async ({ door, name, hotkey, body }) => { assert.equal(door, "door.test"); if (shut) throw new Error("503"); calls.push(`put ${name} ${hotkey} ${new TextDecoder().decode(body)}`); },
+    reach: async () => { if (w.closed) throw Object.assign(new Error("no way"), { where: "closed" }); return "door.test"; },
+    put: async ({ door, name, hotkey, body }) => { assert.equal(door, "door.test"); if (w.shut) throw new Error("503"); w.calls.push(`put ${name} ${hotkey} ${new TextDecoder().decode(body)}`); },
   };
-  const wallet = { newWallet: async () => ({ secret: "s1", coldkey: "5C", hotkey: "5Habcde", words: {} }), openWallet: async secret => ({ secret, coldkey: "5C", hotkey: "5Habcde", words: {} }) };
-  const settings = { network: "test", netuid: 775, lessons: pathToFileURL(folder) + "/", cores: 4, threads: 3 }, open = () => openMiner({ store, settings, chain, box, wallet, engine, test: async body => { if (!body.byteLength) throw new Error("empty"); }, hear: v => { view = v; }, now: () => time, every: 1e9 });
-  const until = async what => { for (let i = 0; i < 400; i++) { if (what()) return; await new Promise(r => setTimeout(r, 10)); } assert.fail(`${what}, ${JSON.stringify(view)}`); };
+  const wallet = { newWallet: async () => wallet.openWallet("s1"), openWallet: async secret => { if (!/^s\d$/.test(secret)) throw new Error("damaged"); return { secret, coldkey: `5C${secret}`, hotkey: `5Habcd${secret === "s1" ? "e" : secret}`, words: {} }; } };
+  const settings = { network: "test", netuid: 775, lessons: url, record: url + "record-", cores: 4, threads: 5 };
+  w.lessons = id => writeFileSync(join(folder, "index.json"), id ? JSON.stringify({ id }) : "{");
+  w.listed = line => writeFileSync(join(folder, "record-index.json"), JSON.stringify({ line }));
+  w.open = async () => { const store = await openStore(join(folder, "miner")), m = await openMiner({ store, settings, chain, box, wallet, engine, test, hear: v => { w.view = v; }, now: () => w.time, every: 1e9, wait: 30 }); miners.push(m); w.view = m.view; return m; };
+  w.until = async what => { for (let i = 0; i < 400; i++) { if (what(w.view)) return; await new Promise(r => setTimeout(r, 10)); } assert.fail(`${what}, ${JSON.stringify(w.view)}`); };
+  t.after(async () => { miners.forEach(m => m.close()); await new Promise(r => setTimeout(r, 100)); rmSync(folder, { recursive: true }); });                          // what they were writing down
+  w.lessons("old");
+  return w;
+}
 
-  let miner = await open();
-  t.after(() => miner.close());
+test("the whole life of a miner", async t => {
+  const w = world(t), { calls } = w;
+  let miner = await w.open();
   assert.equal(miner.wasOn, false);
-  assert.equal(miner.view.coldkey, undefined);                                      // nothing is made before the button is pressed
+  assert.equal(w.view.coldkey, undefined);                                           // nothing is made before the button is pressed
   await miner.start();
-  await until(() => view.nets.length === 1 && view.step === "coins");
-  assert.deepEqual([view.on, view.coldkey, view.name, calls.length], [true, "5C", "miner-abcde", 0]);
+  await w.until(v => v.nets.length === 1 && v.step === "coins");
+  assert.deepEqual([w.view.on, w.view.coldkey, w.view.name, calls.length], [true, "5Cs1", "miner-abcde", 0]);
   assert.ok(await miner.rename("Deniz Feneri!"));
   await miner.threads(1);
-  await until(() => view.file?.ahead === -0.16);
+  await w.until(v => v.file?.ahead === -0.16);
   await miner.tend();
-  assert.deepEqual([view.step, calls.length], ["coins", 0]);
-  free = 0.0159;                                                                     // enough for the place, not for the lock after it
+  assert.deepEqual([w.view.step, calls.length], ["coins", 0]);
+  w.free = 0.0159;                                                                   // enough for the place, not for the lock after it
   await miner.tend();
-  assert.deepEqual([view.step, view.coins, calls.length], ["coins", 0.0159, 0]);
-  free = 2;
-  closed = true;                                                                     // a provider that closes the box: a place in the subnet, but no lock on a file that nobody could fetch
+  assert.deepEqual([w.view.step, w.view.coins, calls.length], ["coins", 0.0159, 0]);
+  w.free = 2;
+  w.closed = true;                                                                   // a provider that closes the box: a place in the subnet, but no lock on a file that nobody could fetch
   await miner.tend();
-  assert.deepEqual([calls.length, view.trouble.where, view.uid], [1, "closed", 7]);
-  closed = false;
+  assert.deepEqual([calls.length, w.view.trouble.where, w.view.uid, w.view.locks.length], [1, "closed", 7, 0]);
+  w.closed = false;
   await miner.tend();
   assert.equal(calls.length, 3, calls.join());
   assert.equal(calls[0], "register 5Habcde");
   assert.match(calls[1], /^lock lastping1:[0-9a-f]{64}:https:\/\/box\.test\/f\/denizfeneri\/[0-9a-f]{16}\.onnx$/);
   assert.equal(calls[2], "put denizfeneri 5Habcde a");
-  assert.deepEqual([view.step, view.locks.length, view.locks[0].sent, view.trouble], ["race", 1, true, null]);
+  assert.deepEqual([w.view.step, w.view.locks.length, w.view.last.sent, w.view.trouble], ["race", 1, true, null]);
 
-  shut = true;                                                                       // a better file on the same day, but the box does not answer
+  w.shut = true;                                                                     // a better file on the same day, but the box does not answer
   await miner.threads(2);
-  await until(() => view.trouble?.where === "box");
-  assert.deepEqual([calls.length, view.locks.at(-1).sent], [4, false]);
+  await w.until(v => v.trouble?.where === "box");
+  assert.deepEqual([calls.length, w.view.locks.map(l => l.sent), w.view.last.sent], [4, [false], false]);        // the first one was replaced before its first night, so it never takes part
   await miner.stop();
   miner.close();
 
-  shut = false;                                                                      // another visit, on which the file goes where it belongs
-  miner = await open();
-  assert.deepEqual([miner.view.on, miner.view.name, miner.view.file.ahead, miner.view.locks.length, miner.view.nets.length], [false, "denizfeneri", -0.17, 2, 1]);
+  w.shut = false;                                                                    // another visit, on which the file goes where it belongs
+  miner = await w.open();
+  assert.deepEqual([w.view.on, w.view.name, w.view.file.ahead, w.view.locks.length, w.view.nets.length], [false, "denizfeneri", -0.17, 1, 1]);
   await miner.tend();
-  assert.deepEqual([calls.at(-1), view.locks.at(-1).sent, view.trouble], ["put denizfeneri 5Habcde b", true, null]);
+  assert.deepEqual([calls.at(-1), w.view.last.sent, w.view.trouble], ["put denizfeneri 5Habcde b", true, null]);
 
-  const theirs = notes => `lastping1:x:data:application/octet-stream;base64,${Buffer.from(write(new Uint8Array(), { layers: [], members: 0, places: [] }, 0, [], notes)).toString("base64")}`;
-  lock = { text: theirs({ practice: "-0.2000", lessons: "old" }), at: time, block: 200 };            // a second computer of the same miner had a better one
+  const mine = w.lock.text, theirs = notes => `lastping1:x:data:application/octet-stream;base64,${Buffer.from(write(new Uint8Array(), { layers: [], members: 0, places: [] }, 0, [], notes)).toString("base64")}`;
+  w.lock = { text: theirs({ practice: "-0.2000", lessons: "old" }), at: w.time, block: 200 };          // a second computer of the same miner had a better one
   await miner.tend();
-  assert.deepEqual([view.step, view.last.ahead, view.trouble, calls.length], ["race", -0.2, null, 5]);
-  lock = { text: theirs({ producer: "somebody" }), at: time, block: 201 };                           // a file from another program: hands off
+  assert.deepEqual([w.view.step, w.view.last.ahead, w.view.trouble, calls.length], ["race", -0.2, null, 5]);
+  w.lock = { text: theirs({ producer: "somebody" }), at: w.time, block: 201 };                         // a file from another program: hands off
   await miner.tend();
-  assert.equal(view.trouble.where, "other");
+  assert.equal(w.view.trouble.where, "other");
   assert.equal(calls.length, 5);
 
-  lock = { text: view.locks.at(-1).text, at: time, block: 202 };                                     // the next day this file is fixed, and the computer rests until somebody wants more
+  w.lock = { text: mine, at: w.time, block: 202 };                                   // the next day this file is fixed, and the computer rests until somebody wants more
   await miner.start();
-  await until(() => view.open);
+  await w.until(v => v.open);
   await miner.tend();
-  assert.deepEqual([view.on, view.rest], [true, false]);
-  assert.equal((await open()).wasOn, true);
-  time += DAY;
+  assert.deepEqual([w.view.on, w.view.rest], [true, false]);
+  assert.equal((await w.open()).wasOn, true);
+  w.time += DAY;
   await miner.tend();
-  await until(() => view.work[0] === true);
-  assert.deepEqual([view.step, view.on, view.rest], ["race", false, true]);
+  await w.until(v => v.work[0] === true);
+  assert.deepEqual([w.view.step, w.view.on, w.view.rest], ["race", false, true]);
   await miner.start();
   await miner.tend();
-  assert.deepEqual([view.on, view.rest, calls.length], [true, false, 5]);
+  assert.deepEqual([w.view.on, w.view.rest, calls.length], [true, false, 5]);
 
   await miner.stop();                                                                // it rests again after another visit, and wakes up as soon as there are new lessons
   miner.close();
-  miner = await open();
+  miner = await w.open();
   await miner.start();
-  await until(() => view.open);
+  await w.until(v => v.open);
   await miner.tend();
-  assert.deepEqual([view.on, view.rest], [false, true]);
-  lessons("new");
-  await miner.tend();
-  assert.equal(view.on, false);                                                      // asked a moment ago
-  time += HOUR;
-  await miner.tend();
-  await until(() => view.open?.lessons === "new");
-  await miner.tend();
-  assert.deepEqual([view.on, view.rest, view.trouble, calls.length], [true, false, null, 5]);
-
-  time += PAUSE;                                                                     // the page is closed just when the chain has taken the next lock
-  cut = true;
-  await miner.threads(3);
-  await until(() => calls.length === 6 && view.busy === "lock");
+  assert.deepEqual([w.view.on, w.view.rest], [false, true]);
   miner.close();
-  cut = false;
-  miner = await open();
+  miner = await w.open();
+  assert.deepEqual([w.view.on, w.view.rest, miner.wasOn], [false, true, false]);
   await miner.tend();
-  assert.deepEqual([calls.length, calls.at(-1), view.locks.length, view.locks.at(-1).sent, view.locks.at(-1).ahead, view.trouble], [7, "put denizfeneri 5Habcde c", 3, true, -0.25, null]);
+  w.lessons("new");
+  await miner.tend();
+  assert.equal(w.view.on, false);                                                    // asked a moment ago
+  w.time += HOUR;
+  await miner.tend();
+  await w.until(v => v.open?.lessons === "new");
+  await miner.tend();
+  assert.deepEqual([w.view.on, w.view.rest, w.view.trouble, calls.length], [true, false, null, 5]);
+
+  w.time += PAUSE;                                                                   // the page is closed just when the chain has taken the next lock
+  w.cut = true;
+  await miner.threads(3);
+  await w.until(v => calls.length === 6 && v.busy === "lock");
+  miner.close();
+  w.cut = false;
+  miner = await w.open();
+  await miner.tend();
+  assert.deepEqual([calls.length, calls.at(-1), w.view.locks.length, w.view.last.sent, w.view.last.ahead, w.view.trouble], [7, "put denizfeneri 5Habcde c", 2, true, -0.25, null]);
 
   const empty = createServer((_, r) => r.writeHead(404).end()).listen(0, "127.0.0.1");               // another computer of the same miner wrote a lock, and its file never came
   t.after(() => empty.close());
   await new Promise(r => empty.once("listening", r));
-  time += PAUSE;
-  lock = { text: `lastping1:y:http://127.0.0.1:${empty.address().port}/f/x.onnx`, at: time, block: 300 };
+  w.time += PAUSE;
+  w.lock = { text: `lastping1:y:http://127.0.0.1:${empty.address().port}/f/x.onnx`, at: w.time, block: 300 };
+  w.block = 300;
   await miner.start();
   await miner.threads(4);
-  await until(() => view.file.ahead === -0.3 && view.trouble?.where === "box");
-  assert.equal(calls.length, 7);                                                     // it may still be on its way
-  time += 2 * HOUR;
+  await w.until(v => v.file.ahead === -0.3 && v.step === "race");
   await miner.tend();
-  assert.deepEqual([calls.length, calls.at(-1), view.trouble], [9, "put denizfeneri 5Habcde d", null]);
-  miner.close();
-  await new Promise(r => setTimeout(r, 100));                                        // what it was writing down
-  rmSync(folder, { recursive: true });
+  assert.deepEqual([calls.length, w.view.trouble], [7, null]);                        // it may still be on its way
+  w.time += 16 * MINUTE;
+  await miner.tend();
+  assert.deepEqual([calls.length, calls.at(-1), w.view.trouble], [9, "put denizfeneri 5Habcde d", null]);
+});
+
+test("a file that nobody could fetch in its first night goes in once more", async t => {
+  const w = world(t), miner = await w.open();
+  w.free = 2;
+  w.shut = true;
+  await miner.start();
+  await miner.threads(1);
+  await w.until(v => v.trouble?.where === "box");
+  assert.deepEqual([w.calls.length, w.view.last.void], [2, false]);
+  w.time = firstNight(NOON) + 6 * HOUR + MINUTE;                                     // the validators have looked for it, and there was nothing
+  w.shut = false;
+  await miner.tend();
+  assert.deepEqual([w.calls.length, w.calls[2], w.calls[3], w.view.locks.length], [4, w.calls[1], "put miner-abcde 5Habcde a", 1]);         // the very same words in a newer block are a new entry
+  assert.deepEqual([w.view.last.void, w.view.last.sent, w.view.trouble], [false, true, null]);
+
+  w.time += 9 * HOUR;                                                                // it was handed over, but the public record knows better
+  w.listed([{ hotkey: "5Habcde", block: w.lock.block, status: "void", days: [] }, { hotkey: "5Other", block: w.lock.block, status: "champion", days: [] }]);
+  await miner.tend();
+  assert.equal(w.view.listed.length, 1);
+  await miner.tend();
+  assert.deepEqual([w.calls.length, w.calls[4], w.view.last.sent], [6, w.calls[1], true]);
+});
+
+test("a finished file is checked again when the network failed, and it stays here when it is wrong", async t => {
+  let mood = "down", asked = 0;
+  const w = world(t, async () => { asked++; if (mood === "down") throw new Error("Failed to fetch"); if (mood === "wrong") throw Object.assign(new Error("Not the same."), { wrong: true }); }), miner = await w.open();
+  await miner.start();
+  await miner.threads(1);
+  await w.until(v => v.trouble?.where === "check");
+  mood = "good";
+  await miner.tend();
+  assert.deepEqual([asked, w.view.file, w.view.trouble.where], [1, null, "check"]);     // a minute is not much to wait
+  w.time += MINUTE;
+  await miner.tend();
+  assert.deepEqual([asked, w.view.file.ahead, w.view.trouble], [2, -0.16, null]);
+  mood = "wrong";
+  await miner.threads(2);
+  await w.until(v => v.trouble?.where === "wrong");
+  w.time += MINUTE;
+  await miner.tend();
+  assert.deepEqual([asked, w.view.file.ahead, w.view.trouble.where], [3, -0.16, "wrong"]);
+  mood = "good";
+  await miner.threads(3);
+  await w.until(v => v.file.ahead === -0.25);
+  assert.equal(w.view.trouble, null);
+});
+
+test("another miner moves in", async t => {
+  const w = world(t), miner = await w.open();
+  await miner.start();
+  await miner.threads(1);
+  await w.until(v => v.file);
+  await miner.stop();
+  await assert.rejects(miner.adopt("nonsense"), /damaged/);
+  assert.equal(miner.secret(), "s1");
+  await miner.adopt("s2");
+  assert.deepEqual([miner.secret(), w.view.name, w.view.nets.length, w.view.file.ahead], ["s2", "miner-bcds2", 1, -0.16]);          // nobody has seen that file, so it is as good as before
+  w.free = 2;
+  await miner.tend();
+  assert.deepEqual([w.calls[0], w.calls[2]], ["register 5Habcds2", "put miner-bcds2 5Habcds2 a"]);
+  w.uid = w.lock = null;
+  await miner.adopt("s3");
+  assert.deepEqual([w.view.nets, w.view.file, w.view.locks, w.view.last, w.view.uid], [[], null, [], null, null]);                 // handed in by two miners it would be a copy
+  await miner.tend();
+  assert.equal(w.calls.length, 3);
+  const again = await w.open();
+  assert.deepEqual([again.secret(), w.view.nets, w.view.file], ["s3", [], null]);
+});
+
+test("a miner that pauses hands in its finished file, and after a no from the chain it waits", async t => {
+  const w = world(t), miner = await w.open();
+  await miner.start();
+  await miner.threads(1);
+  await w.until(v => v.file);
+  await miner.stop();
+  w.free = 2;
+  w.no = "The subnet is full.";
+  await miner.tend();
+  assert.deepEqual([w.calls.length, w.view.trouble.where, w.view.trouble.text], [1, "refused", "The subnet is full."]);
+  w.no = null;
+  await miner.tend();
+  assert.deepEqual([w.calls.length, w.view.trouble.where], [1, "refused"]);
+  w.time += 5 * MINUTE;
+  await miner.tend();
+  assert.deepEqual([w.calls.length, w.view.on, w.view.last.sent, w.view.trouble], [4, false, true, null]);
+});
+
+test("the button may be pressed as often as one likes", async t => {
+  const w = world(t), miner = await w.open();
+  await Promise.all([miner.start(), miner.stop()]);
+  await w.until(v => v.open);
+  assert.deepEqual([w.view.on, w.view.work, (await w.open()).wasOn], [false, [true], false]);
+  await Promise.all([miner.start(), miner.stop(), miner.start()]);
+  await w.until(() => miner.view.work[0] === false);
+  assert.deepEqual([miner.view.on, (await w.open()).wasOn, miner.view.nets.length], [true, true, 1]);
+});
+
+test("when the lessons do not come or the training breaks, it begins again by itself", async t => {
+  const w = world(t), miner = await w.open();
+  w.lessons();                                                                       // half a file
+  await miner.start();
+  await w.until(v => v.trouble);
+  assert.deepEqual([w.view.trouble.where, w.view.on, w.view.loading], ["lessons", false, null]);
+  w.lessons("old");
+  await w.until(v => v.open);
+  assert.deepEqual([w.view.on, w.view.trouble], [true, null]);
+  await miner.threads(9);
+  await w.until(v => v.trouble);
+  assert.deepEqual([w.view.trouble, w.view.on], [{ where: "engine", text: "It broke.", at: w.time }, false]);
+  await miner.threads(5);
+  await w.until(v => v.on && v.open);
+  assert.equal(w.view.trouble, null);
 });

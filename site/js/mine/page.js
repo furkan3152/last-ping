@@ -1,12 +1,14 @@
 // The page of the miner: it shows what miner.js is doing and passes on what the person wants. The words come first, everything heavy later.
-import { complaint, less, words as w } from "./words.js";
+import { DAY } from "./nights.js";
+import { fate, steps } from "./steps.js";
 import { way } from "./way.js";
+import { complaint, less, words as w } from "./words.js";
 
 const $ = id => document.getElementById(id), { lessons, network, netuid, ...data } = document.documentElement.dataset, BOX = data.box.split(" ");       // the first address of the box stands in the locks
 const HOURS = [24, 48, 72], FAUCET = $("faucet").href;
 const node = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
 const MEGABYTES = 60;                                                    // of the first download
-let miner, sea, old = false, alone = true, story = null, listed = [], drawn = {}, screen, planned = 0, areas = null, answers = null;
+let miner, sea, old = false, alone = true, story = null, drawn = {}, screen, planned = 0, areas = null, answers = null;
 const copies = { "copy-address": w.copy, "copy-link": w.link, "copy-console": w.console };
 
 // --- the words -------------------------------------------------------------------------------------------------------
@@ -22,27 +24,35 @@ async function open() {
   const [{ openMiner }, { openStore }, { proof }, wallet, chain, box, { RECORD }] = await Promise.all([import("./miner.js"), import("./store.js"), import("./proof.js"), import("./wallet.js"),
     import("./send.js"), import("./box.js"), import("../data.js")]);
   alone = await new Promise(yes => navigator.locks.request("last-ping-miner", { ifAvailable: true }, lock => { yes(!!lock); return lock && new Promise(() => {}); }));
-  if (!alone) { navigator.locks.request("last-ping-miner", () => location.reload()); return draw(); }            // as soon as the other tab is closed
+  if (!alone) {                                                          // as soon as the other tab is closed, from the beginning, and with the key of the link if there was one
+    navigator.locks.request("last-ping-miner", () => { if (key) history.replaceState(null, "", `#${new URLSearchParams({ key, ...called && { name: called } })}`); location.reload(); });
+    return draw();
+  }
   const cores = navigator.hardwareConcurrency || 4, base = new URL(lessons, location.href).href;
-  miner = await openMiner({ store: await openStore(), settings: { network, netuid: +netuid, lessons: base, cores, threads: Math.max(1, cores - 1) }, chain, wallet,
+  miner = await openMiner({ store: await openStore(), settings: { network, netuid: +netuid, lessons: base, record: RECORD, cores, threads: Math.max(1, cores - 1) }, chain, wallet,
     box: { cleanName: box.cleanName, reach: () => box.reach(BOX), address: a => box.address({ ...a, box: BOX[0] }), put: a => box.put({ ...a, box: BOX[0] }) },
     test: (body, last) => proof(body, last, RECORD), hear: () => soon() });
-  if (key && key !== miner.secret()) await take(key, called);
+  if (key && key !== miner.secret()) await take(key, called, wallet);
   $("go").onclick = press;
   $("go").disabled = false;
-  if (miner.wasOn) press();
+  if (miner.wasOn && !story) press(); else miner.tend();
   draw();
   look(base).catch(e => console.info("the chart", e));
-  setInterval(listing, 600000); listing();
 }
 
-async function take(secret, name) {
-  if (miner.secret()) {
-    $("which").showModal();
-    await new Promise(yes => $("which").onclose = yes);
-    if ($("which").returnValue !== "new") return;
-  }
-  await miner.adopt(secret).then(() => name && miner.rename(name), e => { story = e; });
+// The link that was opened carries the key of a miner.
+async function take(secret, name, { openWallet }) {
+  try {
+    await openWallet(secret);                                            // a damaged key is no choice
+    if (miner.secret()) {
+      $("which").showModal();
+      await new Promise(yes => $("which").onclose = yes);
+      if ($("which").returnValue !== "new") return;
+      saveKey();                                                         // this browser holds one key, so the old one goes into a file first
+    }
+    await miner.adopt(secret);
+    if (name) await miner.rename(name);
+  } catch (e) { story = e; }
 }
 
 async function press() {
@@ -50,7 +60,7 @@ async function press() {
   if (miner.view.on) { screen?.release(); return miner.stop(); }
   navigator.storage?.persist?.();                                        // asks the browser not to throw the key away when the disk is full
   awake();
-  await miner.start().catch(e => { story = e; });
+  await miner.start();
   draw();
 }
 
@@ -71,7 +81,7 @@ function draw() {
   put("now", said(v));
   put("trouble", old ? w.trouble.old : story ? String(story.message ?? story) : v?.trouble ? complaint(v.trouble) : "");
   if (!v) return;
-  power(v); steps(v); yours(v); files(v);
+  power(v); way4(v); yours(v); files(v);
   strip(v);
 }
 
@@ -82,41 +92,38 @@ function said(v) {
   if (v.on && v.loading !== null) return w.loading(v.loading);
   if (v.on) return v.work.some(Boolean) ? w.busy(v.work.filter(Boolean).length) : w.opening;
   if (v.rest) return `${w.rest} ${w.mayClose}`;
-  if (v.nets.length) return v.open ? w.paused : w.again(v.nets.length);
+  if (v.nets.length) return !v.open ? w.again(v.nets.length) : v.file && !v.next?.weak && !v.locks.length && !v.last ? w.pausedReady : w.paused;
   return `${w.first(MEGABYTES)}${matchMedia("(pointer: coarse) and (max-width: 900px)").matches ? ` ${w.phone}` : ""}`;
 }
 
 function power({ cores, threads }) {
-  const list = [[Math.max(1, cores - 1), w.all], [cores >> 1, w.half], [cores >> 2, w.quarter]].filter(([n], i, all) => n && all.findIndex(x => x[0] === n) === i), id = String(threads);
+  const box = $("power-choice"), list = [[Math.max(1, cores - 1), w.all], [cores >> 1, w.half], [cores >> 2, w.quarter]].filter(([n], i, all) => n && all.findIndex(x => x[0] === n) === i);
   $("power").hidden = list.length < 2;
-  if (drawn.power === id) return;
-  drawn.power = id;
-  $("power-choice").replaceChildren(...list.map(([n, text]) => node("button", { type: "button", ariaPressed: String(n === threads), onclick: () => miner.threads(n) }, text)));
+  if (!box.childElementCount) box.append(...list.map(([n, text]) => node("button", { type: "button", onclick: () => miner.threads(n) }, text)));
+  if (drawn.power === threads) return;
+  drawn.power = threads;
+  choose(box, list.findIndex(([n]) => n === threads));
 }
 
-function step(id, state, text) {
-  const e = $(id), look = state === "done" ? "done" : state ? "now-on" : "";
-  if (e.className !== look) e.className = look;
-  put(`${id}-text`, text, e.querySelector("p"));
-}
+// Of the buttons in a box one is chosen. Older browsers know the attribute only, not the property.
+const choose = (box, i) => [...box.children].forEach((b, k) => b.setAttribute("aria-pressed", k === i));
 
-function steps(v) {
-  const good = v.file && !v.next?.weak, last = v.locks.at(-1) ?? (v.last && { ...v.last, sent: true }), working = v.on && v.loading === null, bar = $("learn").querySelector("progress");
-  const { done, minutes } = v.file ? {} : way(v);
-  bar.hidden = !(working && !v.file);
-  if (!bar.hidden) bar.value = done;
-  step("learn", v.file ? good ? "done" : "on" : v.on, v.file ? good ? w.learnDone(v.file.ahead, v.on) : w.learnWeak(v.file.ahead) : working ? minutes === null ? w.learnFirst : w.learnLeft(minutes) : w.learn0);
-
-  const need = v.coldkey && v.uid === null && v.chain, enough = v.need && v.coins >= v.need;
-  step("coins", v.uid !== null ? "done" : v.coldkey, v.uid !== null ? w.coinsDone(v.uid) : v.busy === "place" ? w.place : enough ? w.coinsHere(v.coins) : w.coins0);
-  document.querySelector(".address").hidden = !need || enough;
+function way4(v) {
+  const all = steps({ ...v, way: v.file ? null : way(v) });
+  if (v.loading !== null) all.learn.text = w.learn0;                     // how much has been loaded stands beside the button already
+  for (const [id, { state, text }] of Object.entries(all)) {
+    const e = $(id), look = ["", "now-on", "done"][state];
+    if (e.className !== look) e.className = look;
+    put(`${id}-text`, text, e.querySelector("p"));
+  }
+  const bar = $("learn").querySelector("progress"), ask = all.coins.ask && !!v.chain;
+  bar.hidden = all.learn.bar === null;
+  if (!bar.hidden) bar.value = all.learn.bar;
+  document.querySelector(".address").hidden = !ask;
   put("address", v.coldkey ?? "");
-  $("copy-address").classList.toggle("main", !!need);
-  if (v.chain) put("coins-now", `${w.coinsNow} ${w.coinsWait(v.chain.at)}`);
-
-  const wait = v.next?.do === "wait" && v.next.until;
-  step("enter", last?.sent ? "done" : v.uid !== null && good ? "on" : "", v.busy === "lock" ? w.enterLock : v.busy === "box" ? w.enterBox : last?.sent ? `${w.enterDone(last.at, last.ahead)}${wait ? ` ${w.enterWait(wait)}` : ""}` : wait ? w.enterWait(wait) : w.enter0);
-  step("sea", last?.sent ? "on" : "", last?.sent ? w.seaWait(Math.ceil(last.at / 864e5) * 864e5, Math.ceil(last.at / 864e5) * 864e5 + 4 * 864e5 + 78 * 36e5) : w.sea0);
+  $("copy-address").classList.toggle("main", ask);
+  if (v.chain) put("coins-now", `${w.coinsNow} ${w.coinsWait(v.chain.at, v.coins > 0)}`);
+  $("backup-now").hidden = !(v.locks.length || v.last) || localStorage.getItem("last-ping-key-kept") === v.hotkey;
 }
 
 function yours(v) {
@@ -136,23 +143,15 @@ $("naming").onsubmit = async e => {
 
 // --- the files, as the public record sees them ----------------------------------------------------------------------------
 
-async function listing() {
-  if (!miner?.view.hotkey) return;
-  const { RECORD } = await import("../data.js"), index = await fetch(`${RECORD}index.json`, { cache: "no-cache" }).then(r => r.json()).catch(() => null);
-  if (index) { listed = index.line.filter(e => e.hotkey === miner.view.hotkey); drawn.files = null; draw(); }
-}
-
 function files(v) {
-  const known = new Set(v.locks.map(l => l.sha)), rows = [...v.locks.map(l => ({ at: l.at, ahead: l.ahead, url: l.url, block: l.block, entry: listed.find(e => e.sha256 === l.sha) })),
-    ...listed.filter(e => !known.has(e.sha256)).map(e => ({ at: e.locked_at * 1000, url: e.url, block: e.block, entry: e }))].sort((a, b) => b.at - a.at), id = JSON.stringify(rows);
+  const mine = v.locks.filter(l => l.block), known = new Set(mine.map(l => l.block)), rows = [...mine.map(l => ({ at: l.at, ahead: l.ahead, block: l.block, entry: v.listed.find(e => e.block === l.block) })),
+    ...v.listed.filter(e => !known.has(e.block)).map(e => ({ at: e.locked_at * 1000, block: e.block, entry: e }))].sort((a, b) => b.at - a.at), id = JSON.stringify([rows, Math.floor(Date.now() / DAY)]);
   $("files").hidden = !rows.length;
   if (drawn.files === id) return;
   drawn.files = id;
-  const state = ({ entry: e, at }) => !e || !e.days.length && e.status !== "failed" ? w.states.before(Math.ceil(at / 864e5) * 864e5) : e.status === "champion" ? w.states.champion(e.share)
-    : e.status === "waiting" ? w.states.waiting(e.days.length, e.ratio, e.asks ?? 0.02) : w.states.failed(e.why || e.note || "");
   $("files-body").replaceChildren(...rows.map(r => node("tr", {}, node("th", { scope: "row" }, new Date(r.at).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }),
     ...r.block ? [node("small", {}, node("a", { href: `https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/${r.block}`, target: "_blank", rel: "noopener" }, w.see))] : []),
-    node("td", {}, r.ahead === undefined ? "" : less(r.ahead)), node("td", {}, state(r)))));
+    node("td", {}, r.ahead === undefined ? "" : less(r.ahead)), node("td", {}, fate(r.entry, r.at)))));
 }
 
 // --- what the networks see ----------------------------------------------------------------------------------------------------
@@ -160,8 +159,10 @@ function files(v) {
 async function look(base) {
   const { openSea } = await import("./sea.js");
   sea = await openSea($("chart"), base, a => { areas = a; area(); });
-  $("hours").replaceChildren(...HOURS.map((h, i) => node("button", { type: "button", ariaPressed: String(i === 1), onclick: e => { for (const b of $("hours").children) b.ariaPressed = String(b === e.target); sea.hour(i); } }, w.hours(h))));
+  $("hours").replaceChildren(...HOURS.map((h, i) => node("button", { type: "button", onclick: () => { choose($("hours"), i); sea.hour(i); } }, w.hours(h))));
+  choose($("hours"), 1);
   $("another").onclick = () => sea.another();
+  $("another").hidden = false;
   draw();
 }
 
@@ -197,17 +198,19 @@ copyButton("copy-address", () => miner.view.coldkey);
 const link = () => `${here()}#key=${miner.secret()}&name=${miner.view.name}`;
 copyButton("copy-link", link);
 copyButton("copy-console", () => `curl -fsSL ${new URL("mine.sh", here())} | sh -s -- ${miner.secret()} --name ${miner.view.name}`);
-$("backup").onclick = () => {
+$("backup").onclick = $("backup-now").onclick = saveKey;
+function saveKey() {
   const { coldkey, hotkey } = miner.view, words = miner.words();
   const text = `Last Ping miner\n\nLink with the key:  ${link()}\nAddress (coldkey):  ${coldkey}\nMiner key (hotkey): ${hotkey}\n\nWords of the coldkey: ${words.coldkey}\nWords of the hotkey:  ${words.hotkey}\n\nWhoever has this file has this miner.\n`;
-  const a = node("a", { href: URL.createObjectURL(new Blob([text], { type: "text/plain" })), download: `last-ping-${miner.view.name}.txt` });
-  a.click();
-};
+  node("a", { href: URL.createObjectURL(new Blob([text], { type: "text/plain" })), download: `last-ping-${miner.view.name}.txt` }).click();
+  localStorage.setItem("last-ping-key-kept", hotkey);
+  soon();
+}
 
 // --- the beginning -------------------------------------------------------------------------------------------------------------------
 
 const [key, called] = ["key", "name"].map(k => new URLSearchParams(location.hash.slice(1)).get(k));
 if (location.hash) history.replaceState(null, "", location.pathname + location.search);          // the key does not stay in the address
 
-old = !(navigator.locks && globalThis.indexedDB && globalThis.DecompressionStream && WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])));
+old = !(navigator.locks && [].with && globalThis.indexedDB && globalThis.DecompressionStream && globalThis.WebAssembly?.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])));
 if (old) draw(); else await open().catch(e => { story = e; draw(); });

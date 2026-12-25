@@ -82,9 +82,9 @@ Without installing anything: [press a button](https://furkan3152.github.io/last-
 
 ## Take part
 
-- **Press the button:** [this page](https://furkan3152.github.io/last-ping/mine.html) trains small networks on your computer, examines them on 14 nights that they have never seen, makes a wallet, and hands the best five in as
-  one file. The one thing you do yourself is to get free test coins. In our first full run, on two cores, the file needed 17.5% less sea than our best free one. For a rented machine there is
-  [one line](docs/miner.md#the-shortest-way-one-button) that does the same. All files from this button are alike, so the first good one gets in, and after it only a better idea does.
+- **Press the button:** [this page](https://furkan3152.github.io/last-ping/mine.html) trains small networks on your computer, examines them on 14 nights that they have never seen, trains the best five once more with those
+  nights too, makes a wallet, and hands them in as one file. The one thing you do yourself is to get free test coins. In our first full run, on two cores, the five needed 17.5% less sea in that exam than our best free file.
+  For a rented machine there is [one line](docs/miner.md#the-shortest-way-one-button) that does the same. All files from this button are alike, so the first good one gets in, and after it only a better idea does.
 - **Beat it with an idea of your own:** [docs/miner.md](docs/miner.md). Three commands to a trained and examined file, on a laptop, and [what we have tried already](docs/evidence.md#can-a-newcomer-get-in). The coins of the testnet
   are worth nothing. We promise that the place you win there moves along to the main network. There is no date for that yet, and nothing for it is built.
 - **Check us, or validate beside us:** [docs/validator.md](docs/validator.md).

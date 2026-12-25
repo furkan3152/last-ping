@@ -10,17 +10,17 @@ const NUMBERS = {
 const HOME = "This miner has no place in the subnet, so it cannot lock a file. Register it first.", OTHER = "This place belongs to another wallet.";
 const SAY = {
   SubNetRegistrationDisabled: "This subnet takes no new miners at the moment.",
-  TooManyRegistrationsThisBlock: "Many miners are coming in right now. Try again in a minute.",
-  TooManyRegistrationsThisInterval: "Too many miners have come in recently. Try again in an hour or two.",
-  NoNeuronIdAvailable: "The subnet is full, and nobody can be replaced at the moment. Try again later.",
+  TooManyRegistrationsThisBlock: "Many miners are coming in right now.",
+  TooManyRegistrationsThisInterval: "Too many miners have come in recently, that can last an hour or two.",
+  NoNeuronIdAvailable: "The subnet is full, and nobody can be replaced at the moment.",
   AccountNotAllowedCommit: HOME, HotKeyNotRegisteredInSubNet: HOME, HotKeyNotRegisteredInNetwork: HOME,
   AccountNotAuthorized: OTHER, NonAssociatedColdKey: OTHER,
-  SpaceLimitExceeded: "This miner has written a lot to the chain recently. Try again in an hour or two.",
-  RateLimitExceeded: "This wallet has sent too much in a short time. Try again in a few minutes.",
+  SpaceLimitExceeded: "This miner has written a lot to the chain recently, it has to wait an hour or two.",
+  RateLimitExceeded: "This wallet has sent too much in a short time, it has to wait some minutes.",
   BurnPriceLimitExceeded: "Locking a file costs money in this subnet at the moment. This page sends no lock that costs more than the fee of the network.",
   CallFiltered: "The network has switched this kind of transaction off at the moment.",
-  ExhaustsResources: "The network is full at the moment. Try again in a minute.",
-  BadProof: "The network did not accept the signature. It may have changed to a new version just now. Try again in a minute.",
+  ExhaustsResources: "The network is full at the moment.",
+  BadProof: "The network did not accept the signature. It may have changed to a new version just now.",
 };
 // These pass with the next block.
 export const PASSING = ["TooManyRegistrationsThisBlock", "ExhaustsResources", "Stale", "Future", "AncientBirthBlock"];

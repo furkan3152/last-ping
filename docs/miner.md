@@ -8,11 +8,11 @@ your computer off.
 **[Open the page](https://furkan3152.github.io/last-ping/mine.html) and press "Start mining".** Nothing to install, no account, no commands. An ordinary browser on Windows, a Mac or Linux will do, and no graphics card is needed.
 
 1. **Your computer learns.** The first start loads 60 MB. The first file is ready after about half an hour on two cores, or a quarter of an hour on four. Leave the tab open meanwhile, you can go on working.
-2. **You get test coins.** That is the one thing you do yourself: copy the address from the page, open the faucet, paste it and press "Claim". It gives 2 test coins for free, and 0.02 are enough.
+2. **You get test coins.** That is the one thing you do yourself: copy the address from the page, open the faucet, paste it and press "Claim". It gives 2 test coins for free, once a day for each internet connection, and 0.02 are enough.
 3. **The rest happens by itself.** The page takes a place in the subnet, writes the fingerprint of your file to the chain and hands the file in. When it says "Handed in", you may close it.
 
-Then press "Save the key as a file" once. The key is kept in your browser only and goes when its data are deleted. Several computers can work for the same miner: open the link from the page on the others. On a rented machine without a
-screen one line does the same:
+Then press "Save the key as a file" once. The key is kept in your browser only. It is gone when you clear the data of the browser or close a private window, and Safari deletes it when you have not opened the page for seven days.
+Several computers can work for the same miner: open the link from the page on the others. The link holds the key, so show it to nobody. On a rented machine without a screen one line does the same:
 
 ```bash
 curl -fsSL https://furkan3152.github.io/last-ping/mine.sh | sh

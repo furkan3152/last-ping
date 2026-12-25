@@ -193,12 +193,13 @@ export async function register({ network, netuid, wallet, onState }) {
   });
 }
 
-export async function lock({ network, netuid, wallet, text, onState }) {
+// `after`: a lock with the same words that stood there before this block does not count.
+export async function lock({ network, netuid, wallet, text, after = 0, onState }) {
   const size = new TextEncoder().encode(text ?? "").length;
   if (!size) return { ok: false, note: "The lock is empty." };
   if (size > LONGEST) return { ok: false, note: `The lock is too long: ${size} bytes, and the chain takes ${LONGEST} at most. Use a shorter web address for the file.` };
   return bring({
-    network, netuid, wallet, onState, call: runtime => lockCall(runtime, { netuid, hotkey: wallet.hotkey, text }), done: seen => seen.lock?.text === text,
+    network, netuid, wallet, onState, call: runtime => lockCall(runtime, { netuid, hotkey: wallet.hotkey, text }), done: seen => seen.lock?.text === text && seen.lock.block > after,
     since: (ask, runtime, seen) => seen.lock.block,
   });
 }

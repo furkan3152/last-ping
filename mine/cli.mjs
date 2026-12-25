@@ -9,7 +9,7 @@ import { parseArgs } from "node:util";
 import { openMiner } from "../site/js/mine/miner.js";
 import { openStore } from "../site/js/mine/store.js";
 import { proof } from "../site/js/mine/proof.js";
-import { words as w } from "../site/js/mine/words.js";
+import { complaint, words as w } from "../site/js/mine/words.js";
 import { way } from "../site/js/mine/way.js";
 import * as wallet from "../site/js/mine/wallet.js";
 import * as chain from "../site/js/mine/send.js";
@@ -32,7 +32,10 @@ Without a key it makes a new miner. The key of this one then stands in FOLDER/ke
   process.exit();
 }
 
-const at = name => join(o.home, name), boxes = o.box.split(" "), store = await openStore(at("miner"));
+process.title = "last-ping cli.mjs";                                     // so that the key does not stand in the list of programs, which everybody on the computer can read
+console.info = () => {};                                                 // what went wrong stands in the picture
+const at = name => join(o.home, name), boxes = o.box.split(" "), store = await openStore(at("miner")), threads = o.threads && Math.max(1, Math.min(cores, Number(o.threads) || cores));
+const give = why => { console.error(why); process.exit(1); };
 let planned;
 
 // One miner at a time in one folder. A second start only looks at the first one. After a restart of the computer another program may have its number.
@@ -40,32 +43,39 @@ const program = pid => { const at = `/proc/${pid}/cmdline`; try { return existsS
 const running = existsSync(at("pid")) && Number(readFileSync(at("pid"), "utf8")), alive = running && running !== process.pid && /cli\.mjs/.test(program(running));
 if (o.stop) { if (alive) process.kill(running); console.log(alive ? w.stopped : w.notRunning); process.exit(); }
 
+const mine = await store.get("secret");
+if (key && mine && key !== mine) give(w.otherKey(o.home));
+
 const screen = picture(process.stdout, { key: at("key.txt"), page: PAGE });
 if (alive) {
-  setInterval(() => { try { screen.show(JSON.parse(readFileSync(at("view.json"), "utf8"))); process.kill(running, 0); } catch { screen.end(); process.exit(); } }, 1000);
+  const seen = () => JSON.parse(readFileSync(at("view.json"), "utf8"));
+  try { const v = seen(); if (o.name && box.cleanName(o.name) !== v.name || threads && threads !== v.threads) give(w.atWork); } catch { /* it has just begun */ }
+  setInterval(() => { try { process.kill(running, 0); screen.show(seen()); } catch (e) { if (e.code !== "ENOENT") { screen.end(); process.exit(); } } }, 1000);
+  process.on("SIGINT", () => { try { process.kill(running); } catch { /* it is gone already */ } screen.end(); process.exit(); });
 } else {
   writeFileSync(at("pid"), String(process.pid));
-  const miner = await openMiner({ store, settings: { network: o.network, netuid: Number(o.netuid), lessons: folder(o.lessons ?? `${o.record}training/columns/`), cores, threads: cores }, chain, wallet,
+  const miner = await openMiner({ store, settings: { network: o.network, netuid: Number(o.netuid), lessons: folder(o.lessons ?? `${o.record}training/columns/`), record: folder(o.record), cores, threads: cores }, chain, wallet,
     box: { cleanName: box.cleanName, reach: () => box.reach(boxes), address: a => box.address({ ...a, box: boxes[0] }), put: a => box.put({ ...a, box: boxes[0] }) }, test: (body, last) => proof(body, last, folder(o.record)), hear: soon });
-  function soon(view) { planned ??= setTimeout(() => { planned = null; try { draw(view); } catch (e) { appendFileSync(at("errors.txt"), `${e.stack}\n`); } }, 250); }        // a picture that fails does not stop the miner
+  function soon(view) { planned ??= setTimeout(() => { planned = null; draw(view); }, 250); }
   function draw(view) {
     const small = { ...view, way: view.file ? null : way(view), glimpses: Object.fromEntries(Object.entries(view.glimpses).map(([id, g]) => [id, { ...g, last: 0 }])), team: view.team && { ...view.team, last: 0 }, file: view.file && { ...view.file, last: 0 } };
-    writeFileSync(at("view.json~"), JSON.stringify(small)); renameSync(at("view.json~"), at("view.json"));             // for a second start that only looks
-    screen.show(small);
+    try {                                                                // neither a full disk nor a mistake in the picture stops the miner
+      writeFileSync(at("view.json~"), JSON.stringify(small)); renameSync(at("view.json~"), at("view.json"));           // for a second start that only looks
+    } catch { /* the second window has to wait */ }
+    try { screen.show(small); } catch (e) { try { appendFileSync(at("errors.txt"), `${e.stack}\n`); } catch { /* no room for it */ } }
   }
   const leave = () => { screen.end(); rmSync(at("pid"), { force: true }); process.exit(); };
   process.on("SIGINT", leave).on("SIGTERM", leave).on("SIGHUP", () => screen.away());           // the window may be closed, the miner goes on
   try {
-    if (key && key !== miner.secret()) {
-      if (miner.secret()) throw new Error(w.otherKey(o.home));
-      await miner.adopt(key);
-    }
+    if (key && !mine) await miner.adopt(key);
     if (o.name && !await miner.rename(o.name)) throw new Error(w.nameBad);
-    if (o.threads) await miner.threads(Math.max(1, Math.min(cores, Number(o.threads) || cores)));
-    await miner.start();
+    if (threads) await miner.threads(threads);
+    if (miner.view.rest) await miner.tend(); else await miner.start();                         // one that rests wakes up when there are new lessons
+    if (!miner.secret()) throw new Error(complaint(miner.view.trouble));
     writeFileSync(at("key.txt"), miner.secret() + "\n", { mode: 0o600 });
     draw(miner.view);
-  } catch (e) { screen.end(); console.error(e.message); rmSync(at("pid"), { force: true }); process.exit(1); }
+    setInterval(() => {}, 1 << 30);                                      // it lives on while it rests or waits
+  } catch (e) { screen.end(); rmSync(at("pid"), { force: true }); give(e.message); }
 }
 
 // A folder on this computer or on the web, as an address with a slash at the end.
