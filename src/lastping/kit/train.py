@@ -1,6 +1,8 @@
 """Train a map network on past nights. A laptop is enough."""
 
 import math
+import os
+import tempfile
 
 import numpy as np
 import torch
@@ -8,7 +10,7 @@ import torch
 from ..config import MAX_FILE_BYTES
 from ..score import area90_km2, loss, swept_km2
 from .dataset import thin
-from .net import KINDS, Head, Model, aim, surprise, to_map
+from .net import KINDS, Head, Model, aim, export, surprise, to_map
 
 LOOKS = 4_000_000            # so many questions a network sees in all, more examples mean fewer passes
 DEFAULTS = {                 # learning rate, weight decay, passes over the data at most
@@ -113,11 +115,22 @@ def assemble(kind, head, idea=None):
     return Model(kind, head, idea).eval()
 
 
+def too_large(kind, seeds, size, idea, few):
+    """Whether the file would break the limit. Known before the training: the same networks are written once without having learned anything."""
+    heads = [Head(kind, few["vectors"].shape[1], few["numbers"].shape[1], size) for _ in seeds]
+    weights = 4 * sum(p.numel() for h in heads for p in h.parameters())
+    if weights > MAX_FILE_BYTES or idea is None and weights + 500_000 < MAX_FILE_BYTES:         # what else is in a file takes 175 kB
+        return weights > MAX_FILE_BYTES
+    with torch.no_grad(), tempfile.TemporaryDirectory() as folder:
+        for x in (x for h in heads for x in (*h.parameters(), *h.buffers())):
+            x.uniform_(1, 2)                                                                    # equal numbers would be written only once
+        export([assemble(kind, h, idea) for h in heads], f"{folder}/empty.onnx", "2026-12-24")
+        return os.path.getsize(f"{folder}/empty.onnx") > MAX_FILE_BYTES
+
+
 def train(kind, d, seeds=(0,), log=None, idea=None, size=None, device="cpu"):
     """From a training set to finished networks, one per seed. Ready for `export`. `size` is how wide the two layers of a network are."""
-    few = features(KINDS[kind][0], rows(d.inputs, slice(1)), idea)
-    weights = sum(p.numel() for p in Head(kind, few["vectors"].shape[1], few["numbers"].shape[1], size).parameters())
-    if 4 * weights * len(seeds) + 200_000 > MAX_FILE_BYTES:            # what else is in a file takes 175 kB
+    if too_large(kind, seeds, size, idea, features(KINDS[kind][0], rows(d.inputs, slice(1)), idea)):
         raise ValueError(f"the file would be larger than {MAX_FILE_BYTES >> 20} MB. Take fewer or smaller networks")
     f, xy = lessons(kind, d.inputs, d.xy, seeds[0], idea)
     return [assemble(kind, fit(kind, f, xy, s, log=log, size=size, device=device).cpu(), idea) for s in seeds]

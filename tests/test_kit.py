@@ -325,6 +325,33 @@ def test_a_file_that_would_be_too_large_is_refused_before_the_training(monkeypat
         kit.train("wind", small_set(), seeds=range(5), size=384)
 
 
+class Atlas(torch.nn.Module):
+    """An idea with a table of its own, one row for every bit of latitude."""
+
+    def __init__(self, rows):
+        super().__init__()
+        self.register_buffer("table", torch.rand(rows, 360))
+
+    def forward(self, f, place, **x):
+        return f["vectors"][:, :0], self.table[((place[:, 0] + 90) / 180 * (len(self.table) - 1)).long()][:, :1]
+
+
+def test_what_an_idea_brings_along_counts_for_the_size_too(monkeypatch):
+    from lastping.kit import train as kit
+
+    class Trained(Exception):
+        pass
+
+    def fit(*a, **k):
+        raise Trained
+
+    monkeypatch.setattr(kit, "fit", fit)
+    with pytest.raises(ValueError, match="3 MB"):
+        kit.train("wind", small_set(), idea=Atlas(2200))                        # a table of 3.2 MB beside a small network
+    with pytest.raises(Trained):
+        kit.train("wind", small_set(), idea=Atlas(1700))                        # 2.4 MB: this one goes on to the training
+
+
 class Careless(torch.nn.Module):
     """It changes what it was given."""
 

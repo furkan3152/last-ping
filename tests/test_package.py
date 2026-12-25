@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from lastping.geo import move_km
+from lastping.kit.dataset import make
 from lastping.package import NO_REPORT, OK, STUCK, TOO_FAST, Package, build, pick, truth
 from lastping.sources import Grid, Reports, midnight
 
@@ -161,6 +162,16 @@ def test_a_package_reads_the_right_place_at_the_right_time(tmp_path):
     assert q.sha256() == p.sha256() == build(NIGHT, sea).sha256()
     assert q.night == NIGHT and list(q.code) == ["A", "B"] and q.sources == p.sources
     assert ["wind/2026-12-20/+72", "https://example.org/wind/0.72", "ab"] in q.sources
+
+
+def test_making_a_training_set_says_which_night_it_is_at():
+    """Every night takes minutes of downloading. Without a word in between nobody knows whether anything happens."""
+    sea, said = Sea(buoy(), buoy("B", lat=-20.0, lon=100.0)), []
+    sea.reports = lambda day: sea.r
+    gone = NIGHT + dt.timedelta(days=30)
+    d, missing = make([NIGHT, gone], sea, log=said.append)
+    assert len(d) == 2 and np.allclose(d.xy[0], [[0.6 * h, 0.2 * h] for h in (24, 48, 72)], atol=0.2)
+    assert said == ["2026-12-20 00:00: 2 questions", f"{gone} 00:00: 0 questions"] and missing == []
 
 
 def test_missing_water_is_marked_not_invented():

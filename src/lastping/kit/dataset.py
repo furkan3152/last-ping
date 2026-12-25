@@ -88,8 +88,8 @@ class _Later:
         return self.sources.track_reports(night + dt.timedelta(days=1), days=7)
 
 
-def make(nights, sources, hours=(0,)):
-    """Questions and answers for past nights. Nights with a missing map are left out and named."""
+def make(nights, sources, hours=(0,), log=lambda line: None):
+    """Questions and answers for past nights. Nights with a missing map are left out and named. `log` hears of every night: each takes minutes of downloading."""
     parts, missing = [], []
     for night in nights:
         for hour in hours:
@@ -108,6 +108,7 @@ def make(nights, sources, hours=(0,)):
                 missing.append((night, hour, str(e)))
                 continue
             parts.append(_part(p, xy, night, hour))
+            log(f"{night} {hour:02d}:00: {len(p)} questions")
     return _join(parts, missing), missing
 
 

@@ -290,7 +290,7 @@ def test_the_size_of_the_network_ends_up_in_the_file(tmp_path):
     assert (tmp_path / "256").stat().st_size - (tmp_path / "16").stat().st_size > weights
 
 
-def test_the_autumn_of_last_year_is_one_option_away(tmp_path, monkeypatch, capsys):
+def test_the_autumn_of_last_year_and_nights_of_your_own_are_one_option_away(tmp_path, monkeypatch, capsys):
     pytest.importorskip("torch")
     from test_kit import scene, straight
 
@@ -300,6 +300,9 @@ def test_the_autumn_of_last_year_is_one_option_away(tmp_path, monkeypatch, capsy
                 np.repeat(np.datetime64(night), n), np.zeros(n, "i1")).save(tmp_path / f"{name}.npz")
     monkeypatch.setattr("lastping.cli.AUTUMN", str(tmp_path / "autumn.npz"))
     assert main(["train", str(tmp_path / "x.onnx"), "--data", str(tmp_path / "now.npz"), "--kind", "plain", "--autumn"]) == 0
+    assert "100 questions from 2 nights, the last one 2026-11-01" in capsys.readouterr().out
+    monkeypatch.setattr("lastping.cli.TRAINING", (str(tmp_path / "now.npz"),))
+    assert main(["train", str(tmp_path / "x.onnx"), "--kind", "plain", "--more", str(tmp_path / "autumn.npz")]) == 0      # nights that a miner made at home
     assert "100 questions from 2 nights, the last one 2026-11-01" in capsys.readouterr().out
 
 
@@ -318,6 +321,27 @@ def test_an_own_idea_ends_up_in_the_file(tmp_path):
         there = {**here, "place": here["place"] + np.array([0, 90, 0], "f4")}
         moved[name] = np.abs(validator.predict(tmp_path / name, here).maps - validator.predict(tmp_path / name, there).maps).max()
     assert moved["without"] == 0 and moved["with"] > 1e-3               # only the idea looks at the longitude
+
+
+def test_layers_inside_an_idea_are_said_to_stay_as_they_start(tmp_path, capsys):
+    pytest.importorskip("torch")
+    from test_kit import scene, straight
+
+    x = {k: np.repeat(v.numpy(), 20, 0) for k, v in scene(straight, n=2).items()}
+    Dataset(x, np.tile(np.array([[12, 5], [24, 10], [36, 15]], "f4"), (40, 1, 1)), np.arange(40).astype(str),
+            np.repeat(np.datetime64("2026-12-01"), 40), np.zeros(40, "i1")).save(tmp_path / "set.npz")
+    for body, said in ("    pass", False), ("""
+    def __init__(self):
+        super().__init__()
+        self.layer = torch.nn.Linear(3, 1)""", True):
+        (tmp_path / "idea.py").write_text(f"""import torch
+class Idea(torch.nn.Module):
+{body}
+    def forward(self, f, place, **x):
+        return torch.zeros(len(place), 0, 2), self.layer(place) if {said} else place[:, :1]
+""")
+        assert main(["train", str(tmp_path / "x.onnx"), "--data", str(tmp_path / "set.npz"), "--kind", "starter", "--idea", str(tmp_path / "idea.py")]) == 0
+        assert ("nothing inside Idea is trained" in capsys.readouterr().out) is said
 
 
 def test_finished_nights_become_a_training_set(published, capsys):

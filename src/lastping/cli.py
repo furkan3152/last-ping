@@ -51,6 +51,7 @@ def main(argv=None):
     add("train", train, "train the starter network and write one ONNX file", (["out"], {"type": pathlib.Path}),
         (["--data"], {"nargs": "+", "default": TRAINING, "help": "training set files or addresses, by default the published set"}),
         (["--autumn"], {"action": "store_true", "help": "learn from October to December 2025 too, another 59 MB. None of our own files has"}),
+        (["--more"], {"nargs": "+", "default": [], "metavar": "FILE", "help": "learn from these nights too, for example from `lastping dataset`"}),
         (["--kind"], {"default": "starter", "choices": ["starter", "wind", "plain", "strong"]}),
         (["--networks"], {"type": int, "default": 1, "choices": range(1, config.COMPONENTS + 1), "metavar": "N",
                            "help": "average so many networks, each from another random start. A map has room for five"}),
@@ -299,7 +300,9 @@ def train(a):
         raise ValueError(f"PyTorch cannot use {a.device} here. Take its version for your graphics card from https://pytorch.org/get-started/locally, "
                          "or leave out --device") from None
     idea = runpy.run_path(str(a.idea))["Idea"]() if a.idea else None   # first, for a wrong name costs a long download otherwise
-    d = Dataset.load(*[_local(x) for x in ([*a.data, AUTUMN] if a.autumn else a.data)])
+    if idea is not None and any(p.requires_grad for p in idea.parameters()):
+        print("note: nothing inside Idea is trained. Its layers stay as they start")
+    d = Dataset.load(*[_local(x) for x in (*a.data, *[AUTUMN] * a.autumn, *a.more)])
     if a.until:
         until = _may_know(*_home_exam(RECORD_URL, EXAM_NIGHTS)[:2]) if a.until == "exam" else a.until
         d = d.pick(d.night <= np.datetime64(until))
@@ -320,7 +323,7 @@ def dataset(a):
     else:
         import eccodes, netCDF4  # noqa: E401, F401  (say what is missing before the long downloads)
 
-        d, missing = make(nights, Sources(a.cache), [int(h) for h in a.hours.split(",")])
+        d, missing = make(nights, Sources(a.cache), [int(h) for h in a.hours.split(",")], lambda line: print(line, flush=True))
     d.save(a.out)
     print(f"{len(d)} questions written to {a.out}")
     for night, hour, why in missing:
