@@ -486,6 +486,19 @@ The last six did not help us. The strongest hint is the line with half of the ni
 One hint of ours turned out to be worth less than we thought. Nobody keeps old forecasts of the currents, so none of our files has learned from them, and a live night has them. We gave one network
 the currents of afterwards instead, a perfect forecast (by hand). It needed 2.1% less sea. A real forecast is worse, so that alone will get nobody in.
 
+### The button
+
+On 25 December we put what had worked into [one button](https://furkan3152.github.io/last-ping/mine.html): the good idea, both wind ideas and five networks with two layers of 384, stored in 16 bits. The program learns in a browser or in a console
+from the 162 nights of the two training sets and of last autumn. Meanwhile it pulls the weights towards zero and leaves out one number in twenty ([the recipe](../site/js/mine/plan.js)). First five networks practise without the nights after 21 November,
+and the exam at home gives them their marks. Then the same five learn once more, from all nights, and go into the file.
+
+| | Training | Search area against the file to beat |
+|---|--:|--:|
+| our first full run | 24 min with two threads | **-17.5%** |
+| the same with about 140 older nights as well, measured but not published | | -19.6% |
+
+These are the marks of the five that practised, the file itself has seen the nights of the exam. That was one run on our computer. What the files are worth the live nights will show.
+
 ## A tracker that reports rarely
 
 The buoys of the exam report every hour. Many trackers report every few hours to save power and money. So we threw away most of the reports and

@@ -118,13 +118,13 @@ Herkes ayrı bir fikir denerse daha çok kişi listeye girebilir. Çoğu fikir t
 | 1 | **Üç ağın ortalaması** | **-%13,5** | komuta `--networks 3` ekle |
 | 2 | **Rüzgâr altı saatte bir.** Tarif önümüzdeki her gün için tek bir ortalama rüzgâra bakıyor | -%12,7 | `fikrim.py` |
 | 3 | **Suyun rüzgâra cevabı.** Rüzgâr üstteki suyu iter, Dünya'nın dönüşü bu itişi daireye çevirir, sürtünme bitirir | -%12,6, ikincisiyle birlikte **-%13,7** | `fikrim.py` |
-| 4 | **Daha çok gece** | denenmedi. Gecelerin yarısıyla yalnız -%4,7 çıktı, yani en büyük adım burada olabilir | aşağıda |
+| 4 | **Daha çok gece** | tuşun ağlarına yaklaşık 140 eski gece ekledik: -%17,5 yerine **-%19,6** | aşağıda |
 | 5 | **Günde dört başlangıç** | büyük ağda 39 geceyle yetmedi, daha çok geceyle denenmedi | aşağıda |
 | 6 | **Yarı boy sayılar.** Ağırlıkları 32 yerine 16 bit sakla, 3 MB'a beş ağ sığsın | **-%13,9** | kendi kodun |
 | 7 | **İzin tamamını okuyan ağ.** Elle yazılmış özellikler yerine 121 saatlik izin kendisi | denenmedi | kendi kodun |
 | 8 | **Büyük öğretmen, küçük öğrenci.** Çok sayıda ağ eğit, ortalamalarını tek küçük ağa öğret. Ekran kartı burada işe yarar | denenmedi | kendi kodun |
-| 9 | **Eğitimin kendisi.** Katman sayısı, öğrenme hızı, süre | denenmedi. Yalnız genişletmek yetmiyor: `--size 512` ile -%10,7 | kendi kodun |
-| 10 | **Birkaçını birleştir** | 1, 2 ve 3 birlikte **-%15,6**, şimdiye kadar ölçtüğümüz en iyisi. 4 ve 6 ile denenmedi | `--networks 3 --size 350` ve `fikrim.py` |
+| 9 | **Eğitimin kendisi.** Katman sayısı, öğrenme hızı, süre | **tuşun yolu bu: -%17,5.** Ağırlıkları sıfıra doğru çeker (0,3) ve öğrenirken her yirmi sayıdan birini saklar. [Tarifi](../site/js/mine/plan.js). Yalnız genişletmek yetmiyor: `--size 512` ile -%10,7 | kendi kodun |
+| 10 | **Birkaçını birleştir** | 1, 2 ve 3 birlikte **-%15,6**. Bunların hazır kodu [button.py](../examples/button.py), tuş da aynı girdilerle öğrenir | `--networks 3 --size 350 --idea button.py` |
 
 - **Bir puandan küçük farka güvenme.** Aynı tarif başka bir rastgele başlangıçla -%10,9 verdi.
 - **Şunlar bize yaramadı:** kıyının yakınlığı, tek ağdan iki alan çizmek, akıntı haritasının tamamı, son günün saatlik yerleri.

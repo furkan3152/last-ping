@@ -7,7 +7,7 @@ Track 1, Build a Subnet. State of 25 December 2026.
 | The five deliverables | Where |
 |---|---|
 | Project overview and track | this page |
-| Repository and working prototype | [README](README.md), and the [live page](https://furkan3152.github.io/last-ping/) that shows every night |
+| Repository and working prototype | [README](README.md), the [live page](https://furkan3152.github.io/last-ping/) that shows every night, and the [miner](https://furkan3152.github.io/last-ping/mine.html) that starts with one button |
 | Demo video | [film](https://furkan3152.github.io/last-ping/video.html), 2 minutes 57 |
 | Testnet deployment | subnet **775**, with [our first weights](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732872) and the [fingerprint of all answers of a night](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732869) in a public explorer |
 | Short pitch | [ten slides](docs/pitch.pdf), and [who needs it and who would pay](docs/business.md) |
@@ -16,7 +16,7 @@ Please do not take our word for it. If something does not match what you find, t
 
 ## In one minute
 
-A weather buoy tears loose, or the buoy on a fishing raft stops answering, and somebody has to sail out and get it. Where is it now? **Miners** hand in one model file each. **Validators** ask every file about more than 1,100 real buoys a night, as if each had
+A weather buoy tears loose, or the buoy on a fishing raft stops answering, and somebody has to sail out and get it. Where is it now? **Miners** hand in one model file each, trained in a browser tab or with an idea of their own. **Validators** ask every file about more than 1,100 real buoys a night, as if each had
 just gone silent, and seal the answers on the chain. One to three days later NOAA's public list says where the buoys were. A file is **paid** only for sea that no file before it has saved. What nobody has earned is burned.
 
 ![One night: lock, ask, answer, score, pay, and who does each step](docs/media/one-night.png)
@@ -27,9 +27,9 @@ just gone silent, and seal the answers on the chain. One to three days later NOA
 |---|---|---|
 | **Market relevance and commercial potential,** 15% | In 2025 the tuna fleets of the eastern Pacific reported 8,136 lost signals of raft buoys. On 23 December seven US weather and tsunami buoys were adrift. After a day our free file leaves [115 km² to search](docs/evidence.md#against-opendrift), and OpenDrift, the free standard, 673, or 287 when its user corrects it with the track. [Who needs it](docs/business.md) | A customer. The near market is small: 140,000 dollars a year if one raft in ten paid 5 dollars a month. Rescue, where the money is proven, needs tests with boats and people |
 | **Incentive mechanism design,** 30% | A file is paid for its step, not for its quality: at least 2% less sea than the best file before it, over five nights or more. No stretch is ever paid twice, and its pay halves with every 30 days of pay. [The rule](docs/design.md#the-line-of-champions), [what is new about it](docs/design.md#why-a-subnet), and [its code](src/lastping/line.py), about 260 lines with comments | One small hole is open, and [we know four more limits](docs/design.md#what-a-cheat-would-try). Nobody from outside has attacked it yet |
-| **Suitability for Bittensor,** 10% | Hard to make, easy to check, and the truth comes from outside, so no validator needs an opinion. The questions are new every night, so nobody can learn them by heart. In the replay two validators of ours with their own downloads [would have paid the same](docs/evidence.md#a-second-validator-with-its-own-downloads), to within 0.03% of the pool | Strangers who push the file further. One command [beat our own entry by 9.1%](docs/evidence.md#can-a-newcomer-get-in) in a test at home, but only we have played the newcomer so far |
-| **Technical execution,** 25% | Questions, answers, fingerprints, weights and the public record run on subnet 775, with three validators. The same code decides in the nightly job, in the check and in our attacks. [One command](README.md#check-it-yourself) recomputes a night | Live scores: the first night is finished on 26 December, and the first file can be paid on 2 January 2027. All three validators are ours |
-| **Scalability and economic sustainability,** 10% | Questions and truths are free and never run out. A validator costs [about a dollar a month](docs/design.md#costs), a miner needs a laptop and no server. 256 miners with three slow files each would keep one processor core busy for an hour a night | Income. By [our own sum](docs/business.md#if-the-file-is-free-why-would-the-token-be-worth-anything) the first customers cannot carry the token. A bigger question might, ships that have switched off their transmitters, but that is only a plan |
+| **Suitability for Bittensor,** 10% | Hard to make, easy to check, and the truth comes from outside, so no validator needs an opinion. The questions are new every night, so nobody can learn them by heart. In the replay two validators of ours with their own downloads [would have paid the same](docs/evidence.md#a-second-validator-with-its-own-downloads), to within 0.03% of the pool | Strangers who push the file further. Taking part is easy: [one button](https://furkan3152.github.io/last-ping/mine.html) trains, examines, signs and hands in a file, and in our first full run at home it needed 17.5% less sea than our best free file. But so far only we have pressed it |
+| **Technical execution,** 25% | Questions, answers, fingerprints, weights and the public record run on subnet 775, with three validators. The same code decides in the nightly job, in the check and in our attacks. [One command](README.md#check-it-yourself) recomputes a night. A miner needs only a browser: the tab trains the networks, examines them as the validators do and signs for the chain | Live scores: the first night is finished on 26 December, and the first file can be paid on 2 January 2027. All three validators are ours |
+| **Scalability and economic sustainability,** 10% | Questions and truths are free and never run out. A validator costs [about a dollar a month](docs/design.md#costs), a miner needs an ordinary computer for half an hour and no server. 256 miners with three slow files each would keep one processor core busy for an hour a night | Income. By [our own sum](docs/business.md#if-the-file-is-free-why-would-the-token-be-worth-anything) the first customers cannot carry the token. A bigger question might, ships that have switched off their transmitters, but that is only a plan |
 | **Go-to-market strategy,** 10% | The first letter to an owner is a map of their own lost buoy, for free. Then come recovery teams and makers of trackers. Whoever has trackers can [test the map on them](docs/your-trackers.md) alone, before talking to us. [Channels](docs/business.md#channels), [prices](docs/business.md#monetization) and [what has to be true before the main network](docs/business.md#roadmap) | No letter has been sent, and nobody has confirmed a price |
 
 ## In five minutes
@@ -41,6 +41,9 @@ just gone silent, and seal the answers on the chain. One to three days later NOA
 | 3 | Press "Ask the chain" beside it | our vote and our fingerprint, read from a public node and compared with the record |
 | 4 | [Try to cheat](https://furkan3152.github.io/last-ping/#cheat): pick a trick, for example sixty accounts with a copy | what it earns under our rules, and what it would earn if every good file were paid. Your browser works it out from the published scores |
 | 5 | [What we have measured](README.md#what-we-have-measured) | on the left the sea that is left to search, on the right who would be paid under three rules |
+
+With half an hour more, mine: [press the button](https://furkan3152.github.io/last-ping/mine.html) and leave the tab open. Your computer trains networks, and a map shows how their search area shrinks around a real buoy. Test coins are needed
+only to hand the file in.
 
 ## How it could be cheated
 
@@ -59,7 +62,7 @@ On 24 December, before anybody was paid, twelve attacks of our own got through. 
 
 | Where | What |
 |---|---|
-| **On subnet 775,** since 24 December | the exam, and the fingerprints and weights of three validators. Each of them downloaded the night of 25 December for itself, and all three came to the same answers. Since that day our own files are in the race: [our entry](examples/around.py) and [cheats that we built](examples/cheats), one more each day, which should earn nothing. Everything carries our label. The miners' part is burned until a file has passed five nights |
+| **On subnet 775,** since 24 December | the exam, and the fingerprints and weights of three validators. Each of them downloaded the night of 25 December for itself, and all three came to the same answers. Since that day our own files are in the race: [our entry](examples/around.py) and [cheats that we built](examples/cheats), one more each day, which should earn nothing. Everything carries our label. The one-button miner went the whole way there once, on 25 December: it took place 6, wrote its lock and handed in a file. That was our own test too. The miners' part is burned until a file has passed five nights |
 | **In a replay of 29 past nights,** without a chain | the comparison with OpenDrift, the five cheats, the second validator. All files are ours |
 | **On a private Bittensor chain,** on our computer | [four validators and eight miners](docs/evidence.md#four-validators-one-copies-one-lies). The one that lied had a trust of 0.00 and moved nothing |
 | **Nowhere yet** | customers, private exams, other kinds of objects, maps for more than three days |
@@ -88,3 +91,4 @@ We publish it as soon as somebody has matched it, and on 19 January 2027 at the 
 3. [sandbox.py](src/lastping/sandbox.py): where a stranger's file runs and can open nothing.
 4. [validator.py](src/lastping/validator.py): one night, step by step. Start at `run_once`.
 5. [test_lies.py](tests/test_lies.py): the lies that a validator could tell.
+6. [site/js/mine](site/js/mine): the one-button miner. Start at [miner.js](site/js/mine/miner.js), it says what happens when.
