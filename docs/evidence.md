@@ -311,7 +311,7 @@ Block 368, one epoch every 10 blocks. UID 0 is the owner: the miners' part it re
   under its key, and whoever wants to stake can read that in this table. But a copier that knows better leaves the fingerprint out, or recomputes the night from the public record and then has done the work after
   all. Copying votes is free on our subnet. [Why we don't hide them](design.md#on-the-chain).
 
-This was one of our machines, with keys made for the test. The nightly exam has one validator so far, ours. `tools/private_chain.py` repeats it, and with `--show` prints the same table for a live subnet.
+This was one of our machines, with keys made for the test. The live subnet has three validators since 25 December, all ours. `tools/private_chain.py` repeats the test, and with `--show` prints the same table for a live subnet.
 
 ## Buoys that really went silent
 
@@ -434,7 +434,8 @@ numbers will not be exactly these.)
 - **Why did we not put this file on the line ourselves?** We found it on 24 December, when the live exam had already begun. We leave the step open: whoever comes first gets it. On the testnet that
   costs nobody anything, and whoever takes it [takes it along to the main network](miner.md#why-join).
 - We had the good idea ourselves and tried it on these very nights. A stranger has to find an idea of their own, or start from ours: it is the one in our file "Currents around" from the rehearsal.
-  We enter only its smallest form, one small network, under our own label, and publish on that day how it is made. From then on it is part of the bar.
+  We have entered only its smallest form, one small network, under our own label. How it is made is public since that day: [examples/around.py](../examples/around.py). As soon as it is on the line it is
+  part of the bar, and the command above no longer gets past it. This one does. With the same nights to learn from for both it needed 9.1% less sea than our entry, in ten exams of ten: `lastping train my.onnx --kind wind --size 384 --autumn --idea around.py --until exam`
 
 Our first version of this table was too friendly: the newcomer had learned from two more weeks than the file to beat. Since then
 `lastping exam` warns when a comparison is unfair in this way.

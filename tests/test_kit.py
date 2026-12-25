@@ -286,6 +286,19 @@ def test_networks_with_an_own_idea_look_at_the_sea_once(tmp_path):
     assert steps[1] - steps[0] < 2 * 60                                         # two more heads, not two more looks at the sea
 
 
+def test_our_published_idea_looks_at_the_current_around():
+    import pathlib
+    import runpy
+
+    idea = runpy.run_path(str(pathlib.Path(__file__).parents[1] / "examples" / "around.py"))["Idea"]()
+    x = scene(straight)
+    even, before = Features(True, idea)(**x)["vectors"], Features(True)(**x)["vectors"].shape[1]
+    x["current"][:, 0, :, 3:] += 0.4                                            # faster water further east, the same water here
+    uneven = Features(True, idea)(**x)["vectors"]
+    assert even[:, before:].abs().max() < 1e-4 and uneven[:, before:].abs().max() > 1
+    assert torch.allclose(even[:, :before], uneven[:, :before])                 # nothing that the kit makes itself has seen it
+
+
 def test_a_larger_network_is_one_number():
     def layers(kind, **more):
         return [m.out_features for m in Head(kind, **more).net if isinstance(m, torch.nn.Linear)]

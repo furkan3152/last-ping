@@ -11,9 +11,10 @@
 - **Public record:** https://github.com/furkan3152/last-ping-record (every question, answer, truth, score and payment)
 - **For the judges:** [JUDGES.md](JUDGES.md), your six criteria one by one, and how to check what we say
 
-**Where it stands on 24 December 2026.** The exam has run every night since 23 December, with more than 1,100 real buoys a night. Subnet 775 opened on 24 December, and [our first
+**Where it stands on 25 December 2026.** The exam has run every night since 23 December, with more than 1,100 real buoys a night. Subnet 775 opened on 24 December, and [our first
 fingerprint](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732869) and [our first weights](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732872)
-are on the chain. The validator is ours. No miner has locked a file yet, not even we, so all pay is burned. We have no customer yet.
+are on the chain. So far everybody in it is us. Three validators vote, and two files are locked, under our own label: [our entry](examples/around.py), and [an exact copy of it](examples/cheats) from another
+account, which should earn nothing. The first pay can come on 2 January. Until then all of it is burned. We have no customer yet.
 
 ## Who needs this
 
@@ -77,8 +78,8 @@ Without installing anything: [press a button](https://furkan3152.github.io/last-
 
 ## Take part
 
-- **Beat the best file:** [docs/miner.md](docs/miner.md). Three commands to a trained and examined file, on a laptop. Small changes do not get in. A larger network that learns from more nights does, and
-  [we have left that step to you](docs/evidence.md#can-a-newcomer-get-in). The coins of the testnet are worth nothing, but the place that you win there moves along to the main network.
+- **Beat the best file:** [docs/miner.md](docs/miner.md). Three commands to a trained and examined file, on a laptop. Small changes do not get in. The idea in our own entry, in a larger network that learns from more nights,
+  does, and [we have left that step to you](docs/evidence.md#can-a-newcomer-get-in). The coins of the testnet are worth nothing, but the place that you win there moves along to the main network.
 - **Check us, or validate beside us:** [docs/validator.md](docs/validator.md).
 - **Find something of yours:** open the [page](https://furkan3152.github.io/last-ping/#silent) and drop a CSV or GPX file, or type `lastping find track.csv`. The model runs on your side, and the track stays with you.
 - **Found a hole in the rules?** Please open an issue. It is the most useful thing you can do for us.

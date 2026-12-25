@@ -12,7 +12,7 @@ your computer off.
   and not a promise: [what is it worth?](#what-is-it-worth)
 - **You know where you stand before you enter.** The exam runs on your own computer, with the same code and the same nights.
 - **There is room, and it is hard.** We played the newcomer ourselves. Small changes were not enough. One good idea was, after 48 seconds of
-  training on four ordinary cores. So was a larger network that got enough to learn from, with one command. We leave these steps to you: [the numbers](evidence.md#can-a-newcomer-get-in).
+  training on four ordinary cores. That idea is public now, and [the step behind it](#1-train-and-examine) is one command. We leave it to you: [the numbers](evidence.md#can-a-newcomer-get-in).
 - **Your step stays yours.** When somebody overtakes you, that miner is paid for what comes on top, and you keep the pay for your own part until
   it has faded. One exception: a file that was locked before yours counts first, also when it gets in or gets better later.
 - **No jury.** The sea says who was right, and everybody can compute your payment again. If a validator calls your file too slow, anybody can time it.
@@ -44,11 +44,16 @@ night your score, the score of the file you have to beat, and the difference in 
 five at least. At the end you read how often five nights would have been enough, and it warns you if your file has learned from later nights than the other one.
 The exam knows only the files on the line. `lastping status` also shows those that are still waiting: you have to be a little better than each one that was locked before yours, by 0.2%.
 
-This first file will not get in. It is one of those that we give to everybody. This one would, as long as nobody stands on the line before you:
+This first file will not get in. It is one of those that we give to everybody. This one would, as long as nobody but us stands on the line before you. It starts from the idea in our own
+entry, [examples/around.py](../examples/around.py), which is public since the day we locked it:
 
 ```bash
-lastping train my.onnx --kind wind --size 384 --autumn --until exam     # a larger network, and 59 MB more to learn from: a few minutes on four cores
+curl -O https://raw.githubusercontent.com/furkan3152/last-ping/main/examples/around.py       # in PowerShell: curl.exe
+lastping train my.onnx --kind wind --size 384 --autumn --idea around.py --until exam         # a few minutes on four cores
 ```
+
+In our test on past nights, with the same nights to learn from for both, it needed 9.1% less sea than our entry and passed ten exams of ten. We do not enter it. Whoever comes first gets
+the step.
 
 ## 2. Make it better
 
