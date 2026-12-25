@@ -2,6 +2,9 @@ name: tests
 on: [push, pull_request]
 permissions:
   contents: read
+concurrency:                                         # a newer push makes the run of the older one needless
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   python:

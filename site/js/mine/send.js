@@ -96,6 +96,10 @@ async function prepare(ask, runtime, job, best, sure) {
 
 // Gives the signed bytes to a node. They may be handed in as often as one likes, the network takes them once. Gives a sentence if no node wants them.
 async function handIn(ask, job) {
+  if (job.sent.given) {                                                 // in no block after a while: this node may keep it to itself, so the next one gets it too
+    job.sent.given = false;
+    throw new Error("has our transaction for a while, but it is in no block");
+  }
   job.sent.next = Date.now() + AGAIN;
   try { await ask([["author_submitExtrinsic", job.sent.bytes]]); } catch (e) {
     // 1012 to 1014: the network has it already, or another one with the same number. Outdated: it stands in a block, or another one does. The next looks will tell.
@@ -105,6 +109,7 @@ async function handIn(ask, job) {
     if (!there && job.sent.refused) return `The network does not take it at the moment. Try again in a few minutes. (${e.message})`;
     if (!there) { job.sent.refused = true; throw e; }                   // the next node may take it
   }
+  job.sent.given = true;
   job.say("waiting");
 }
 
@@ -135,7 +140,7 @@ async function step(ask, job) {
     job.sent = null;
     if (++job.tries === TRIES) return { ok: false, note: "Another computer or another tab works with the same wallet and was faster every time. Try again in a few minutes." };
   }
-  job.near = job.done(best);
+  Object.assign(job, { near: job.done(best), blind: false });
   if (job.near) job.say("waiting");
   else if (!job.sent) {
     const { sent, why, passing } = await prepare(ask, runtime, job, best, sure);
@@ -153,8 +158,8 @@ async function step(ask, job) {
 }
 
 // What to say when the time is over.
-function unsure({ near, why, trouble }) {
-  if (trouble) return "No public node gives a useful answer any more, so we cannot see whether it came in. Look again before you do anything else.";
+function unsure({ near, why, blind }) {
+  if (blind) return "No public node gives a useful answer any more, so we cannot see whether it came in. Look again before you do anything else.";
   if (near) return "It is in the newest blocks, but the chain is not sure of them yet. Look again in a few minutes.";
   return why ?? "The chain has not taken it within 90 seconds. It may still come in during the next minutes, so look again before you do anything else.";
 }
@@ -165,17 +170,16 @@ function unsure({ near, why, trouble }) {
 async function bring({ onState, wallet, ...rest }) {
   check(wallet.hotkey);
   const key = coldkeyOf(wallet), job = { ...rest, key, coldkey: key.address, hotkey: wallet.hotkey };
-  Object.assign(job, { sent: null, why: null, near: false, trouble: false, tries: 0, untried: 0, end: Date.now() + PATIENCE });
+  Object.assign(job, { sent: null, why: null, near: false, tries: 0, untried: 0, end: Date.now() + PATIENCE });
   let said = null;
   job.say = state => { if (state !== said) onState?.(said = state); };
   for (;;) {
+    job.blind = true;                                                   // until a node shows us the chain
     try {
       const end = await withNode(job.network, ask => step(ask, job), job.sent ? 1 : TRIES);
       if (end) return end;
-      job.trouble = false;
     } catch (e) {
-      if (!job.sent) throw e;
-      job.trouble = true;                                               // after sending, the end can still be seen once the network is back
+      if (!job.sent) throw e;                                           // after sending, the end can still be seen once the network is back
     }
     if (Date.now() >= job.end) return { ok: false, note: unsure(job) };
     await pause(STEP);

@@ -250,6 +250,13 @@ test("a transaction that fails in its block ends with the reason, not with a tim
   assert.match((await go(lock, { text: TEXT })).note, /hotkey-swap migration/);
 });
 
+test("a transaction has failed, but no node gives its block: the page does not say that it may still come in", async () => {
+  const chain = new Chain({ free: rich }).serve();
+  chain.fails = "TooManyRegistrationsThisInterval";
+  chain.chain_getBlock = () => { throw new Error("no block"); };
+  assert.match((await go(register)).note, /cannot see whether it came in/);
+});
+
 test("a full block is no reason to give up", async () => {
   const chain = new Chain({ free: rich }).serve(), place = chain.burned_register, asked = [];
   chain.burned_register = function (...all) { asked.push(1); return asked.length < 3 ? "TooManyRegistrationsThisBlock" : place.apply(this, all); };
@@ -358,6 +365,15 @@ test("one node takes no transactions: the other one gets it", async () => {
   assert.match((await go(register)).note, /does not take it at the moment\. Try again in a few minutes\. \(Immediately Dropped\)/);
 });
 
+test("one node takes a transaction and keeps it to itself: after a while the other one gets it too", async () => {
+  for (const keeper of NODES.test) {
+    const chain = new Chain({ free: rich }).serve(), honest = globalThis.fetch;
+    globalThis.fetch = async (url, all) => url === keeper && all.body.includes("author_submitExtrinsic") ? new Response(JSON.stringify([{ id: 0, result: "0x" }])) : honest(url, all);
+    const r = await go(register);
+    assert.deepEqual([r.ok, chain.came.length], [true, 1], `${keeper}: ${r.note}`);
+  }
+});
+
 test("no node answers", async () => {
   const chain = new Chain({ free: rich }).serve();
   chain.dead = NODES.test;
@@ -413,6 +429,19 @@ test("nothing comes in: an honest answer after ninety seconds, and a second try 
   chain.stuck = false;
   const again = await go(register);
   assert.deepEqual([again.ok, chain.came.length, chain.sure.state.accounts[miner.coldkey].nonce], [true, 1, 1], again.note);
+});
+
+test("nothing comes in, and one node is dead: the page does not say that nobody answers", async () => {
+  for (const wait of [0, 3000, 6000, 9000, 12000, 15000]) {
+    const chain = new Chain({ free: rich }).serve(), honest = globalThis.fetch;
+    chain.stuck = true;
+    globalThis.fetch = async (url, all) => {
+      if (url === NODES.test[0]) return honest(url, all);
+      await new Promise(done => setTimeout(done, wait));
+      throw new TypeError("Failed to fetch");
+    };
+    assert.match((await go(register)).note, /has not taken it within 90 seconds/, `the dead node takes ${wait} ms`);
+  }
 });
 
 test("the newest block has it, but the chain does not get sure of it", async () => {
