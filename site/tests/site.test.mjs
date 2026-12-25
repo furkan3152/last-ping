@@ -63,7 +63,7 @@ test("every link inside the site leads to a page and a part that exist, and ever
 });
 
 test("our server gives every page under its short address, and nothing that it promises is missing", () => {
-  const [, entry] = readFileSync(path.join(site, "../deploy/render.yaml"), "utf8").match(/\n  - type: web\n([^]*?)(?=\n  - type:|$)/), rules = [...entry.matchAll(/type: rewrite\n\s+source: (\S+)\n\s+destination: (\S+)/g)].map(m => m.slice(1));
+  const entry = readFileSync(path.join(site, "../deploy/site.yaml"), "utf8"), rules = [...entry.matchAll(/type: rewrite\n\s+source: (\S+)\n\s+destination: (\S+)/g)].map(m => m.slice(1));
   assert.deepEqual(rules.sort(), PAGES.filter(Boolean).map(p => [`/${p}`, `/${p}.html`]).sort());
   assert.match(entry, /staticPublishPath: \.\/site\n/);
   const pack = text => text.match(/tar -czf site\/mine\.tgz [\w*./ ]+/)[0].trim();                                                          // what the miner for a rented machine downloads, on both addresses the same

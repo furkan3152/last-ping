@@ -1,5 +1,4 @@
-# Our three validators on Render (https://render.com), about 1 dollar a month each, and our website, which is free there. See README.md in this folder.
-# For a validator of your own keep the first service only.
+# Our three validators on Render (https://render.com), about 1 dollar a month each. See README.md in this folder. For a single one keep the first service.
 services:
   - type: cron
     name: last-ping-nightly
@@ -86,49 +85,3 @@ services:
         value: test
       - key: NETUID
         value: "775"
-
-  # The website: the folder site/ as it is. GitHub Pages serves the same folder under the older address (.github/workflows/page.yml).
-  - type: web
-    name: last-ping
-    runtime: static
-    buildCommand: tar -czf site/mine.tgz mine/*.mjs site/js site/vendor
-    staticPublishPath: ./site
-    autoDeployTrigger: commit
-    buildFilter:
-      paths: [site/**, mine/*.mjs]
-      ignoredPaths: [site/tests/**]
-    envVars:
-      - key: SKIP_INSTALL_DEPS             # nothing here needs Python or Node to be served
-        value: "true"
-    headers:
-      - path: /*
-        name: X-Content-Type-Options
-        value: nosniff
-      - path: /*
-        name: X-Frame-Options
-        value: DENY
-      - path: /*
-        name: Referrer-Policy
-        value: strict-origin-when-cross-origin
-    routes:
-      - type: rewrite
-        source: /how
-        destination: /how.html
-      - type: rewrite
-        source: /nights
-        destination: /nights.html
-      - type: rewrite
-        source: /find
-        destination: /find.html
-      - type: rewrite
-        source: /champions
-        destination: /champions.html
-      - type: rewrite
-        source: /check
-        destination: /check.html
-      - type: rewrite
-        source: /mine
-        destination: /mine.html
-      - type: rewrite
-        source: /video
-        destination: /video.html
