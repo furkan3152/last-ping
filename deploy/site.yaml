@@ -4,6 +4,7 @@ services:
   - type: web
     name: last-ping
     runtime: static
+    domains: [lastping.org]                 # www leads there by itself
     buildCommand: tar -czf site/mine.tgz mine/*.mjs site/js site/vendor
     staticPublishPath: ./site
     autoDeployTrigger: commit
