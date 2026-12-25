@@ -18,6 +18,7 @@ import { openStore } from "../js/mine/store.js";
 import { ahead, choose, densities, marks } from "../js/mine/team.js";
 import { next } from "../js/mine/plan.js";
 import { WORDS, complaint } from "../js/mine/words.js";
+import { way } from "../js/mine/way.js";
 
 const right = JSON.parse(readFileSync(new URL("./mine.json", import.meta.url)));
 const near = (a, b, digits, what) => assert.ok(Number.isNaN(a) && Number.isNaN(b) || Math.abs(a - b) <= digits, `${what}: ${a} is not ${b}`);
@@ -102,6 +103,16 @@ test("first five networks practise, then the same five learn from all nights, th
   assert.equal(Object.keys(other.recipe).filter(k => k !== "layers" && other.recipe[k] !== nets[0].recipe[k]).length, 1);
   other.mark = -0.3;
   assert.deepEqual([add({ team: [...nets.slice(0, 4), other] })].map(n => [n.set, n.of]), [["all", other.id]]);
+});
+
+test("the time that is left is measured from the first step of the networks, not from the moment the button was pressed", () => {
+  const at = (s, done) => way({ nets: [], work: done.map(d => d === null ? null : { set: "practice", done: d }) }, NOON + s * 1000).minutes;
+  for (let s = 0; s <= 40; s += 5) assert.equal(at(s, []), null);                                   // the lessons come in
+  assert.equal(at(41, [0, 0]), null);
+  for (let s = 42; s < 60; s += 3) assert.equal(at(s, [(s - 41) / 300, (s - 41) / 300]), null, `${s}`);        // too early to say
+  const left = at(75, [34 / 300, 34 / 300]);                                                        // two networks at a time, 300 seconds each, ten in all
+  near(left, (1500 - 34) / 60, 0.5, "minutes");
+  near(at(200, [159 / 300, 159 / 300]), (1500 - 159) / 60, 0.5, "minutes");
 });
 
 test("when a file goes into the race", () => {
