@@ -51,7 +51,7 @@ button.link { border: 0; background: none; padding: 0; text-decoration: underlin
 .controls { display: flex; flex-wrap: wrap; gap: .7rem; }
 .score { font-size: .98rem; color: var(--soft); min-height: 3.1em; }
 /* the menu has the room between the title and the frame of the chart, in two lines if need be */
-.hero nav { position: absolute; right: clamp(6.5rem, 9vw, 8.5rem); top: clamp(1.9rem, 5vh, 3.4rem); max-width: calc(100% - clamp(6.5rem, 9vw, 8.5rem) - clamp(2.4rem, 4.4vw, 4.4rem) - min(27rem, 34vw) - 2.6rem);
+.hero nav { position: absolute; right: clamp(6.5rem, 9vw, 8.5rem); top: clamp(1.9rem, 5vh, 3.4rem); max-width: calc(100% - clamp(6.5rem, 9vw, 8.5rem) - clamp(2.4rem, 4.4vw, 4.4rem) - min(20.5rem, 26vw) - 2.2rem);
   display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .2rem 1.35rem; font-size: 1rem; background: var(--paper); box-shadow: 0 0 0 .4rem var(--paper); }
 
 /* charts */
