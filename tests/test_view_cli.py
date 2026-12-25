@@ -61,15 +61,18 @@ def test_the_index_tells_what_is_known(published):
 def test_a_file_is_called_after_the_github_account_that_it_came_from(published, tmp_path):
     """Its hotkey has signed the address, and the file was there in time. Whoever locks a copy with the same address later gets no name out of it."""
     other, raw = Record(shutil.copytree(published[0].root, tmp_path / "copy")), "https://raw.githubusercontent.com/"
+    box, chosen = "https://lastping.pages.dev/f/", {"about": "trained with the one-button miner, whose owner chose this name"}
     rows = [("early", raw + "ayse/m/main/a.onnx", "gone"), ("ayse", raw + "ayse/m/main/a.onnx", "ok"), ("thief", raw + "Ayse/m/main/a.onnx", "ok"),
             ("ali", "https://ali-k.github.io/a.onnx", "ok"), ("web", "https://example.org/ayse/a.onnx", "ok"), ("known", raw + "zeynep/m/main/a.onnx", "ok"),
-            ("ours", raw + "furkan3152/m/main/a.onnx", "ok")]
+            ("ours", raw + "furkan3152/m/main/a.onnx", "ok"), ("button", box + "deniz-7/0123456789abcdef.onnx", "ok"), ("again", box + "deniz-7/fedcba9876543210.onnx", "ok"),
+            ("ayse2", box + "ayse/0123456789abcdef.onnx", "ok"), ("fake", "https://example.org/f/deniz-7/0123456789abcdef.onnx", "ok")]
     other.write("entries.json", [*other.entries(), *({"key": f"{hotkey}-{k}", "hotkey": hotkey, "text": "", "block": k, "index": 0, "locked_at": 1.0, "sha256": "a" * 64,
                                                       "url": url, "status": status, "note": ""} for k, (hotkey, url, status) in enumerate(rows))])
     other.write("labels.json", {"known": {"about": "invited by the founder"}, "ours": {"name": "Our entry", "ours": True}})
     assert {r["hotkey"]: r["label"] for r in board(other)["line"] if not r["base"]} == {
         "early": {}, "ayse": {"name": "ayse on GitHub"}, "thief": {}, "ali": {"name": "ali-k on GitHub"}, "web": {},
-        "known": {"name": "zeynep on GitHub", "about": "invited by the founder"}, "ours": {"name": "Our entry", "ours": True}}
+        "known": {"name": "zeynep on GitHub", "about": "invited by the founder"}, "ours": {"name": "Our entry", "ours": True},
+        "button": {"name": "deniz-7", **chosen}, "again": {}, "ayse2": {"name": "ayse", **chosen}, "fake": {}}
 
 
 def test_the_files_of_a_night_can_be_read_back(published):

@@ -18,6 +18,7 @@ WIND_UNIT = 0.3                # m/s, one byte per number
 CURRENT_UNIT = 0.025
 LAND = -128
 GITHUB = re.compile(r"https://(?:raw\.githubusercontent|github)\.com/([A-Za-z0-9-]{1,39})/|https://([A-Za-z0-9-]{1,39})\.github\.io/")
+BOX = re.compile(r"https://lastping\.pages\.dev/f/([a-z0-9-]{2,24})/[0-9a-f]{16}\.onnx")          # where the one-button miner puts its files, see box/README.md
 
 
 def publish(record, sources=None, network=None, netuid=None, now=None, log=print, votes=None):
@@ -66,10 +67,12 @@ def publish(record, sources=None, network=None, netuid=None, now=None, log=print
         log(f"small picture: {type(e).__name__}: {e}")
 
 
-def account(url):
-    """The GitHub account that an address belongs to, or nothing."""
-    found = GITHUB.match(url or "")
-    return found and (found[1] or found[2])
+def named(url):
+    """What a file is called after its address: the GitHub account behind it, or the name that the owner of a one-button miner has chosen."""
+    if found := GITHUB.match(url or ""):
+        return {"name": f"{found[1] or found[2]} on GitHub"}
+    found = BOX.fullmatch(url or "")
+    return found and {"name": found[1], "about": "trained with the one-button miner, whose owner chose this name"}
 
 
 def board(record):
@@ -86,9 +89,9 @@ def board(record):
             scores[str(night)] = {k: [v["score"], *v["swept_km2"]] for k, v in found.items()}
     for e in sorted(record.entries(), key=lambda e: (not e.get("base"), e["block"], e["index"], e["key"])):
         v = line["verdicts"].get(e["key"], {})
-        name, label = account(e["url"]) if e["status"] == "ok" else None, {}
-        if name and owners.setdefault(name.lower(), e["hotkey"]) == e["hotkey"]:     # only for the first who locked a file of this account
-            label = {"name": f"{name} on GitHub"}
+        label = e["status"] == "ok" and named(e["url"]) or {}
+        if label and owners.setdefault(label["name"].lower(), e["hotkey"]) != e["hotkey"]:       # only for the first who locked a file under this name
+            label = {}
         rows.append({k: e.get(k) for k in ("key", "hotkey", "block", "locked_at", "sha256", "url", "note")}
                     | {"base": bool(e.get("base")), "status": v.get("status") or e["status"],
                        "days": v.get("days", []), "ratio": v.get("ratio"), "against": v.get("against"), "asks": v.get("asks"),
