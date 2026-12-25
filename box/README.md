@@ -69,7 +69,7 @@ npx wrangler@4 deploy                              # prints the address
 |---|---|
 | `FILES` | the KV namespace that keeps the files |
 | `NETUID` | the subnet whose locks count. 775 without it |
-| `HOST` | the hosts that may stand in the locks, with a space between them, for example `lastping.pages.dev`. Without it that is the host that was asked. Set it if the box can be reached under several |
+| `HOST` | the hosts that may stand in the locks, with a space between them, for example `box.lastping.org lastping.pages.dev`. Without it that is the host that was asked. Set it if the box can be reached under several |
 | `observability` | switched off, so that Cloudflare keeps no log of the requests for you |
 
 In a Pages project the same file is called `_worker.js`, and the settings are the same. The compatibility date has to be 2024-05-13 or later, or the box takes no file. Choose "Fail closed" there: when the free requests of a
@@ -81,7 +81,8 @@ day are used up, everybody gets an error. With "Fail open" Cloudflare would answ
   the requests up.
 - A new file can take a minute until it is seen everywhere, because Cloudflare remembers for a while that it was missing. So do not wait until the last minute before 06:00 UTC.
 - Some internet providers close every address under `pages.dev`, because of what others keep there. On 25 December 2026 we asked twelve computers in Turkey: none of the three home lines of Türk Telekom opened
-  `lastping.pages.dev`, and all five home lines of other providers did. A domain of your own does not depend on that, but leave "Bot Fight Mode" off there: the validators are programs, and it may keep them from the files.
+  `lastping.pages.dev`, and all five home lines of other providers did. So ours has an address of its own as well, `box.lastping.org`. Leave "Bot Fight Mode" off for such a domain: the validators are programs, and it may keep them
+  from the files.
   The page and the console of the miner ask the box first and lock nothing while they cannot reach it. If you do it by hand, open `https://<box>/` before you write a lock. If the box itself answers that there is nothing
   here, you can reach it.
 - The box never deletes. Its owner can, in the dashboard of Cloudflare. A file has to stay as long as its lock is the newest one of its hotkey, because every new validator asks for it, and two days longer, because the

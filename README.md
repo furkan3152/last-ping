@@ -6,9 +6,9 @@
 
 ![A real buoy: its last five days, a guess, the model's search area and the place where it really was](docs/media/guess.gif)
 
-- **Live page:** https://furkan3152.github.io/last-ping/ (guess where a real buoy went, in half a minute, or [try to cheat](https://furkan3152.github.io/last-ping/#cheat))
-- **Mine with one button:** https://furkan3152.github.io/last-ping/mine.html (your computer learns in a browser tab, there is nothing to install)
-- **Film, under three minutes:** https://furkan3152.github.io/last-ping/video.html, and [ten slides](docs/pitch.pdf)
+- **Live page:** https://lastping.org (guess where a real buoy went, in half a minute, or [try to cheat](https://lastping.org/champions#cheat)). The address is new. If your network does not open it, the same pages stand at https://furkan3152.github.io/last-ping/
+- **Mine with one button:** https://lastping.org/mine (your computer learns in a browser tab, there is nothing to install)
+- **Film, under three minutes:** https://lastping.org/video, and [ten slides](docs/pitch.pdf)
 - **Public record:** https://github.com/furkan3152/last-ping-record (every question, answer, truth, score and payment)
 - **For the judges:** [JUDGES.md](JUDGES.md), your six criteria one by one, and how to check what we say
 
@@ -24,7 +24,7 @@ no customer yet.
 A storm tears a weather buoy off its anchor. A fishing raft drifts on with a satellite buoy that has stopped answering. Somebody has to sail out and get it, and needs a day or two to be there. Where should the ship steer?
 
 - **Weather services.** On 23 December 2026 the US National Data Buoy Center [listed](https://www.ndbc.noaa.gov/data/stations/station_table.txt) seven of its anchored buoys as adrift, with their transmitters still working. The list says where
-  they were. Every night Last Ping draws where those that still move will be in one, two and three days. **[Look at them](https://furkan3152.github.io/last-ping/#silent)**, or open
+  they were. Every night Last Ping draws where those that still move will be in one, two and three days. **[Look at them](https://lastping.org/find)**, or open
   the newest map of one buoy in your own map software: each one that still moves has [an address](https://furkan3152.github.io/last-ping-record/watch/42057.geojson) that never changes.
 - **Tuna fleets.** In 2025 the fleets of the eastern Pacific reported
   [8,136 lost signals](https://www.iattc.org/GetAttachment/32c3df36-e15e-4378-9ace-73f0e6f799e4/FAD-10-01_Floating-object-fishery-indicators-a-2025-report-EN.pdf) of buoys on their rafts, and 1,984 that came back.
@@ -44,7 +44,7 @@ The sea did not. Last Ping asks a question like it every night, about more than 
 
 ![One night. The day before, the miner trains one file at home and seals it on the chain, and from then on it cannot change. At 00:00 UTC the validator asks about more than 1,000 real buoys as if each had just gone silent. From 06:00 it runs every file, each one draws where to look, and all answers are sealed on the chain. One, two and three days later the sea says who was right, because the buoys never really stopped and NOAA lists where they are. Every six hours the validator votes on who is paid: a file is paid for sea that nobody saved before, and a copy gets nothing](docs/media/one-night.png)
 
-- **The miner** trains one model file at home, with [one button](https://furkan3152.github.io/last-ping/mine.html) or with an idea of its own, writes its fingerprint to the chain and puts it online. No server to keep running, no graphics card. A miner is a file.
+- **The miner** trains one model file at home, with [one button](https://lastping.org/mine) or with an idea of its own, writes its fingerprint to the chain and puts it online. No server to keep running, no graphics card. A miner is a file.
 - **The validator** runs every file on the same buoys, in a process that can open nothing. It scores the maps, sets the weights and publishes everything it did. One command recomputes it.
 - **The truth** comes from NOAA's public list. No validator has an opinion about where a buoy is.
 
@@ -62,7 +62,7 @@ Before the start we ran the nightly job over 29 past nights as if each one were 
 
 - **Less sea to search.** On 1,221 buoys [OpenDrift](https://opendrift.github.io/), the free standard, left 673 km² to search after a day, and 287 km² when its user corrects it with the last day of the track. The best file that we give away: 115 km².
   [How we compared](docs/evidence.md#against-opendrift)
-- **Copies earn nothing.** Three honest files brought a step each and together got 50.5% of what miners could earn on the last day. The rest was burned. Five cheats got 0, and sixty more accounts changed nothing. [Try it yourself](https://furkan3152.github.io/last-ping/#cheat), or read [which rule stops what](docs/evidence.md#which-rule-stops-what)
+- **Copies earn nothing.** Three honest files brought a step each and together got 50.5% of what miners could earn on the last day. The rest was burned. Five cheats got 0, and sixty more accounts changed nothing. [Try it yourself](https://lastping.org/champions#cheat), or read [which rule stops what](docs/evidence.md#which-rule-stops-what)
 - **We attacked our own rules.** Twelve attacks got through on 24 December, before anybody was paid. Against eleven we changed the rules, two small holes are still open, and [all twelve are written down](docs/evidence.md#attacks-that-got-through).
 - **A validator that lies is noticed.** We told our check all 66 lies that we could think of. It calls 58 of them wrong, and names the other eight as what nobody can prove afterwards. [The lies](docs/evidence.md#a-validator-that-lies)
 
@@ -78,17 +78,17 @@ lastping verify 2026-12-09 --record https://furkan3152.github.io/last-ping-recor
 
 This downloads one night, lets all ten files of that night answer it again on your computer, and compares every answer, every score and what each file would have earned with the record. The last line should say `everything matches`.
 
-Without installing anything: [press a button](https://furkan3152.github.io/last-ping/#check), and your browser recomputes a night, or asks a public node of Bittensor what our validator wrote there. [More checks](JUDGES.md#check-it), from NOAA's list to the chain.
+Without installing anything: [press a button](https://lastping.org/check), and your browser recomputes a night, or asks a public node of Bittensor what our validator wrote there. [More checks](JUDGES.md#check-it), from NOAA's list to the chain.
 
 ## Take part
 
-- **Press the button:** [this page](https://furkan3152.github.io/last-ping/mine.html) trains small networks on your computer, examines them on 14 nights that they have never seen, trains the best five once more with those
+- **Press the button:** [this page](https://lastping.org/mine) trains small networks on your computer, examines them on 14 nights that they have never seen, trains the best five once more with those
   nights too, makes a wallet, and hands them in as one file. The one thing you do yourself is to get free test coins. In our first full run, on two cores, the five needed 17.5% less sea in that exam than our best free file.
   For a rented machine there is [one line](docs/miner.md#the-shortest-way-one-button) that does the same. All files from this button are alike, so the first good one gets in, and after it only a better idea does.
 - **Beat it with an idea of your own:** [docs/miner.md](docs/miner.md). Three commands to a trained and examined file, on a laptop, and [what we have tried already](docs/evidence.md#can-a-newcomer-get-in). The coins of the testnet
   are worth nothing. We promise that the place you win there moves along to the main network. There is no date for that yet, and nothing for it is built.
 - **Check us, or validate beside us:** [docs/validator.md](docs/validator.md).
-- **Find something of yours:** open the [page](https://furkan3152.github.io/last-ping/#silent) and drop a CSV or GPX file, or type `lastping find track.csv`. The model runs on your side, and the track stays with you.
+- **Find something of yours:** open the [page](https://lastping.org/find) and drop a CSV or GPX file, or type `lastping find track.csv`. The model runs on your side, and the track stays with you.
   If your tracker still reports, [test us with it](docs/your-trackers.md): the last days of its track are hidden, and it says itself how far off the map was.
 - **Found a hole in the rules?** Please open an issue. It is the most useful thing you can do for us. [More ways to help](CONTRIBUTING.md)
 

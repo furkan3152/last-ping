@@ -25,7 +25,7 @@ const OURS = "https://furkan3152.github.io/last-ping-record/";                  
 const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), place = process.env.RECORD ?? OURS;
 const record = (/^https?:/.test(place) ? place : pathToFileURL(place).href).replace(/\/*$/, "/"), fromRecord = async name => Buffer.from(await bytes(record + name));
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
-const NIGHT = "2026-12-20", KEY = "past-winds-1", BOX = "https://lastping.pages.dev", sha256 = data => createHash("sha256").update(data).digest("hex");
+const NIGHT = "2026-12-20", KEY = "past-winds-1", BOXES = ["https://box.lastping.org", "https://lastping.pages.dev"], sha256 = data => createHash("sha256").update(data).digest("hex");
 
 // Says what the real engine says after some minutes of work.
 const ENGINE = `
@@ -77,8 +77,8 @@ async function computer(world, options = {}) {
   await context.route(url => url.origin !== origin, async route => {
     const q = route.request(), url = new URL(q.url()), headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "x-hotkey, content-type", "access-control-allow-methods": "PUT" };
     if (NODES.test.some(n => new URL(n).origin === url.origin)) { world.chain.make(); return route.fulfill({ json: world.chain.answer(q.postDataJSON()), headers }); }
-    if (url.origin !== BOX) { problems.push(q.url()); return route.abort(); }
-    if (world.closed) return route.abort();
+    if (!BOXES.includes(url.origin)) { problems.push(q.url()); return route.abort(); }
+    if (world.closed?.includes(url.origin)) return route.abort();
     if (q.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
     const there = world.box.find(f => f.url === q.url());
     if (q.method() !== "PUT") return route.fulfill(there ? { headers, body: there.body } : { status: 404, headers, json: { error: "There is nothing here. This box only keeps the model files of Last Ping miners." } });
@@ -125,15 +125,15 @@ test("one button, some test coins, and the file is in the race", async () => {
   await says(page, "name-note", en.nameKept);
   assert.equal(await page.inputValue("#name"), "deniz-feneri");
 
-  world.closed = true;                                                               // an internet provider that closes the box
+  world.closed = BOXES;                                                              // an internet provider that closes the box
   world.chain.best.state.accounts[address] = { nonce: 0, free: 2e9 };                // the faucet
   await says(page, "trouble", "Your internet connection does not open the address where the files are kept.");
   assert.deepEqual([world.chain.came.length, world.box.length], [1, 0]);             // a place in the subnet, and no lock that nobody could follow
-  world.closed = false;
+  world.closed = BOXES.slice(1);                                                     // one that closes only what lies under pages.dev, as we saw it in Turkey
   await says(page, "enter", "Handed in on");
   assert.equal(await text(page, "trouble"), "");
   assert.deepEqual([world.chain.came.length, world.box.length], [2, 1]);
-  assert.match(world.box[0].url, /^https:\/\/lastping\.pages\.dev\/f\/deniz-feneri\/[0-9a-f]{16}\.onnx$/);
+  assert.match(world.box[0].url, /^https:\/\/box\.lastping\.org\/f\/deniz-feneri\/[0-9a-f]{16}\.onnx$/);
   assert.ok(world.box[0].body.equals(made["/made/body"]));
   await says(page, "coins", en.coinsDone(1));
   assert.match(await text(page, "sea"), /Its first night begins on .*Five nights are needed/);

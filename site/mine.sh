@@ -1,7 +1,7 @@
 #!/bin/sh
 # Starts a miner of Last Ping in a console, for example on a rented computer without a screen:
 #
-#   curl -fsSL https://furkan3152.github.io/last-ping/mine.sh | sh -s -- [KEY] [--threads N] [--name NAME]
+#   curl -fsSL https://lastping.org/mine.sh | sh -s -- [KEY] [--threads N] [--name NAME]
 #
 # KEY is the key of a miner that you already have. Without one you get a new miner. The same line again shows it once more, and --stop stops it.
 # Everything goes into the folder ~/.last-ping, or into the one that you choose with --home FOLDER, and nothing else is touched. It needs curl, tar
@@ -9,7 +9,7 @@
 set -eu
 
 main() {
-  site=${LAST_PING_SITE:-https://furkan3152.github.io/last-ping}
+  site=${LAST_PING_SITE:-https://lastping.org}
   home=${LAST_PING_HOME:-${HOME:-/root}/.last-ping} before=
   for word; do
     [ "$before" != --home ] || home=$word

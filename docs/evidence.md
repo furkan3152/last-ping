@@ -342,7 +342,7 @@ On the live page the list of silent buoys renews itself every night. `tools/sile
 A weather buoy hangs on an anchor and weighs up to several tonnes. Now and then one tears itself loose and drifts away while its transmitter
 goes on. The US keeps a [public list](https://www.ndbc.noaa.gov/data/stations/station_table.txt) of its own that are adrift right now. Every
 night the service draws a map for each of them and compares it with the place of the buoy when the next days are known. They stand on the
-[page](https://furkan3152.github.io/last-ping/#silent), good or bad. The first comparison came on 24 December, for a buoy off Japan that has been adrift since 6 September: it was inside the 90% area, 13 km from the middle
+[page](https://lastping.org/find), good or bad. The first comparison came on 24 December, for a buoy off Japan that has been adrift since 6 September: it was inside the 90% area, 13 km from the middle
 of our map. Its last place would have been a better guess, 11 km. One case proves nothing.
 
 Older cases show what to expect. We went through NOAA's archive from August 2024 on, looked at every anchored buoy in it once a week, and found five that moved on for longer than a
@@ -488,7 +488,7 @@ the currents of afterwards instead, a perfect forecast (by hand). It needed 2.1%
 
 ### The button
 
-On 25 December we put what had worked into [one button](https://furkan3152.github.io/last-ping/mine.html): the good idea, both wind ideas and five networks with two layers of 384, stored in 16 bits. The program learns in a browser or in a console
+On 25 December we put what had worked into [one button](https://lastping.org/mine): the good idea, both wind ideas and five networks with two layers of 384, stored in 16 bits. The program learns in a browser or in a console
 from the 162 nights of the two training sets and of last autumn. Meanwhile it pulls the weights towards zero and leaves out one number in twenty ([the recipe](../site/js/mine/plan.js)). First five networks practise without the nights after 21 November,
 and the exam at home gives them their marks. Then the same five learn once more, from all nights, and go into the file.
 
@@ -541,7 +541,7 @@ How much worse a drift program does that never looks at the track: [against Open
 
 ## Same answer on another computer
 
-`lastping verify` runs the published files again on your machine. The [page](https://furkan3152.github.io/last-ping/#check) does the same inside
+`lastping verify` runs the published files again on your machine. The [page](https://lastping.org/check) does the same inside
 your browser: one night, over a thousand questions, all files, in about a minute.
 
 The chain part, from opening the subnet to a copy that earns nothing, runs as a test on a private chain:

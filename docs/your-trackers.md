@@ -5,7 +5,7 @@ the map from the rest, and look where it really was. It costs nothing, you do no
 
 ## One tracker, in the browser
 
-Open [the page](https://furkan3152.github.io/last-ping/#silent), drop its track as a CSV or GPX file, and press "Test it". The page hides the last day of the
+Open [the page](https://lastping.org/find), drop its track as a CSV or GPX file, and press "Test it". The page hides the last day of the
 track, the last two and the last three, and after a few seconds it shows how far off each map was.
 
 ## A whole fleet, one command

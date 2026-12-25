@@ -18,7 +18,7 @@ WIND_UNIT = 0.3                # m/s, one byte per number
 CURRENT_UNIT = 0.025
 LAND = -128
 GITHUB = re.compile(r"https://(?:raw\.githubusercontent|github)\.com/([A-Za-z0-9-]{1,39})/|https://([A-Za-z0-9-]{1,39})\.github\.io/")
-BOX = re.compile(r"https://lastping\.pages\.dev/f/([a-z0-9-]{2,24})/[0-9a-f]{16}\.onnx")          # where the one-button miner puts its files, see box/README.md
+BOX = re.compile(r"https://(?:box\.lastping\.org|lastping\.pages\.dev)/f/([a-z0-9-]{2,24})/[0-9a-f]{16}\.onnx")          # where the one-button miner puts its files, see box/README.md
 
 
 def publish(record, sources=None, network=None, netuid=None, now=None, log=print, votes=None):

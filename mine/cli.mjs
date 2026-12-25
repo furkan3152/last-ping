@@ -16,10 +16,10 @@ import * as chain from "../site/js/mine/send.js";
 import * as box from "../site/js/mine/box.js";
 import { picture } from "./picture.mjs";
 
-const PAGE = "https://furkan3152.github.io/last-ping/mine.html", RECORD = "https://furkan3152.github.io/last-ping-record/", cores = availableParallelism();
+const PAGE = "https://lastping.org/mine", RECORD = "https://furkan3152.github.io/last-ping-record/", cores = availableParallelism();
 const { values: o, positionals: [key] } = parseArgs({ allowPositionals: true, options: {
   threads: { type: "string" }, name: { type: "string" }, lang: { type: "string" }, home: { type: "string", default: join(homedir(), ".last-ping") },
-  record: { type: "string", default: RECORD }, lessons: { type: "string" }, box: { type: "string", default: "lastping.pages.dev" }, network: { type: "string", default: "test" }, netuid: { type: "string", default: "775" },
+  record: { type: "string", default: RECORD }, lessons: { type: "string" }, box: { type: "string", default: "box.lastping.org lastping.pages.dev" }, network: { type: "string", default: "test" }, netuid: { type: "string", default: "775" },
   stop: { type: "boolean" }, help: { type: "boolean", short: "h" } } });
 
 if (o.help) {

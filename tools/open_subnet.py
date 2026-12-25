@@ -19,7 +19,7 @@ RULES = {
 SPLIT = {"burn": 0.18, "recycle": 0.0, "owner": 0.0, "validator": 0.41, "miner": 0.41}   # no progress, no pay: also for the owner
 NAME = {
     "subnet_name": "Last Ping", "github_repo": "https://github.com/furkan3152/last-ping",
-    "subnet_url": "https://furkan3152.github.io/last-ping/",
+    "subnet_url": "https://lastping.org/", "logo_url": "https://lastping.org/icon.svg",
     "description": "Maps where a silent drifting object is now. Examined every night on more than a thousand real buoys.",
 }
 

@@ -1,7 +1,7 @@
 # Five cheats of our own
 
 We enter these files in the live race ourselves, one after the other and under our own label, so that everybody can watch what the rules do with them. Each file appears in this folder on the day on which it is locked. None of them should ever earn anything. If one does, we have found a hole, and
-we will say so. All five are made from our own entry, [`around.onnx`](../around.onnx). The [page](https://furkan3152.github.io/last-ping/#champions) shows which of them are in the race, and how far each one is.
+we will say so. All five are made from our own entry, [`around.onnx`](../around.onnx). The [page](https://lastping.org/champions) shows which of them are in the race, and how far each one is.
 
 | File | The trick | The same trick in the rehearsal, against the best file before it |
 |---|---|--:|

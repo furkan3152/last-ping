@@ -55,7 +55,7 @@ says how much the new map differs, and asks the night again with it. If that mov
 The command names every such case below its result. [What it compares and what not](design.md#what-a-cheat-would-try), and [against which lies it was tried](../tests/test_lies.py).
 
 A job on GitHub is set up to do both checks [every morning](https://github.com/furkan3152/last-ping/actions/workflows/check.yml) at 08:10 UTC, on a machine that is not ours. A night that has been asked by then is compared with the very map that it was asked with.
-When NOAA's list is late, the night is asked later in the day and checked on the next morning, with NOAA's new map. You can also press [one button on the page](https://furkan3152.github.io/last-ping/#check), and your own browser recomputes a night without installing anything.
+When NOAA's list is late, the night is asked later in the day and checked on the next morning, with NOAA's new map. You can also press [one button on the page](https://lastping.org/check), and your own browser recomputes a night without installing anything.
 
 Differences are printed line by line. If you find one, please open an issue: it is the most useful thing you can do for us.
 

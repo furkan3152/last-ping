@@ -12,7 +12,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
-const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), SITE = "https://furkan3152.github.io/last-ping/", DOCS = "https://github.com/furkan3152/last-ping/blob/main/";
+const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), SITE = "https://lastping.org/", DOCS = "https://github.com/furkan3152/last-ping/blob/main/";
 const PAGES = ["", "how", "nights", "find", "champions", "check", "mine", "video"], file = name => `${name || "index"}.html`, html = Object.fromEntries(PAGES.map(p => [p, readFileSync(path.join(site, file(p)), "utf8")]));
 const lost = readFileSync(path.join(site, "404.html"), "utf8"), between = (text, from, to) => text.slice(text.indexOf(from), text.indexOf(to) + to.length), ids = text => [...text.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
 
@@ -68,6 +68,11 @@ test("our server gives every page under its short address, and nothing that it p
   assert.match(entry, /staticPublishPath: \.\/site\n/);
   const pack = text => text.match(/tar -czf site\/mine\.tgz [\w*./ ]+/)[0].trim();                                                          // what the miner for a rented machine downloads, on both addresses the same
   assert.equal(pack(entry), pack(readFileSync(path.join(site, "../.github/workflows/page.yml"), "utf8")));
+});
+
+test("search engines are told about every page", () => {
+  assert.deepEqual([...readFileSync(path.join(site, "sitemap.xml"), "utf8").matchAll(/<loc>([^<]*)</g)].map(m => m[1]), PAGES.map(p => SITE + p));
+  assert.ok(readFileSync(path.join(site, "robots.txt"), "utf8").includes(`Sitemap: ${SITE}sitemap.xml`));
 });
 
 test("the pages ask for nothing that a browser from the spring of 2023 does not know", () => {

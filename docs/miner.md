@@ -5,7 +5,7 @@ your computer off.
 
 ## The shortest way: one button
 
-**[Open the page](https://furkan3152.github.io/last-ping/mine.html) and press "Start mining".** Nothing to install, no account, no commands. An ordinary browser on Windows, a Mac or Linux will do, and no graphics card is needed.
+**[Open the page](https://lastping.org/mine) and press "Start mining".** Nothing to install, no account, no commands. An ordinary browser on Windows, a Mac or Linux will do, and no graphics card is needed.
 
 1. **Your computer learns.** The first start loads 60 MB. The first file is ready after about half an hour on two cores, or a quarter of an hour on four. Leave the tab open meanwhile, you can go on working.
 2. **You get test coins.** That is the one thing you do yourself: copy the address from the page, open the faucet, paste it and press "Claim". It gives 2 test coins for free, once a day for each internet connection, and 0.02 are enough.
@@ -15,7 +15,7 @@ Then press "Save the key as a file" once. The key is kept in your browser only. 
 Several computers can work for the same miner: open the link from the page on the others. The link holds the key, so show it to nobody. On a rented machine without a screen one line does the same:
 
 ```bash
-curl -fsSL https://furkan3152.github.io/last-ping/mine.sh | sh
+curl -fsSL https://lastping.org/mine.sh | sh
 ```
 
 **Who wins?** Everybody who presses this button gets a similar file. The first one that is clearly better than every file before it gets in, and the next one has to need 2% less sea than that. For this you need an idea of your own, and that is
@@ -204,7 +204,7 @@ whoever comes later has to need at least 0.2% less sea than it, on the nights th
 
 Once your file is on the line it stays there. On a night without a valid answer it adds nothing, so that costs you one night of pay.
 
-`lastping status` shows how everybody stands. The same is on the [page](https://furkan3152.github.io/last-ping/#champions).
+`lastping status` shows how everybody stands. The same is on the [page](https://lastping.org/champions).
 
 ## 5. What you earn
 

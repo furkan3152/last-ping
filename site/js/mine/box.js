@@ -3,7 +3,7 @@ const PATIENCE = 120;                                                   // secon
 const SLOWEST = 300;                                                    // seconds that one try may take: 3 MB are a lot for a slow line, or for one that three computers share
 const KNOCK = 20;                                                       // seconds for the question whether anybody is there
 
-// The address that goes into the lock, before the file is anywhere. `box` is a host, such as "lastping.pages.dev".
+// The address that goes into the lock, before the file is anywhere. `box` is a host, such as "box.lastping.org".
 export const address = ({ box, name, seal }) => `https://${box}/f/${name}/${seal.slice(0, 16)}.onnx`;
 
 const PLAIN = { ı: "i", ß: "ss", æ: "ae", œ: "oe", ø: "o", đ: "d", ł: "l" };             // the letters that do not fall apart into a plain one and a mark
