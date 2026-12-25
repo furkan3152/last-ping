@@ -6,7 +6,7 @@
 
 ![A real buoy: its last five days, a guess, the model's search area and the place where it really was](docs/media/guess.gif)
 
-- **Live page:** https://furkan3152.github.io/last-ping/ (guess where a real buoy went, in half a minute)
+- **Live page:** https://furkan3152.github.io/last-ping/ (guess where a real buoy went, in half a minute, or [try to cheat](https://furkan3152.github.io/last-ping/#cheat))
 - **Film, under three minutes:** https://furkan3152.github.io/last-ping/video.html, and [ten slides](docs/pitch.pdf)
 - **Public record:** https://github.com/furkan3152/last-ping-record (every question, answer, truth, score and payment)
 - **For the judges:** [JUDGES.md](JUDGES.md), your six criteria one by one, and how to check what we say
@@ -52,13 +52,13 @@ out), and half as much after every 30 days of pay. All in all that is 16 full da
 
 ## What we have measured
 
-![Left: the sea to search 24 hours after the last ping, for a typical buoy. OpenDrift, the free standard, 673 square kilometres. OpenDrift corrected by hand with the track, 287. Our free file, 115. Right: who is paid under three rules, with the same nights and scores. Under our rules honest files get 50.5 percent, cheats nothing, and 49.5 percent is burned. If every good file were paid, cheats would get 28.8 percent. If one person then opened 60 accounts with a copy, cheats would get 97.3 percent](docs/media/results.png)
+![Left: the sea to search 24 hours after the last ping, for a typical buoy. OpenDrift, the free standard, 673 square kilometres. OpenDrift corrected by hand with the track, 287. Our free file, 115. Right: who is paid under three rules, with the same nights and scores. Under our rules honest files get 50.5 percent, cheats nothing, and 49.5 percent is burned. If every good file were paid, cheats would get 28.8 percent. With 60 more accounts that hold a copy, cheats would get 97.3 percent](docs/media/results.png)
 
 Before the start we ran the nightly job over 29 past nights as if each one were today, with files that had learned only from older nights. All files were ours, and this was a replay without a chain. [All numbers](docs/evidence.md)
 
 - **Less sea to search.** On 1,221 buoys [OpenDrift](https://opendrift.github.io/), the free standard, left 673 km² to search after a day, and 287 km² when its user corrects it with the last day of the track. The best file that we give away: 115 km².
   [How we compared](docs/evidence.md#against-opendrift)
-- **Copies earn nothing.** Three honest files brought a step each and shared 50.5% of the pay. Five cheats got 0, and sixty more accounts changed nothing. [Which rule stops what](docs/evidence.md#which-rule-stops-what)
+- **Copies earn nothing.** Three honest files brought a step each and shared 50.5% of the pay. Five cheats got 0, and sixty more accounts changed nothing. [Try it yourself](https://furkan3152.github.io/last-ping/#cheat), or read [which rule stops what](docs/evidence.md#which-rule-stops-what)
 - **We attacked our own rules.** Twelve attacks got through on 24 December, before anybody was paid. Against eleven we changed the rules, one is still open, and [all twelve are written down](docs/evidence.md#attacks-that-got-through).
 - **A validator that lies is noticed.** We told our check all 66 lies that we could think of. It calls 58 of them wrong, and names the other eight as what nobody can prove afterwards. [The lies](docs/evidence.md#a-validator-that-lies)
 

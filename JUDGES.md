@@ -2,7 +2,7 @@
 
 **When something drifting at sea goes silent, Last Ping draws where to look. Miners compete for the best map, and every night the sea itself says who was right.**
 
-Track 1, Build a Subnet. State of 24 December 2026.
+Track 1, Build a Subnet. State of 25 December 2026.
 
 | The five deliverables | Where |
 |---|---|
@@ -39,7 +39,8 @@ just gone silent, and seal the answers on the chain. One to three days later NOA
 | 1 | [Guess where a real buoy went](https://furkan3152.github.io/last-ping/) | your guess, the map of the best file, and where the buoy was |
 | 2 | Press [Recompute a night here](https://furkan3152.github.io/last-ping/#check) | your own browser runs the published files over a whole night and gets the published scores |
 | 3 | Press "Ask the chain" beside it | our vote and our fingerprint, read from a public node and compared with the record |
-| 4 | [What we have measured](README.md#what-we-have-measured) | on the left the sea that is left to search, on the right who would be paid under three rules |
+| 4 | [Try to cheat](https://furkan3152.github.io/last-ping/#cheat): pick a trick, for example sixty accounts with a copy | what it earns under our rules, and what it would earn if every good file were paid. Your browser works it out from the published scores |
+| 5 | [What we have measured](README.md#what-we-have-measured) | on the left the sea that is left to search, on the right who would be paid under three rules |
 
 ## How it could be cheated
 
@@ -47,7 +48,7 @@ On 24 December, before anybody was paid, twelve attacks of our own got through. 
 
 | Somebody could | What stops it | How we know |
 |---|---|---|
-| copy the best file, once or for sixty accounts | a copy adds no step | in a replay of 26 nights five cheats got 0, with or without sixty more accounts. If every good file were paid, they would have got 97.3% |
+| copy the best file, once or for sixty accounts | a copy adds no step | in a replay of 26 nights five cheats got 0, and sixty more accounts with a copy got 0 too. If every good file were paid, the five would have got 28.8%, and all together 97.3% |
 | sell the same step again and again | every bit of the way has a meter that is never set back | a year of twins earns 13.5 days of the pool, one honest file 13.7. Under our first rule it was 91.5 |
 | wait for five lucky nights | all nights since the lock count | a file that is too small gets in in 4 tries of 40. Before, it was 40 |
 | improve somebody's file a little, and get in first when that one misses two nights | **nothing yet** | the original still gets in, and loses a tenth of its pay |
