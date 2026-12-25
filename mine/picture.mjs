@@ -27,7 +27,7 @@ export function picture(out, w, { key, page }) {
   }
 
   function draw(v) {
-    const W = Math.min(out.columns ?? 80, 92), rows = [""], wide = W - 7, put = (...x) => rows.push(...x);
+    const W = Math.max(40, Math.min(out.columns || 80, 92)), rows = [""], wide = W - 7, put = (...x) => rows.push(...x);
     put(`  ${bold("Last Ping")}  ${soft(`${v.name}, Bittensor testnet, subnet 775`)}`, "");
     steps(v).forEach((s, i) => {
       put(`  ${s.state === 2 ? blue("✓") : s.state ? pink(String(i + 1)) : soft(String(i + 1))}  ${s.state ? bold(s.name) : soft(s.name)}`);

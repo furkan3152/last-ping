@@ -78,4 +78,8 @@ test("the picture shows every step in both languages, within the width of the wi
     for (const words of [w.learn, w.coins, w.enter, w.sea, w.place, w.enterBox, w.trouble.chain]) assert.ok(plain.replace(/\s+/g, " ").includes(words), `${lang}: ${words}`);
     if (isTTY) for (const line of plain.split("\n")) assert.ok(line.replace(/\r/g, "").length <= 72, `${lang}: ${line}`);
   }
+  for (const columns of [undefined, 0, 1, 12, 41, 300]) {                                          // some consoles on the web say 0 at first
+    const screen = picture({ isTTY: true, columns, on() {}, write() {} }, WORDS.en, { key: "/home/me/.last-ping/key.txt", page: "https://example.org/mine.html" });
+    for (const v of life) screen.show(v);
+  }
 });
