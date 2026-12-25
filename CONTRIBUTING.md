@@ -1,6 +1,6 @@
 # How to help
 
-- **You found a hole in the rules, or a number that is wrong.** Please open an [issue](https://github.com/furkan3152/last-ping/issues), in English or Turkish. The command that shows it is the best
+- **You found a hole in the rules, or a number that is wrong.** Please open an [issue](https://github.com/furkan3152/last-ping/issues). The command that shows it is the best
   report. [Our own attacks](docs/evidence.md#attacks-that-got-through) are written as small functions in [tools/cheats.py](tools/cheats.py), and yours may be the next one.
 - **You have a better model.** That is no pull request. Lock the file and let the sea decide: [docs/miner.md](docs/miner.md).
 - **You want to run a validator.** [docs/validator.md](docs/validator.md). All three that vote today are ours, so the first one from outside is worth a lot.

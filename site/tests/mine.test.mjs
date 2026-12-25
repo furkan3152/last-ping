@@ -17,7 +17,7 @@ import { proof } from "../js/mine/proof.js";
 import { openStore } from "../js/mine/store.js";
 import { ahead, choose, densities, marks } from "../js/mine/team.js";
 import { next } from "../js/mine/plan.js";
-import { WORDS, complaint } from "../js/mine/words.js";
+import { complaint, words } from "../js/mine/words.js";
 import { way } from "../js/mine/way.js";
 
 const right = JSON.parse(readFileSync(new URL("./mine.json", import.meta.url)));
@@ -134,12 +134,10 @@ test("when a file goes into the race", () => {
   assert.equal(new Date(decided(NOON)).toISOString(), "2027-01-03T06:00:00.000Z");
 });
 
-test("the page and the console say the same in both languages", () => {
-  const shape = v => typeof v === "function" ? `f${v.length}` : Array.isArray(v) ? v.map(shape) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, shape(x)])) : typeof v;
-  assert.deepEqual(shape(WORDS.tr), shape(WORDS.en));
-  for (const [name, w] of Object.entries(WORDS)) for (const where of ["engine", "chain", "box", "closed", "other"]) assert.ok(complaint(w, { where, text: "why" }).length > 15, `${name} ${where}`);
-  assert.match(WORDS.tr.learnDone(-0.164, true), /%16,4 daha az deniz/);
-  assert.match(WORDS.en.learnDone(-0.164, false), /16\.4% less sea/);
+test("every trouble has its sentence, and a share is said in per cent", () => {
+  for (const where of ["engine", "chain", "box", "closed", "other"]) assert.ok(complaint({ where, text: "why" }).length > 15, where);
+  assert.match(words.learnDone(-0.164, false), /16\.4% less sea/);
+  assert.match(words.learnWeak(0.031), /3\.1% more sea/);
 });
 
 // An engine that trains nothing. It says at once what the real one says after some minutes, and what it is told to say.

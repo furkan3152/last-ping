@@ -3,8 +3,6 @@
 A miner is one file. You train it, examine it at home, write its fingerprint to the chain and put it on the web. Then you can switch
 your computer off.
 
-*Türkçe: [kısa rehber](miner.tr.md), the shortest way in Turkish.*
-
 ## The shortest way: one button
 
 **[Open the page](https://furkan3152.github.io/last-ping/mine.html) and press "Start mining".** Nothing to install, no account, no commands. An ordinary browser on Windows, a Mac or Linux will do, and no graphics card is needed.

@@ -9,7 +9,7 @@ import { parseArgs } from "node:util";
 import { openMiner } from "../site/js/mine/miner.js";
 import { openStore } from "../site/js/mine/store.js";
 import { proof } from "../site/js/mine/proof.js";
-import { WORDS } from "../site/js/mine/words.js";
+import { words as w } from "../site/js/mine/words.js";
 import { way } from "../site/js/mine/way.js";
 import * as wallet from "../site/js/mine/wallet.js";
 import * as chain from "../site/js/mine/send.js";
@@ -18,21 +18,21 @@ import { picture } from "./picture.mjs";
 
 const PAGE = "https://furkan3152.github.io/last-ping/mine.html", RECORD = "https://furkan3152.github.io/last-ping-record/", cores = availableParallelism();
 const { values: o, positionals: [key] } = parseArgs({ allowPositionals: true, options: {
-  threads: { type: "string" }, name: { type: "string" }, lang: { type: "string", default: /^tr/i.test(process.env.LANG ?? "") ? "tr" : "en" }, home: { type: "string", default: join(homedir(), ".last-ping") },
+  threads: { type: "string" }, name: { type: "string" }, lang: { type: "string" }, home: { type: "string", default: join(homedir(), ".last-ping") },
   record: { type: "string", default: RECORD }, lessons: { type: "string" }, box: { type: "string", default: "lastping.pages.dev" }, network: { type: "string", default: "test" }, netuid: { type: "string", default: "775" },
   stop: { type: "boolean" }, help: { type: "boolean", short: "h" } } });
 
 if (o.help) {
   console.log(`Last Ping miner. The same as ${PAGE}, for a console.
 
-  node mine/cli.mjs [KEY] [--threads N] [--name NAME] [--lang en|tr] [--home FOLDER]
+  node mine/cli.mjs [KEY] [--threads N] [--name NAME] [--home FOLDER]
   node mine/cli.mjs --stop
 
 Without a key it makes a new miner. The key of this one then stands in FOLDER/key.txt, and FOLDER is ~/.last-ping if you do not choose another.`);
   process.exit();
 }
 
-const w = WORDS[o.lang] ?? WORDS.en, at = name => join(o.home, name), boxes = o.box.split(" "), store = await openStore(at("miner"));
+const at = name => join(o.home, name), boxes = o.box.split(" "), store = await openStore(at("miner"));
 let planned;
 
 // One miner at a time in one folder. A second start only looks at the first one. After a restart of the computer another program may have its number.
@@ -40,7 +40,7 @@ const program = pid => { const at = `/proc/${pid}/cmdline`; try { return existsS
 const running = existsSync(at("pid")) && Number(readFileSync(at("pid"), "utf8")), alive = running && running !== process.pid && /cli\.mjs/.test(program(running));
 if (o.stop) { if (alive) process.kill(running); console.log(alive ? w.stopped : w.notRunning); process.exit(); }
 
-const screen = picture(process.stdout, w, { key: at("key.txt"), page: PAGE });
+const screen = picture(process.stdout, { key: at("key.txt"), page: PAGE });
 if (alive) {
   setInterval(() => { try { screen.show(JSON.parse(readFileSync(at("view.json"), "utf8"))); process.kill(running, 0); } catch { screen.end(); process.exit(); } }, 1000);
 } else {

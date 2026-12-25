@@ -1,11 +1,11 @@
 // What the console shows. In a terminal one picture that is drawn again in its place, in a log file a line whenever something has happened.
-import { complaint, less } from "../site/js/mine/words.js";
+import { complaint, less, words as w } from "../site/js/mine/words.js";
 
 const paint = (code, text) => `\x1b[${code}m${text}\x1b[0m`, bold = t => paint(1, t), soft = t => paint(2, t), blue = t => paint(34, t), pink = t => paint(35, t), red = t => paint(31, t);
 const LEFT = 0.06, RIGHT = -0.2;                                         // the ends of the line on which the networks move
 
-export function picture(out, w, { key, page }) {
-  const lang = w.locale === "tr" ? "tr" : "en", live = out.isTTY;
+export function picture(out, { key, page }) {
+  const live = out.isTTY;
   let lines = 0, said = "", gone = false;
   out.on("error", () => { gone = true; });                               // the window was closed
 
@@ -47,12 +47,12 @@ export function picture(out, w, { key, page }) {
       put(...wrap(w.netsConsole, wide).map(l => `  ${soft(l)}`));
       spare = 3;
       const line = (at, sign) => { const x = Math.round((LEFT - Math.max(RIGHT, Math.min(LEFT, at))) / (LEFT - RIGHT) * n), zero = Math.round(LEFT / (LEFT - RIGHT) * n); return [...Array(n + 1)].map((_, i) => i === x ? sign : i === zero ? soft("│") : soft("·")).join(""); };
-      for (const a of all) put(`     ${line(a.at, a.done ? blue("●") : blue("○"))}  ${less(a.at, lang)}`);
+      for (const a of all) put(`     ${line(a.at, a.done ? blue("●") : blue("○"))}  ${less(a.at)}`);
       spare = 0;
-      if (v.team) put(`     ${line(v.team.ahead, pink("◆"))}  ${bold(less(v.team.ahead, lang))}  ${pink(w.team)}`);
+      if (v.team) put(`     ${line(v.team.ahead, pink("◆"))}  ${bold(less(v.team.ahead))}  ${pink(w.team)}`);
       put("");
     }
-    if (v.trouble) put(...wrap(complaint(w, v.trouble), wide).map(l => `  ${red(l)}`), "");
+    if (v.trouble) put(...wrap(complaint(v.trouble), wide).map(l => `  ${red(l)}`), "");
     [[v.rest ? w.rest : w.closeConsole, 1], [w.keyConsole(key, page), 2], ...v.locks.at(-1)?.sent ? [[w.leaveConsole, 1]] : []].forEach(([text, easily]) => { spare = easily; put(...wrap(text, wide).map(l => `  ${soft(l)}`)); });
     put("");
     for (let k = 5; k && rows.length >= (out.rows || Infinity); k--) rows = rows.filter(r => r.spare !== k);
@@ -67,7 +67,7 @@ export function picture(out, w, { key, page }) {
       const text = s.state ? [s.text, ...s.more || []].join(" ") : "", kind = text.replace(/[\d.,:%]+/g, "#");
       if (text && told.get(s.name) !== kind) { told.set(s.name, kind); out.write(`${new Date().toISOString().slice(0, 16)}  ${s.name}: ${text}\n`); }
     }
-    const trouble = v.trouble ? complaint(w, v.trouble) : "";
+    const trouble = v.trouble ? complaint(v.trouble) : "";
     if (trouble !== said) { said = trouble; if (trouble) out.write(`${new Date().toISOString().slice(0, 16)}  ${trouble}\n`); }
   }
 

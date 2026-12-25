@@ -1,33 +1,20 @@
 // The page of the miner: it shows what miner.js is doing and passes on what the person wants. The words come first, everything heavy later.
-import { WORDS, complaint, less } from "./words.js";
+import { complaint, less, words as w } from "./words.js";
 import { way } from "./way.js";
 
 const $ = id => document.getElementById(id), { lessons, network, netuid, ...data } = document.documentElement.dataset, BOX = data.box.split(" ");       // the first address of the box stands in the locks
 const HOURS = [24, 48, 72], FAUCET = $("faucet").href;
 const node = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
 const MEGABYTES = 60;                                                    // of the first download
-let w, miner, sea, old = false, alone = true, story = null, listed = [], drawn = {}, screen, planned = 0, areas = null, answers = null;
-const copies = { "copy-address": () => w.copy, "copy-link": () => w.link, "copy-console": () => w.console };
+let miner, sea, old = false, alone = true, story = null, listed = [], drawn = {}, screen, planned = 0, areas = null, answers = null;
+const copies = { "copy-address": w.copy, "copy-link": w.link, "copy-console": w.console };
 
-// --- the language ----------------------------------------------------------------------------------------------------
+// --- the words -------------------------------------------------------------------------------------------------------
 
-$("lang").onclick = () => {
-  speak(w.locale === "tr" ? "en" : "tr");
-  history.replaceState(null, "", `?lang=${w.locale}`);
-};
-
-function speak(lang) {
-  w = WORDS[lang];
-  document.documentElement.lang = lang;
-  for (const e of document.querySelectorAll("[data-word]")) e.textContent = w[e.dataset.word];
-  document.title = `${w.title}: Last Ping`;
-  $("lang").textContent = w.other; $("lang").lang = lang === "tr" ? "en" : "tr";
-  $("files-head").replaceChildren(...[w.handed, w.mark, w.state].map(t => node("th", { scope: "col" }, t)));
-  $("ask").replaceChildren(...w.ask.map(([q, a, more]) => node("div", {}, node("dt", {}, q), node("dd", {}, a, ...more ? [" ", node("a", { href: `https://github.com/furkan3152/last-ping/blob/main/docs/miner${lang === "tr" ? ".tr" : ""}.md` }, more), "."] : []))));
-  for (const id of ["copy-address", "copy-link", "copy-console"]) $(id).textContent = copies[id]();
-  drawn = {};
-  draw(); area();
-}
+for (const e of document.querySelectorAll("[data-word]")) e.textContent = w[e.dataset.word];
+$("files-head").replaceChildren(...[w.handed, w.mark, w.state].map(t => node("th", { scope: "col" }, t)));
+$("ask").replaceChildren(...w.ask.map(([q, a, more]) => node("div", {}, node("dt", {}, q), node("dd", {}, a, ...more ? [" ", node("a", { href: "https://github.com/furkan3152/last-ping/blob/main/docs/miner.md" }, more), "."] : []))));
+for (const id in copies) $(id).textContent = copies[id];
 
 // --- the button --------------------------------------------------------------------------------------------------------
 
@@ -82,7 +69,7 @@ function draw() {
   const v = miner?.view;
   put("go", v?.on ? w.pause : v?.nets.length ? w.on : w.go);
   put("now", said(v));
-  put("trouble", old ? w.trouble.old : story ? String(story.message ?? story) : v?.trouble ? complaint(w, v.trouble) : "");
+  put("trouble", old ? w.trouble.old : story ? String(story.message ?? story) : v?.trouble ? complaint(v.trouble) : "");
   if (!v) return;
   power(v); steps(v); yours(v); files(v);
   strip(v);
@@ -100,7 +87,7 @@ function said(v) {
 }
 
 function power({ cores, threads }) {
-  const list = [[Math.max(1, cores - 1), w.all], [cores >> 1, w.half], [cores >> 2, w.quarter]].filter(([n], i, all) => n && all.findIndex(x => x[0] === n) === i), id = `${threads} ${w.locale}`;
+  const list = [[Math.max(1, cores - 1), w.all], [cores >> 1, w.half], [cores >> 2, w.quarter]].filter(([n], i, all) => n && all.findIndex(x => x[0] === n) === i), id = String(threads);
   $("power").hidden = list.length < 2;
   if (drawn.power === id) return;
   drawn.power = id;
@@ -135,7 +122,7 @@ function steps(v) {
 function yours(v) {
   $("yours").hidden = !v.coldkey;
   if (!v.coldkey) return;
-  const rows = [[w.address, v.coldkey], [w.hotkey, v.hotkey], [w.coinsLeft, v.coins === null ? "…" : v.coins.toLocaleString(w.locale === "tr" ? "tr-TR" : "en-US", { maximumFractionDigits: 4 })]], id = JSON.stringify(rows);
+  const rows = [[w.address, v.coldkey], [w.hotkey, v.hotkey], [w.coinsLeft, v.coins === null ? "…" : v.coins.toLocaleString("en-US", { maximumFractionDigits: 4 })]], id = JSON.stringify(rows);
   if (drawn.facts !== id) { drawn.facts = id; $("facts").replaceChildren(...rows.flatMap(([k, x]) => [node("dt", {}, k), node("dd", {}, x)])); }
   if (drawn.name !== v.name) { drawn.name = v.name; if (document.activeElement !== $("name")) $("name").value = v.name; }
 }
@@ -157,15 +144,15 @@ async function listing() {
 
 function files(v) {
   const known = new Set(v.locks.map(l => l.sha)), rows = [...v.locks.map(l => ({ at: l.at, ahead: l.ahead, url: l.url, block: l.block, entry: listed.find(e => e.sha256 === l.sha) })),
-    ...listed.filter(e => !known.has(e.sha256)).map(e => ({ at: e.locked_at * 1000, url: e.url, block: e.block, entry: e }))].sort((a, b) => b.at - a.at), id = JSON.stringify([rows, w.locale]);
+    ...listed.filter(e => !known.has(e.sha256)).map(e => ({ at: e.locked_at * 1000, url: e.url, block: e.block, entry: e }))].sort((a, b) => b.at - a.at), id = JSON.stringify(rows);
   $("files").hidden = !rows.length;
   if (drawn.files === id) return;
   drawn.files = id;
   const state = ({ entry: e, at }) => !e || !e.days.length && e.status !== "failed" ? w.states.before(Math.ceil(at / 864e5) * 864e5) : e.status === "champion" ? w.states.champion(e.share)
     : e.status === "waiting" ? w.states.waiting(e.days.length, e.ratio, e.asks ?? 0.02) : w.states.failed(e.why || e.note || "");
-  $("files-body").replaceChildren(...rows.map(r => node("tr", {}, node("th", { scope: "row" }, new Date(r.at).toLocaleString(w.locale === "tr" ? "tr-TR" : "en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }),
+  $("files-body").replaceChildren(...rows.map(r => node("tr", {}, node("th", { scope: "row" }, new Date(r.at).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }),
     ...r.block ? [node("small", {}, node("a", { href: `https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/${r.block}`, target: "_blank", rel: "noopener" }, w.see))] : []),
-    node("td", {}, r.ahead === undefined ? "" : less(r.ahead, w.locale)), node("td", {}, state(r)))));
+    node("td", {}, r.ahead === undefined ? "" : less(r.ahead)), node("td", {}, state(r)))));
 }
 
 // --- what the networks see ----------------------------------------------------------------------------------------------------
@@ -186,10 +173,10 @@ function area() {
 }
 
 async function strip(v) {
-  const id = JSON.stringify([v.nets.length, v.team?.members, Object.values(v.glimpses).map(g => [g.id, g.done]), innerWidth, w.locale, !!sea]);
+  const id = JSON.stringify([v.nets.length, v.team?.members, Object.values(v.glimpses).map(g => [g.id, g.done]), innerWidth, !!sea]);
   if (drawn.strip === id) return;
   drawn.strip = id;
-  (await import("./strip.js")).strip($("nets"), v, { ...w, less: x => less(x, w.locale) });
+  (await import("./strip.js")).strip($("nets"), v, { ...w, less });
   // On the chart stands the best team so far. Before there is one, all networks that are learning.
   const now = v.team?.last ?? Object.values(v.glimpses).map(g => g.last);
   if (sea && now.length && now !== answers) sea.learned(answers = now);
@@ -203,13 +190,13 @@ function copyButton(id, what) {
   $(id).onclick = async () => {
     await navigator.clipboard.writeText(what()).catch(() => prompt("", what()));
     $(id).textContent = w.copied;
-    setTimeout(() => { $(id).textContent = copies[id](); }, 2500);
+    setTimeout(() => { $(id).textContent = copies[id]; }, 2500);
   };
 }
 copyButton("copy-address", () => miner.view.coldkey);
 const link = () => `${here()}#key=${miner.secret()}&name=${miner.view.name}`;
 copyButton("copy-link", link);
-copyButton("copy-console", () => `curl -fsSL ${new URL("mine.sh", here())} | sh -s -- ${miner.secret()} --name ${miner.view.name}${w.locale === "en" ? "" : ` --lang ${w.locale}`}`);
+copyButton("copy-console", () => `curl -fsSL ${new URL("mine.sh", here())} | sh -s -- ${miner.secret()} --name ${miner.view.name}`);
 $("backup").onclick = () => {
   const { coldkey, hotkey } = miner.view, words = miner.words();
   const text = `Last Ping miner\n\nLink with the key:  ${link()}\nAddress (coldkey):  ${coldkey}\nMiner key (hotkey): ${hotkey}\n\nWords of the coldkey: ${words.coldkey}\nWords of the hotkey:  ${words.hotkey}\n\nWhoever has this file has this miner.\n`;
@@ -219,8 +206,6 @@ $("backup").onclick = () => {
 
 // --- the beginning -------------------------------------------------------------------------------------------------------------------
 
-const wanted = new URLSearchParams(location.search).get("lang");
-speak(wanted in WORDS ? wanted : navigator.language.toLowerCase().startsWith("tr") ? "tr" : "en");
 const [key, called] = ["key", "name"].map(k => new URLSearchParams(location.hash.slice(1)).get(k));
 if (location.hash) history.replaceState(null, "", location.pathname + location.search);          // the key does not stay in the address
 

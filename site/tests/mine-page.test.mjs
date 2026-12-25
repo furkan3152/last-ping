@@ -17,7 +17,7 @@ import { density } from "../js/area.js";
 import { bytes } from "../js/bytes.js";
 import { npz } from "../js/numpy.js";
 import { NODES } from "../js/chain.js";
-import { WORDS } from "../js/mine/words.js";
+import { words as en } from "../js/mine/words.js";
 import { Chain } from "./mine-node.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -101,7 +101,7 @@ async function says(page, id, words) {
 const narrow = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
 test("one button, some test coins, and the file is in the race", async () => {
-  const world = { chain: new Chain(), box: [] }, home = await computer(world), page = await home.page(), en = WORDS.en;
+  const world = { chain: new Chain(), box: [] }, home = await computer(world), page = await home.page();
   assert.equal(await text(page, "go"), en.go);
   assert.match(await text(page, "now"), /^The first start loads 60 MB/);
   assert.equal(await page.isVisible("#yours"), false);                               // no key is made before somebody wants one
@@ -144,21 +144,17 @@ test("one button, some test coins, and the file is in the race", async () => {
   assert.equal(await second.isDisabled("#go"), true);
   await second.close();
 
-  await page.click("#lang");
-  const tr = WORDS.tr;
-  assert.deepEqual([await text(page, "title"), await text(page, "go"), await page.getAttribute("html", "lang"), new URL(page.url()).search], [tr.title, tr.pause, "tr", "?lang=tr"]);
-  assert.match(await text(page, "enter"), /tarihinde teslim edildi/);
   await page.click("#go");
-  await says(page, "now", tr.paused);
-  assert.equal(await text(page, "go"), tr.on);
+  await says(page, "now", en.paused);
+  assert.equal(await text(page, "go"), en.on);
   await page.reload();                                                               // paused means paused, also on the next visit
-  await says(page, "now", tr.again(1));
-  assert.deepEqual([await text(page, "address"), await page.inputValue("#name"), await text(page, "go")], [address, "deniz-feneri", tr.on]);
+  await says(page, "now", en.again(1));
+  assert.deepEqual([await text(page, "address"), await page.inputValue("#name"), await text(page, "go")], [address, "deniz-feneri", en.on]);
   await page.click("#go");
-  await says(page, "now", tr.busy(1));
+  await says(page, "now", en.busy(1));
   await page.reload();                                                               // and at work means at work
-  await says(page, "go", tr.pause);
-  await says(page, "enter", "teslim edildi");
+  await says(page, "go", en.pause);
+  await says(page, "enter", "Handed in on");
   assert.deepEqual([world.chain.came.length, world.box.length], [2, 1]);
 
   // A phone opens the link of the same miner.
