@@ -3,6 +3,8 @@
 A miner is one file. You train it, examine it at home, write its fingerprint to the chain and put it on the web. Then you can switch
 your computer off.
 
+*Türkçe: [kısa rehber](miner.tr.md), the shortest way in Turkish, with ten ideas to choose from.*
+
 ## Why join
 
 - **It costs almost nothing.** No server, no graphics card, nothing to keep online. A laptop trains a file in a minute.
@@ -115,7 +117,8 @@ everything up to 22 December too.
 The subnet is number 775 on the Bittensor testnet, where coins are worth nothing. `lastping join` knows the number.
 
 This part needs Linux, macOS or [WSL 2](https://learn.microsoft.com/windows/wsl/install), because the Bittensor library has no
-Windows version.
+Windows version. A small rented Ubuntu server will do as well, for the training too: two processor cores and 4 GB of memory are enough, and the whole way took less than ten minutes there. Put nothing but a
+testnet wallet on it, and delete the server when you have locked: the file is all that is needed from then on.
 
 ```bash
 pip install "lastping[chain] @ https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip"
