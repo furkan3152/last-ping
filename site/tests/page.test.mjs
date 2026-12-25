@@ -78,6 +78,7 @@ for (const phone of [false, true]) {
   test(`${where}: a tap on the chart brings the answer`, async () => {
     const { page, problems, close } = await open(phone);
     await page.waitForSelector("#hero-chart .ring");
+    await page.locator("#hero-chart").scrollIntoViewIfNeeded();           // with a record from another address a note stands on top and pushes the chart down
     const box = await page.locator("#hero-chart").boundingBox();
     const [x, y] = [box.x + box.width * 0.6, box.y + Math.min(box.height * 0.45, 500)];
     await (phone ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
