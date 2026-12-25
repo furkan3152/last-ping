@@ -94,7 +94,7 @@ def from_record(first, files):
         if first.has(f"files/{e['sha256']}.onnx"):
             shutil.copy(first.file(e["sha256"]), files / f"{ours.get(e['hotkey'], e['key'])}.onnx")
         else:
-            print(f"{e['key']} is not public yet, this validator goes on without it")
+            print(f"the file of {e['key']} is not in that record, this validator goes on without it")
 
 
 def as_it_stood(first, day, second):

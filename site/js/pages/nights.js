@@ -1,6 +1,6 @@
 // Night by night: a world map of every question, and the log of all nights.
 import { json } from "../bytes.js";
-import { CLOSED, HOURS } from "../data.js";
+import { HOURS } from "../data.js";
 import { SeaChart, loadLand } from "../seachart.js";
 import { WorldChart } from "../world.js";
 import { answered, extent, km2, middle } from "../area.js";
@@ -58,8 +58,7 @@ async function tonight() {
     else {
       const { seen, miss, inside } = resultOf(night, h);
       text.textContent = tie(`${row.source.index.replay ? "This is a rehearsal: we asked about this past night afterwards, with files that had never seen it. " : ""}${HOURS[h]} hours after the last pings of ${date(row.night)}, ${number(seen)} of ${number(night.count)} buoys were heard again. `
-        + `The best prediction program, “${row.source.name(row.shown)}”, typically missed them by ${dist(miss)} km. ${inside}% of them were inside the area that it had given a 90% chance.`
-        + (row.source.entry(row.shown).sha256 === CLOSED ? " It is not in the live race yet, so that there is still a step to win." : ""));
+        + `The best prediction program, “${row.source.name(row.shown)}”, typically missed them by ${dist(miss)} km. ${inside}% of them were inside the area that it had given a 90% chance.`);
     }
     const legend = $("world-legend");
     legend.innerHTML = known

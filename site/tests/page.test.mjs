@@ -1390,24 +1390,14 @@ test("the browser works out who gets in, and notices a verdict that does not fol
 test("the browser recomputes a whole night and notices a changed score", { skip: online }, async () => {
   const { page, problems, close } = await open("check", false), missing = [];
   page.on("response", r => r.status() >= 400 && missing.push(r.url()));
-  const [closed, why, live] = await page.evaluate(async () => {
-    const { CLOSED, WHY_CLOSED, RECORD, Source } = await import("./js/data.js");
-    return [CLOSED, WHY_CLOSED, (await Source.open(RECORD))?.nights(n => n.known.every(k => k !== null)).length > 0];         // then the button takes a live night, which this file never answered
-  });
-  await assert.rejects(readFile(path.join(record, "rehearsal/files", `${closed}.onnx`)), "this file is public now, so the page must not call it closed any more");
-  await page.goto(at("champions"));
-  await page.waitForFunction(READY.champions);
-  assert.equal((await page.textContent("#lines")).split(why).length, 2);
-  await page.goto(at("check"));
-  await page.waitForFunction(READY.check);
   await page.locator("#check-run").click();
   await page.waitForSelector("#check-out .good, #check-out .bad[role=status]", { timeout: 170000 });
-  assert.match((await page.textContent("#check-out p")).replace("“Currents around” did not run, because it is not public yet: only its published answers were scored again. ", live ? "“Currents around”?" : ""),
+  assert.match(await page.textContent("#check-out p"),
     /^[\d,]+ questions, \d+ files, [\d,]+ maps in \d+ seconds on this device\. Questions, answers and scores are the published ones\. The pay rule, run here over all finished nights, lets in the same files and pays the same shares\.$/);
   assert.ok(await page.locator("#check-out tbody tr").count() >= 3);
   assert.equal(await page.locator("#check-out tr.bad").count(), 0);
   assert.equal(await page.locator("#check-out td.n:not([data-name])").count(), 0);
-  assert.equal((await page.textContent("#check-out table")).split(why).length, live ? 1 : 2);
+  assert.doesNotMatch(await page.textContent("#check-out"), /did not run|not run/);                                         // every file of the night is public
   assert.match(await page.textContent("#check-out"), /[Ll]ower/);
   assert.deepEqual(missing, []);
   const [key] = await page.evaluate(async () => {

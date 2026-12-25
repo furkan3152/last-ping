@@ -446,18 +446,17 @@ lastping exam my.onnx                                                   # "5 wer
 (`--until exam` means 21 November as long as the exam at home uses the rehearsal nights. From 30 December on, when five live nights are finished, it uses those, the date moves along, and the
 numbers will not be exactly these.)
 
-- **Why did we not put this file on the line ourselves?** We found it on 24 December, when the live exam had already begun. We leave the step open: whoever comes first gets it. On the testnet that
-  costs nobody anything.
-- We had the good idea ourselves and tried it on these very nights. A stranger has to find an idea of their own, or start from ours: it is the one in our file "Currents around" from the rehearsal.
-  We have entered only its smallest form, one small network, under our own label. How it is made is public since that day: [examples/around.py](../examples/around.py). As soon as it is on the line it is
-  part of the bar, and the command above no longer gets past it. This one does. With the same nights to learn from for both it needed 9.1% less sea than our entry, in ten exams of ten: `lastping train my.onnx --kind wind --size 384 --autumn --idea around.py --until exam`
+- **What have we put on the line ourselves?** On 24 December we left all these steps open and entered only the smallest form of the good idea, one small network. A day later [our button](#the-button) made a much larger step easy for
+  everybody. So we entered the best file of our rehearsal too, and the file from the command above. They carry our label, and [this is what we expect of them](#our-own-entries).
+- We had the good idea ourselves and tried it on these very nights. A stranger has to find an idea of their own, or start from ours: [examples/around.py](../examples/around.py). Behind our files the command above no longer gets in.
+  This one does. At home it needed 2.6% less sea than the best of ours, in ten exams of ten: `lastping train my.onnx --kind wind --size 384 --autumn --idea around.py --until exam`
 
 Our first version of this table was too friendly: the newcomer had learned from two more weeks than the file to beat. Since then
 `lastping exam` warns when a comparison is unfair in this way.
 
 ### And after that?
 
-Suppose that our best file from the rehearsal, "Currents around", stands on the line. Is there a step behind it, or is the race over? At first it looked over: all three ideas together came
+Our best file from the rehearsal, "Currents around", is on the live line since 25 December. Is there a step behind it, or is the race over? At first it looked over: all three ideas together came
 only 1.2% further. So we tried what costs nothing: more nights to learn from, and larger networks. Same good idea, same exams.
 
 | File | Has learned from | Search area against "Currents around" | Exams passed |
@@ -472,7 +471,7 @@ only 1.2% further. So we tried what costs nothing: more nights to learn from, an
 The small networks had nothing left to learn from another autumn, and the large one learns a few nights by heart. Together they are the next step. Three of them are 2.1% better than one, which would have been the step
 after that in eight exams of ten. All of this is a few minutes of training on four cores. And it was one autumn: the public sources [go back to 14 August 2024](miner.md#2-make-it-better).
 
-**We leave these steps to others too.** How much room there is behind our own entry, one small network, stands [above](#can-a-newcomer-get-in). What five larger networks bring stands [further down](#the-button).
+**We have not entered these.** What five larger networks bring stands [further down](#the-button).
 
 **What else helps, and what does not.** On 25 December we changed one thing at a time in that command and examined the files at home against the file to beat, as in the first table. Where there are two
 numbers we trained twice, from two random starts. So a difference of less than one point says little:
@@ -517,7 +516,24 @@ and the exam at home gives them their marks. Then the same five learn once more,
 All numbers are search area against the file to beat, "Five networks". At home every row was in after five nights in ten exams of ten. The file itself has seen the nights of that exam, so there it has no number.
 
 The last column is a first look, by hand, on 25 December: the 3,505 places that were known by then, one day later for the nights of 23 and 24 December and two days later for the first of them. None of these networks has learned from them. It is less than at home,
-and we expected that, because we had chosen the recipe on the nights of that exam. Two nights prove little. On the same places **our own entry** needed only 1.3% less sea, so it may well not get in. We have not entered any of the files in this table. "Button test" on the live line is another file: ten small networks that we trained for minutes, only to try the way.
+and we expected that, because we had chosen the recipe on the nights of that exam. Two nights prove little. We have not entered any of the files in this table.
+
+### Our own entries
+
+Four honest files of our own team are on the live line, besides [the cheats](../examples/cheats). They are there so that the whole way from a lock to a payment can be seen. All carry our label, and on the main network we enter nothing.
+
+| File | What it is | Locked on 25 December | At home | First look at live nights |
+|---|---|--:|--:|--:|
+| [Currents around, one network](../examples/around.onnx) | our good idea in its smallest form | 04:19 UTC | -2.7% | -1.3% |
+| Button test | the first try of the button, ten small networks trained for minutes | 12:11 UTC | -3.0% | -1.3% |
+| [Currents around](../examples/currents-around.onnx) | the best file of our rehearsal: the same idea, five networks | 21:39 UTC | -9.3% | **-4.0%** |
+| [More nights, no idea](../examples/more-nights.onnx) | one larger network that has also learned from last autumn | 21:41 UTC | -3.8% | -3.8% |
+
+Again search area against "Five networks", and in the last column the same 3,505 places. The number at home is that of the exam on the last 14 nights of the rehearsal, for "Currents around" that of its last eleven nights. "More nights, no idea" went on the line after
+it had learned from all nights, so at home we examined its twin that knows nothing after 21 November.
+
+**What we expect:** a file has to bring 2% over five nights. So the third one gets in on 2 January. The first two are too weak, and the fourth stays outside although it is about as good as the third, because a step is paid once.
+On the same two nights the command from [the guide](miner.md#1-train-and-examine) had -6.5%, from either random start, and both wind ideas with three networks had -12.4%. Whoever comes with one of them still finds a step.
 
 ## A tracker that reports rarely
 
@@ -590,9 +606,7 @@ docker run --rm -d -p 127.0.0.1:9944:9944 ghcr.io/raofoundation/subtensor-localn
 python tools/private_chain.py --second ../second/record                                     # four validators, one copies, one lies
 ```
 
-One file of the rehearsal is not public yet: "Currents around", our own best one. It is better than what we enter ourselves, so whoever has it could lock it on the live subnet and get in without any work. Whoever matches it by
-their own work gets that step. We publish it when somebody has, and at the latest when the contest closes on 19 January 2027. Its hash and all its answers are in the record. Until it is public your second validator races without it. Questions, truths and scores can be compared all the same, but `compare` will rightly say that the lines differ, and the
-pay of the other files is worked out over a few more nights.
+All files of the rehearsal are in its record. The last one, "Currents around", came there on 25 December, when we entered it in the live race.
 
 ## What we could not show
 

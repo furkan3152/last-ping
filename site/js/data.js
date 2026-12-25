@@ -11,9 +11,6 @@ const OURS = { starter: "Starter network", plain: "Plain formula", strong: "Stro
 // A miner without a name is called by the beginning and the end of the address.
 export const short = h => h.length > 14 ? `${h.slice(0, 5)}…${h.slice(-4)}` : h;
 const TRACK_HOURS = 121, LAND = -128;
-// The one file of the rehearsal that the record does not have. A test fails as soon as it does, then these three lines go.
-export const CLOSED = "580803dfa2d2f5653e98f229c838d003585cf3a7aa5a7d139963d554205ebf4f";
-export const WHY_CLOSED = "This is the best file of our rehearsal. It is better than the one that we have entered, so there is still a step to win: the first miner who gets as good as this one is paid for it. We publish this file as soon as somebody has done that, and on 19 January 2027 at the latest.";
 
 async function unzip(response) {
   return new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();

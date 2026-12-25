@@ -62,7 +62,7 @@ On 24 December, before anybody was paid, twelve attacks of our own got through. 
 
 | Where | What |
 |---|---|
-| **On subnet 775,** since 24 December | the exam, with the fingerprints and weights of one validator, and of three since 25 December. Each of them downloaded that night for itself, and all three came to the same answers. From the night of 26 December on our own files are in the race: [our entry](examples/around.py) and [cheats that we built](examples/cheats), one more each day, which should earn nothing. Everything carries our label. The one-button miner went the whole way there once, on 25 December: it took place 6, wrote its lock and handed in a file. That was a test of the way and not of the file: its ten small networks had learned for minutes, and at home they needed only 3% less sea. The miners' part is burned until a file has passed five nights |
+| **On subnet 775,** since 24 December | the exam, with the fingerprints and weights of one validator, and of three since 25 December. Each of them downloaded that night for itself, and all three came to the same answers. From the night of 26 December on files of our own team are in the race: [four honest ones](docs/evidence.md#our-own-entries), and [cheats that we built](examples/cheats), one more each day, which should earn nothing. Everything carries our label. One of the four came from the one-button miner, which went the whole way there once, on 25 December: it took place 6, wrote its lock and handed in a file. That was a test of the way and not of the file: its ten small networks had learned for minutes, and at home they needed only 3% less sea. The miners' part is burned until a file has passed five nights |
 | **In a replay of 29 past nights,** without a chain | the comparison with OpenDrift, the five cheats, the second validator. All files are ours |
 | **On a private Bittensor chain,** on our computer | [four validators and eight miners](docs/evidence.md#four-validators-one-copies-one-lies). The one that lied had a trust of 0.00 and moved nothing |
 | **Nowhere yet** | customers, private exams, tests with rafts, boats or people, maps for more than three days |
@@ -81,8 +81,7 @@ Nothing here needs a key or signs anything. The first check is the [three lines]
 
 \* First `git clone https://github.com/furkan3152/last-ping && cd last-ping && pip install -e ".[data,dev]"`. [All other numbers](docs/evidence.md#repeat-it), from the comparison with OpenDrift to a second validator, take longer.
 
-One file of the replay is not public yet: "Currents around", our best one, which would have earned 29.7 of the 50.5%. Whoever had it could enter it here without any work. So from 10 December on its answers can be scored again, but not worked out again.
-We publish it as soon as somebody has matched it, and on 19 January 2027 at the latest.
+All eleven files of the replay are public, so every answer can be worked out again. The last one, "Currents around", came into the record on 25 December, when we entered it in the live race.
 
 ## Where to look in the code
 

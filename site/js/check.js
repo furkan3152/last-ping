@@ -1,6 +1,6 @@
 // One whole night once more, on the visitor's own device: every question to every file, every answer and score compared with the
 // record, and then who gets in and what it earns. The same steps as `lastping verify`.
-import { CLOSED, HOURS, WHY_CLOSED } from "./data.js";
+import { HOURS } from "./data.js";
 import { density } from "./area.js";
 import { cell, node } from "./dom.js";
 import { decide } from "./line.js";
@@ -76,10 +76,9 @@ export async function check(source, night, tell) {
   const sealed = await contentHash(asked) === note.package
     && await contentHash({ package: words([note.package]), keys: words(Object.keys(note.answers).sort()), answers: words(Object.keys(note.answers).sort().map(k => note.answers[k])) }) === note.fingerprint;
   for (const e of files) {
-    const { maps: was } = await npz(`${at}maps/${e.key}.npz`), k = was.shape[2], row = { key: e.key, recorded: old[e.key].score, far: 0, ran: true, closed: note.files[e.key] === CLOSED };
+    const { maps: was } = await npz(`${at}maps/${e.key}.npz`), k = was.shape[2], row = { key: e.key, recorded: old[e.key].score, far: 0, ran: true };
     let maps = was.values, own = k;
-    if (row.closed) row.ran = false;                                                     // no use asking for it
-    else try {
+    try {
       tell({ key: e.key, done: 0, of: n });
       maps = await answer(source, note.files[e.key], asked, n, i => tell({ key: e.key, done: i, of: n }));
       own = maps.length / n / HOURS.length / 6;
@@ -127,12 +126,12 @@ export function checker(button, box, source, night) {
           return;
         }
         body.append(node("tr", { className: row.right ? "" : "bad" }, node("th", { scope: "row" }, source.name(row.key)),
-          node("td", {}, row.ran ? (row.same ? "the same" : `different, up to ${row.far.toFixed(1)} km`) : `not run, its published answers were scored. ${row.closed ? WHY_CLOSED : "The record does not have the file."}`),
+          node("td", {}, row.ran ? (row.same ? "the same" : `different, up to ${row.far.toFixed(1)} km`) : "not run, its published answers were scored. The record does not have the file."),
           cell("Score here", row.score.toFixed(4)), cell("In the record", row.recorded.toFixed(4))));
       });
       const ran = r.rows.filter(x => x.ran).length;
       state.textContent = `${number(r.questions)} questions, ${ran} files, ${number(r.questions * ran * HOURS.length)} maps in ${Math.round(r.seconds)} seconds on this device. `
-        + (r.right ? `Questions, answers and scores are the published ones. ${r.rows.filter(x => !x.ran).map(x => `“${source.name(x.key)}” did not run${x.closed ? ", because it is not public yet" : ""}: only its published answers were scored again. `).join("")}`
+        + (r.right ? `Questions, answers and scores are the published ones. ${r.rows.filter(x => !x.ran).map(x => `“${source.name(x.key)}” did not run: only its published answers were scored again. `).join("")}`
           + "The pay rule, run here over all finished nights, lets in the same files and pays the same shares."
           : ["Something does not match the record.", !r.sealed && "The fingerprint of the night is another one.", !r.entry && "Who gets in does not follow from the scores.",
             !r.fair && "The shares do not follow from the scores."].filter(Boolean).join(" "));

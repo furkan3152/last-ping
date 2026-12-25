@@ -3,7 +3,7 @@
     lastping train my.onnx --kind wind --size 384 --autumn --idea around.py --until exam
     lastping exam my.onnx
 
-Our own entry is one small network (without --size and --autumn) with this idea.
+Our own entries with this idea: around.onnx, one small network, and currents-around.onnx, five of them.
 """
 
 import torch

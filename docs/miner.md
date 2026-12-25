@@ -70,16 +70,16 @@ night your score, the score of the file you have to beat, and the difference in 
 five at least. At the end you read how often five nights would have been enough, and it warns you if your file has learned from later nights than the other one.
 The last lines name the files that were locked before yours and still wait. Each of them has to be beaten too, by 0.2% while it waits, and by up to 2% once it is on the line.
 
-This first file will not get in. It is one of those that we give to everybody. This one would, as long as nobody but us stands on the line before you. It starts from the idea in our own
-entry, [examples/around.py](../examples/around.py), which is public since the day we locked it:
+This first file will not get in. It is one of those that we give to everybody. This one has a chance. It starts from our own idea, [examples/around.py](../examples/around.py), how the current changes around the object:
 
 ```bash
 curl -O https://raw.githubusercontent.com/furkan3152/last-ping/main/examples/around.py       # in PowerShell: curl.exe
 lastping train my.onnx --kind wind --size 384 --autumn --idea around.py --until exam         # a few minutes on four cores
 ```
 
-In our rehearsal on past nights it needed 11.6% less sea than the file to beat, and 9.1% less than our entry, with the same nights to learn from for all three. It passed ten exams of ten. We do not enter it: whoever comes first gets
-the step. When somebody has locked it before you, you need about 13.5%.
+At home it needed 11.6% less sea than the file to beat, and 2.6% less than the best file that [our own team](evidence.md#our-own-entries) has on the line before you. It passed ten exams of ten. The live nights are harder: in a first look at
+two of them it was 6.5%, and again 2.6%. You need 2% less than every file on the line, so this is narrow. With the two wind ideas and three networks from the [next chapter](#2-make-it-better) it was 12.4% on the same live nights. We
+have entered neither of the two: whoever comes first gets the step.
 
 ## 2. Make it better
 

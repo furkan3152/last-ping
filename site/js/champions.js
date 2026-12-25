@@ -1,5 +1,5 @@
 // The line of champions: how much sea each file still needs, who earns, who does not.
-import { CLOSED, HOURS, WHY_CLOSED, short } from "./data.js";
+import { HOURS, short } from "./data.js";
 import { el, widthOf } from "./seachart.js";
 import { km2 } from "./area.js";
 import { blockNamed } from "./chain.js";
@@ -117,7 +117,7 @@ function table(x, names) {
       : e.status === "failed" ? `Out: ${reason(e.why)}.`
       : e.status === "new" ? `Waiting for its file.${e.note ? ` The last try: ${plainly(e.note)}.` : ""}` : `Void: ${plainly(e.note)}. Its miner can lock it again.`;
     const who = e.base ? "Last Ping" : e.label.ours ? "Last Ping, marked as ours" : e.label.name ? short(e.hotkey) : "No name given";           // then the address stands as its name
-    const more = [e.label.about && `${e.label.cheat ? "A cheat we built: " : ""}${e.label.about}`, e.sha256 === CLOSED && WHY_CLOSED].filter(Boolean);
+    const more = e.label.about ? [`${e.label.cheat ? "A cheat we built: " : ""}${e.label.about}`] : [];
     return node("tr", {}, node("th", { scope: "row" }, names[e.key], ...more.map(t => node("small", {}, t))), node("td", { className: "by" }, who), node("td", {}, how),
       cell(earns, e.share ? percent(e.share) : "nothing"));
   });

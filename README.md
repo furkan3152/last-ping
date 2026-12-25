@@ -15,9 +15,9 @@
 **Where it stands on 25 December 2026.** The exam has run every night since 23 December, with more than 1,100 real buoys a night. A night is finished after three days, and the small picture above counts them. Subnet 775
 opened on 24 December, and [our first fingerprint](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732869) and
 [our first weights](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732872) are on the chain. So far everybody in it is us.
-Three validators vote, all ours, and the first one holds 93 of 100 votes. Each downloaded the night of 25 December for itself, and all three came to the same answers. From the night of 26 December on files of our own are in the
-race, labelled as ours: [our entry](examples/around.py), a test of our button, and [cheats that we built](examples/cheats), one more each day, which should earn nothing. The first pay can come on 2 January, to our own entry if
-it passes its first five nights. In our tests it passed seven exams of ten, but a [first look at live nights](docs/evidence.md#the-button) is less kind to it. Until then the miners' part is burned. We have no customer yet.
+Three validators vote, all ours, and the first one holds 93 of 100 votes. Each downloaded the night of 25 December for itself, and all three came to the same answers. From the night of 26 December on files of our own team are in
+the race, labelled as ours: [four honest ones](docs/evidence.md#our-own-entries), and [cheats that we built](examples/cheats), one more each day, which should earn nothing. The first pay can come on 2 January. We expect it to go to the
+best file of our rehearsal: a file has to bring 2%, and in a first look at two live nights this one needed 4.0% less sea. Until then the miners' part is burned. We have no customer yet.
 
 ## Who needs this
 
@@ -109,7 +109,7 @@ polkadot-api ([licences](site/vendor/LICENSES.txt)).
 src/lastping/        the rules, the nightly job, the chain, the command line
 src/lastping/kit/    what a miner needs: training set, features, network, export
 src/lastping/files/  the five unpaid files every miner starts from
-examples/            ideas for the network in one small class, and the cheats that we enter
+examples/            ideas for the network in one small class, the files of our own team, and the cheats that we enter
 site/                the pages, plain JavaScript without a build step
 mine/                the one-button miner for a console, and its training step in C
 box/                 a small web program that keeps the miners' files for the validators
