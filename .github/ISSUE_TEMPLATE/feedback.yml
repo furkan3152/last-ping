@@ -1,0 +1,49 @@
+name: How did it go?
+description: You tried the miner, the map or the check. Say what happened and what you think of it.
+title: "How it went: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A few honest lines help us more than praise. Only the first two questions need an answer.
+
+        **Everybody can read this**, and your GitHub name stands beside it. Please write nothing private here: no e-mail address and never the secret key of a miner.
+  - type: dropdown
+    id: tried
+    attributes:
+      label: What did you try?
+      multiple: true
+      options:
+        - Mining in the browser
+        - Mining on a rented machine, with the one-line command
+        - A model of my own, with the kit
+        - The map for a tracker of my own
+        - Checking a night
+        - Running a validator
+        - I only looked around
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened?
+      description: If it stopped somewhere, the last sentence on the screen is the most useful thing you can give us.
+    validations:
+      required: true
+  - type: textarea
+    id: unclear
+    attributes:
+      label: What was unclear, and what would you change?
+  - type: input
+    id: machine
+    attributes:
+      label: Which computer and browser?
+      placeholder: Windows laptop with 8 cores, Chrome
+  - type: dropdown
+    id: invited
+    attributes:
+      label: Did somebody from the project ask you to try it?
+      description: Both answers are fine. We only want readers to know.
+      options:
+        - "Yes"
+        - "No"

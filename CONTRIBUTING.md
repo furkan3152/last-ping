@@ -1,5 +1,6 @@
 # How to help
 
+- **You have tried it.** Tell us [how it went](https://github.com/furkan3152/last-ping/issues/new?template=feedback.yml), in a short public form. What was unclear helps us most.
 - **You found a hole in the rules, or a number that is wrong.** Please open an [issue](https://github.com/furkan3152/last-ping/issues). The command that shows it is the best
   report. [Our own attacks](docs/evidence.md#attacks-that-got-through) are written as small functions in [tools/cheats.py](tools/cheats.py), and yours may be the next one.
 - **You have a better model.** That is no pull request. Lock the file and let the sea decide: [docs/miner.md](docs/miner.md).
