@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { soFar, noChampion, newest, farOff, fewProve, hid, noMap, foundSilent, spelled, tried, waiting, inTheRace, plainly, reason, whoseAnswers } from "../js/words.js";
+import { soFar, noChampion, farOff, fewProve, hid, noMap, foundSilent, spelled, tried, waiting, inTheRace, plainly, reason, whoseAnswers } from "../js/words.js";
+import { hoursAtSea } from "../js/area.js";
 
 const read = name => readFileSync(new URL(`../../${name}`, import.meta.url), "utf8"), plain = text => text.replaceAll("&nbsp;", " ");           // a number and its unit stay on one line
 const night = (d, more = {}) => ({ night: `2027-01-${String(d).padStart(2, "0")}`, valid: true, cases: 1170, files: 5, note: "", ...more });
@@ -21,8 +22,12 @@ test("the line about what has happened is true before the subnet opens", () => {
 test("the line about what has happened names the subnet, the files of others and who of them is paid", () => {
   const run = "The nightly exam has run since 1 January 2027, now as subnet 7 on the Bittensor testnet: nine nights asked, six finished. ", say = (line, more = {}) => soFar(record(days(1, 9), { ...open, line: [...ours, ...line], ...more }), at(9));
   const burned = { ok: true, shares: {}, weights: { 0: 1 }, to: { 0: "owner" } }, first = { ok: true, shares: { "a-1": 0.1 }, weights: { 0: 0.9, 3: 0.1 }, to: { 0: "owner", 3: "a" } }, reached = { less: 0.03, night: "2027-01-06" };
-  assert.equal(say([]), run + "No file from anybody else is in the race yet.");
-  assert.equal(say([file("we", "champion", 0.2, { ours: true })], { last_payment: burned, reached }), run + "No file from anybody else is in the race yet.");
+  const voters = (...ours) => ({ validators: { rows: ours.map(v => ({ label: { ours: v } })) } });
+  assert.equal(say([]), run + "So far every file is ours, and nobody has been paid.");
+  assert.equal(say([], voters(true)), run + "So far every file and the only validator are ours, and nobody has been paid.");
+  assert.equal(say([file("we", "waiting", 0, { ours: true })], voters(true, true, true)), run + "So far every file and all three validators are ours, and nobody has been paid.");
+  assert.equal(say([], voters(true, false)), run + "So far every file is ours, and nobody has been paid.");
+  assert.equal(say([file("we", "champion", 0.2, { ours: true })], { last_payment: burned, reached, ...voters(true, true, true) }), run + "So far every file and all three validators are ours, and nobody from outside has been paid.");
   assert.equal(say([file("a", "waiting"), file("b", "failed"), file("c", "void"), file("d", "new")], { last_payment: burned }), run + "One file from somebody else is in the race, it has not been paid yet.");
   assert.equal(say([file("a", "champion", 0.1), file("b", "waiting")], { last_payment: first, reached }), run + "Two files from others are in the race, one of them is paid, in test coins that are worth no money.");
   assert.equal(say([file("a", "champion", 0.1), file("b", "champion", 0.1)], { last_payment: { ...first, to: { 0: "owner", 3: "a", 4: "b" } }, reached }), run + "Two files from others are in the race, two of them are paid, in test coins that are worth no money.");
@@ -48,7 +53,7 @@ test("until somebody gets in, the page says why nobody is paid, and what will ch
 });
 
 test("a night that is missing or does not count is named", () => {
-  const some = (nights, d, hour, updated_at) => soFar(record(nights, { ...open, ...updated_at && { updated_at } }), at(d, hour)).replace(/^.*testnet: /, "").replace(/ No file.*/, "");
+  const some = (nights, d, hour, updated_at) => soFar(record(nights, { ...open, ...updated_at && { updated_at } }), at(d, hour)).replace(/^.*testnet: /, "").replace(/ So far.*/, "");
   const lost = { valid: false, note: "only 312 buoys could be asked about", cases: 312, files: 0 }, never = { valid: false, note: "it could not be asked in time", cases: 0, files: 0 };
   assert.equal(some(days(1, 6), 7, 3), "six nights asked, three finished.");                                    // it is still early in the day
   assert.equal(some(days(1, 6), 7, 13, "2027-01-07T12:55:00Z"), "six nights asked, three finished. The night of 7 January has not been asked yet, because the public data for it are late. We look again at 18:50 UTC.");
@@ -75,11 +80,6 @@ test("the first results of a night are announced, and when they are late the pag
   assert.match(waiting(tonight, 1164, before, at(6, 0) + (start + 30) * 6e4), /have been due since/);
   const said = [...looks, 1440 + looks[0]].map(v => waiting(tonight, 1164, after, at(7, 0) + (v - 1) * 6e4).match(/We look again at (\d\d):(\d\d) UTC\.$/).slice(1));
   assert.deepEqual(said.map(([h, m]) => h * 60 + +m), [...looks, looks[0]], "the page knows the hours of the server");
-});
-
-test("the newest result of the live exam is told with its numbers", () => {
-  assert.equal(newest({ night: "2027-01-05", hours: 24, seen: 1171, asked: 1176, miss: 5.94, inside: 95 }),
-    "The newest result, 24 hours after the last pings of 5 January: 1,171 of 1,176 buoys were heard again, typically 5.9 km from the middle of the best file's map, and 95% of them were inside the area that it had given a 90% chance.");
 });
 
 test("each of a handful of maps has a row of its own, and nothing is called typical", () => {
@@ -109,8 +109,23 @@ test("the older cases on the page are those of docs/evidence.md", () => {
 });
 
 test("the glider on the page is the one of docs/evidence.md", () => {
-  const [, stayed, , ours] = read("docs/evidence.md").split("## A glider that could not dive").at(-1).match(/^\| 48 hours \| \d+ \| (\d+) km \| (\d+) km \| (\d+) km \|/m);
-  assert.ok(plain(read("site/index.html")).includes(`After two days the middle of our map was typically ${ours} km off, its last known place ${stayed} km.`));
+  const [, stayed, kept, ours] = read("docs/evidence.md").split("## A glider that could not dive").at(-1).match(/^\| 48 hours \| \d+ \| (\d+) km \| (\d+) km \| (\d+) km \|/m);
+  assert.ok(plain(read("site/index.html")).includes(`After two days the middle of our map was typically ${ours} km off, a guess from its old speed ${kept} km, its last known place ${stayed} km.`));
+});
+
+test("the numbers of the story are those of the buoy's own messages and of docs/evidence.md", () => {
+  const page = plain(read("site/index.html")), story = JSON.parse(read("site/data/last-message.json")), evidence = read("docs/evidence.md");
+  const at = hours => new Date((story.time + hours * 3600) * 1000).toISOString().slice(0, 13);
+  assert.deepEqual([at(story.messages[0][0]), at(0), story.messages.length], ["2024-11-24T08", "2024-12-06T14", 295]);
+  assert.deepEqual(story.messages.map(([h]) => h), Array.from({ length: 295 }, (_, k) => k - 294), "one message every hour, none is missing");
+  assert.deepEqual([...page.matchAll(/<b>([\d.]+)<\/b><span>(\d\d):00<\/span>/g)].map(([, hPa, hour]) => [+hPa, +hour]), story.pressure.map(([h, hPa]) => [hPa, h + 14]));
+  const [, stayed, , ours] = evidence.match(/^\| 24 Nov 2024, UK Met Office, [^|]+\| \d+ \| ([\d, ]+) \| ([\d, ]+) \| ([\d, ]+) \|/m), [a, b, c] = ours.split(", "), [d, e, f] = stayed.split(", ");
+  assert.ok(page.includes(`The middle of its map was typically ${a} km off after one day, ${b} km after two and ${c} km after three. The last known place was ${d}, ${e} and ${f} km off.`));
+  const [, area] = evidence.match(/typically have found the British buoy after ([\d,]+), [\d,]+ and [\d,]+ km²/);
+  assert.ok(page.includes(`For the one of this story our file typically leaves about ${area} km² after a day, `));
+  const searches = [...page.matchAll(/<dd>([\d,]+) km²<\/dd><dd>(\d+) hours<\/dd>/g)].map(([, km2, hours]) => [hoursAtSea(+km2), `about ${hours} hours`]);
+  assert.equal(searches.length, 3);
+  for (const [right, said] of searches) assert.equal(said, right);
 });
 
 test("the page counts the attacks that got through as docs/evidence.md does", () => {

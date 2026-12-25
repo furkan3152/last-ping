@@ -20,7 +20,7 @@ const lastPass = updated => `Our server last wrote to the record on ${date(updat
 const nextLook = now => { const day = Math.floor(now / DAY) * DAY; return clock([...LOOKS, DAY + LOOKS[0]].map(v => day + v).find(t => t > now)); };
 
 // What has really happened so far, in one line.
-export function soFar({ nights, scores, line, netuid, network, last_payment: last, reached, updated_at: updated }, now = Date.now()) {
+export function soFar({ nights, scores, line, validators, netuid, network, last_payment: last, reached, updated_at: updated }, now = Date.now()) {
   if (!nights.length) return "The nightly exam has not begun yet.";
   const rows = new Map(nights.map(n => [n.night, n])), due = [];
   for (let t = Date.parse(nights[0].night); t < now - DAY / 3; t += DAY) due.push(new Date(t).toISOString().slice(0, 10));      // by eight in the morning a night has been asked
@@ -32,6 +32,7 @@ export function soFar({ nights, scores, line, netuid, network, last_payment: las
   const paid = earn.filter(e => last?.ok && Object.values(last.to).includes(e.hotkey)), alone = others.length === 1;
   const which = (list, is, are) => alone ? `it ${is}` : `${inWords(list.length)} of them ${list.length === 1 ? is : are}`;
   const count = asked > 10 ? number : inWords;                                                                                 // both numbers in the same way
+  const voters = validators?.rows ?? [], team = voters.length && voters.every(v => v.label?.ours) ? ` and ${voters.length === 1 ? "the only validator are" : `all ${inWords(voters.length)} validators are`}` : " is";
   return [
     `The nightly exam has run since ${date(nights[0].night, { year: "numeric" })}${netuid === null ? "" : `, now as subnet ${netuid} on the Bittensor ${network === "test" ? "testnet" : network}`}: `
       + `${count(asked)} night${asked === 1 ? "" : "s"} asked, ${done ? `${count(done)} finished` : `none finished yet${young ? ", because each takes three days" : ""}`}.`,
@@ -39,7 +40,7 @@ export function soFar({ nights, scores, line, netuid, network, last_payment: las
     missing.length && `${nightsOf(missing)} ${missing.length === 1 ? "is" : "are"} missing.`,
     lost.length && `${nightsOf(lost.map(n => n.night))} ${lost.length === 1 ? "does" : "do"} not count${lost.length === 1 && lost[0].note ? `: ${lost[0].note}` : ""}.`,
     netuid === null ? "The subnet is not open yet, so nobody else takes part and nobody is paid."
-      : !others.length ? "No file from anybody else is in the race yet."
+      : !others.length ? `So far every file${team} ours, and nobody ${reached ? "from outside " : ""}has been paid.`
       : `${alone ? "One file from somebody else is" : `${first(inWords(others.length))} files from others are`} in the race, `
         + (paid.length ? `${which(paid, "is paid", "are paid")}${network === "test" ? ", in test coins that are worth no money" : ""}.`
           : earn.length ? `${which(earn, "has", "have")} earned a share that the chain has not taken yet.`
@@ -56,12 +57,6 @@ export function noChampion({ nights, line, netuid }, now = Date.now()) {
     + (judged ? `${judged === 1 ? "One file has had its five nights, and it does not save" : `${first(inWords(judged))} files have had their five nights, and none of them saves`} enough sea yet. ` : "")
     + "So nobody has been paid yet, and the whole miners' pay is burned."
     + (!judged && due > now ? ` The first file can be paid on ${date(new Date(due).toISOString().slice(0, 10), { year: "numeric" })} at the earliest.` : "");
-}
-
-// The newest thing that the sea has said about the live exam.
-export function newest({ night, hours, seen, asked, miss, inside }) {
-  return `The newest result, ${hours} hours after the last pings of ${date(night)}: ${seen.toLocaleString("en-US")} of ${some(asked, "buoy")} were heard again, `
-    + `typically ${dist(miss)} km from the middle of the best file's map, and ${inside}% of them were inside the area that it had given a 90% chance.`;
 }
 
 // One line of a table: how far off the last place, a guess from the old speed and the middle of the map were.

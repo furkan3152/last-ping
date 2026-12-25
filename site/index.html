@@ -12,10 +12,13 @@
 <meta property="og:url" content="https://lastping.org/">
 <meta property="og:title" content="Last Ping: where is it now?">
 <meta property="og:description" content="When something drifting at sea stops sending its position, Last Ping draws where to look. Behind it stands an open contest on the crypto network Bittensor, subnet 775 on the testnet: every night the sea itself shows which map was best.">
-<meta property="og:image" content="https://lastping.org/preview.png">
+<meta property="og:image" content="https://lastping.org/preview.jpg">
+<meta property="og:image:alt" content="The sea south-west of Ireland on a photograph from space. A pink line shows how a buoy drifted up to its last ping, three blue areas show where to look for it. Beside it: Where is it now?">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/archivo-latin-standard-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="pictures/storm-phone.webp" as="image" media="(max-width: 519px)">
+<link rel="preload" href="pictures/storm.webp" as="image" media="(min-width: 520px)">
 <link rel="stylesheet" href="style.css">
 <link rel="alternate" type="application/atom+xml" title="New maps of weather buoys that are adrift" href="https://furkan3152.github.io/last-ping-record/watch/feed.xml">
 <script src="js/moved.js"></script>
@@ -30,89 +33,181 @@
 <p class="foreign" id="notice" hidden></p>
 
 <main id="main">
-  <section class="hero" aria-labelledby="title">
-    <div class="chart" id="hero-chart"></div>
+  <section class="storm" aria-labelledby="title">
+    <div class="chart" id="storm"></div>
     <div class="title">
       <h1 id="title">Where is it now?</h1>
-      <p class="what">When something drifting at sea stops sending its position, Last Ping draws where to look. We are building it for weather services, fishing fleets and teams with ocean robots.</p>
-      <p>Behind it stands an open contest of prediction programs on the crypto network <a href="how#bittensor">Bittensor</a>: subnet 775, still with test coins. Every night the sea itself shows which map was best.</p>
-      <p class="controls go-on"><a class="button main" href="find">Find my tracker</a><a class="button" href="how">How it works</a></p>
+      <p class="what">When something drifting at sea stops sending its position, Last Ping draws a map of where to look.</p>
+      <p class="controls"><a class="button main" href="#buoy">What happened to it?</a><a class="button" href="find">Find my tracker</a></p>
+      <div class="whom">
+        <p>We are building it for weather services, fishing fleets and teams with ocean robots. The maps come from an open contest on the crypto network <a href="how#bittensor">Bittensor</a>, which pays whoever beats the best map so far. It is still a test, subnet&nbsp;775 on the testnet, and its coins are worth no money.</p>
+        <p>Judging the hackathon? <a href="https://github.com/furkan3152/last-ping/blob/main/JUDGES.md">Your six criteria, one by one</a></p>
+      </div>
+    </div>
+    <p class="credit">Photograph: NASA, satellite Suomi NPP, about twenty minutes after the last ping. NASA joins each day's picture from several passes. Where the next pass begins, we go on with a chart. The blue areas are ours: one, two and three days after the last ping, drawn in December 2026, two years later.</p>
+  </section>
+
+  <section class="sheet" id="buoy" aria-labelledby="buoy-title">
+    <div class="film">
+      <div class="lost">
+        <div>
+          <h2 id="buoy-title">The buoy that fell silent</h2>
+          <p>This is a true story from 2024, before Last Ping existed. The buoy belonged to the Met Office, the British weather service. It weighed 4.5&nbsp;tonnes, and a rope held it to the sea floor, 540&nbsp;kilometres south-west of Ireland. Every hour it reported the weather and its place.</p>
+          <p>The photographs show that piece of sea from space, one for each day. The pink pencil marks the buoy.</p>
+        </div>
+        <figure><!-- buoy --><svg viewBox="-30 22 330 440" role="img" aria-label="The buoy, drawn to scale: a yellow tower with solar panels on a yellow and dark red hull, 7 metres from top to keel. A person who stands on its deck does not reach the top of the tower. Below it hangs the rope, five kilometres long, drawn shorter here, and torn at its end."><path class="water" style="opacity:1" d="M-30 192q12 -7 24 0t24 0t24 0t24 0M222 192q12 -7 24 0t24 0t24 0"/><path class="water" style="opacity:0.7" d="M-6 205q12 -5 24 0t24 0t24 0M222 205q12 -5 24 0t24 0t24 0"/><path class="water" style="opacity:0.5" d="M-30 219q10 -4 20 0t20 0t20 0t20 0M238 219q10 -4 20 0t20 0t20 0"/><path class="water" style="opacity:0.36" d="M0 237q10 -3 20 0t20 0t20 0M228 237q10 -3 20 0t20 0t20 0"/><path class="water" style="opacity:0.26" d="M-24 260q10 -2.4 20 0t20 0t20 0M244 260q10 -2.4 20 0t20 0"/><path class="water" style="opacity:0.18" d="M4 290q10 -2 20 0t20 0t20 0M222 290q10 -2 20 0t20 0"/><path class="rope" d="M150 320C147 350 154 364 150 382"/><path class="rope" d="M150 394C147 412 153 428 150 444"/><path class="cut" d="M139 386l8 -6 6 8 8 -6M139 396l8 -6 6 8 8 -6"/><path class="rope thin" d="M150 442c-1 6 -5 9 -8 14M150 442c0 7 1 11 0 18M150 442c2 6 5 8 9 12"/><polygon class="keel" points="131,254 169,254 169,314 158,320 142,320 131,314"/><polygon class="red dark" points="78,192 120,192 126,226 126,256 84,226"/><polygon class="red" points="120,192 180,192 174,226 174,256 126,256 126,226"/><polygon class="red deep" points="180,192 222,192 216,226 174,256 174,226"/><polygon class="yellow dark" points="78,167 83,160 122,160 120,167 120,192 78,192"/><polygon class="yellow" points="122,160 178,160 180,167 180,192 120,192 120,167"/><polygon class="yellow deep" points="178,160 217,160 222,167 222,192 180,192 180,167"/><polygon class="keel" points="133,148 167,148 167,160 133,160"/><polygon class="yellow dark" points="122,61 134,56 134,148 122,144"/><polygon class="yellow" points="134,56 166,56 166,148 134,148"/><polygon class="yellow deep" points="166,56 178,61 178,144 166,148"/><polygon class="panel" points="124,68 132,65 132,116 124,114"/><polygon class="panel" points="176,68 168,65 168,116 176,114"/><path class="seams" d="M128 66.5V115M124 79.5L132 77.7M124 91L132 90.4M124 102.5L132 103.1"/><path class="seams" d="M172 66.5V115M176 79.5L168 77.7M176 91L168 90.4M176 102.5L168 103.1"/><text class="name" x="150" y="80">ODAS</text><text class="name" x="150" y="92">62</text><path class="steel" d="M140 56V47H160V56M150 47V40"/><circle class="lamp" cx="150" cy="43" r="3.4"/><g class="person" transform="translate(200 160)"><path d="M-3.4 -57.4C-6 -60 -5.6 -70 0 -70S6 -60 3.4 -57.4C6.6 -56.6 7.8 -54 8 -50L8.2 -29.5C7.4 -28.6 6.9 -28.6 6.9 -28.4L7 -4.5L8.8 -1.8V0H1.6L.4 -24H-.4L-1.4 0H-8.4V-1.8L-6.6 -4.5L-7.2 -28.4C-7.4 -28.6 -7.8 -28.8 -8.2 -29.5L-8 -50C-7.8 -54 -6.6 -56.6 -3.4 -57.4Z"/><path class="arm" d="M-6 -52.5L-13.6 -47L-21 -52M7 -52L10.4 -41L8.8 -31.5"/></g><path class="scuff" d="M88 180l6 3M100 183l9 2M130 184l12 1M154 182l8 3M172 184l5 1M188 183l7 2M206 181l5 2"/><path class="steel" d="M104 160v-5h6v5M150 320v5"/><path class="measure" d="M44 40V320M38 40H50M38 320H50"/><text x="32" y="104" class="end">7</text><text x="32" y="121" class="end">metres</text><text x="174" y="382">5 kilometres</text><text x="174" y="399">of rope</text></svg><!-- /buoy --><figcaption>Drawn to scale, after <a href="https://www.irishexaminer.com/news/arid-41561059.html">a photograph</a></figcaption></figure>
+      </div>
+      <div class="group">
+        <div>
+          <h3>For twelve days it still answered</h3>
+          <p>On 24&nbsp;November 2024 Storm Bert tore it loose. It drifted away and went on reporting, but the sea was too rough for a ship to fetch it.</p>
+        </div>
+        <ol class="days known" aria-label="13 photographs from space, one a day. A pencil line shows the way of the buoy up to that day, and a ring its place.">
+          <li style="--c:0;--r:0"><svg viewBox="0 0 728 600" aria-hidden="true"><path d="M234 432L245 435"/><path class="wax" d="M184 411L195 400L207 388L223 378L242 375L261 377L279 381L296 387L309 397L318 410L323 425L325 441L322 457L309 472L291 482L273 489L254 497L233 504L210 503L194 492L183 477L175 464L166 451L163 435L170 419L182 406L194 394L209 383L228 375L248 373L267 376L265 381L247 380L230 383L215 391L203 401L193 411L181 422L174 435L178 448L188 459L197 468L206 478L218 487L235 489L252 484L267 478L282 472L296 464L302 452L302 439L300 428L298 417L295 405L286 396L272 391L258 389L243 389L228 392L216 399L206 407L195 415Z"/></svg><time datetime="2024-11-24">24&nbsp;Nov</time></li>
+          <li style="--c:1;--r:0"><svg viewBox="0 0 728 600" aria-hidden="true"><path d="M234 432L245 435L254 451L264 456L272 454"/><path class="wax" d="M215 425L226 412L240 404L255 398L271 393L289 392L305 398L317 409L328 421L338 434L346 449L346 466L337 482L324 494L311 505L297 515L279 522L260 523L241 518L225 509L214 495L208 479L206 464L204 448L206 432L214 417L228 406L245 399L261 394L278 390L296 391L294 397L278 397L262 402L249 408L236 414L224 423L216 435L214 449L216 462L220 475L227 486L237 496L249 502L263 507L278 508L292 504L304 495L313 485L320 475L325 463L325 450L321 439L315 429L308 418L299 408L286 404L272 407L260 412L248 416L235 421L224 429Z"/></svg><time datetime="2024-11-25">25</time></li>
+          <li style="--c:2;--r:0"><svg viewBox="0 0 728 600" aria-hidden="true"><path d="M234 432L245 435L254 451L264 456L274 454L286 459L284 455L278 457"/><path class="wax" d="M242 401L257 393L275 392L292 395L308 401L322 410L335 420L345 433L352 447L355 463L351 479L342 492L330 503L318 512L303 521L286 525L268 523L251 517L236 509L221 500L208 488L201 473L201 456L207 442L214 428L221 415L231 402L246 393L263 389L282 390L300 395L297 401L281 398L265 398L250 403L238 411L229 422L223 433L217 444L213 457L215 470L224 481L236 489L247 495L258 502L270 510L285 512L299 509L309 500L316 490L323 481L329 472L334 462L335 450L332 438L324 427L314 418L302 412L289 409L275 407L261 407L249 411Z"/></svg><time datetime="2024-11-26">26</time></li>
+          <li style="--c:3;--r:0"><svg viewBox="0 0 728 600" aria-hidden="true"><path d="M234 432L245 435L252 449L262 455L274 454L286 459L285 455L270 457L254 441"/><path class="wax" d="M193 418L205 407L218 397L232 388L248 380L265 377L282 381L295 389L307 396L321 405L332 417L335 433L329 450L318 464L306 477L294 489L279 500L261 507L242 510L223 507L208 500L197 489L188 476L182 463L177 449L178 433L186 418L200 405L215 396L229 387L246 379L246 385L232 394L220 403L208 411L196 421L189 434L188 448L192 460L199 471L208 479L218 486L231 491L245 493L259 492L274 487L286 479L296 469L304 459L310 447L313 435L310 424L303 415L294 407L286 400L276 392L263 389L249 393L237 401L227 408L216 414L204 422Z"/></svg><time datetime="2024-11-27">27</time></li>
+          <li style="--c:4;--r:0"><svg viewBox="0 0 728 600" aria-hidden="true"><path d="M234 432L245 435L252 449L262 455L274 454L286 459L284 455L276 458L270 457L244 432L243 418L252 405"/><path class="wax" d="M202 351L218 343L235 339L253 338L271 341L288 347L302 357L314 368L325 382L333 397L336 414L331 431L320 445L305 455L289 462L273 468L256 473L237 474L217 470L200 461L188 448L180 432L177 416L176 400L177 385L181 368L191 354L206 343L224 337L243 336L262 337L261 345L244 345L228 347L212 352L199 361L191 373L187 387L187 401L190 414L195 426L203 438L213 447L226 454L240 459L255 459L269 456L281 450L292 442L302 434L309 424L313 412L313 399L309 387L302 375L293 366L280 359L267 356L253 354L239 354L225 356L211 360Z"/></svg><time datetime="2024-11-28">28</time></li>
+          <li style="--c:5;--r:0"><svg viewBox="0 0 728 600" aria-hidden="true"><path d="M234 432L245 435L252 449L262 455L274 454L286 459L284 455L276 458L270 457L243 430L244 416L258 392L258 381L264 378"/><path class="wax" d="M219 334L232 325L248 319L266 316L285 316L303 322L316 334L324 348L330 362L336 377L336 392L331 407L320 419L307 430L292 440L273 445L254 442L237 436L220 428L204 419L191 406L187 389L191 373L197 359L203 345L213 332L227 323L244 317L262 314L282 314L301 318L298 324L280 320L262 322L247 327L233 332L222 340L213 351L207 362L202 374L200 387L206 400L219 409L232 415L244 421L256 428L272 432L287 429L298 419L305 409L311 398L315 388L315 377L314 366L312 354L307 342L296 332L280 328L265 330L252 334L239 337L227 342Z"/></svg><time datetime="2024-11-29">29</time></li>
+          <li style="--c:6;--r:0"><svg viewBox="0 0 728 600" aria-hidden="true"><path d="M234 432L245 435L252 449L262 455L274 454L286 459L284 455L276 458L270 457L246 434L242 425L244 416L258 392L257 383L265 376L262 352L268 345"/><path class="wax" d="M214 310L225 299L238 288L256 281L275 282L292 288L308 294L324 302L336 314L342 329L343 345L341 360L336 376L324 388L307 395L290 399L273 405L255 410L235 408L219 398L210 383L204 369L196 356L192 340L195 324L205 311L218 299L232 288L250 280L270 280L288 284L286 290L269 287L252 289L238 296L226 306L215 316L205 327L202 341L207 354L217 364L224 374L231 385L243 393L258 395L272 392L285 388L299 385L311 378L318 368L320 356L321 345L323 333L322 321L313 310L301 304L287 299L273 296L259 296L245 301L234 308L223 316Z"/></svg><time datetime="2024-11-30">30</time></li>
+          <li style="--c:0;--r:1"><svg viewBox="0 0 728 600" aria-hidden="true"><path d="M234 432L245 435L252 449L262 455L274 454L286 459L284 455L276 458L270 457L246 434L242 423L244 416L258 392L258 381L265 376L262 353L264 349L272 341L282 341L292 356"/><path class="wax" d="M259 297L277 289L297 291L314 297L331 302L349 309L362 322L367 339L366 356L366 373L362 391L351 407L333 418L312 423L292 425L271 424L251 419L234 409L221 395L211 379L209 361L215 343L226 329L236 315L247 300L264 288L285 286L305 290L322 296L341 302L358 312L350 317L336 307L319 302L303 298L286 295L269 300L256 311L248 324L239 334L228 345L222 360L225 375L236 387L249 395L263 402L277 406L292 409L308 409L325 406L340 397L345 382L344 368L344 356L347 343L347 329L339 318L324 312L310 308L296 305L280 303L266 309Z"/></svg><time datetime="2024-12-01">1&nbsp;Dec</time></li>
+          <li style="--c:1;--r:1"><svg viewBox="0 0 728 600" aria-hidden="true"><path d="M234 432L245 435L252 449L262 455L274 454L286 459L284 455L276 458L270 457L246 434L242 425L243 418L258 392L258 381L265 376L262 352L272 341L283 341L295 360L301 365L313 357"/><path class="wax" d="M256 334L262 319L272 306L286 297L302 293L318 292L334 295L349 300L363 308L374 320L380 334L383 349L382 365L378 381L371 396L359 410L344 420L327 426L309 428L291 426L274 420L261 409L252 395L248 380L247 365L248 350L250 334L257 319L267 306L282 296L298 291L300 298L286 304L274 313L265 325L261 338L258 351L257 363L257 376L262 389L271 399L283 406L296 409L310 410L324 411L338 408L351 400L360 389L363 375L363 363L362 352L360 341L358 329L352 319L342 311L330 306L317 305L304 307L292 311L281 318L273 327L267 338Z"/></svg><time datetime="2024-12-02">2</time></li>
+          <li style="--c:2;--r:1"><svg viewBox="0 0 728 600" aria-hidden="true"><path d="M234 432L245 435L252 449L262 455L274 454L286 459L284 455L276 458L270 457L246 434L243 428L244 416L258 392L257 383L265 376L263 350L272 341L282 341L296 361L303 365L313 357L319 339L328 340L342 351"/><path class="wax" d="M281 341L286 329L293 316L304 303L319 294L337 291L355 291L371 293L387 298L400 306L409 317L414 331L416 344L416 359L411 374L401 388L386 399L368 406L351 411L333 414L315 413L298 408L284 401L273 390L267 376L267 361L272 347L279 333L286 320L296 307L311 296L315 303L303 313L294 325L288 336L282 347L276 360L276 373L283 384L295 391L308 395L322 398L335 398L349 398L363 396L378 390L390 381L396 369L396 357L393 346L392 337L391 326L388 316L378 308L366 304L352 303L338 304L325 308L313 315L304 324L298 334L291 343Z"/></svg><time datetime="2024-12-03">3</time></li>
+          <li style="--c:3;--r:1"><svg viewBox="0 0 728 600" aria-hidden="true"><path d="M234 432L245 435L252 449L262 455L274 454L286 459L284 455L276 458L270 457L246 434L243 428L244 416L258 392L257 383L265 376L263 350L272 341L282 341L296 361L304 365L313 357L317 341L323 339L341 349L345 356L344 361L349 340L355 336"/><path class="wax" d="M291 306L300 292L314 281L331 275L348 270L365 269L383 273L397 282L410 293L422 306L432 321L435 339L430 356L418 371L406 384L391 394L374 401L357 402L339 400L322 396L305 390L291 378L282 363L280 345L280 328L283 311L291 294L305 282L323 275L340 270L358 267L358 274L342 279L327 284L313 290L300 300L293 314L290 329L290 344L294 358L303 370L317 377L331 379L343 382L356 386L370 388L384 383L395 374L403 363L409 351L413 338L411 325L405 313L398 302L389 292L377 285L363 283L349 286L337 290L324 294L310 300L300 311Z"/></svg><time datetime="2024-12-04">4</time></li>
+          <li style="--c:4;--r:1"><svg viewBox="0 0 728 600" aria-hidden="true"><path d="M234 432L245 435L252 449L262 455L274 454L286 459L284 455L276 458L270 457L246 434L243 428L244 416L258 392L257 383L265 376L263 350L272 341L282 341L296 361L304 365L313 357L317 341L323 339L341 349L345 356L344 361L349 340L376 321L381 314L386 313"/><path class="wax" d="M339 274L350 261L366 252L385 250L403 252L420 256L435 263L448 274L455 288L458 304L460 320L457 337L447 352L431 363L414 371L396 375L377 378L359 376L342 370L327 360L316 347L310 331L311 314L318 298L326 283L336 269L350 256L368 249L387 248L406 250L423 254L420 260L404 256L387 255L370 257L356 265L345 277L338 289L330 301L323 314L321 328L328 341L340 350L353 355L366 359L380 360L393 360L408 359L423 354L435 344L440 331L439 318L437 307L436 295L434 283L426 272L414 266L400 264L385 263L371 266L358 272L349 282Z"/></svg><time datetime="2024-12-05">5</time></li>
+          <li style="--c:5;--r:1"><svg viewBox="0 0 728 600" aria-hidden="true"><path d="M234 432L245 435L252 449L262 455L274 454L286 459L284 455L276 458L270 457L246 434L242 425L244 416L258 392L257 383L265 376L262 353L264 349L272 341L282 341L296 361L304 365L313 357L317 341L325 339L341 349L345 356L344 361L351 338L376 321L383 313L391 315L399 320L401 305L414 294"/><path class="wax" d="M348 285L354 271L363 258L376 247L391 240L408 236L424 235L440 236L455 239L470 245L482 255L491 268L494 283L492 299L485 315L474 329L459 340L444 349L427 355L410 359L392 360L375 356L360 349L348 339L340 326L337 311L338 295L344 280L352 266L364 253L379 243L384 250L371 259L361 270L353 282L348 295L346 309L350 322L358 332L370 339L384 342L397 343L411 343L424 341L438 338L451 332L462 322L470 311L472 298L472 286L469 275L464 265L457 256L447 250L435 247L422 247L409 250L397 254L386 259L375 267L366 276L358 286Z"/></svg><time datetime="2024-12-06">6&nbsp;Dec<span>, its last ping</span></time></li>
+        </ol>
+      </div>
+      <div class="group">
+        <div>
+          <h3>Its last fourteen messages</h3>
+          <p>On 6&nbsp;December a second storm reached it, Darragh. The air pressure that the buoy reported fell hour by hour, to 999.6&nbsp;hectopascals at 14:00&nbsp;UTC, and it drifted faster and faster: half a kilometre an hour at one in the morning, four at the end. Then it capsized.</p>
+        </div>
+        <ol class="hours" aria-label="Air pressure in hectopascals, hour by hour. After 14:00 there is no number.">
+          <li style="--p:21.6"><b>1019.6</b><span>01:00</span></li>
+          <li style="--p:20.8"><b>1018.8</b><span>02:00</span></li>
+          <li style="--p:19.6"><b>1017.6</b><span>03:00</span></li>
+          <li style="--p:18.1"><b>1016.1</b><span>04:00</span></li>
+          <li style="--p:16.7"><b>1014.7</b><span>05:00</span></li>
+          <li style="--p:14.6"><b>1012.6</b><span>06:00</span></li>
+          <li style="--p:12.2"><b>1010.2</b><span>07:00</span></li>
+          <li style="--p:11.0"><b>1009.0</b><span>08:00</span></li>
+          <li style="--p:10.0"><b>1008.0</b><span>09:00</span></li>
+          <li style="--p:8.7"><b>1006.7</b><span>10:00</span></li>
+          <li style="--p:6.8"><b>1004.8</b><span>11:00</span></li>
+          <li style="--p:5.1"><b>1003.1</b><span>12:00</span></li>
+          <li style="--p:2.9"><b>1000.9</b><span>13:00</span></li>
+          <li style="--p:1.6"><b>999.6</b><span>14:00</span></li>
+          <li><span>15:00</span></li><li><span>16:00</span></li><li><span>17:00</span></li><li><span>18:00</span></li>
+        </ol>
+      </div>
+      <div class="group nothing">
+        <div>
+          <h3>Then nothing, for seven weeks</h3>
+          <p>48&nbsp;more days, 48&nbsp;more photographs, and no pencil mark. Nobody knew where it was. The last frame is still empty.</p>
+        </div>
+        <ol class="days silent" aria-label="48 photographs of the same sea without any mark, and one empty frame.">
+          <li style="--c:0;--r:0"><time datetime="2024-12-07">7&nbsp;Dec</time></li><li style="--c:1;--r:0"><time datetime="2024-12-08">8</time></li><li style="--c:2;--r:0"><time datetime="2024-12-09">9</time></li><li style="--c:3;--r:0"><time datetime="2024-12-10">10</time></li><li style="--c:4;--r:0"><time datetime="2024-12-11">11</time></li><li style="--c:5;--r:0"><time datetime="2024-12-12">12</time></li><li style="--c:6;--r:0"><time datetime="2024-12-13">13</time></li>
+          <li style="--c:0;--r:1"><time datetime="2024-12-14">14</time></li><li style="--c:1;--r:1"><time datetime="2024-12-15">15</time></li><li style="--c:2;--r:1"><time datetime="2024-12-16">16</time></li><li style="--c:3;--r:1"><time datetime="2024-12-17">17</time></li><li style="--c:4;--r:1"><time datetime="2024-12-18">18</time></li><li style="--c:5;--r:1"><time datetime="2024-12-19">19</time></li><li style="--c:6;--r:1"><time datetime="2024-12-20">20</time></li>
+          <li style="--c:0;--r:2"><time datetime="2024-12-21">21</time></li><li style="--c:1;--r:2"><time datetime="2024-12-22">22</time></li><li style="--c:2;--r:2"><time datetime="2024-12-23">23</time></li><li style="--c:3;--r:2"><time datetime="2024-12-24">24</time></li><li style="--c:4;--r:2"><time datetime="2024-12-25">25</time></li><li style="--c:5;--r:2"><time datetime="2024-12-26">26</time></li><li style="--c:6;--r:2"><time datetime="2024-12-27">27</time></li>
+          <li style="--c:0;--r:3"><time datetime="2024-12-28">28</time></li><li style="--c:1;--r:3"><time datetime="2024-12-29">29</time></li><li style="--c:2;--r:3"><time datetime="2024-12-30">30</time></li><li style="--c:3;--r:3"><time datetime="2024-12-31">31</time></li><li style="--c:4;--r:3"><time datetime="2025-01-01">1&nbsp;Jan</time></li><li style="--c:5;--r:3"><time datetime="2025-01-02">2</time></li><li style="--c:6;--r:3"><time datetime="2025-01-03">3</time></li>
+          <li style="--c:0;--r:4"><time datetime="2025-01-04">4</time></li><li style="--c:1;--r:4"><time datetime="2025-01-05">5</time></li><li style="--c:2;--r:4"><time datetime="2025-01-06">6</time></li><li style="--c:3;--r:4"><time datetime="2025-01-07">7</time></li><li style="--c:4;--r:4"><time datetime="2025-01-08">8</time></li><li style="--c:5;--r:4"><time datetime="2025-01-09">9</time></li><li style="--c:6;--r:4"><time datetime="2025-01-10">10</time></li>
+          <li style="--c:0;--r:5"><time datetime="2025-01-11">11</time></li><li style="--c:1;--r:5"><time datetime="2025-01-12">12</time></li><li style="--c:2;--r:5"><time datetime="2025-01-13">13</time></li><li style="--c:3;--r:5"><time datetime="2025-01-14">14</time></li><li style="--c:4;--r:5"><time datetime="2025-01-15">15</time></li><li style="--c:5;--r:5"><time datetime="2025-01-16">16</time></li><li style="--c:6;--r:5"><time datetime="2025-01-17">17</time></li>
+          <li style="--c:0;--r:6"><time datetime="2025-01-18">18</time></li><li style="--c:1;--r:6"><time datetime="2025-01-19">19</time></li><li style="--c:2;--r:6"><time datetime="2025-01-20">20</time></li><li style="--c:3;--r:6"><time datetime="2025-01-21">21</time></li><li style="--c:4;--r:6"><time datetime="2025-01-22">22</time></li><li style="--c:5;--r:6"><time datetime="2025-01-23">23</time></li>
+          <li class="last"><svg viewBox="0 0 728 600" aria-hidden="true"><path class="wax" d="M18 5L105 1L192 2L279 2L365 4L452 12L539 11L625 18L712 21L718 26L720 96L721 167L719 237L720 307L723 377L714 448L712 518L713 588L704 601L619 593L534 599L450 597L365 599L280 594L195 592L111 591L26 586L21 580L17 508L15 437L12 365L0 293L7 221L9 150L1 78L0 6L17 6L19 78L31 149L33 221L29 293L38 364L38 436L35 508L35 580L26 569L111 571L196 569L280 570L365 573L450 569L535 573L619 572L704 585L699 588L693 518L690 447L695 377L693 307L692 237L695 166L698 96L702 26L712 37L625 37L538 32L451 39L365 32L278 30L191 28L105 23L18 21Z"/></svg><time datetime="2025-01-24">24&nbsp;Jan</time></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="hero" id="guess" aria-labelledby="guess-title">
+    <div class="chart" id="hero-chart"></div>
+    <div class="title">
+      <h2 id="guess-title">Where would you have steered?</h2>
       <div class="game">
-        <h2>Take a guess on a real buoy</h2>
+        <p id="hero-text" aria-live="polite">You have a ship. Suppose that the buoy had fallen silent at 18:00&nbsp;UTC on 1&nbsp;December 2024. Click or tap the photograph where you think it was 24 hours later. We know the answer, because on that day it was still sending.</p>
+        <p id="hero-answer" aria-live="polite"></p>
         <div class="controls">
           <div class="choice" id="hero-hours" role="group" aria-label="Hours after the last ping"></div>
-          <button type="button" id="hero-show" hidden>Show the answer</button>
-          <button type="button" id="hero-next" hidden>Another buoy</button>
+          <button type="button" id="hero-show" disabled>Show the answer</button>
+          <button type="button" id="hero-next" hidden>Now its last ping</button>
         </div>
-        <p id="hero-text" aria-live="polite">Loading a real buoy from the record…</p>
-        <p id="hero-answer" aria-live="polite"></p>
         <p class="score" id="hero-score"></p>
       </div>
     </div>
   </section>
 
+  <section class="exam" id="how" aria-labelledby="how-title">
+    <div class="told">
+      <h2 id="how-title">An exam every night</h2>
+      <p class="big">Nobody can say where this buoy was a day later, because it never answered again. So every night Last Ping asks about more than a thousand buoys that still answer, as if they had just gone silent. Then the sea itself shows whose map was best.</p>
+    </div>
+    <figure class="answers"><canvas id="answers" role="img"></canvas><figcaption id="answers-text"></figcaption></figure>
+    <div class="told">
+      <ol class="steps">
+        <li><b>Lock.</b> Miners are the people who compete. A miner writes a prediction program and puts its fingerprint on the public Bittensor chain. After that the file cannot change.</li>
+        <li><b>Ask.</b> Every buoy that still sends becomes a question: this was its last ping, at midnight world time (UTC). Where will it be?</li>
+        <li><b>Answer.</b> Validators are the referees. They run every locked file, and each file draws its maps for 24, 48 and 72&nbsp;hours later, before anybody can know.</li>
+        <li><b>Pay.</b> The buoys turn up where they really are. A miner earns only when the new file beats every file before it. <a href="champions#cheat">A copy earns nothing</a>.</li>
+      </ol>
+      <p>On Bittensor such a contest is called a subnet. <span id="so-far"></span> <span id="sealed"></span></p>
+      <p class="controls"><a class="button" href="nights">See every night</a><a class="button" href="check">Check it yourself</a><a class="button" href="how">How it works</a></p>
+    </div>
+  </section>
+
   <section aria-labelledby="sea-title">
-    <h2 id="sea-title">Less sea to search</h2>
-    <p class="big">After one day without a signal, the free standard program leaves 673&nbsp;km² of sea to search, or 287&nbsp;km² when a careful user corrects it with the track. Our prediction program, a small <a id="best-file">file that anyone can download</a>, leaves 115&nbsp;km².</p>
-    <figure class="areas">
-      <img src="pictures/sizes.webp" width="1800" height="513" loading="lazy" alt="Three pieces of sea, drawn to scale. On each of them a small ship runs line after line until it reaches the buoy. The first piece is by far the largest, the last one the smallest.">
+    <h2 id="sea-title">A day of searching, or five hours</h2>
+    <p class="big">Say a small measuring buoy has been silent for a day. The free drift program OpenDrift leaves 673&nbsp;km² of sea to search, or 287&nbsp;km² when a careful user corrects it with the path that the buoy has taken so far. Our prediction program, a small <a id="best-file">file that anyone can download</a>, leaves 115&nbsp;km².</p>
+    <figure class="areas" id="searches">
+      <!-- searches --><svg viewBox="-2 -2 673 264" role="img" aria-label="Three searches, drawn to scale. In each a ship starts in the middle and circles outwards until it finds the buoy. The first takes 28 hours, the second twelve, the third five."><g style="--h:28.0"><path class="sea" d="M123.5 136.5L136.5 136.5L136.5 123.5L110.5 123.5L110.5 149.5L149.5 149.5L149.5 110.5L97.5 110.5L97.5 162.5L162.5 162.5L162.5 97.5L84.5 97.5L84.5 175.5L175.5 175.5L175.5 84.5L71.5 84.5L71.5 188.5L188.5 188.5L188.5 71.5L58.5 71.5L58.5 201.5L201.5 201.5L201.5 58.5L45.5 58.5L45.5 214.5L214.5 214.5L214.5 45.5L32.5 45.5L32.5 227.5L227.5 227.5L227.5 32.5L19.5 32.5L19.5 240.5L240.5 240.5L240.5 19.5L6.5 19.5L6.5 253.5L253.5 253.5L253.5 6.5L16.6 6.5"/><path class="seen" pathLength="1" d="M117 136.5L136.5 136.5L136.5 123.5L110.5 123.5L110.5 149.5L149.5 149.5L149.5 110.5L97.5 110.5L97.5 162.5L162.5 162.5L162.5 97.5L84.5 97.5L84.5 175.5L175.5 175.5L175.5 84.5L71.5 84.5L71.5 188.5L188.5 188.5L188.5 71.5L58.5 71.5L58.5 201.5L201.5 201.5L201.5 58.5L45.5 58.5L45.5 214.5L214.5 214.5L214.5 45.5L32.5 45.5L32.5 227.5L227.5 227.5L227.5 32.5L19.5 32.5L19.5 240.5L240.5 240.5L240.5 19.5L6.5 19.5L6.5 253.5L253.5 253.5L253.5 6.5L10.1 6.5"/><path class="ship" pathLength="1" d="M123.5 136.5L136.5 136.5L136.5 123.5L110.5 123.5L110.5 149.5L149.5 149.5L149.5 110.5L97.5 110.5L97.5 162.5L162.5 162.5L162.5 97.5L84.5 97.5L84.5 175.5L175.5 175.5L175.5 84.5L71.5 84.5L71.5 188.5L188.5 188.5L188.5 71.5L58.5 71.5L58.5 201.5L201.5 201.5L201.5 58.5L45.5 58.5L45.5 214.5L214.5 214.5L214.5 45.5L32.5 45.5L32.5 227.5L227.5 227.5L227.5 32.5L19.5 32.5L19.5 240.5L240.5 240.5L240.5 19.5L6.5 19.5L6.5 253.5L253.5 253.5L253.5 6.5L16.6 6.5"/><g class="here"><circle cx="16.6" cy="6.5" r="10"/><circle cx="16.6" cy="6.5" r="3.4"/></g></g><g style="--h:11.9"><path class="sea" d="M399.5 175.5L412.5 175.5L412.5 162.5L386.5 162.5L386.5 188.5L425.5 188.5L425.5 149.5L373.5 149.5L373.5 201.5L438.5 201.5L438.5 136.5L360.5 136.5L360.5 214.5L451.5 214.5L451.5 123.5L347.5 123.5L347.5 227.5L464.5 227.5L464.5 110.5L334.5 110.5L334.5 240.5L477.5 240.5L477.5 97.5L321.5 97.5L321.5 253.5L490.5 253.5L490.5 242.8"/><path class="seen" pathLength="1" d="M393 175.5L412.5 175.5L412.5 162.5L386.5 162.5L386.5 188.5L425.5 188.5L425.5 149.5L373.5 149.5L373.5 201.5L438.5 201.5L438.5 136.5L360.5 136.5L360.5 214.5L451.5 214.5L451.5 123.5L347.5 123.5L347.5 227.5L464.5 227.5L464.5 110.5L334.5 110.5L334.5 240.5L477.5 240.5L477.5 97.5L321.5 97.5L321.5 253.5L490.5 253.5L490.5 236.3"/><path class="ship" pathLength="1" d="M399.5 175.5L412.5 175.5L412.5 162.5L386.5 162.5L386.5 188.5L425.5 188.5L425.5 149.5L373.5 149.5L373.5 201.5L438.5 201.5L438.5 136.5L360.5 136.5L360.5 214.5L451.5 214.5L451.5 123.5L347.5 123.5L347.5 227.5L464.5 227.5L464.5 110.5L334.5 110.5L334.5 240.5L477.5 240.5L477.5 97.5L321.5 97.5L321.5 253.5L490.5 253.5L490.5 242.8"/><g class="here"><circle cx="490.5" cy="242.8" r="10"/><circle cx="490.5" cy="242.8" r="3.4"/></g></g><g style="--h:4.8"><path class="sea" d="M610.5 214.5L623.5 214.5L623.5 201.5L597.5 201.5L597.5 227.5L636.5 227.5L636.5 188.5L584.5 188.5L584.5 240.5L649.5 240.5L649.5 175.5L571.5 175.5L571.5 253.5L662.5 253.5L662.5 162.5L558.5 162.5L558.5 215.1"/><path class="seen" pathLength="1" d="M604 214.5L623.5 214.5L623.5 201.5L597.5 201.5L597.5 227.5L636.5 227.5L636.5 188.5L584.5 188.5L584.5 240.5L649.5 240.5L649.5 175.5L571.5 175.5L571.5 253.5L662.5 253.5L662.5 162.5L558.5 162.5L558.5 221.6"/><path class="ship" pathLength="1" d="M610.5 214.5L623.5 214.5L623.5 201.5L597.5 201.5L597.5 227.5L636.5 227.5L636.5 188.5L584.5 188.5L584.5 240.5L649.5 240.5L649.5 175.5L571.5 175.5L571.5 253.5L662.5 253.5L662.5 162.5L558.5 162.5L558.5 215.1"/><g class="here"><circle cx="558.5" cy="215.1" r="10"/><circle cx="558.5" cy="215.1" r="3.4"/></g></g></svg><!-- /searches -->
       <dl>
-        <div><dt>OpenDrift</dt><dd>673&nbsp;km²</dd></div>
-        <div><dt>OpenDrift corrected</dt><dd>287&nbsp;km²</dd></div>
-        <div><dt>Our free file</dt><dd>115&nbsp;km²</dd></div>
+        <div><dt>OpenDrift</dt><dd>673&nbsp;km²</dd><dd>28 hours</dd></div>
+        <div><dt>OpenDrift corrected</dt><dd>287&nbsp;km²</dd><dd>12 hours</dd></div>
+        <div><dt>Our free file</dt><dd>115&nbsp;km²</dd><dd>5 hours</dd></div>
       </dl>
-      <figcaption>Typical area to search until the buoy is found, 24 hours after its last ping. The three areas are drawn to scale, and the ship's lines are about 3&nbsp;km apart. OpenDrift got the best settings and the better of two sets of wind and current maps.</figcaption>
+      <figcaption>Drawn to scale: the area that is typically searched until the buoy is found, 24&nbsp;hours after its last ping. The ship starts at the likeliest place and circles outwards at ten knots, in lanes 1.3&nbsp;km apart. For something as small as a person in the water, the <a href="https://www.imo.org/en/OurWork/Safety/Pages/IAMSARManual.aspx">international search manual</a> (IAMSAR, volume&nbsp;III) recommends no more than that, and half of it or less in a rough sea. OpenDrift got the best settings and the better of two sets of wind and current maps.</figcaption>
     </figure>
     <div class="apart">
-      <p>The standard is a drift program called OpenDrift. It starts from the last place and lets wind and current push the object. It does not use how the object has moved so far, and in our comparison this past track made the biggest difference. We put the same questions to all three: eleven nights, more than a thousand small measuring buoys each. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md#against-opendrift">How we compared</a></p>
-      <p>Heavy weather buoys are harder. For five that tore loose, the middle of our map was typically 14&nbsp;km off after a day, and a guess from the old speed 17&nbsp;km. <a href="find#loose">See the table</a></p>
+      <p>OpenDrift is the free drift program of the Norwegian weather service. It starts from the last place and lets wind and current push the object. It does not use how the object has moved so far, and in our comparison this past track made the biggest difference. We put the same questions to all three: eleven nights, more than a thousand small measuring buoys each. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md#against-opendrift">How we compared</a>. Coast guards have programs of their own, SAROPS and Themis. We have not compared ourselves with those.</p>
+      <p>Heavy weather buoys are harder. For the one of this story our file typically leaves about 840&nbsp;km² after a day, seven times as much. The middle of its map was typically 16&nbsp;km off after one day, 28&nbsp;km after two and 47&nbsp;km after three. The last known place was 35, 56 and 80&nbsp;km off. <a href="find#loose">All five that we found in the archive</a>. A map does not replace the ship, and ours ends after three days.</p>
     </div>
   </section>
 
-  <section id="how" aria-labelledby="how-title">
-    <h2 id="how-title">An exam every night</h2>
-    <p class="wide">More than a thousand buoys drift on the oceans and report where they are. Every night Last Ping treats each one as if it had just gone silent. <b>Miners</b> are the people who compete: they send in prediction programs. <b>Validators</b> are the referees: they ask the questions, score the answers and publish everything. On Bittensor such a contest is called a subnet.</p>
-    <ol class="steps4">
-      <li><dl class="seal" id="step-lock"></dl><p><b>Lock</b>A miner finishes a prediction program, called a model file, and writes its fingerprint to the public Bittensor chain. After that the file cannot change.</p></li>
-      <li><div class="chart" id="step-ask"></div><p><b>Ask</b>The validator turns every drifting buoy into a question: this was its last ping, at midnight world time (UTC). Where will it be?</p></li>
-      <li><div class="chart" id="step-answer"></div><p><b>Answer</b>The validator runs every locked file. Each one draws a map for 24, 48 and 72 hours later, before anyone can know.</p></li>
-      <li><div class="chart" id="step-pay"></div><p><b>Pay</b>The buoys never really stopped. Where they turn up shows which map was best. A miner earns only when the new file beats every file before it.</p></li>
-    </ol>
-    <p class="note" id="steps-text"></p>
-  </section>
-
-  <section aria-labelledby="so-title">
-    <h2 id="so-title">What has happened so far</h2>
-    <div class="spread few">
-      <div class="told">
-        <p id="so-far"></p>
-        <p id="sealed"></p>
-        <p id="newest"></p>
-        <p class="controls"><a class="button" href="nights">See every night</a><a class="button" href="check">Check it yourself</a></p>
-        <p>Judging the hackathon? <a href="https://github.com/furkan3152/last-ping/blob/main/JUDGES.md">Your six criteria, one by one</a>, with what is there and what is missing.</p>
-      </div>
-      <figure><div class="world" id="world"></div><figcaption class="legend" id="world-legend"></figcaption></figure>
+  <section class="bay" id="found" aria-labelledby="found-title">
+    <h2 id="found-title">How it ended</h2>
+    <figure class="print">
+      <!-- last frame --><div class="shot"><picture><source srcset="pictures/found.avif" type="image/avif"><img src="pictures/found.webp" width="1092" height="900" loading="lazy" alt="The same piece of sea from space on 24 January 2025, under the clouds of the storm. At the right edge lies Ireland. A pink pencil ring marks the beach where the buoy was found, far to the north-east of its last ping."></picture><svg viewBox="0 0 728 600" aria-hidden="true"><path class="wax" d="M18 11L105 10L191 17L278 13L365 17L452 12L539 22L625 20L712 22L714 26L713 96L711 167L711 237L714 307L708 377L715 448L704 518L703 588L704 589L619 588L534 593L450 587L365 584L280 589L195 589L111 584L26 581L24 580L22 508L23 436L16 365L12 293L14 221L10 150L11 78L6 6L12 6L19 78L17 149L23 221L22 293L24 365L31 436L29 508L30 580L26 575L111 576L196 581L280 579L365 576L450 578L535 584L619 581L704 583L698 588L697 518L707 448L698 377L704 307L701 237L703 166L705 96L709 26L712 28L625 26L538 30L452 22L365 26L278 23L191 26L105 18L18 16Z"/><path d="M234 432L245 435L252 449L262 455L274 454L286 459L284 455L276 458L270 457L246 434L242 425L244 416L258 392L257 383L265 376L262 353L264 349L272 341L282 341L296 361L304 365L313 357L317 341L325 339L341 349L345 356L344 361L351 338L376 321L383 313L391 315L399 320L401 305L414 294"/><circle class="dot" cx="414" cy="294" r="7"/><path class="wax" d="M575 145L578 134L583 123L592 114L603 107L615 103L627 101L640 101L652 102L663 106L672 113L678 123L680 135L679 146L675 158L668 169L659 178L648 186L635 192L622 195L608 195L596 191L586 185L578 177L573 167L570 156L571 144L574 132L581 121L590 112L602 105L604 108L593 115L585 123L579 134L576 144L575 155L577 165L583 174L591 180L600 185L611 186L622 186L634 185L645 181L655 174L662 166L667 156L669 146L669 137L668 128L664 119L657 112L648 108L638 107L627 108L617 110L607 113L597 119L589 126L584 135L581 145Z"/></svg><p class="mark" style="left:59.9%;top:48.1%"><span>6 December</span>Its last ping</p><p class="mark ends" style="right:23.7%;top:18.2%"><span>24 January</span>Found here</p></div><figcaption>The 62nd photograph, 24&nbsp;January 2025</figcaption><!-- /last frame -->
+    </figure>
+    <div class="told">
+      <p class="big">On 24&nbsp;January 2025 a passer-by found the buoy on Reenroe beach in County Kerry, Ireland. A third storm, Éowyn, had thrown it ashore, about 280&nbsp;kilometres from the place of its last ping.</p>
+      <p>That storm also cost lives, in Ireland and in Scotland. This is only the story of a machine. It waited on a farm until the Met Office could take it home to Southampton. Where it was in the seven weeks between, nobody knows.</p>
+      <p>We had no part in this story, Last Ping did not exist yet. Our map ends after three days and sends nobody out. We are building it so that the next search can begin with one. Such buoys are adrift today too, and every night we draw where they will be.</p>
+      <p class="controls"><a class="button main" href="find#loose">See those adrift now</a></p>
+      <p class="note">Sources: <a href="https://www.metoffice.gov.uk/blog/2025/about-a-buoy-how-three-storms-and-a-missing-marine-buoy-sparked-a-technical-transformation">Met Office</a>, <a href="https://www.thejournal.ie/marine-buoy-washes-up-kerry-6604458-Jan2025/">The Journal</a>, <a href="https://www.irishexaminer.com/news/arid-41561059.html">Irish Examiner</a>, and the buoy's own messages in the archive of <a href="https://osmc.noaa.gov/erddap/info/OSMC_flattened/index.html">NOAA OSMC</a>. Photographs from space: NASA Worldview, satellites Suomi NPP and NOAA-20. The coast around this text: <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, with the south at the top.</p>
     </div>
+    <div class="names" aria-hidden="true"><p class="at" style="--x:1642;--y:269">Reenroe beach</p><p class="water" style="--x:1420;--y:520">Ballinskelligs Bay</p><p class="county" style="--x:2590;--y:200">County Kerry</p><p class="north" style="--x:3130;--y:190">N</p></div>
   </section>
-
-  <div class="coast" aria-hidden="true"></div>
 
   <div class="land">
     <section class="who" aria-labelledby="who-title">
       <h2 id="who-title">Who goes looking</h2>
+      <figure class="painted">
+        <picture><source media="(max-width: 560px)" srcset="pictures/if-found-adrift-phone.avif" type="image/avif" width="864" height="672"><source media="(max-width: 560px)" srcset="pictures/if-found-adrift-phone.webp" width="864" height="672"><source srcset="pictures/if-found-adrift.avif" type="image/avif"><img src="pictures/if-found-adrift.webp" width="1600" height="784" loading="lazy" alt="Big yellow buoys stand on a pier in front of a research ship. On them is painted: If found adrift contact Mooring Operations Group, Woods Hole Oceanographic Institution, and a telephone number."></picture>
+        <figcaption>“If found adrift contact”: owners paint it on their buoys because it happens. These belong to the Woods Hole Oceanographic Institution in the United States. Photograph: NASA/Bill Ingalls</figcaption>
+      </figure>
       <dl class="three">
-        <div><dt><img src="pictures/weather-buoy.webp" width="720" height="492" loading="lazy" alt="">Weather services</dt><dd>Storms and ships tear weather buoys off their anchors. The thing weighs tonnes and is worth going for, but the ship needs a day or two. It has to steer for where the buoy will be. <a href="find#loose">Those adrift now</a></dd></div>
-        <div><dt><img src="pictures/raft.webp" width="720" height="453" loading="lazy" alt="">Fishing fleets</dt><dd>When the satellite buoy on a raft or on lost gear stops answering, the boat should steer for where it is today, not for where it was yesterday. In 2025 the fleets of the eastern Pacific reported <a href="https://www.iattc.org/GetAttachment/32c3df36-e15e-4378-9ace-73f0e6f799e4/FAD-10-01_Floating-object-fishery-indicators-a-2025-report-EN.pdf">8,136 lost signals</a> of such buoys, and 1,984 that came back. We have not tested our maps on rafts or gear yet.</dd></div>
-        <div><dt><img src="pictures/glider.webp" width="720" height="467" loading="lazy" alt="">Ocean robots</dt><dd>A glider is a diving robot that measures the sea. When it can no longer dive, it drifts at the surface like a buoy. We tested one that drifted for four months in 2026. After two days the middle of our map was typically 16&nbsp;km off, its last known place 33&nbsp;km. One glider proves little. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md#a-glider-that-could-not-dive">The glider</a></dd></div>
+        <div><dt>Weather services</dt><dd>Storms and ships tear weather buoys off their anchors. The thing weighs tonnes and is worth going for, but the ship needs a day or two. It has to steer for where the buoy will be. <a href="find#loose">Those adrift now</a></dd></div>
+        <div><dt>Fishing fleets</dt><dd>Tuna boats leave small rafts floating at sea, because fish gather under them, and each raft carries a satellite buoy. When it stops answering, the boat should steer for where the raft is today, not for where it was yesterday. In 2025 the fleets of the eastern Pacific reported <a href="https://www.iattc.org/GetAttachment/32c3df36-e15e-4378-9ace-73f0e6f799e4/FAD-10-01_Floating-object-fishery-indicators-a-2025-report-EN.pdf">8,136 lost signals</a> of such buoys, and 1,984 that came back. We have not tested our maps on rafts or gear yet.</dd></div>
+        <div><dt>Ocean robots</dt><dd>A glider is a diving robot that measures the sea. When it can no longer dive, it drifts at the surface like a buoy. We tested one that drifted for four months in 2026. After two days the middle of our map was typically 16&nbsp;km off, a guess from its old speed 26&nbsp;km, its last known place 33&nbsp;km. One glider proves little. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md#a-glider-that-could-not-dive">The glider</a></dd></div>
       </dl>
-      <p class="wide">These are the people we are building for. None of them is a customer yet. The model file and these pages stay free for everybody. What we want to sell later is a service that watches a customer's trackers day and night, for about 5 dollars per tracker and month, and a private contest for the customer's own kind of object, for example a raft or a glider. Nobody has agreed to a price yet, and the near market is small: if one raft in ten in two oceans paid, that would be 140,000 dollars a year. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/business.md">The whole sum, and who else could pay</a></p>
+      <p class="wide">These are the people we are building for. None of them is a customer yet. The model file and these pages stay free for everybody. What we want to sell later is a service that watches a customer's trackers day and night, for about 5 dollars per tracker and month, and a private contest for the customer's own kind of object, for example a raft or a glider. Nobody has agreed to a price yet, and the near market is small: if the owners of one raft in ten in two oceans paid, that would be 140,000 dollars a year. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/business.md">The whole sum, and who else could pay</a></p>
     </section>
 
     <section aria-labelledby="part-title">
       <div class="spread even">
         <div>
           <h2 id="part-title">Your computer can take part</h2>
-          <p>One button makes your computer a miner. It learns in a browser tab where buoys drift, examines itself on nights that it has never seen, and hands its file in. The one thing you do yourself is to get free test coins, which are worth no money. There is nothing to install, and no graphics card is needed.</p>
+          <p>One button makes your computer a miner. It learns in a browser tab where buoys drift, examines itself on nights that it has never seen, and hands its file in. The one thing you do yourself is to get free test coins. There is nothing to install, and no graphics card is needed. Use a computer for it, a phone is slow. What you get: your place in the public table, and test coins if your file is the best so far. They are worth no money.</p>
           <p class="controls"><a class="button main" href="mine">Start mining</a><a class="button" href="https://github.com/furkan3152/last-ping/blob/main/docs/miner.md">Write a model of your own</a></p>
         </div>
         <figure>
@@ -152,7 +247,8 @@
   </div>
   <div class="fine">
     <p><b>If someone is missing at sea, call the coast guard first.</b> In most of Europe dial 112. Last Ping is a research tool and knows objects, not people. It has been tested on drifting buoys and one glider, not on boats, rafts or persons. Not to be used for navigation.</p>
-    <p>Buoys: NOAA OSMC. Winds: NOAA GFS. Currents: HYCOM ESPC-D-V02 and NOAA AOML. Coastlines: Natural Earth, simplified. The coast above is the south shore of the Black Sea.</p>
+    <p>Buoys: NOAA OSMC. Winds: NOAA GFS. Currents: HYCOM ESPC-D-V02 and NOAA AOML. Photographs from space: NASA. Coastlines: Natural Earth, simplified. None of these institutions has a part in Last Ping or endorses it, and neither has the Met Office.</p>
+    <p>The coast at the foot of every page is Ballinskelligs Bay in Ireland, with the south at the top, from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. The ring marks the beach where <a href="./#found">the lost buoy of our story</a> was found.</p>
     <p>Built by Furkan Akdoğan for the 2026 Bittensor Global Hackathon. Subnet 775 on the Bittensor testnet. <span id="updated"></span></p>
   </div>
 </footer>

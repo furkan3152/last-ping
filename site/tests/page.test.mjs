@@ -18,7 +18,7 @@ const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const record = process.env.RECORD ?? "https://furkan3152.github.io/last-ping-record/";
 const online = record.startsWith("http"), OURS = "https://furkan3152.github.io/last-ping-record/";                 // the address that stands in every page
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json",
-  ".wasm": "application/wasm", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
+  ".wasm": "application/wasm", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".webp": "image/webp", ".avif": "image/avif" };
 let server, browser, address;
 
 before(async () => {
@@ -40,7 +40,7 @@ after(async () => { await browser.close(); server.close(); });
 const at = (name, part = "") => `${address}${name}${online && record !== OURS ? `?record=${encodeURIComponent(record)}` : ""}${part}`;
 // The six pages that show the record, and what says that all of one is there.
 const READY = {
-  "": () => document.querySelector("#world .dots circle"), how: () => document.querySelector("#case-text").textContent, nights: () => document.querySelector("#tonight[aria-busy=false] #one-chart .way"),
+  "": () => document.querySelector("#answers-text").textContent, how: () => document.querySelector("#case-text").textContent, nights: () => document.querySelector("#tonight[aria-busy=false] #one-chart .way"),
   find: () => document.querySelector("#example").onclick, champions: () => document.querySelector("#lines h2"), check: () => document.querySelector("#check-run").onclick,
 };
 
@@ -83,35 +83,57 @@ const answered = page => page.waitForFunction(() => document.querySelector("#too
 for (const phone of [false, true]) {
   const where = phone ? "phone" : "desktop";
 
-  test(`${where}: a tap on the chart brings the answer`, async () => {
-    const { page, problems, close } = await open("", phone);
+  test(`${where}: a tap on the photograph brings our map and the place where the buoy was, then comes its last ping, then buoys that still send`, async () => {
+    const { page, problems, close } = await open("", phone), chart = page.locator("#hero-chart .seachart"), count = what => page.locator(`#hero-chart ${what}`).count();
+    const tap = async (x, y) => { await chart.scrollIntoViewIfNeeded(); const { width, height } = await chart.boundingBox(); await (phone ? chart.tap({ position: { x: width * x, y: height * y } }) : chart.click({ position: { x: width * x, y: height * y } })); };
+    const place = () => page.evaluate(() => Math.round(document.querySelector("#hero-chart").getBoundingClientRect().top + scrollY));
+    const came = () => phone && page.waitForFunction(() => document.querySelector("#hero-answer").getBoundingClientRect().top >= 0 && document.querySelector("#hero-next").getBoundingClientRect().bottom <= innerHeight, null, { timeout: 3000 });           // the answer in words and the way to the next buoy come into view
+    const asks = words => page.waitForFunction(words => document.querySelector("#hero-text").textContent.startsWith(words), words);
     await page.waitForSelector("#hero-chart .ring");
-    await page.locator("#hero-chart").scrollIntoViewIfNeeded();           // with a record from another address a note stands on top and pushes the chart down
-    const box = await page.locator("#hero-chart").boundingBox();
-    const [x, y] = [box.x + box.width * 0.6, box.y + Math.min(box.height * 0.45, 500)], place = () => page.evaluate(() => Math.round(document.querySelector("#hero-chart").getBoundingClientRect().top + scrollY)), before = await place();
-    await (phone ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+    assert.match(await told(page, "#hero-text"), /^You have a ship\. Suppose that the buoy had fallen silent at 18:00 UTC on 1 December 2024\. .* the photograph where you think it was 24 hours later\. We know the answer, because on that day it was still sending\.$/);
+    const before = await place();
+    await tap(0.62, 0.4);                                                     // the buoy of the story, five days before it fell silent
     await page.waitForSelector("#hero-chart .found");
     assert.equal(await place(), before, "the chart stays where it is when the answer comes");
+    assert.equal(await count(".tint"), 4);
+    assert.match(await told(page, "#hero-answer"), /^You were [\d.]+ km off\. The middle of our map was 19 km off, the place of its last ping 27 km\. Searching the darkest blue first, a ship would have found it after 1,140 km²\. The outer ring stands for 90%, and the buoy was inside\.$/);
+    assert.match(await page.textContent("#hero-score"), /^A typical case for this buoy\. We drew this map in December 2026, two years later\./);
+    await came();
+    await page.getByRole("button", { name: "Now its last ping" }).click();
+    await asks("This is its real last ping");
+    assert.deepEqual([await count(".tint"), await count(".found")], [0, 0]);
+    await tap(0.62, 0.4);                                                     // it never answered again
+    await page.waitForSelector("#hero-chart .tint");
+    assert.deepEqual([await count(".tint"), await count(".found")], [4, 0]);
+    assert.match(await told(page, "#hero-answer"), /^The blue area is our map, .* Your guess lies [\d.]+ km from its middle\. Who was right\? Nobody can say, this buoy never sent again\. So the contest uses buoys that still send\. /);
+    assert.match(await page.textContent("#hero-score"), /^We drew this map in December 2026, two years later\./);
+    await came();
+    await page.getByRole("button", { name: "Try a buoy that still sends" }).click();
+    await asks("This buoy did not fall silent.");
+    assert.equal(await count(".tint"), 0);
+    const now = await place();
+    await tap(0.62, 0.4);
+    await page.waitForSelector("#hero-chart .found");
+    assert.equal(await place(), now, "the chart stays where it is when the answer comes");
     assert.equal(await page.locator("#hero-text").isVisible(), phone, "beside the chart the answer takes the place of the question");
-    assert.match(await page.textContent("#hero-answer"), /You were [\d.]+\skm off\..*found it after [\d,]+\skm²\. The model was 90% sure that it was inside the outer ring, and (it was|this time it was not)\./);
-    if (phone) await page.waitForFunction(() => document.querySelector("#hero-answer").getBoundingClientRect().top >= 0 && document.querySelector("#hero-next").getBoundingClientRect().bottom <= innerHeight, null, { timeout: 3000 });           // the answer in words and the way to the next buoy come into view
-    assert.equal(await page.locator("#hero-chart .tint").count(), 4);
-    await page.locator("#hero-next").click();
-    await page.waitForSelector("#hero-chart .ring");
-    assert.equal(await page.locator("#hero-chart .found").count(), 0);
+    assert.match(await told(page, "#hero-answer"), /^You were [\d.]+ km off\. .* a ship would have found it after [\d,.]+ km², (about \d+ hours?|less than an hour)\. The outer ring stands for 90%, and (the buoy was inside|this time the buoy was outside)\.$/);
+    await came();
+    assert.equal(await count(".tint"), 4);
+    await page.getByRole("button", { name: "Another buoy" }).click();
+    await page.waitForFunction(() => !document.querySelector("#hero-chart .found"));
     assert.deepEqual([await page.textContent("#hero-answer"), await page.locator("#hero-text").isVisible()], ["", true]);
     await page.locator("#hero-hours button").nth(2).click();
     assert.match(await page.textContent("#hero-text"), /72 hours later/);
     await page.locator("#hero-show").focus();                                 // the two buttons take turns, and the keyboard goes from one to the other
     await page.keyboard.press("Enter");
-    assert.match(await page.textContent("#hero-answer"), /^The model's best single guess/);
+    assert.match(await page.textContent("#hero-answer"), /^The middle of our map was/);
     assert.equal(await page.evaluate(() => document.activeElement.id), "hero-next");
     await page.keyboard.press("Enter");
     await page.waitForFunction(() => document.activeElement.id === "hero-show");
     await page.locator("#hero-hours button").first().click();
-    await page.locator("#hero-chart .seachart").click({ position: { x: box.width * 0.6, y: box.height * 0.3 } });
+    await tap(0.62, 0.3);
     await page.waitForSelector("#hero-chart .found");
-    assert.match(await page.textContent("#hero-score"), /^After 2 tries you were [\d.]+ km off on average, the model [\d.]+ km\.$/);
+    assert.match(await page.textContent("#hero-score"), /^After 3 tries you were [\d.]+ km off on average, the model [\d.]+ km\.$/);
     assert.deepEqual(problems, []);
     await close();
   });
@@ -197,7 +219,7 @@ test("a night that does not load is named, and pressing it once more tries again
 });
 
 test("a file of the site or of the record that does not arrive is named at the top of the page", async () => {
-  const missing = { "": ["land-50m.json", "land-110m.json", "tracks.bin", "view.json"], how: ["land-50m.json", "view.json"], nights: ["land-50m.json", "tracks.bin"], find: ["land-50m.json", "adrift.json"] };
+  const missing = { "": ["last-message.json", "coasts.json", "land-50m.json", "tracks.bin", "view.json"], how: ["land-50m.json", "view.json"], nights: ["land-50m.json", "tracks.bin"], find: ["land-50m.json", "adrift.json"] };
   for (const [name, files] of Object.entries(missing)) for (const file of files) {
     const { close } = await open(name, false, page => page.route(`**/${file}*`, route => route.fulfill({ status: 404 })), 844,
       () => document.querySelector("#notice").textContent === "A part of this page could not be loaded. Please load the page again in a minute." && !document.querySelector("#notice").hidden);
@@ -240,19 +262,91 @@ test("on a slow connection the buoy that was pressed last is shown", async () =>
   await close();
 });
 
-test("an hour that is pressed before the first track has arrived counts, and the answer cannot be asked for yet", async () => {
+test("the first question waits for nothing of the record, and the hour that was pressed counts for the next one too", async () => {
   let free;
-  const { page, problems, close } = await open("", true, async page => { free = await hold(page, "**/tracks.bin"); }, 844, () => document.querySelector("#hero-hours button"));
+  const { page, problems, close } = await open("", true, async page => { free = await hold(page, "**/tracks.bin"); }, 844, () => document.querySelector("#hero-chart .ring"));
   await page.locator("#hero-hours button").nth(1).click();
-  assert.deepEqual([await page.locator("#hero-show").isVisible(), await page.locator("#hero-next").isVisible()], [false, false]);
+  assert.match(await told(page, "#hero-text"), /^You have a ship\..* where you think it was 48 hours later\. We know the answer,/);
+  await page.locator("#hero-show").click();
+  assert.match(await told(page, "#hero-answer"), /^The middle of our map was 32 km off, the place of its last ping 57 km\. /);
+  await page.locator("#hero-next").click();
+  assert.match(await told(page, "#hero-text"), /^This is its real last ping: 14:00 UTC on 6 December 2024, in the storm\. .* where you think it was 48 hours later\.$/);
+  await page.locator("#hero-show").click();
+  assert.match(await told(page, "#hero-answer"), /^The blue area is our map, .* Who was right\? Nobody can say, /);
+  await page.waitForSelector("#hero-next:not([hidden])");
+  await page.locator("#hero-next").click();
+  assert.match(await told(page, "#hero-answer"), /^The blue area is our map/, "until the next track is here, everything stays");
   await free();
-  await page.waitForSelector("#hero-chart .ring");
+  await page.waitForFunction(() => document.querySelector("#hero-text").textContent.startsWith("This buoy"));
   assert.match(await page.textContent("#hero-text"), / where you think it was 48 hours later\.$/);
   await page.locator("#hero-show").click();
-  assert.match(await page.textContent("#hero-answer"), /^The model's best single guess/);
+  assert.match(await page.textContent("#hero-answer"), /^The middle of our map was/);
   assert.equal(await page.locator("#hero-hours button").nth(1).getAttribute("aria-pressed"), "true");
   assert.deepEqual(problems, []);
   await close();
+});
+
+test("the question can be read before its data is there, its button waits until it works, and nobody waits for the coast", async () => {
+  let free;
+  const { page, close } = await open("", true, async p => { free = await hold(p, "**/data/last-message.json"); await p.route("**/data/land-50m.json", () => {}); }, 844, () => document.querySelector("#hero-text").textContent);
+  const written = await page.textContent("#hero-text");
+  assert.equal(await page.locator("#hero-show").isDisabled(), true);
+  await free();
+  await page.waitForSelector("#hero-chart svg .ping", { state: "attached" });
+  assert.equal(await page.textContent("#hero-text"), written, "the words of the page are those that its script writes");
+  await page.click("#hero-show");
+  assert.match(await page.textContent("#hero-answer"), /^The middle of our map was 19\skm off/);
+  await close();
+
+  const without = await open("", true, p => p.route("**/data/last-message.json", route => route.fulfill({ status: 404 })), 844, () => document.querySelector("#hero-score").textContent);
+  assert.match(await without.page.textContent("#hero-score"), /could not be loaded/);
+  assert.equal(await without.page.locator("#hero-show").isDisabled(), true);
+  await without.close();
+});
+
+test("the pressures of the last fourteen messages never touch each other", async () => {
+  const { page, close } = await open("", false);
+  for (const width of [320, 390, 700, 900, 901, 1001, 1024, 1093, 1180, 1300, 1301, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 800 });
+    const close = await page.evaluate(() => ["b", "span"].flatMap(kind => {
+      const seen = [...document.querySelectorAll(`.hours ${kind}`)].map(e => { const r = document.createRange(); r.selectNodeContents(e); return [e.textContent, r.getBoundingClientRect()]; }).filter(([, r]) => r.width);
+      return seen.slice(1).filter(([, r], i) => r.left < seen[i][1].right + 4).map(([text], i) => `${seen[i][0]} ${text}`);
+    }));
+    assert.deepEqual(close, [], `${width} px`);
+  }
+  await close();
+});
+
+test("the words of every button stay readable under the pointer", async () => {
+  for (const name of ["", "video", "how"]) {
+    const { page, close } = await open(name, false, undefined, undefined, () => document.readyState === "complete");
+    for (const button of await page.locator("main a.button:visible").all()) {
+      await button.hover();
+      await page.waitForTimeout(250);
+      const contrast = await button.evaluate(e => {
+        const light = c => { const [r, g, b] = c.match(/[\d.]+/g).map(v => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+        const { color, backgroundColor } = getComputedStyle(e), [a, b] = [light(color), light(backgroundColor)].sort((x, y) => y - x);
+        return (a + 0.05) / (b + 0.05);
+      });
+      assert.ok(contrast >= 4.5, `${name || "home"}: "${await button.textContent()}" ${contrast.toFixed(2)}`);
+    }
+    await close();
+  }
+});
+
+test("with letters twice as large no page is wider than its window", async () => {
+  const large = await chromium.launch({ args: ["--blink-settings=defaultFontSize=32"] });
+  const page = await large.newPage();
+  for (const name of ["", "how", "nights", "find", "champions", "check", "mine", "video"]) {
+    await page.goto(at(name));
+    await page.waitForLoadState("load");
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize), "32px");
+    for (const width of [390, 768, 1024, 1280, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name || "home"} at ${width} px`);
+    }
+  }
+  await large.close();
 });
 
 test("an old copy of a night in the browser's memory is never mixed with a newer index", async () => {
@@ -309,15 +403,25 @@ test("somebody else's record is named on every page, nothing in it can run here,
   await context.close();
 });
 
-test("the whole search area lies inside the chart, and the first buoy is a typical one", async () => {
+test("the whole search area lies inside the chart, and the first buoy that still sends is a typical one", async () => {
   const { page, problems, close } = await open("", false);
-  await page.locator("#hero-show").click();
-  await page.waitForSelector("#hero-chart .found");
-  assert.match(await page.textContent("#hero-answer"), /inside the outer ring, and it was\. /);
   const inside = id => page.evaluate(id => {
     const box = document.querySelector(id), a = box.querySelector(".tint.t3").getBBox();
     return a.x >= 0 && a.y >= 0 && a.x + a.width <= box.clientWidth && a.y + a.height <= box.clientHeight;
   }, id);
+  for (const [first, name] of [["You have a ship.", "the story's buoy on 1 December"], ["This is its real last ping", "its last ping"]]) {
+    await page.waitForFunction(first => document.querySelector("#hero-text").textContent.startsWith(first), first);
+    await page.locator("#hero-show").click();
+    for (const h of [2, 1, 0]) {
+      await page.locator("#hero-hours button").nth(h).click();
+      assert.ok(await inside("#hero-chart"), `${name}, hour ${h}`);
+    }
+    await page.locator("#hero-next").click();
+  }
+  await page.waitForFunction(() => document.querySelector("#hero-text").textContent.startsWith("This buoy"));
+  await page.locator("#hero-show").click();
+  await page.waitForSelector("#hero-chart .found");
+  assert.match(await page.textContent("#hero-answer"), / and the buoy was inside\.$/);
   assert.ok(await inside("#hero-chart"));
   const degrees = await page.locator("#hero-chart .degree").allTextContents();
   assert.deepEqual(degrees, [...new Set(degrees)], "a degree is written twice");
@@ -485,18 +589,15 @@ test("how good the maps were is told even if one night could not read the list o
 
 test("what has happened so far is worked out from the record, the same on every page", async () => {
   const { page, problems, close } = await open("", true);
-  const told = await page.evaluate(async () => { const { RECORD, Source } = await import("./js/data.js"); return (await Source.open(RECORD)).nights(n => n.known[0] !== null).length > 0; });
-  if (told) await page.waitForFunction(() => document.querySelector("#newest").textContent);
   const said = () => page.evaluate(async () => {
     const [{ RECORD, Source }, { soFar }] = [await import("./js/data.js"), await import("./js/words.js")];
-    return [document.querySelector("#so-far").textContent, soFar((await Source.open(RECORD)).index), document.querySelector("#newest")?.textContent];
-  }), [line, right, news] = await said();
+    return [document.querySelector("#so-far").textContent, soFar((await Source.open(RECORD)).index)];
+  }), [line, right] = await said();
   assert.equal(line, right);
   assert.match(line, /^The nightly exam has run since \d+ \w+ 20\d\d.* asked, /);
-  assert.match(news, told ? /^The newest result, (24|48|72) hours after the last pings of \d+ \w+: [\d,]+ of [\d,]+ buoys were heard again, typically [\d.]+ km from the middle of the best file's map, and \d+% of them were inside / : /^$/);
   await page.goto(at("nights"));
   await page.waitForFunction(READY.nights);
-  assert.deepEqual(await said(), [right, right, undefined]);
+  assert.deepEqual(await said(), [right, right]);
   const rows = await page.locator("#log tr, #older tr").allTextContents(), nights = await page.evaluate(async () => { const { RECORD, Source } = await import("./js/data.js"); return (await Source.open(RECORD)).index.nights.length; });
   assert.equal(rows.length, nights);
   for (const row of rows) assert.match(row, /^\d+ \w+(Does not count(: .+)?)?[\d,]+(not yet|[\d,]+){3}(no|(\d+ \w+, )?\d\d:\d\d UTC, block [\d,]+)$/);
@@ -557,37 +658,69 @@ test("a tracker that seldom reports is given to a file that knows such tracks", 
   await close();
 });
 
-test("the words of the first chart stay inside its frame, also with the answer, and the found buoy of the last step is named beside its own mark", async () => {
+test("the words that lie on a chart stay inside its frame and cover nothing that is written there", async () => {
   const { page, problems, close } = await open("", false);
-  for (const [width, height] of [[1920, 1080], [1440, 900], [1366, 768], [1280, 720], [1180, 820], [1024, 768]]) {
+  for (const [width, height] of [[2560, 1300], [1920, 1080], [1440, 900], [1440, 800], [1366, 657], [1280, 720], [1200, 800], [1180, 820], [1024, 700]]) {
     await page.setViewportSize({ width, height });
     await page.reload();
     await page.waitForFunction(READY[""]);
-    await page.locator("#hero-show").click();
-    await page.waitForSelector("#hero-chart .found");
-    const seen = await page.evaluate(() => {
-      const box = what => document.querySelector(what).getBoundingClientRect(), far = (a, b) => Math.hypot(Math.max(a.left - b.right, b.left - a.right, 0), Math.max(a.top - b.bottom, b.top - a.bottom, 0));
-      const name = box("#step-pay .found text"), pings = [...document.querySelectorAll("#step-pay .way circle")].at(-1).getBoundingClientRect();
-      return { room: box("#hero-chart").bottom - box(".hero .title").bottom, name: document.querySelector("#step-pay .found text").textContent, own: far(name, box("#step-pay .found circle")), other: far(name, pings) };
-    });
-    assert.ok(seen.room > 20, `${width}x${height}: ${seen.room} px`);
-    assert.equal(seen.name, "found");
-    assert.ok(seen.own < seen.other, `${width} px: ${seen.own} px to its own mark, ${seen.other} px to the last ping`);
+    const room = where => page.evaluate(([chart, title]) => document.querySelector(chart).getBoundingClientRect().bottom - document.querySelector(title).getBoundingClientRect().bottom, where);
+    if (width >= 1200) {                                                       // the title of the opening stands on the open sea
+      assert.ok(await room(["#storm", ".storm .title"]) > 20, `${width}x${height}: the title ends inside the chart`);
+      assert.deepEqual(await page.evaluate(() => {
+        const t = document.querySelector(".storm .title").getBoundingClientRect(), wide = 11;                // with its white edge
+        return [...document.querySelectorAll("#storm text")].filter(e => { const b = e.getBoundingClientRect(); return b.left < t.right + wide && b.right > t.left - wide && b.top < t.bottom + wide && b.bottom > t.top - wide; }).map(e => e.textContent);
+      }), [], `${width}x${height}: what the title covers`);
+    }
+    for (const first of ["You have a ship.", "This is its real last ping", "This buoy did not fall silent."]) {
+      await page.waitForFunction(first => document.querySelector("#hero-text").textContent.startsWith(first), first);
+      await page.locator("#hero-show").click();
+      if (width >= 900) assert.ok(await room(["#hero-chart", ".hero .title"]) > 20, `${width}x${height}: ${first}`);
+      await page.locator("#hero-next").click();
+    }
   }
   assert.deepEqual(problems, []);
   await close();
 });
 
 test("a tap beside the open menu closes it and is no guess", async () => {
-  const { page, problems, close } = await open("", true, undefined, 1200);
+  const { page, problems, close } = await open("", true, undefined, 7000);                  // so high that the chart and the menu are in view together
   await page.waitForSelector("#hero-chart .ring");
   await page.getByRole("button", { name: "Menu" }).tap();
   const { y } = await page.locator("#hero-chart").boundingBox(), menu = await page.locator("#menu").boundingBox();
-  assert.ok(y + 100 < 1200 && y + 100 > menu.y + menu.height);
+  assert.ok(y + 100 < 7000 && y + 100 > menu.y + menu.height);
   await page.touchscreen.tap(200, y + 100);
   assert.equal(await page.locator("#menu").isVisible(), false);
   await page.waitForTimeout(300);
-  assert.equal(await page.locator("#hero-chart .found").count(), 0);
+  assert.equal(await page.locator("#hero-chart .tint").count(), 0);
+  assert.deepEqual(problems, []);
+  await close();
+});
+
+test("every day of the story has its own photograph, only the first thirteen have the pencil line, and only the last frame is empty", async () => {
+  const { page, problems, close } = await open("", true);
+  const days = await page.evaluate(() => [...document.querySelectorAll(".days li")].map(li => [li.querySelector("time").dateTime, !!li.querySelector("path"), getComputedStyle(li, "::before").backgroundImage !== "none"]));
+  assert.deepEqual(days.map(([d]) => d), Array.from({ length: 62 }, (_, k) => new Date(Date.UTC(2024, 10, 24 + k)).toISOString().slice(0, 10)));
+  assert.deepEqual(days.map(([, line]) => line), days.map((_, k) => k < 13 || k === 61), "the last frame has a pencil line around it, to say that it waits");
+  assert.deepEqual(days.map(([, , photo]) => photo), days.map((_, k) => k < 61));
+  assert.deepEqual(problems, []);
+  await close();
+});
+
+test("the forty-nine answers of a night are picked by its fingerprint, and what is said about them is so", async () => {
+  const { page, problems, close } = await open("", true), said = await told(page, "#answers-text");
+  const right = await page.evaluate(async () => {
+    const [{ RECORD, Source }, { lot }] = [await import("./js/data.js"), await import("./js/sheet.js")], sources = await Promise.all([RECORD, RECORD + "rehearsal/"].map(b => Source.open(b)));
+    const source = sources.find(s => s?.nights(n => n.known.every(k => k !== null)).length), row = source.nights(n => n.known.every(k => k !== null)).at(-1), night = await source.night(row.night), picked = lot(night, row.fingerprint);
+    const within = k => night.swept[0][k] <= night.area90[0][k], heard = [...Array(night.count).keys()].filter(k => night.truthAt(k, 0));
+    return { twice: picked.length - new Set(picked).size, again: lot(night, row.fingerprint).join() === picked.join(), other: lot(night, row.fingerprint.split("").reverse().join("")).join() === picked.join(),
+      words: [picked.length, night.count, picked.filter(within).length, picked.length, Math.round(100 * heard.filter(within).length / heard.length), heard.length] };
+  });
+  assert.deepEqual([right.twice, right.again, right.other], [0, true, false]);
+  const [, ...n] = said.match(/^(\d+) of the ([\d,]+) questions of .*, picked by lot\. .* (\d+) of the (\d+) lie inside the blue, and so do (\d+)% of all ([\d,]+) that were heard again\.$/) ?? [];
+  assert.deepEqual(n.map(v => +v.replace(",", "")), right.words);
+  await page.locator("#answers").scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => { const c = document.querySelector("#answers"); return c.width > 300 && c.getContext("2d").getImageData(c.width - 20, c.height - 20, 1, 1).data[3] === 255; });          // the last frame is painted too
   assert.deepEqual(problems, []);
   await close();
 });
@@ -601,8 +734,28 @@ test("no label of the guessing chart is cut or lies on another one", async () =>
         await route.fulfill({ response, json: { ...index, nights: index.nights.filter(n => n.night <= "2026-11-28") } });
       });
     });
-    await page.waitForSelector("#hero-chart .ring");
-    const box = await page.locator("#hero-chart").boundingBox(), wrong = [];
+    const wrong = [], chart = page.locator("#hero-chart .seachart");
+    const look = async () => wrong.push(...await page.evaluate(() => {
+      const svg = document.querySelector("#hero-chart .seachart"), { width } = svg.viewBox.baseVal;
+      const texts = where => [...svg.querySelectorAll(where)].map(t => [t.textContent, t.getBoundingClientRect()]), names = texts(".way text, .found text, .guess text, .tints text");
+      const all = [...names, ...texts(".degree, .sea-name, .scale text, .rose text")], at = svg.getBoundingClientRect();
+      const over = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+      return [...names.filter(([, b]) => b.left - at.left < 13 || b.right - at.left > width - 13).map(([t]) => `${t} is cut`),
+        ...names.flatMap(([t, a], i) => all.slice(i + 1).filter(([, b]) => over(a, b)).map(([u]) => `${t} lies on ${u}`))];
+    }));
+    const guess = async (x, y) => { const box = await page.locator("#hero-chart").boundingBox(); await chart.click({ position: { x: box.width * (phone ? x : 0.5 + 0.5 * x), y: box.height * y } }); };          // on a wide screen the words cover the left side
+    for (const [x, y] of [[0.3, 0.3], [0.52, 0.55], [0.7, 0.42], [0.8, 0.75]]) {              // the two photographs of the story
+      await page.reload();
+      await page.waitForFunction(READY[""]);
+      for (const first of ["You have a ship.", "This is its real last ping"]) {
+        await page.waitForFunction(first => document.querySelector("#hero-text").textContent.startsWith(first), first);
+        await guess(x, y);
+        await page.waitForSelector("#hero-chart .tint");
+        for (const h of [0, 1, 2]) { await page.locator("#hero-hours button").nth(h).click(); await look(); }
+        await page.locator("#hero-next").click();
+      }
+      await page.waitForFunction(() => document.querySelector("#hero-text").textContent.startsWith("This buoy"));
+    }
     for (let k = 0; k < 36; k++) {
       const before = await page.getAttribute("#hero-chart .seachart", "aria-label");
       await page.evaluate(v => { Math.random = () => v; }, 0.049 * k % 1);              // every 57th buoy of the night
@@ -610,17 +763,9 @@ test("no label of the guessing chart is cut or lies on another one", async () =>
       await page.locator("#hero-next").click();
       await page.waitForFunction(before => document.querySelector("#hero-chart .seachart").getAttribute("aria-label") !== before && !document.querySelector("#hero-chart .found"), before);
       await page.locator("#hero-hours button").nth(k % 3).click();
-      const at = [box.width * (phone ? 0.15 + 0.7 * (k % 7) / 6 : 0.5 + 0.35 * (k % 7) / 6), box.height * (0.25 + 0.5 * (k % 5) / 4)];
-      await page.locator("#hero-chart .seachart").click({ position: { x: at[0], y: at[1] } });
+      await guess(phone ? 0.15 + 0.7 * (k % 7) / 6 : 0.7 * (k % 7) / 6, 0.25 + 0.5 * (k % 5) / 4);
       await page.waitForSelector("#hero-chart .found");
-      wrong.push(...await page.evaluate(() => {
-        const svg = document.querySelector("#hero-chart .seachart"), { width } = svg.viewBox.baseVal;
-        const texts = where => [...svg.querySelectorAll(where)].map(t => [t.textContent, t.getBoundingClientRect()]), names = texts(".way text, .found text, .guess text, .tints text");
-        const all = [...names, ...texts(".degree, .sea-name, .scale text, .rose text")], at = svg.getBoundingClientRect();
-        const over = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
-        return [...names.filter(([, b]) => b.left - at.left < 13 || b.right - at.left > width - 13).map(([t]) => `${t} is cut`),
-          ...names.flatMap(([t, a], i) => all.slice(i + 1).filter(([, b]) => over(a, b)).map(([u]) => `${t} lies on ${u}`))];
-      }));
+      await look();
     }
     assert.deepEqual(wrong, [], phone ? "phone" : "desktop");
     assert.deepEqual(problems, []);
@@ -811,7 +956,7 @@ test("without our rehearsal nobody is asked to cheat, and with it a link leads t
 test("a link to a part of the page stays there while the parts above it fill, until the reader moves", async () => {
   for (const phone of [true, false]) {
     const { page, problems, close } = await open("champions", phone);
-    for (const [name, part] of [["", "so-title"], ["champions", "cheat"], ["find", "loose"], ["nights", "log-title"]]) {
+    for (const [name, part] of [["", "found-title"], ["champions", "cheat"], ["find", "loose"], ["nights", "log-title"]]) {
       await page.goto("about:blank");
       await page.unrouteAll({ behavior: "ignoreErrors" });
       const free = await hold(page, /last-ping-record\/index\.json/);         // everything above the part is filled from it

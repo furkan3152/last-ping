@@ -12,7 +12,8 @@
 <meta property="og:url" content="https://lastping.org/how">
 <meta property="og:title" content="How Last Ping works">
 <meta property="og:description" content="Every night Last Ping treats more than a thousand drifting buoys as if they had just gone silent. Who asks, who answers, how a map is marked and what is paid.">
-<meta property="og:image" content="https://lastping.org/preview.png">
+<meta property="og:image" content="https://lastping.org/preview.jpg">
+<meta property="og:image:alt" content="The sea south-west of Ireland on a photograph from space. A pink line shows how a buoy drifted up to its last ping, three blue areas show where to look for it. Beside it: Where is it now?">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/archivo-latin-standard-italic.woff2" as="font" type="font/woff2" crossorigin>
@@ -34,12 +35,12 @@
       <p class="big">One question, asked more than a thousand times a night: this buoy sent its last ping at midnight. Where will it be in one, two and three days?</p>
     </div>
     <figure class="cutopen">
-      <img src="pictures/measuring-buoy.webp" width="540" height="734" alt="A block of sea, cut open: a white ball floats at the surface, and a long yellow sock of cloth hangs deep below it on a rope.">
+      <svg viewBox="-18 8 278 678" role="img" aria-label="The buoy from the side: a small ball on the water, a thin wire going down, and a long tube of cloth with holes between 12 and 18 metres."><path class="sea" d="M34 84h226V684H34z"/><path class="deep" d="M34 234h226M34 384h226M34 534h226"/><path class="rule" d="M27 84h7v30h-7zM27 144h7v30h-7zM27 204h7v30h-7zM27 264h7v30h-7zM27 324h7v30h-7zM27 384h7v30h-7zM27 444h7v30h-7zM27 504h7v30h-7zM27 564h7v30h-7zM27 624h7v30h-7z"/><path class="edge" d="M27 84h7v600h-7z"/><text x="22" y="240">5</text><text x="22" y="390">10</text><text x="22" y="540">15</text><text x="22" y="90">0 m</text><path class="line" d="M91.49 78.97L140.3 35.23M91.49 89.03L140.3 132.8"/><circle class="air" cx="184" cy="84" r="65.5"/><path class="sea" d="M118.5 84a65.5 65.5 0 0 0 131 0z"/><path class="cloth" d="M131.5 84a52.5 52.5 0 0 1 105 0z"/><path class="hull" d="M131.5 84a52.5 52.5 0 0 0 105 0z"/><path class="edge" d="M118.5 84h131"/><path class="band" d="M129.5 84h109"/><circle class="edge" cx="184" cy="84" r="65.5"/><path class="edge" d="M96 89.25V442.5"/><path class="cloth" d="M86.85 442.5h18.3v183h-18.3z"/><path class="edge" d="M86.85 479.1h18.3M86.85 515.7h18.3M86.85 552.3h18.3M86.85 588.9h18.3"/><circle class="hole" cx="96" cy="460.8" r="4.4"/><circle class="hole" cx="96" cy="534" r="4.4"/><circle class="hole" cx="96" cy="607.2" r="4.4"/><path class="hole" d="M86.85 493a2 4.4 0 0 1 0 8.8zM105.2 493a2 4.4 0 0 0 0 8.8z"/><path class="hole" d="M86.85 566.2a2 4.4 0 0 1 0 8.8zM105.2 566.2a2 4.4 0 0 0 0 8.8z"/><circle class="cloth" cx="96" cy="84" r="5.25"/><path class="surface" d="M34 84H90.75M101.2 84H118.5M249.5 84H260"/><path class="ping" d="M87.52 72.52A12 12 0 0 1 104.5 72.52M81.86 66.86A20 20 0 0 1 110.1 66.86M76.2 61.2A28 28 0 0 1 115.8 61.2"/><path class="line" d="M108.2 534H260"/></svg>
       <dl>
         <div><dt>The float</dt><dd>35&nbsp;cm wide. It knows where it is and tells it by satellite, mostly every hour.</dd></div>
-        <div><dt>The sock</dt><dd>A tube of cloth, 15&nbsp;metres down. It holds on to the water, so the buoy goes with the current and hardly with the wind.</dd></div>
+        <div><dt>The sock</dt><dd>A tube of cloth, 15&nbsp;metres down. It holds on to the water, so the buoy goes with the current and hardly with the wind. Many buoys have lost it, and the wind pushes those too.</dd></div>
       </dl>
-      <figcaption>A measuring buoy, not drawn to scale. <a href="https://gdp.ucsd.edu/ldl/svp/">How they are built</a></figcaption>
+      <figcaption>A measuring buoy, drawn to scale. The circle shows its float ten times larger. <a href="https://gdp.ucsd.edu/ldl/svp/">How they are built</a></figcaption>
     </figure>
   </section>
 
@@ -156,7 +157,8 @@
   </div>
   <div class="fine">
     <p><b>If someone is missing at sea, call the coast guard first.</b> In most of Europe dial 112. Last Ping is a research tool and knows objects, not people. It has been tested on drifting buoys and one glider, not on boats, rafts or persons. Not to be used for navigation.</p>
-    <p>Buoys: NOAA OSMC. Winds: NOAA GFS. Currents: HYCOM ESPC-D-V02 and NOAA AOML. Coastlines: Natural Earth, simplified. The coast above is the south shore of the Black Sea.</p>
+    <p>Buoys: NOAA OSMC. Winds: NOAA GFS. Currents: HYCOM ESPC-D-V02 and NOAA AOML. Photographs from space: NASA. Coastlines: Natural Earth, simplified. None of these institutions has a part in Last Ping or endorses it, and neither has the Met Office.</p>
+    <p>The coast at the foot of every page is Ballinskelligs Bay in Ireland, with the south at the top, from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. The ring marks the beach where <a href="./#found">the lost buoy of our story</a> was found.</p>
     <p>Built by Furkan Akdoğan for the 2026 Bittensor Global Hackathon. Subnet 775 on the Bittensor testnet. <span id="updated"></span></p>
   </div>
 </footer>

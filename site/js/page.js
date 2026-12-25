@@ -7,7 +7,7 @@ import { date, tie } from "./words.js";
 
 export const $ = id => document.getElementById(id);
 export const number = n => n.toLocaleString("en-US");
-export const small = matchMedia("(max-width: 900px)");      // as in style.css: everything stands in one column
+export const small = matchMedia("(max-width: 56.25em)");      // as in style.css: everything stands in one column
 const median = a => { const s = a.filter(v => v !== null).sort((x, y) => x - y); return s.length ? s[s.length >> 1] : null; };
 export const finished = n => n.known.every(k => k !== null);
 

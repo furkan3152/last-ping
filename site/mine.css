@@ -39,7 +39,7 @@ progress::-webkit-progress-bar { background: var(--paper); } progress::-webkit-p
 #naming input { font: inherit; color: var(--ink); background: var(--paper); border: 1.5px solid var(--ink); border-radius: 2px; padding: .45rem .7rem; width: 15rem; max-width: 100%; }
 dialog { border: 2px solid var(--ink); border-radius: 2px; background: var(--paper); color: var(--ink); padding: 1.6rem; max-width: 30rem; } dialog p { margin-bottom: 1.2rem; } dialog::backdrop { background: rgb(20 36 46 / .45); }
 
-@media (max-width: 900px) {
+@media (max-width: 56.25em) {
   .mine main > .work.work, .mine main > .yours { grid-template-columns: minmax(0, 1fr); }
   .see .chart { height: min(58svh, 27rem); }
   #go { width: 100%; }

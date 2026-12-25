@@ -84,5 +84,8 @@ export function between(maps, hours, h) {
   return to.map((m, i) => m.map((v, c) => (c === 0 || c === 5 ? v : from[i][c] + (v - from[i][c]) * f)));
 }
 
+// A ship at ten knots that sails up and down in lanes 1.3 km apart searches 24 km² in an hour. The home page draws three such searches and says where the numbers come from.
+export const hoursAtSea = area => { const h = Math.round(area / (1.852 * 10 * 1.3)); return h < 1 ? "less than an hour" : `about ${h.toLocaleString("en-US")} hour${h > 1 ? "s" : ""}`; };
+
 export const km2 = v => v >= 9950 ? `${(Math.round(v / 1000) * 1000).toLocaleString("en-US")}` : v >= 1000 ? (Math.round(v / 10) * 10).toLocaleString("en-US")
   : v >= 100 ? `${Math.round(v / 5) * 5}` : `${Math.round(v)}`;

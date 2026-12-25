@@ -4,11 +4,11 @@
 
 [![How the nights stand: since when the exam runs, how many nights were asked and finished, and whether one is missing](https://furkan3152.github.io/last-ping-record/status.svg)](https://github.com/furkan3152/last-ping-record)
 
-![A real buoy: its last five days, a guess, the model's search area and the place where it really was](docs/media/guess.gif)
+![A photograph of the sea from space with the track of a real buoy: a guess where it will be a day later, our search area, and the place where it really was](docs/media/guess.gif)
 
-- **Live page:** https://lastping.org (guess where a real buoy went, in half a minute, or [try to cheat](https://lastping.org/champions#cheat)). The address is new. If your network does not open it, the same pages stand at https://furkan3152.github.io/last-ping/
+- **Live page:** https://lastping.org (the true story of a buoy that fell silent, and a [guess where it went](https://lastping.org/#guess) in half a minute, or [try to cheat](https://lastping.org/champions#cheat)). The address is new. If your network does not open it, the same pages stand at https://furkan3152.github.io/last-ping/
 - **Mine with one button:** https://lastping.org/mine (your computer learns in a browser tab, there is nothing to install)
-- **Film, under three minutes:** https://lastping.org/video, and [ten slides](docs/pitch.pdf)
+- **Film, under three minutes:** https://lastping.org/video, and [eleven slides](docs/pitch.pdf)
 - **Public record:** https://github.com/furkan3152/last-ping-record (every question, answer, truth, score and payment)
 - **For the judges:** [JUDGES.md](JUDGES.md), your six criteria one by one, and how to check what we say
 
@@ -56,11 +56,11 @@ earned is burned. [The exact rule](docs/design.md#the-line-of-champions)
 
 ## What we have measured
 
-![Left: the sea to search 24 hours after the last ping, for a typical buoy. OpenDrift, the free standard, 673 square kilometres. OpenDrift corrected by hand with the track, 287. Our free file, 115. Right: who is paid under three rules, with the same nights and scores. Under our rules honest files get 50.5 percent, cheats nothing, and 49.5 percent is burned. If every good file were paid, cheats would get 28.8 percent. With 60 more accounts that hold a copy, cheats would get 97.3 percent](docs/media/results.png)
+![Left: the sea to search 24 hours after the last ping, for a typical buoy. OpenDrift, a free drift program, 673 square kilometres. OpenDrift corrected by hand with the track, 287. Our free file, 115. Right: who is paid under three rules, with the same nights and scores. Under our rules honest files get 50.5 percent, cheats nothing, and 49.5 percent is burned. If every good file were paid, cheats would get 28.8 percent. With 60 more accounts that hold a copy, cheats would get 97.3 percent](docs/media/results.png)
 
 Before the start we ran the nightly job over 29 past nights as if each one were today, with files that had learned only from older nights. All files were ours, and this was a replay without a chain. [All numbers](docs/evidence.md)
 
-- **Less sea to search.** On 1,221 buoys [OpenDrift](https://opendrift.github.io/), the free standard, left 673 km² to search after a day, and 287 km² when its user corrects it with the last day of the track. The best file that we give away: 115 km².
+- **Less sea to search.** On 1,221 buoys [OpenDrift](https://opendrift.github.io/), the free drift program of the Norwegian weather service, left 673 km² to search after a day, and 287 km² when its user corrects it with the last day of the track. The best file that we give away: 115 km².
   [How we compared](docs/evidence.md#against-opendrift)
 - **Copies earn nothing.** Three honest files brought a step each and together got 50.5% of what miners could earn on the last day. The rest was burned. Five cheats got 0, and sixty more accounts changed nothing. [Try it yourself](https://lastping.org/champions#cheat), or read [which rule stops what](docs/evidence.md#which-rule-stops-what)
 - **We attacked our own rules.** Twelve attacks got through on 24 December, before anybody was paid. Against eleven we changed the rules, two small holes are still open, and [all twelve are written down](docs/evidence.md#attacks-that-got-through).
@@ -99,7 +99,8 @@ A machine of GitHub does all of it once a day, for the live nights: [![The last 
 
 Built by Furkan Akdoğan for Track 1 of the 2026 Bittensor Global Hackathon. Everything in this repository was written for it, the first commit is from 23 December 2026. No older project of ours is in it.
 We use other people's work in two ways. Public data: buoys from NOAA OSMC and the US National Data Buoy Center, winds from NOAA GFS, satellite currents
-from NOAA AOML, ocean currents from HYCOM ESPC-D-V02, coastlines from Natural Earth. Open libraries: NumPy, PyTorch, ONNX Runtime, the Bittensor SDK, and on the page D3, TopoJSON, the cryptography of noble and scure, and
+from NOAA AOML, ocean currents from HYCOM ESPC-D-V02, coastlines from Natural Earth and OpenStreetMap contributors. The photographs from space on the page come from the NASA Worldview application
+(https://worldview.earthdata.nasa.gov), part of the NASA Earth Science Data and Information System (ESDIS). None of these institutions has a part in Last Ping or endorses it. Open libraries: NumPy, PyTorch, ONNX Runtime, the Bittensor SDK, and on the page D3, TopoJSON, the cryptography of noble and scure, and
 polkadot-api ([licences](site/vendor/LICENSES.txt)).
 
 ## What is where

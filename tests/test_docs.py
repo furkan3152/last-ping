@@ -83,9 +83,9 @@ def test_the_front_texts_say_the_numbers_of_the_evidence():
     said = {
         "README.md": [f"number {subnet} on the testnet", f"On {buoys} buoys", f"left {plain} to search after a day, and {corrected} when", f"The best file that we give away: {ours}.",
                       f"together got {honest} of what miners could earn", f"all {lies} lies", f"It calls {wrong} of them wrong", f"the five needed {button} less sea"],
-        "JUDGES.md": [f"subnet **{subnet}**", f"[{ours} to search]", f"the free standard, {plain.split()[0]}, or {corrected.split()[0]} when", f"the five would have got {cheats}, and all together {crowd}",
+        "JUDGES.md": [f"subnet **{subnet}**", f"[{ours} to search]", f"the free drift program of the Norwegian weather service, {plain.split()[0]}, or {corrected.split()[0]} when", f"the five would have got {cheats}, and all together {crowd}",
                       f"[{lies} lies]", f"{wrong} are called wrong", f"its networks needed [{button} less sea]"],
         "docs/miner.md": [f"and {best} less than our entry", f"The button has -{button}"],
         "docs/business.md": [f"left {plain} to search", f"9.5 km and {corrected}", f"km and {ours}"],
-        "site/index.html": [f"subnet {subnet}, still with test coins", *(f"<dt>{name}</dt><dd>{area}</dd>" for name, area in (("OpenDrift", plain), ("OpenDrift corrected", corrected), ("Our free file", ours)))]}
+        "site/index.html": [f"subnet {subnet} on the testnet", *(f"<dt>{name}</dt><dd>{area}</dd>" for name, area in (("OpenDrift", plain), ("OpenDrift corrected", corrected), ("Our free file", ours)))]}
     assert [(name, words) for name, all_words in said.items() for words in all_words if words not in read(name)] == []

@@ -1,4 +1,5 @@
 // Night by night: a world map of every question, and the log of all nights.
+import { json } from "../bytes.js";
 import { CLOSED, HOURS } from "../data.js";
 import { SeaChart, loadLand } from "../seachart.js";
 import { WorldChart } from "../world.js";
@@ -8,7 +9,7 @@ import { cell, node } from "../dom.js";
 import { date, dist, soFar, tie, waiting } from "../words.js";
 import { $, choice, finished, number, openRecord, reachOf, resultOf, sealed, small } from "../page.js";
 
-const [{ live, sources }, land50, land110] = await Promise.all([openRecord(), loadLand("data/land-50m.json"), fetch("data/land-110m.json").then(r => r.json())]);
+const [{ live, sources }, land50, land110] = await Promise.all([openRecord(), loadLand("data/land-50m.json"), json("data/land-110m.json")]);
 if (live) { $("so-far").textContent = soFar(live.index); log(live); }
 if (sources.length) tonight();
 

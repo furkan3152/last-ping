@@ -51,7 +51,7 @@ Ireland. Our map reaches three days and sends nobody out. It could have helped t
 | Buoy makers, for example [Zunibal](https://zunibal.com/en/the-artificial-intelligence-solutions-that-will-revolutionize-the-fishing-sector/): "the trajectory of a buoy for the next seven days" | not said | not said | not said |
 | **Last Ping** | yes | yes | every night, in public, for every object |
 
-**The free standard on the same questions,** more than a thousand small drifting buoys a night: with its best settings OpenDrift was [15 km off after a day and
+**A free drift program on the same questions,** more than a thousand small drifting buoys a night: with its best settings OpenDrift was [15 km off after a day and
 left 673 km² to search](evidence.md#against-opendrift). Corrected by hand with the last day of the track, 9.5 km and 287 km². The best file that we give away: 6
 km and 115 km². We have not compared ourselves with SAROPS or Themis.
 

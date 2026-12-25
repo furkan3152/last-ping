@@ -155,7 +155,7 @@ test("on a phone held sideways the whole menu is in view, and on a tablet every 
   await page.keyboard.press("Escape");
   for (const width of [360, 600, 820]) {
     await page.setViewportSize({ width, height: 900 });
-    assert.equal(await page.evaluate(() => new Set(["#title", ".what", ".go-on", ".game h2", "#sea-title"].map(css => Math.round(document.querySelector(css).getBoundingClientRect().left))).size), 1, `${width} px`);
+    assert.equal(await page.evaluate(() => new Set([..."title buoy-title guess-title how-title sea-title found-title who-title part-title".split(" ")].map(id => Math.round(document.getElementById(id).getBoundingClientRect().left))).size), 1, `${width} px`);
   }
   await close();
 });
