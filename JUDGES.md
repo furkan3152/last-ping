@@ -8,7 +8,7 @@ Track 1, Build a Subnet, of the kind that the contest page calls "Real-world int
 |---|---|
 | Project overview and track | this page |
 | Repository and working prototype | [README](README.md), the [live page](https://lastping.org/) that shows every night ([the same pages at GitHub](https://furkan3152.github.io/last-ping/), if your network does not open new addresses), and the [miner](https://lastping.org/mine) that starts with one button |
-| Demo video | [film](https://lastping.org/video), 2 minutes 57 |
+| Demo video | [film](https://lastping.org/video), 2 minutes 58 |
 | Testnet deployment | subnet **775**, with [our first weights](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732872) and the [fingerprint of all answers of a night](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732869) in a public explorer |
 | Short pitch | [eleven slides](docs/pitch.pdf), and [who needs it and who would pay](docs/business.md) |
 
