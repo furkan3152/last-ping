@@ -11,10 +11,12 @@
 - **Public record:** https://github.com/furkan3152/last-ping-record (every question, answer, truth, score and payment)
 - **For the judges:** [JUDGES.md](JUDGES.md), your six criteria one by one, and how to check what we say
 
-**Where it stands on 25 December 2026.** The exam has run every night since 23 December, with more than 1,100 real buoys a night. Subnet 775 opened on 24 December, and [our first
-fingerprint](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732869) and [our first weights](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732872)
-are on the chain. So far everybody in it is us. Three validators vote, and the files in the race carry our own label: [our entry](examples/around.py), and [cheats that we built](examples/cheats), one more each
-day, which should earn nothing. The first pay can come on 2 January. Until then all of it is burned. We have no customer yet.
+**Where it stands on 25 December 2026.** The exam has run every night since 23 December, with more than 1,100 real buoys a night. A night is finished after three days, and the small picture above counts them. Subnet 775
+opened on 24 December, and [our first fingerprint](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732869) and
+[our first weights](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732872) are on the chain. So far everybody in it is us.
+Three validators vote. Each downloaded the night of 25 December for itself, and all three came to the same answers. The files in the race carry our own label: [our entry](examples/around.py), and
+[cheats that we built](examples/cheats), one more each day, which should earn nothing. The first pay can come on 2 January, and as things stand it would go to our own entry. Until then the miners' part is burned. We have
+no customer yet.
 
 ## Who needs this
 
@@ -22,7 +24,7 @@ A storm tears a weather buoy off its anchor. A fishing raft drifts on with a sat
 
 - **Weather services.** On 23 December 2026 the US National Data Buoy Center [listed](https://www.ndbc.noaa.gov/data/stations/station_table.txt) seven of its anchored buoys as adrift, with their transmitters still working. The list says where
   they were. Every night Last Ping draws where those that still move will be in one, two and three days. **[Look at them](https://furkan3152.github.io/last-ping/#silent)**, or open
-  the newest map of one buoy in your own map software: each has [an address](https://furkan3152.github.io/last-ping-record/watch/42057.geojson) that never changes.
+  the newest map of one buoy in your own map software: each one that still moves has [an address](https://furkan3152.github.io/last-ping-record/watch/42057.geojson) that never changes.
 - **Tuna fleets.** In 2025 the fleets of the eastern Pacific reported
   [8,136 lost signals](https://www.iattc.org/GetAttachment/32c3df36-e15e-4378-9ace-73f0e6f799e4/FAD-10-01_Floating-object-fishery-indicators-a-2025-report-EN.pdf) of buoys on their rafts, and 1,984 that came back.
 - **Rescue** is where the money is proven: the US Coast Guard committed [17.5 million dollars](https://www.usaspending.gov/award/CONT_IDV_70Z04421D21000200_7008) in five years to its own drift program. We are not there. Last Ping has been
@@ -39,7 +41,7 @@ The sea did not. Last Ping asks a question like it every night, about more than 
 
 ## How it works
 
-![One night. The day before, the miner trains one file at home and seals it on the chain, and from then on it cannot change. At 00:00 UTC the validator asks about more than 1,000 real buoys as if each had just gone silent. From 06:00 it runs every file, each one draws where to look, and all answers are sealed on the chain. One, two and three days later the sea says who was right, because the buoys never really stopped and NOAA lists where they are. Every six hours the chain pays for sea that nobody saved before, and a copy gets nothing](docs/media/one-night.png)
+![One night. The day before, the miner trains one file at home and seals it on the chain, and from then on it cannot change. At 00:00 UTC the validator asks about more than 1,000 real buoys as if each had just gone silent. From 06:00 it runs every file, each one draws where to look, and all answers are sealed on the chain. One, two and three days later the sea says who was right, because the buoys never really stopped and NOAA lists where they are. Every six hours the validator votes on who is paid: a file is paid for sea that nobody saved before, and a copy gets nothing](docs/media/one-night.png)
 
 - **The miner** trains one model file at home, writes its fingerprint to the chain and puts it online. No server to keep running, no graphics card. A miner is a file.
 - **The validator** runs every file on the same buoys, in a process that can open nothing. It scores the maps, sets the weights and publishes everything it did. One command recomputes it.
@@ -47,8 +49,9 @@ The sea did not. Last Ping asks a question like it every night, about more than 
 
 A map is scored by the probability that it gave to the place where the buoy turned up (a logarithmic score). Whoever is too sure loses, and so does whoever is too vague.
 
-**Only progress is paid.** Say the best file so far needs 100 km² of sea and yours needs 90, over all nights since your lock, five at least. Then you get 37% of the pool on the first day (the pool is the miners' part, 41% of what the subnet pays
-out), and half as much after every 30 days of pay. All in all that is 16 full days of the pool. An exact copy adds nothing and gets nothing. Less than 2% is not paid. What nobody has earned is burned. [The exact rule](docs/design.md#the-line-of-champions)
+**Only progress is paid.** Say the best file so far needs 100 km² of sea and yours needs 90, over all nights since your lock, five at least. On your first day you then get 37% of everything that miners can earn on that
+day, after 30 days of pay half of that, after 60 a quarter, and so on. An exact copy adds nothing and gets nothing. Below 2% a file does not get in, except by rare luck ([how rare](docs/evidence.md#luck)). What nobody has
+earned is burned. [The exact rule](docs/design.md#the-line-of-champions)
 
 ## What we have measured
 
@@ -58,7 +61,7 @@ Before the start we ran the nightly job over 29 past nights as if each one were 
 
 - **Less sea to search.** On 1,221 buoys [OpenDrift](https://opendrift.github.io/), the free standard, left 673 km² to search after a day, and 287 km² when its user corrects it with the last day of the track. The best file that we give away: 115 km².
   [How we compared](docs/evidence.md#against-opendrift)
-- **Copies earn nothing.** Three honest files brought a step each and shared 50.5% of the pay. Five cheats got 0, and sixty more accounts changed nothing. [Try it yourself](https://furkan3152.github.io/last-ping/#cheat), or read [which rule stops what](docs/evidence.md#which-rule-stops-what)
+- **Copies earn nothing.** Three honest files brought a step each and together got 50.5% of what miners could earn on the last day. The rest was burned. Five cheats got 0, and sixty more accounts changed nothing. [Try it yourself](https://furkan3152.github.io/last-ping/#cheat), or read [which rule stops what](docs/evidence.md#which-rule-stops-what)
 - **We attacked our own rules.** Twelve attacks got through on 24 December, before anybody was paid. Against eleven we changed the rules, one is still open, and [all twelve are written down](docs/evidence.md#attacks-that-got-through).
 - **A validator that lies is noticed.** We told our check all 66 lies that we could think of. It calls 58 of them wrong, and names the other eight as what nobody can prove afterwards. [The lies](docs/evidence.md#a-validator-that-lies)
 
@@ -78,8 +81,9 @@ Without installing anything: [press a button](https://furkan3152.github.io/last-
 
 ## Take part
 
-- **Beat the best file:** [docs/miner.md](docs/miner.md). Three commands to a trained and examined file, on a laptop. Small changes do not get in. The idea in our own entry, in a larger network that learns from more nights,
-  does, and [we have left that step to you](docs/evidence.md#can-a-newcomer-get-in). The coins of the testnet are worth nothing, but the place that you win there moves along to the main network.
+- **Beat the best file:** [docs/miner.md](docs/miner.md). Three commands to a trained and examined file, on a laptop. Small changes do not get in. In our tests at home one command does: it puts the idea of our own entry into a
+  larger network that learns from more nights, and [we have left that step to you](docs/evidence.md#can-a-newcomer-get-in). The coins of the testnet are worth nothing. We promise that the place you win there moves along to the
+  main network. There is no date for that yet, and nothing for it is built.
 - **Check us, or validate beside us:** [docs/validator.md](docs/validator.md).
 - **Find something of yours:** open the [page](https://furkan3152.github.io/last-ping/#silent) and drop a CSV or GPX file, or type `lastping find track.csv`. The model runs on your side, and the track stays with you.
 - **Found a hole in the rules?** Please open an issue. It is the most useful thing you can do for us. [More ways to help](CONTRIBUTING.md)

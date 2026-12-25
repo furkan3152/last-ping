@@ -56,7 +56,7 @@ def main():
         silent += len(rows)
         print(f"{night}: {len(rows)} went silent, {sum(b is not None for b in back)} of them were heard again", flush=True)
     one = heard[entries[0]["key"]]
-    print(f"\n{silent} buoys went silent for a day or longer. {len(one)} were heard again within three days, after "
+    print(f"\n{silent} times a buoy went silent for a day or longer. In {len(one)} of these cases it was heard again within three days, after "
           f"{np.median([b['after'] for b in one]):.0f} hours and {np.median([np.hypot(*b['xy']) for b in one]):.0f} km from the last ping (median).\n")
     print("| | inside the 90% area | typical miss | typical area until found |\n|---|--:|--:|--:|")
     for e in entries:

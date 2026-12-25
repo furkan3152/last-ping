@@ -101,7 +101,7 @@ Herkes ayrı bir fikir denerse daha çok kişi listeye girebilir. Çoğu fikir t
 | 7 | **İzin tamamını okuyan ağ.** Elle yazılmış özellikler yerine 121 saatlik izin kendisi | denenmedi | kendi kodun |
 | 8 | **Büyük öğretmen, küçük öğrenci.** Çok sayıda ağ eğit, ortalamalarını tek küçük ağa öğret. Ekran kartı burada işe yarar | denenmedi | kendi kodun |
 | 9 | **Eğitimin kendisi.** Katman sayısı, öğrenme hızı, süre | denenmedi. Yalnız genişletmek yetmiyor: `--size 512` ile -%10,7 | kendi kodun |
-| 10 | **İkisini birleştir.** Örneğin 3, 4 ve 6 | denenmedi | |
+| 10 | **Birkaçını birleştir** | 1, 2 ve 3 birlikte **-%15,6**, şimdiye kadar ölçtüğümüz en iyisi. 4 ve 6 ile denenmedi | `--networks 3 --size 350` ve `fikrim.py` |
 
 - **Bir puandan küçük farka güvenme.** Aynı tarif başka bir rastgele başlangıçla -%10,9 verdi.
 - **Şunlar bize yaramadı:** kıyının yakınlığı, tek ağdan iki alan çizmek, akıntı haritasının tamamı, son günün saatlik yerleri.

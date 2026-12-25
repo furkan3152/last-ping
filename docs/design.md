@@ -95,8 +95,8 @@ What a step is worth in TAO: [miner guide](miner.md#5-what-you-earn). All of it 
 **Why all nights since the lock, and not the latest five?** Those are new ones every night. A file that is a little too small would only have to be locked early and to wait for five lucky nights. Then it would stand in front of everybody
 who came after it, and take a part of their pay (9). Over all nights, luck wears off.
 
-**Why not more than thirty?** A file could answer badly on purpose on its first nights. It would never get in, and for years it would stand in front of everybody who comes later and is no better (10). Now it can do that for thirty nights at
-most, and for fifty-five if it answers only every other night.
+**Why not more than thirty?** A file could answer badly on purpose on its first nights. It would never get in, and for years it would stand in front of everybody who comes later and is no better (10). Now it can do that until its 35th night at
+most, and until its 55th if it answers only every other night.
 
 **Why does a file on the line ask only for what it brings itself?** So that no file is a wall. A copy that slipped in while its original was silent holds up nobody who brings more, and neither does a lucky file (7, 8). Whoever
 was silent on most nights asks for nothing at all, or it would hold up others without working.
@@ -122,7 +122,7 @@ second time.
 *Can the same step be sold twice in another way?* It could, until 24 December. Then we attacked our own rule with a chain of twins. A miner has one good
 file and locks it anew every three days, as a slightly different file. Each twin can tell from the places of the buoys how old it is, and goes bad on
 purpose after its fifth night, just when the next one gets in. Under our first rule the pay of every new twin began in full: over a year such a chain would have
-taken [91 days of the whole pool for one step that is worth 14](evidence.md#attacks-that-got-through). Now the clock no longer belongs to the file, but to the stretch of progress. Think of a road
+taken [91.5 days of the whole pool for one step that is worth 14](evidence.md#attacks-that-got-through). Now the clock no longer belongs to the file, but to the stretch of progress. Think of a road
 with a meter beside every metre. The meter runs on each day on which a file on the line holds that metre, and nobody can set it back. Whoever brings the line back
 to an old place finds the meters where they had stopped. The same chain of twins now gets 13.5 days, no more than the honest file. If the miner of a file has left the subnet,
 the share of that day is burned, and the meter runs all the same. The file stays on the line, and whoever joins again with the same key is paid from then on.
@@ -183,7 +183,7 @@ at home says it plainly: below 2%, do not lock.
 | Copy somebody's lock and be first | The lock holds `sha256(hotkey : sha256(file))`. It is worthless under any other hotkey | [tests/test_locks.py](../tests/test_locks.py) |
 | Many accounts of one person | Sixty more copies of the best file change no payment at all. Under the usual rule, "pay everybody for how good the file is", they would take 97% | [table](evidence.md#which-rule-stops-what) |
 | Cut one step into slices, or hold it back | The slices add up to the same sum. Whoever waits earns later or loses the step to somebody else | [tests/test_line.py](../tests/test_line.py) |
-| Sell the same step again: a file that goes bad on purpose, and a twin that takes over | Every bit of the way has a meter that is never set back | [table](evidence.md#attacks-that-got-through): 13.5 days of the pool in a year, the honest file gets 13.7. Under our first rule it was 91 |
+| Sell the same step again: a file that goes bad on purpose, and a twin that takes over | Every bit of the way has a meter that is never set back | [table](evidence.md#attacks-that-got-through): 13.5 days of the pool in a year, the honest file gets 13.7. Under our first rule it was 91.5 |
 | Get paid, then throw out your own file at once, so that the payment is forgotten | A newer lock counts from the next midnight on, and what is decided stays decided | [Sixteen accounts in turn](evidence.md#attacks-that-got-through): 13.7 days of the pool in a year, as much as one honest file. Under our third rule it was 113 |
 | Bet on broken GPS that never moves | Frozen buoys are not asked about, a position identical to the last one is no truth, and nothing under 1 km counts | tests |
 | Hide something harmful in the file | It runs as an unprivileged process that cannot open a single file or connection, with a limit on time and memory. Only standard ONNX operators are accepted | tests |
@@ -237,7 +237,7 @@ the file of a rival. Now all 66 are noticed, and [a test](../tests/test_lies.py)
   whole night again, with the public data as it is today. If that moves a file by 1% against another, it is called wrong. From half a percent on it is named.
 - *NOAA has replaced the satellite map since.* It does so once a day for about five days, and the old map is then nowhere but in the record. On 24 December the first new one differed by 24% from the one that we had asked with, and the maps of two
   neighbouring days differ by a third. So a small change of our own would not show any more in the afternoon. The check asks the night again with the new map. If that moves a file on the line by 3% against
-  another, it is called wrong. From 1% on it is named. We gave six nights of the rehearsal a map that was off by as much as the one of 24 December, and by one and a half times as much: no file moved by more than 0.8% against another. In the
+  another, it is called wrong. From 1% on it is named. We gave seven nights of the rehearsal a map that was off by as much as the one of 24 December, and by one and a half times as much: no file moved by more than 0.8% against another. In the
   morning, before the map is replaced, it is compared to the last digit.
 - A file takes *between two and four times* as long as our strong formula, or it is too slow only on another kind of machine.
 - A file gives *other answers on another kind of machine*, because processors round differently. The record says which kind it was. On the same kind the difference is a lie.
@@ -285,6 +285,9 @@ never a good result, so nobody can hide behind a version that does not exist.
   the one that inspired this did.
 - **Why not just a list of the best, as in a contest?** DARPA had one. It needed a sponsor, paid once and was over. A subnet pays for every step as long as it runs, and it pays strangers for
   checking the scores.
+- **What is new about the pay rule?** Files that are locked on the chain, and a newer one that has to be better by a margin, are not our idea. [Subnet 9](https://github.com/macrocosm-os/pretraining/blob/main/docs/validator.md) compared
+  language models in this way. In its public code [about 96% of the weight](https://github.com/macrocosm-os/pretraining/blob/main/constants/__init__.py) goes to the file that wins the most comparisons, so whoever is overtaken gets next to
+  nothing. Here a file is paid for its own step only. The file before it keeps its pay until that has faded, the same step is never paid twice, and what nobody has earned is burned.
 - **What remains is useful.** The champion is a file of about one megabyte. Anybody can download it and run it on a phone,
   without asking us.
 
@@ -301,7 +304,7 @@ Everything else follows the chain's defaults, except three settings. New miners 
 because an exam takes eight. The owner's part is burned. And weights are set openly, without commit-reveal.
 
 **Why not hide the weights from copiers?** Commit-reveal hides them for about an hour, and that helps where the right answer changes from hour to hour.
-Ours changes a little once a day. In the [rehearsal](evidence.md#the-rehearsal) half a percent of the pool moved from one day to the next, 1.8% at most, except on the three days on which a new champion got in. So a vote of yesterday
+Ours changes a little once a day. In the [rehearsal](evidence.md#the-rehearsal) about 1% of the pool moved from one day to the next, 1.8% at most, except on the three days on which a new champion got in. So a vote of yesterday
 is nearly as good as one of today, and hiding it for an hour would only make checking harder. Copying also saves next to nothing here: the honest work of a night is half a minute of computing on a server for about a dollar a month.
 
 What remains is a danger. If everybody copies one validator, nobody checks it. So a validator can prove that it did the work itself. Before the truth is
@@ -392,7 +395,7 @@ paid for, and the price rises with every new one. If it happens, the files move 
   owner enters nothing.
 - **Heavy things.** On [five weather buoys that really tore loose](evidence.md#weather-buoys-that-tore-loose) our strongest formula was as good as the networks, and for two of them a simple guess
   was as good or better. The exam asks about small buoys, so that is what the files learn. What could help is a [private exam](business.md#monetization) on a customer's own kind of object, with many old tracks: five were too few to learn from.
-- **All validators are ours.** Since 25 December three of them vote on the testnet, each with its own key, its own downloads and its own record. They can show that separate machines
-  come to the same pay, but not that anybody else agrees. And the first one decides alone: the chain lends the votes of its root validators to the validator of a subnet's owner, so
+- **All validators are ours.** Since 25 December three of them vote on the testnet, each with its own key and its own record. The second and the third began with a copy of the first record. From the night of 25 December on each of
+  them downloads everything itself, and on that night all three came to the same answers. That shows that separate machines agree, but not that anybody else does. And the first one decides alone: the chain lends the votes of its root validators to the validator of a subnet's owner, so
   it holds about 93 of 100 votes. That changes when somebody else validates. The code and the sources are public, and [it can start today](validator.md#run-it-beside-us).
 - **Three days.** The map ends after 72 hours. Longer times are the first extension.

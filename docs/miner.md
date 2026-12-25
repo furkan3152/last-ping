@@ -116,7 +116,7 @@ We changed one thing at a time in the command with `around.py` above and examine
 - **More networks.** `--networks 3` has -13.5%, and the file just fits into 3 MB. Together with an idea of your own add `--size 350`. With the weights stored in 16 bits instead of 32 the file scores the same and is almost half
   as large. Then five networks fit: -13.9%. The kit cannot do that yet, you need your own code for it.
 - **The wind in more detail:** -13.7%. We added the wind in steps of six hours, and what such a wind does to the top layer of the sea: it pushes, the turning of the earth bends the push into circles, and friction ends it. Each
-  of the two alone brought half of that.
+  of the two alone brought half of that. **Together with three networks of `--size 350`: -15.6%**, the most that we have measured so far.
 - **More nights.** With every second night only, the same command falls to -4.7%. So more of them may well be the largest step that is left. We have not tried a whole year. By our estimate it needs
   about 5 GB of memory.
 - **The forecast of the currents.** Every live night has it, for 12, 36 and 60 hours ahead. The training set does not, because nobody keeps old forecasts. Do not expect too much of it alone: with a perfect forecast one network

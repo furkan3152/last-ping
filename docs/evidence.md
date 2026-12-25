@@ -320,7 +320,7 @@ In the exam the buoys never stop talking, we only pretend. That is needed, becau
 silent, and a few come back. The service watches for them every night: a buoy that has sent nothing for a day gets a map, made with the best
 file and with nothing that was known only later. If it is heard again within three days, the map is compared with its place.
 
-From 25 November to 21 December 44 buoys went silent for a day or longer. Six of them were heard again within three days, typically after 46 hours
+From 25 November to 21 December this happened 44 times, to 38 buoys. In six of these cases the buoy was heard again within three days, typically after 46 hours
 and 57 km away from the last ping.
 
 | | inside the 90% area | typical miss | typical area until found |
@@ -468,10 +468,11 @@ numbers we trained twice, from two random starts. So a difference of less than o
 | nothing: one network with the good idea, `--size 384` and `--autumn` | -11.6% | -10.9% |
 | the wind of the next three days in steps of six hours, not as one arrow a day | -12.7% | -13.1% |
 | what the wind does to the top layer of the sea: it pushes, the turning of the earth bends the push into circles, friction ends it | -12.6% | -12.4% |
-| **both of these wind ideas** | **-13.7%** | **-13.6%** |
+| both of these wind ideas | -13.7% | -13.6% |
 | three networks instead of one | -13.5% | |
 | the same three, with their weights stored in 16 bits instead of 32. The file shrinks from 3.1 to 1.7 MB | -13.5% | |
 | five networks, stored in the same way, 2.7 MB | -13.9% | |
+| **both wind ideas and three networks together**, with `--size 350` so that the file fits into 3 MB. In after five nights in ten exams of ten | **-15.6%** | |
 | only every second night to learn from, as many steps of training | -4.7% | |
 | the places of the last day hour by hour, as they are | -11.7% | |
 | the way carried through the map of the currents, step by step | -11.5% | |
@@ -540,7 +541,7 @@ git clone https://github.com/furkan3152/last-ping && cd last-ping
 git clone https://github.com/furkan3152/last-ping-record ../record
 pip install -e ".[train,data,server,dev]"                                           # on Windows without server, the Bittensor library does not run there
 
-python tools/cheats.py                                                            # what a cheat would get, two minutes
+python tools/cheats.py                                                            # what a cheat would get, three minutes
 python tools/evidence.py --rare five-networks                                     # the tables, five minutes
 pip install opendrift && python tools/against_opendrift.py                        # half an hour, mostly downloads
 lastping verify all --record ../record/rehearsal                                  # answers, scores and shares of all nights, eleven minutes
@@ -569,4 +570,5 @@ pay of the other files is worked out over a few more nights.
   night exists.
 - Buoy reports for the rehearsal were read weeks later. A live night misses the few that come in late, or are corrected afterwards. And a live night sees the first version of NOAA's satellite map, which is replaced five times
   in the days after. We gave eight nights of the rehearsal a map that was off by as much as the first one of 24 December. The search areas of our files changed by -0.2% to +0.7%, and with one and a half times that error by up to +1.2%.
+  Against each other the files moved by [0.8% at most](design.md#what-a-cheat-would-try), measured on seven nights.
 - No miner from outside has taken part yet. All cheats are the ones that we could think of ourselves.

@@ -66,7 +66,7 @@ Small. The sums are ours, the prices are ideas.
 |---|---|---|
 | **Live rafts:** 23,000 active buoys in [two](https://iotc.org/sites/default/files/documents/2025/06/IOTC-2025-WGFAD07-05_-_Data_overview_0.pdf) [oceans](https://www.iattc.org/GetAttachment/32c3df36-e15e-4378-9ace-73f0e6f799e4/FAD-10-01_Floating-object-fishery-indicators-a-2025-report-EN.pdf), 5 dollars a month each | 1.4 million dollars a year | one in ten: 140,000 |
 | **Silent rafts:** the 8,136 lost signals of 2025, 50 dollars a case | 400,000 dollars a year | one in twenty: 20,000 |
-| **Weather buoys:** seven US cases in a year, 50 dollars each | 350 dollars a year | no business, so rather a price per agency and year, for example 5,000 dollars |
+| **Weather and tsunami buoys:** at least seven US cases in 2025, 50 dollars each | 350 dollars a year | no business, so rather a price per agency and year, for example 5,000 dollars |
 | **Rescue:** the contracts above, and a [British call](https://ted.europa.eu/en/notice/-/detail/549450-2020) of 2020 that reckoned with 950,000 pounds for five years | the contracts are the only money here that is proven | nothing before boats and people are tested |
 
 **It can live on little.** The server costs about a dollar a month, because questions and answers are free.
@@ -131,8 +131,8 @@ who expect one.
 2. **First letters** to the owners of buoys that are adrift.
 3. **Three months of record**, a second validator that is not ours ([the guide](validator.md#run-it-beside-us) is ready), and maps for five, seven and ten days.
 4. **The first private exam**, with a fleet or a maker that has many old tracks. One recovery team tries the map on its own old cases.
-5. **Mainnet**, when three things are true: somebody else validates, somebody else has become champion, and one team outside uses the map. A place there costs
-   207 TAO, about 35,000 dollars, and that changes from day to day.
+5. **Mainnet**, when three things are true: somebody else validates, somebody else has become champion, and one team outside uses the map. A place there cost
+   207 TAO, about 35,000 dollars, on 24 December 2026, and that changes from day to day.
 6. **Watch**, with the first maker of trackers.
 7. **The second exam: ships that go dark.** Not before the first one has a customer.
 
