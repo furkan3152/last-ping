@@ -87,5 +87,5 @@ def test_the_front_texts_say_the_numbers_of_the_evidence():
                       f"[{lies} lies]", f"{wrong} are called wrong", f"its networks needed [{button} less sea]"],
         "docs/miner.md": [f"and {best} less than our entry", f"The button has -{button}"],
         "docs/business.md": [f"left {plain} to search", f"9.5 km and {corrected}", f"km and {ours}"],
-        "site/index.html": [f"subnet {subnet}, still with test coins", f"OpenDrift, {plain}<", f"OpenDrift corrected, {corrected}<", f"Our free file, {ours}<"]}
+        "site/index.html": [f"subnet {subnet}, still with test coins", *(f"<dt>{name}</dt><dd>{area}</dd>" for name, area in (("OpenDrift", plain), ("OpenDrift corrected", corrected), ("Our free file", ours)))]}
     assert [(name, words) for name, all_words in said.items() for words in all_words if words not in read(name)] == []

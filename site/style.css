@@ -178,6 +178,21 @@ dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: .25rem 1.2r
 #lines { display: grid; gap: 4rem; }
 .line { display: grid; gap: 1.2rem 3rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
 .line > h2, .line > p, .line > .scroll { grid-column: 1 / -1; }
+/* drawings of the real things */
+.areas { max-width: 72rem; container-type: inline-size; } .areas img { display: block; width: 100%; height: auto; }
+.areas dl { display: grid; grid-template-columns: 47.7% 32.7% 1fr; gap: 0; margin: .5rem 0 0 1.8%; } .areas dl div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding-right: .8rem; }
+.areas dt { color: inherit; line-height: 1.3; } .areas dd { font-size: clamp(1.1rem, 2.6vw, 1.9rem); line-height: 1.3; font-weight: 650; white-space: nowrap; }
+@container (max-width: 21rem) { .areas dl { display: block; margin-left: 0; } .areas dl div { flex-direction: row-reverse; align-items: baseline; gap: .7rem; } }      /* no room for the labels below their blocks: one line each */
+.areas figcaption, .cutopen figcaption { font-size: .95rem; color: var(--soft); margin-top: 1rem; max-width: 72ch; }
+.apart { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr)); gap: 1.2rem 3rem; } .apart p { max-width: 62ch; }
+.three dt img { display: block; width: 100%; max-width: 23rem; height: auto; aspect-ratio: 720 / 492; object-fit: contain; object-position: left bottom; margin: 0 0 .7rem -.4rem; }
+@media (min-width: 561px) and (max-width: 900px) { .three > div { display: flow-root; } .three dt img { float: left; width: 15rem; margin: 0 1.6rem 0 -.4rem; } }
+.opening { align-items: center; } .opening > div { display: grid; gap: 1.4rem; } @media (min-width: 901px) { .opening { grid-template-columns: minmax(0, 1fr) minmax(0, 36rem); column-gap: 3rem; } }
+.cutopen { display: flex; flex-wrap: wrap; gap: 1rem 1.4rem; } .cutopen img { flex: 1 1 8rem; min-width: 0; max-width: 17rem; height: auto; align-self: flex-start; } .cutopen figcaption { flex: 1 0 100%; margin-top: 0; }
+.cutopen dl { flex: 1.4 1 11rem; min-width: 0; display: flex; flex-direction: column; justify-content: space-evenly; gap: 1rem; }
+.cutopen dt { color: inherit; font-weight: 650; } .cutopen dd { font-weight: 400; }
+
+/* the circles of the champions */
 .line figcaption, .sizes figcaption { font-size: .95rem; color: var(--soft); margin: .7rem 0; max-width: 52ch; }
 .sizes svg { display: block; width: 100%; max-width: 36rem; height: auto; } .sizes text { font-size: 15px; fill: var(--ink); } .sizes text.best { font-weight: 680; }
 .sizes .ring { fill: var(--t0); fill-opacity: .1; stroke: var(--t0); stroke-width: 1.2; } .sizes circle.best { fill: var(--t0); fill-opacity: .55; stroke: #1d557d; stroke-width: 1.8; } .sizes .leader { fill: none; stroke: var(--soft); stroke-width: .8; }
@@ -230,7 +245,7 @@ pre { margin: 0; background: var(--ink); color: #e9f3f8; padding: 1.1rem 1.3rem;
   .hero .title h1 { margin-top: 1.5rem; } .hero .title .what { margin-top: .8rem; } .hero .title .go-on { margin-top: 1.1rem; } .game h2 { border-top: 1.5px solid var(--ink); margin-top: 1.5rem !important; padding-top: .9rem; } #hero-text { margin-top: .3rem; }
   .hero .chart { position: relative; inset: auto; height: min(62svh, 30rem); order: 5; margin-top: .6rem; }
   #hero-text, #hero-next { scroll-margin-block: .8rem; } #hero-answer { order: 6; margin-top: 1rem; } .game .controls { order: 7; margin-top: 1rem; } .game .score { order: 8; margin-top: .8rem; }
-  .spread, .tool, .line, .three { grid-template-columns: minmax(0, 1fr); }
+  .spread, .tool, .line, .three { grid-template-columns: minmax(0, 1fr); } .three dt img { max-width: 17rem; }
   .places { grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); } .places ul { gap: 0; } .places li a { display: block; padding: .3rem 0; }
   pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   .chart.small { height: 22rem; } .tool .chart { height: 25rem; } .tool form { display: contents; } .tool figure { order: 1; } #tool-out { order: 2; }
