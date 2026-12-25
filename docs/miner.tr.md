@@ -104,7 +104,7 @@ btcli wallet balance -w miner -n test                                 # adresini
 
 - Gizli kelimeleri kâğıda yaz ve **kimseye gösterme, bize de**. Cüzdanına dönmenin tek yolu onlar.
 - Bu cüzdanı yalnız test ağı için kullan. Gerçek para koyma.
-- Test parasını [taoswap.org/testnet-faucet](https://taoswap.org/testnet-faucet) adresinden al. Katılmak bir test TAO'nun yüzde birinden az tutar.
+- Test parasını [taoswap.org/testnet-faucet](https://taoswap.org/testnet-faucet) adresinden al. Katılmak 25 Aralık'ta 0,004 test TAO tutuyordu.
 
 ## 6. Kilitle, sonra yayınla
 
