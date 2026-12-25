@@ -5,6 +5,7 @@ import { DOOR } from "./miner.js";
 const LEFT = 0.06, RIGHT = -0.2, R = 6;
 
 export function strip(box, { nets, glimpses, team }, words) {
+  box.closest("figure").hidden = !Object.keys(glimpses).length && !nets.some(n => n.set === "practice");             // an axis without a dot looks broken
   const W = Math.max(300, box.clientWidth), small = W < 560, H = 168, base = H - 46, x = v => 10 + (LEFT - Math.max(RIGHT, Math.min(LEFT, v))) / (LEFT - RIGHT) * (W - 20);
   const dots = [...nets.filter(n => n.set === "practice").map(n => ({ id: n.id, at: n.mark, done: true })), ...Object.values(glimpses).map(g => ({ id: g.id, at: g.mark }))].sort((a, b) => a.at - b.at);
   const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `${words.nets}: ${dots.length}${team ? `. ${words.team}: ${words.less(team.ahead)}` : ""}` });

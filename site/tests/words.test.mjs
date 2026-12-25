@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { soFar, newest, farOff, fewProve, hid, noMap, foundSilent, spelled, tried, waiting, inTheRace, whoseAnswers, trouble } from "../js/words.js";
 
-const read = name => readFileSync(new URL(`../../${name}`, import.meta.url), "utf8");
+const read = name => readFileSync(new URL(`../../${name}`, import.meta.url), "utf8"), plain = text => text.replaceAll("&nbsp;", " ");           // a number and its unit stay on one line
 const night = (d, more = {}) => ({ night: `2027-01-${String(d).padStart(2, "0")}`, valid: true, cases: 1170, files: 5, note: "", ...more });
 const at = (d, hour = 15) => Date.UTC(2027, 0, d, hour), ours = ["starter", "strong"].map(key => ({ key, hotkey: "", base: true, status: "base", share: 0, label: {} }));
 const file = (hotkey, status, share = 0, label = {}) => ({ key: `${hotkey}-1`, hotkey, base: false, status, share, label });
@@ -49,9 +49,9 @@ test("a night that is missing or does not count is named", () => {
 });
 
 test("the first results of a night are announced, and when they are late the page says why and when we look again", () => {
-  const tonight = { night: "2027-01-05", files: 5 }, drawn = "5 prediction files have each drawn maps for 1,164 buoys, and nobody knows yet where they are. ", before = "2027-01-05T18:55:00Z", after = "2027-01-06T06:53:00Z";
+  const tonight = { night: "2027-01-05", files: 5 }, drawn = "5 prediction files have each drawn maps for 1,164 buoys. Where the buoys really were 24 hours later is not in the record yet. ", before = "2027-01-05T18:55:00Z", after = "2027-01-06T06:53:00Z";
   assert.equal(waiting(tonight, 1164, before, at(5, 17) + 30 * 6e4), drawn + "The first results come in 13 hours and 30 minutes, on 6 January around 07:00 UTC, or later that day if the public list of buoy positions is late.");
-  assert.equal(waiting({ ...tonight, files: 1 }, 1164, before, at(6, 5) + 59 * 6e4), "1 prediction file has drawn maps for 1,164 buoys, and nobody knows yet where they are. The first results come in 1 hour and 1 minute, on 6 January around 07:00 UTC, or later that day if the public list of buoy positions is late.");
+  assert.equal(waiting({ ...tonight, files: 1 }, 1164, before, at(6, 5) + 59 * 6e4), "1 prediction file has drawn maps for 1,164 buoys. Where the buoys really were 24 hours later is not in the record yet. The first results come in 1 hour and 1 minute, on 6 January around 07:00 UTC, or later that day if the public list of buoy positions is late.");
   assert.match(waiting(tonight, 1164, before, at(6, 6) + 4 * 6e4), / come in 56 minutes, on 6 January /);
   assert.equal(waiting(tonight, 1164, after, at(6, 9)), drawn + "The first results are late, because the public list of buoy positions does not reach that far yet. We look again at 12:50 UTC.");
   assert.equal(waiting(tonight, 1164, before, at(6, 9)), drawn + "The first results have been due since 07:00 UTC on 6 January. Our server last wrote to the record on 5 January at 18:55 UTC.");
@@ -64,7 +64,7 @@ test("the first results of a night are announced, and when they are late the pag
 
 test("the newest result of the live exam is told with its numbers", () => {
   assert.equal(newest({ night: "2027-01-05", hours: 24, seen: 1171, asked: 1176, miss: 5.94, inside: 95 }),
-    "The newest result, 24 hours after the last pings of 5 January: 1,171 of 1,176 buoys were found again, typically 5.9 km from the middle of the best file's map, and 95% of them were inside the area that it had given a 90% chance.");
+    "The newest result, 24 hours after the last pings of 5 January: 1,171 of 1,176 buoys were heard again, typically 5.9 km from the middle of the best file's map, and 95% of them were inside the area that it had given a 90% chance.");
 });
 
 test("each of a handful of maps has a row of its own, and nothing is called typical", () => {
@@ -74,7 +74,7 @@ test("each of a handful of maps has a row of its own, and nothing is called typi
   assert.deepEqual(rows, [{ name: "Buoy 21413", more: "map of 23 December", far: ["11 km", "20 km", "13 km"], best: 0, inside: "yes" },
     { name: "Buoy 44027", more: "map of 24 December", far: ["30 km", "9.1 km", "8.2 km"], best: 2, inside: "no" }]);
   assert.equal(farOff({ n: 1 }, [{ ...two, kept: 5 }])[0].best, 1, "a simple guess that was better than our map is the bold one");
-  const all = { n: 5, inside: 4, kept: 14.7, miss: 10.6, stayed: 20.4 }, told = { name: "All so far", more: "5 maps, typical values", far: ["20 km", "15 km", "11 km"], best: 2, inside: "4 of 5" };
+  const all = { n: 5, inside: 4, kept: 14.7, miss: 10.6, stayed: 20.4 }, told = { name: "The buoys above, so far", more: "5 maps, typical values", far: ["20 km", "15 km", "11 km"], best: 2, inside: "4 of 5" };
   assert.deepEqual(farOff(all, []), [told]);                                              // a record from before the buoys were counted
   assert.deepEqual(farOff({ ...all, buoys: 3 }, []), [{ ...told, more: "5 reports of 3 buoys, typical values" }]);
   assert.deepEqual(tried([{ hours: 24.2, stayed: 30.1, kept: 9.14, miss: 8.2, inside: false }]), [{ name: "24 hours hidden", more: "", far: ["30 km", "9.1 km", "8.2 km"], best: 2, inside: "no" }]);
@@ -87,7 +87,7 @@ test("the older cases on the page are those of docs/evidence.md", () => {
   const inside = read("docs/evidence.md").match(/^\| All five.* \| (\d+), \d+, \d+% \|$/m)[1], [questions, stayed, kept, ours] = cases.pop(), asGood = cases.map(([, , kept, ours]) => kept.map((v, k) => v <= ours[k]).join());        // after one, two and three days
   assert.equal(cases.reduce((s, [n]) => s + n, 0), questions);
   assert.deepEqual(asGood.sort(), ["false,false,false", "false,false,false", "true,false,false", "true,true,true", "true,true,true"]);
-  const page = read("site/index.html"), row = page.match(/<th scope="row">Five older drifts<small>(\d+) test cases, typical values<\/small><\/th>(.*)<\/tr>/);
+  const page = plain(read("site/find.html")), row = page.match(/<th scope="row">Five buoys that tore loose earlier<small>(\d+) test cases, typical values<\/small><\/th>(.*)<\/tr>/);
   assert.equal(+row[1], questions);
   assert.deepEqual([...row[2].matchAll(/<td [^>]+>(.*?)<\/td>/g)].map(m => m[1]), [`${stayed[0]} km`, `${kept[0]} km`, `<b>${ours[0]} km</b>`, `${inside}%`]);
   assert.ok(page.includes(" In two of the five older drifts the guess from the old speed was as good as our map or better, in a third one on the first day only. "));
@@ -95,14 +95,16 @@ test("the older cases on the page are those of docs/evidence.md", () => {
 
 test("the glider on the page is the one of docs/evidence.md", () => {
   const [, stayed, , ours] = read("docs/evidence.md").split("## A glider that could not dive").at(-1).match(/^\| 48 hours \| \d+ \| (\d+) km \| (\d+) km \| (\d+) km \|/m);
-  assert.ok(read("site/index.html").includes(`After two days the middle of our map was typically ${ours} km off, its last known place ${stayed} km.`));
+  assert.ok(plain(read("site/index.html")).includes(`After two days the middle of our map was typically ${ours} km off, its last known place ${stayed} km.`));
 });
 
 test("the page counts the attacks that got through as docs/evidence.md does", () => {
   const [, through, changed] = read("docs/evidence.md").match(/(\w+) attacks got through, [^.]+\. Against (\w+) of them we changed the rules\. The last one is small and still open/);
-  const page = read("site/index.html"), [, tries, of] = read("docs/evidence.md").match(/\| (\d+) tries of (\d+), and [\d.]+ \|/);
+  const page = read("site/champions.html"), [, tries, of] = read("docs/evidence.md").match(/\| (\d+) tries of (\d+), and [\d.]+ \|/);
   assert.ok(page.includes(`${through} attacks of our own got through, and against ${changed} of them we changed the rules. `));
-  assert.ok(page.includes(`Two small holes are still open: a slightly improved copy can sometimes get in before its original, and a file that is a little too weak can get in by luck, in ${tries} tries of ${of}.`));
+  const open = "Two small holes are still open: a slightly improved copy can sometimes get in before its original, and a file that is a little too weak can get in by luck.";
+  assert.ok(plain(read("site/check.html")).includes(`${through} attacks of our own got through on 24 December, before anybody was paid. Against ${changed} of them we changed the rules. ${open}`));
+  assert.ok(page.includes(`${open} With 1.4% less sea instead of 2% it did so in ${tries} tries of ${of}.`));
 });
 
 test("a buoy without a map is told why, also when the reason has gone in the meantime", () => {

@@ -63,7 +63,7 @@ Before the start we ran the nightly job over 29 past nights as if each one were 
 - **Less sea to search.** On 1,221 buoys [OpenDrift](https://opendrift.github.io/), the free standard, left 673 km² to search after a day, and 287 km² when its user corrects it with the last day of the track. The best file that we give away: 115 km².
   [How we compared](docs/evidence.md#against-opendrift)
 - **Copies earn nothing.** Three honest files brought a step each and together got 50.5% of what miners could earn on the last day. The rest was burned. Five cheats got 0, and sixty more accounts changed nothing. [Try it yourself](https://furkan3152.github.io/last-ping/#cheat), or read [which rule stops what](docs/evidence.md#which-rule-stops-what)
-- **We attacked our own rules.** Twelve attacks got through on 24 December, before anybody was paid. Against eleven we changed the rules, one is still open, and [all twelve are written down](docs/evidence.md#attacks-that-got-through).
+- **We attacked our own rules.** Twelve attacks got through on 24 December, before anybody was paid. Against eleven we changed the rules, two small holes are still open, and [all twelve are written down](docs/evidence.md#attacks-that-got-through).
 - **A validator that lies is noticed.** We told our check all 66 lies that we could think of. It calls 58 of them wrong, and names the other eight as what nobody can prove afterwards. [The lies](docs/evidence.md#a-validator-that-lies)
 
 ## Check it yourself

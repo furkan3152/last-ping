@@ -196,7 +196,7 @@ What stands on the chain at midnight UTC counts for the coming night. If you wri
 **Do not lock too often.** Your newest three files stay in the race, and a file needs eight days until it is decided. So whoever locks every day or every second day throws out
 each file before it can get in. One every three days is the fastest that works, and only for a file that misses no more than one night. `lastping lock` stops you before you make this mistake, and `--force` does it all the same.
 
-A night on which your file gives no valid answer does not count, so it costs you one day. After five of those in a row the file is out. No exact copy can overtake your file while it waits:
+A night on which your file gives no valid answer does not count, so it costs you one day. After five of those in a row the file is out. As long as your file answers on at least half of its nights, no exact copy can overtake it while it waits:
 whoever comes later has to need at least 0.2% less sea than it, on the nights that both have answered. A better file can pass, and in one case
 [a slightly improved copy](evidence.md#attacks-that-got-through) can, too.
 

@@ -1,6 +1,10 @@
 // Sentences that have to be true in every state of the record. site/tests/words.test.mjs tries them with made-up ones.
 import { offsetKm } from "./geo.js";
 
+// A number stays with what it counts, and a day with its month, when a line ends between them.
+export const tie = text => text.replace(/(\d) (km|MB|h\b|January|February|March|April|May|June|July|August|September|October|November|December)/g, "$1\u00a0$2");
+
+export const inWords = n => ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][n] ?? n.toLocaleString("en-US");
 export const date = (d, more = {}) => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC", ...more });
 export const dist = v => v < 10 ? v.toFixed(1) : Math.round(v).toString();
 export const FEW = 5;                             // from so many cases on there is a typical one
@@ -42,7 +46,7 @@ export function soFar({ nights, scores, line, netuid, network, last_payment: las
 
 // The newest thing that the sea has said about the live exam.
 export function newest({ night, hours, seen, asked, miss, inside }) {
-  return `The newest result, ${hours} hours after the last pings of ${date(night)}: ${seen.toLocaleString("en-US")} of ${some(asked, "buoy")} were found again, `
+  return `The newest result, ${hours} hours after the last pings of ${date(night)}: ${seen.toLocaleString("en-US")} of ${some(asked, "buoy")} were heard again, `
     + `typically ${dist(miss)} km from the middle of the best file's map, and ${inside}% of them were inside the area that it had given a 90% chance.`;
 }
 
@@ -51,7 +55,7 @@ const row = (name, more, { stayed, kept, miss }, inside) => ({ name, more, far: 
 
 // How the maps of the buoys adrift have done after a day. With a handful of maps nothing is typical, so each one has a row of its own.
 export function farOff(day, cases) {
-  return !day.n ? [] : day.n >= FEW ? [row("All so far", `${day.buoys ? `${day.n} reports of ${some(day.buoys, "buoy")}` : `${day.n} maps`}, typical values`, day, `${day.inside} of ${day.n}`)]
+  return !day.n ? [] : day.n >= FEW ? [row("The buoys above, so far", `${day.buoys ? `${day.n} reports of ${some(day.buoys, "buoy")}` : `${day.n} maps`}, typical values`, day, `${day.inside} of ${day.n}`)]
     : cases.map(c => row(`Buoy ${c.code}`, `map of ${date(c.night)}`, c, c.inside ? "yes" : "no"));
 }
 export const fewProve = n => n === 0 ? "The first maps are drawn. How good they are is known a day later." : n === 1 ? "One case proves nothing." : n < FEW ? "So few cases prove nothing." : "";
@@ -64,7 +68,7 @@ export const hid = ({ hours, miss, inside }) => `The last ${Math.round(hours)} h
 // A night of which nobody knows an answer yet. The server begins at 06:50 UTC and needs some minutes.
 export function waiting({ night, files }, cases, updated, now = Date.now()) {
   const due = Date.parse(night) + 31 * HOUR, left = due - now, day = date(new Date(due).toISOString().slice(0, 10)), h = Math.floor(left / HOUR), m = Math.floor(left / 6e4) % 60;          // a day and seven hours after midnight
-  return `${files === 1 ? "1 prediction file has" : `${files} prediction files have each`} drawn maps for ${some(cases, "buoy")}, and nobody knows yet where they are. `
+  return `${files === 1 ? "1 prediction file has" : `${files} prediction files have each`} drawn maps for ${some(cases, "buoy")}. Where the buoys really were 24 hours later is not in the record yet. `
     + (left > 0 ? `The first results come in ${h ? `${some(h, "hour")} and ` : ""}${some(m, "minute")}, on ${day} around 07:00 UTC, or later that day if the public list of buoy positions is late.`
       : Date.parse(updated) >= due - HOUR ? `The first results are late, because the public list of buoy positions does not reach that far yet. We look again at ${nextLook(now)}.`
       : `The first results have been due since 07:00 UTC on ${day}. ${lastPass(updated)}`);

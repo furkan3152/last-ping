@@ -1,5 +1,6 @@
 // Everything the page shows comes from the public record. Nothing is typed in by hand.
-const asked = new URLSearchParams(location.search).get("record");
+// ?record= shows the record of somebody else. The page of the miner, where a key is open, knows ours only.
+const asked = document.documentElement.dataset.netuid ? null : new URLSearchParams(location.search).get("record");
 const at = where => new URL(where, location.href).href.replace(/\/?$/, "/"), ours = at(document.documentElement.dataset.record);
 export const RECORD = asked ? at(asked) : ours;
 export const FOREIGN = RECORD !== ours;
@@ -8,7 +9,7 @@ const OURS = { starter: "Starter network", plain: "Plain formula", strong: "Stro
 const TRACK_HOURS = 121, LAND = -128;
 // The one file of the rehearsal that the record does not have. A test fails as soon as it does, then these three lines go.
 export const CLOSED = "580803dfa2d2f5653e98f229c838d003585cf3a7aa5a7d139963d554205ebf4f";
-export const WHY_CLOSED = "This is our best file. It is better than the one that we have entered, so there is still a step to win: the first miner who gets as good as this one is paid for it. We publish this file as soon as somebody has done that, and on 19 January 2027 at the latest.";
+export const WHY_CLOSED = "This is the best file of our rehearsal. It is better than the one that we have entered, so there is still a step to win: the first miner who gets as good as this one is paid for it. We publish this file as soon as somebody has done that, and on 19 January 2027 at the latest.";
 
 async function get(url) {
   const r = await fetch(url);
@@ -69,7 +70,7 @@ export class Night {
 }
 
 // Winds and currents of the whole world around one night, small enough for a phone.
-export class World {
+class World {
   constructor(buffer) {
     const n = new DataView(buffer).getUint32(0, true);
     const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, n)));

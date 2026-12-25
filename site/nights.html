@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en" data-record="https://furkan3152.github.io/last-ping-record/">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src https://furkan3152.github.io; connect-src *; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Last Ping, night by night</title>
+<meta name="description" content="Every night of the exam: more than a thousand real buoys on a world map, what the best file said, and where the buoys really were.">
+<meta name="theme-color" content="#fdfeff">
+<link rel="canonical" href="https://furkan3152.github.io/last-ping/nights">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://furkan3152.github.io/last-ping/nights">
+<meta property="og:title" content="Last Ping, night by night">
+<meta property="og:description" content="Every night of the exam: more than a thousand real buoys on a world map, what the best file said, and where the buoys really were.">
+<meta property="og:image" content="https://furkan3152.github.io/last-ping/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/archivo-latin-standard-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="head">
+  <p class="brand"><a href="./">Last Ping</a></p>
+  <button type="button" class="open" popovertarget="menu">Menu</button>
+  <nav id="menu" popover aria-label="Pages"><a href="how">How it works</a><a href="nights" aria-current="page">Nights</a><a href="find">Find a tracker</a><a href="champions">Champions</a><a href="check">Check us</a><a href="video">Film</a><a href="https://github.com/furkan3152/last-ping">GitHub</a><a class="button main" href="mine">Take part</a></nav>
+</header>
+<p class="foreign" id="notice" hidden></p>
+
+<main id="main">
+  <section id="tonight" aria-labelledby="title">
+    <h1 id="title">Night by night</h1>
+    <p class="big">Each dot is a real buoy that was treated as if it had gone silent at midnight.</p>
+    <p class="wide" id="tonight-text" aria-live="polite"></p>
+    <div class="nights" id="nights" role="group" aria-label="Night"></div>
+    <div class="spread">
+      <figure><div class="world" id="world"></div><figcaption class="legend" id="world-legend"></figcaption></figure>
+      <aside><div class="chart small" id="one-chart"></div><p id="one-text" aria-live="polite"></p></aside>
+    </div>
+  </section>
+
+  <section aria-labelledby="log-title">
+    <h2 id="log-title">The log</h2>
+    <p class="wide" id="so-far"></p>
+    <div class="scroll"><table class="log">
+      <thead><tr><th scope="col">Night</th><th scope="col">Buoys asked about</th><th scope="col">Heard again after 24&nbsp;h</th><th scope="col">48&nbsp;h</th><th scope="col">72&nbsp;h</th><th scope="col">Answers sealed</th></tr></thead>
+      <tbody id="log"></tbody>
+    </table></div>
+    <p class="note">A buoy that is not heard again counts for nobody. The seal is a fingerprint of all questions and answers of a night, written to the Bittensor chain hours before the first truth. The time is the one that the chain gave the block. The night of 23&nbsp;December came before the subnet opened, so it has none. The questions, the answers and the true places of every night lie in the <a href="https://github.com/furkan3152/last-ping-record">public record</a>.</p>
+  </section>
+</main>
+
+<div class="coast" aria-hidden="true"></div>
+<footer>
+  <div class="places">
+    <div><h2>The contest</h2><ul>
+      <li><a href="how">How it works</a></li>
+      <li><a href="nights">Night by night</a></li>
+      <li><a href="champions">Champions and what they earn</a></li>
+      <li><a href="champions#cheat">Try to cheat</a></li>
+      <li><a href="check">Check us</a></li></ul></div>
+    <div><h2>Lost something at sea?</h2><ul>
+      <li><a href="find">My tracker went silent</a></li>
+      <li><a href="find#loose">Weather buoys adrift now</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/your-trackers.md">Test a whole fleet</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/business.md">What we want to sell later</a></li></ul></div>
+    <div><h2>Take part</h2><ul>
+      <li><a href="mine">Mine with one button</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/miner.md">Write a model of your own</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/validator.md">Run a validator</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/issues">Ask or report something</a></li></ul></div>
+    <div><h2>Everything is open</h2><ul>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/JUDGES.md">For the judges</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping">Code</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping-record">Public record</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md">Every measurement</a></li>
+      <li><a href="video">Film, under three minutes</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/pitch.pdf">Slides</a></li></ul></div>
+  </div>
+  <div class="fine">
+    <p><b>If someone is missing at sea, call the coast guard first.</b> In most of Europe dial 112. Last Ping is a research tool and knows objects, not people. It has been tested on drifting buoys and one glider, not on boats, rafts or persons. Not to be used for navigation.</p>
+    <p>Buoys: NOAA OSMC. Winds: NOAA GFS. Currents: HYCOM ESPC-D-V02 and NOAA AOML. Coastlines: Natural Earth, simplified. The coast above is the south shore of the Black Sea.</p>
+    <p>Built by Furkan Akdoğan for the 2026 Bittensor Global Hackathon. <span id="updated"></span></p>
+  </div>
+</footer>
+<script src="vendor/internmap.min.js"></script><script src="vendor/d3-array.min.js"></script><script src="vendor/d3-geo.min.js"></script><script src="vendor/d3-contour.min.js"></script><script src="vendor/topojson-client.min.js"></script>
+<script type="module" src="js/pages/nights.js"></script>
+</body>
+</html>

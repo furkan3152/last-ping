@@ -13,6 +13,7 @@ export class WorldChart {
     this.svg.append(el("path", { d: path({ type: "Sphere" }), class: "sea" }), el("path", { d: path(d3.geoGraticule10()), class: "lines" }),
       el("path", { d: path(topojson.feature(topo, topo.objects.land)), class: "land" }), el("path", { d: path({ type: "Sphere" }), class: "edge" }), this.dots, this.ring);
     box.append(this.svg);
+    if (!onPick) return;                                      // a picture only
     const near = e => {
       const r = this.svg.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height;
       let best = -1, d = (18 * W / r.width) ** 2;

@@ -2,7 +2,7 @@
 // record, and then who gets in and what it earns. The same steps as `lastping verify`.
 import { CLOSED, HOURS, WHY_CLOSED } from "./data.js";
 import { density } from "./area.js";
-import { node } from "./dom.js";
+import { cell, node } from "./dom.js";
 import { decide } from "./line.js";
 import { session } from "./model.js";
 import { get } from "./bytes.js";
@@ -114,20 +114,26 @@ export function recount(index) {
 
 export function checker(button, box, source, night) {
   button.onclick = async () => {
-    const state = node("p", { role: "status" }, "Fetching the questions…"), body = node("tbody"), number = v => v.toLocaleString("en-US");
+    const state = node("p", { role: "status" }, "Fetching the questions…"), count = node("p", { className: "note" }), body = node("tbody"), number = v => v.toLocaleString("en-US");
     const head = ["File", "Answers on your device", "Score here", "In the record"].map((t, i) => node("th", { scope: "col", className: i > 1 ? "n" : "" }, t));
     button.disabled = true;
-    box.replaceChildren(state, node("p", { className: "note" }, "A lower score is better. 0.69 less means half the sea to search."), node("div", { className: "scroll" }, node("table", {}, node("thead", {}, node("tr", {}, ...head)), body)));
+    box.replaceChildren(state, count, node("p", { className: "note" }, "A lower score is better. 0.69 less means half the sea to search."), node("div", { className: "scroll" }, node("table", {}, node("thead", {}, node("tr", {}, ...head)), body)));
     try {
       const r = await check(source, night, ({ key, done, of, row }) => {
-        if (!row) { state.textContent = `${source.name(key)}: ${number(done)} of ${number(of)} buoys`; return; }
+        if (!row) {                                                                            // a screen reader speaks the first line, so that one changes with every file only
+          const now = `Asking the file “${source.name(key)}”…`;
+          if (state.textContent !== now) state.textContent = now;
+          count.textContent = `${number(done)} of ${number(of)} buoys`;
+          return;
+        }
         body.append(node("tr", { className: row.right ? "" : "bad" }, node("th", { scope: "row" }, source.name(row.key)),
           node("td", {}, row.ran ? (row.same ? "the same" : `different, up to ${row.far.toFixed(1)} km`) : `not run, its published answers were scored. ${row.closed ? WHY_CLOSED : "The record does not have the file."}`),
-          node("td", { className: "n", title: "Score here" }, row.score.toFixed(4)), node("td", { className: "n", title: "In the record" }, row.recorded.toFixed(4))));
+          cell("Score here", row.score.toFixed(4)), cell("In the record", row.recorded.toFixed(4))));
       });
       const ran = r.rows.filter(x => x.ran).length;
       state.textContent = `${number(r.questions)} questions, ${ran} files, ${number(r.questions * ran * HOURS.length)} maps in ${Math.round(r.seconds)} seconds on this device. `
-        + (r.right ? "Questions, answers and scores are the published ones. The pay rule, run here over all finished nights, lets in the same files and pays the same shares."
+        + (r.right ? `Questions, answers and scores are the published ones. ${r.rows.filter(x => !x.ran).map(x => `“${source.name(x.key)}” did not run${x.closed ? ", because it is not public yet" : ""}: only its published answers were scored again. `).join("")}`
+          + "The pay rule, run here over all finished nights, lets in the same files and pays the same shares."
           : ["Something does not match the record.", !r.sealed && "The fingerprint of the night is another one.", !r.entry && "Who gets in does not follow from the scores.",
             !r.fair && "The shares do not follow from the scores."].filter(Boolean).join(" "));
       state.className = r.right ? "good" : "bad";
@@ -136,6 +142,8 @@ export function checker(button, box, source, night) {
       state.textContent = `This did not work here: ${trouble(e)}`;
       state.className = "bad";
     }
+    count.remove();
     button.disabled = false;
+    if (document.activeElement === document.body) button.focus({ preventScroll: true });
   };
 }

@@ -27,7 +27,7 @@ export async function openSea(box, lessons, hear) {
   function draw(map) {
     const best = free(i, h), all = field(best), truth = night.truthAt(i, h), f = map && field(map);
     chart.show({ lat: night.lat[i], lon: night.lon[i], time: night.start[i], track, truth, map, field: f, likely: edge(all),
-      reach: Math.max(extent(best) * 1.15, Math.hypot(...truth) * 1.25, 12), label: `Buoy ${night.code[i]}` });
+      reach: Math.max(extent(best) * 1.15, Math.hypot(...truth) * 1.25, 12), label: `Buoy ${night.code[i]}: its track, the area where our best free file would search, and the place where it really was` });
     shown = map;
     return { yours: map && swept(f, map, ...truth), free: swept(all, best, ...truth) };
   }

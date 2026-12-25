@@ -71,7 +71,7 @@ def test_every_file_that_a_command_names_is_there(text):
 
 def test_the_front_texts_say_the_numbers_of_the_evidence():
     """A few numbers stand in several places. Their home is docs/evidence.md, and every other place has to follow it."""
-    read = lambda name: " ".join((ROOT / name).read_text(encoding="utf-8").split())
+    read = lambda name: " ".join((ROOT / name).read_text(encoding="utf-8").replace("&nbsp;", " ").split())
     evidence = (ROOT / "docs/evidence.md").read_text(encoding="utf-8")
     row = lambda start, cell: re.search(rf"^\| \**{start}[^|]*\|(.*)\|$", evidence, re.M)[1].split("|")[cell].strip()
     plain, corrected, ours = (row(name, 3) for name in ("OpenDrift as it is, with the maps worked out afterwards", "OpenDrift corrected with the track", "Five networks, the best file that we give away"))

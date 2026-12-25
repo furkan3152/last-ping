@@ -6,7 +6,7 @@ const some = (n, one, many = one + "s") => `${n.toLocaleString("en-US")} ${n ===
 
 export const words = {
   title: "Mine with this computer",
-  what: "Press the button. Your computer learns where a buoy drifts after its last signal, and writes what it has learned into a file. When this file needs at least 5% less sea to search than our best free one, and you have got some free test coins, it enters the race of our Bittensor subnet. There is nothing to install.",
+  what: "Mining here means that your computer learns where a buoy drifts after its last signal, and writes what it has learned into a file. When this file needs at least 5% less sea to search than our best free one, and you have got some free test coins, it enters the race of our Bittensor subnet. There is nothing to install.",
   go: "Start mining", pause: "Pause", on: "Go on",
   first: mb => `The first start loads ${num(mb, 0)} MB. The first file takes between ten minutes and an hour, and your processor works hard all that time. The coins are test coins, worth no money, and as a rule only the first good file is paid.`,
   phone: "This is work for a computer. A phone can do it too, but it is slow and drains the battery.",
@@ -84,10 +84,11 @@ export const words = {
 
   good: "Good to know",
   ask: [
-    ["Who is paid?", "The first file that needs clearly less sea than all files before it. Everybody who presses this button gets a similar file, so as a rule only the first one is paid. A later one has to beat it by 2%, and for that it takes an idea of your own.", "How to try your own idea"],
-    ["What do I earn?", "If your file is paid: test coins of our subnet, which are worth no money, and your name in the public table. Last Ping runs on the test network of Bittensor. If it moves to the main network one day, your place moves along, so keep your key. There is no date for that yet."],
+    ["Who is paid?", "The first file that needs clearly less sea than all files before it. The rules ask for 2% less, and this page waits for 5%, so that five nights are enough to show it. Everybody who presses this button gets a similar file, so as a rule only the first one is paid. A later one has to beat it by 2%, and for that it takes an idea of your own.", "How to try your own idea"],
+    ["What do I earn?", "If your file is paid: test coins of our subnet, which are worth no money, and your name in the public table. Last Ping runs on the test network of Bittensor. If it moves to the main network one day, we promise that every champion keeps its place in the line. You would have to register there again with the same key, so keep your key. There is no date for that yet, and nothing for it is built."],
     ["May I close this page?", "While it learns, leave the tab open and the computer awake. The tab may stay in the background. If you close it, only the networks that were just learning start again. A file that is handed in stays in the race without your computer."],
-    ["What do others see?", "The name, the two addresses and the file that you have handed in. A copy of it earns nothing. Your secret key stays in this browser, unless you copy the link or the line for a rented machine: both hold it."],
+    ["What do others see?", "When you start, this page makes a miner for you. It has a name, two public addresses, which work like account numbers, and a secret key, which works like a password. Others see the name, the addresses and the file that you have handed in. A copy of the file earns nothing. The key stays in this browser, unless you copy the link or the line for a rented machine that the page offers after the start: both hold it."],
+    ["Where does my file go?", "Into a store on the web that we run, and from there to the validators. Your computer sends it only after its fingerprint stands on the chain, so nobody can hand it in before you, not even we."],
     ["Do I need a graphics card?", "No. The rules allow only small files, and an ordinary processor trains them in minutes."],
   ],
 

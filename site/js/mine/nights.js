@@ -6,4 +6,5 @@ export const firstNight = at => Math.ceil(at / DAY) * DAY;
 export const deadline = at => firstNight(at) + 6 * HOUR;
 
 // A night is decided three days and six hours after its midnight. Five are needed, and by the next hour the result is public.
-export const decided = at => firstNight(at) + 4 * DAY + 78 * HOUR;
+export const KNOWN = 78 * HOUR;
+export const decided = at => firstNight(at) + 4 * DAY + KNOWN;

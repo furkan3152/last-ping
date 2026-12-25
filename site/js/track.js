@@ -2,7 +2,7 @@
 import { offsetKm, moveKm } from "./geo.js";
 
 const HOUR = 3600, HOURS = 120, NEAR = 0.5, MIN_TRACK = 24, DAY_AGO = [12, 36], MAX_STEP = 20, MIN_MOVE = 3, MAX_DAY = 260;
-export const WIND_HOURS = Array.from({ length: 33 }, (_, i) => -120 + 6 * i);
+const WIND_HOURS = Array.from({ length: 33 }, (_, i) => -120 + 6 * i);
 const PATCH = [-80, -40, 0, 40, 80];
 
 export class TrackProblem extends Error {}
@@ -40,7 +40,7 @@ function fromTable(text) {
   let rows = cells;
   if (lat >= 0 && lon >= 0 && (t >= 0 || day >= 0)) rows = cells.slice(1);
   else if (cells[0].length >= 3 && Number.isFinite(number(cells[0][1]))) [t, day, lat, lon] = [0, -1, 1, 2];
-  else throw new TrackProblem("The first line should name the columns: time, latitude, longitude.");
+  else throw new TrackProblem("I cannot read these lines. Each line needs the time, the latitude and the longitude as decimal numbers, like this: 2026-12-24 18:30, 44.115, -67.472. If your table has more columns, name them in the first line: time, latitude, longitude.");
   if (/^degree/i.test(rows[0]?.[lat])) rows = rows.slice(1);                                          // NOAA writes the units into the second line
   const first = rows[0] ?? [], alone = [t, day].find(k => k >= 0 && HAS_HOUR.test(first[k]) && Number.isFinite(toSeconds(first[k])));
   const when = c => alone !== undefined ? c[alone] : [day, t].filter(k => k >= 0).map(k => c[k]).join(" ");      // date and time in two columns

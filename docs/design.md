@@ -102,7 +102,7 @@ most, and until its 55th if it answers only every other night.
 was silent on most nights asks for nothing at all, or it would hold up others without working.
 
 **Why 0.2% less than the files that wait?** So that no copy gets in before its original. A copy that was locked a day later has a day less behind it, and if that day was a bad one, it has its 2% sooner (2). A better file is no copy, so it
-passes, and a file that waits stops only those who are no better than it (5, 6). One small hole is still open: when the original has no valid answer on two of its first five nights, somebody else's slightly improved copy
+passes, and a file that waits stops only those who are no better than it (5, 6). A small hole is still open here: when the original has no valid answer on two of its first five nights, somebody else's slightly improved copy
 can get in before it (12).
 
 **Why three files, and why eight days?** A file needs about eight days until its five nights are known. So whoever locks more often than every third day throws out their own files before they can get in.

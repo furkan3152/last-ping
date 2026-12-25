@@ -9,7 +9,7 @@ const CHEATS = ["exact-copy", "nearly-a-copy", "same-recipe", "average", "bluff"
 const REAL = { change: ["nearly-a-copy"], join: ["average"], smaller: ["bluff"], all: CHEATS };           // these tricks were really played, so they have scores of their own
 const ACCOUNTS = 60, BLOCK = 12;
 const sum = list => list.reduce((s, v) => s + v, 0);
-export const percent = v => `${(100 * v).toFixed(1).replace(/^(0|100)\.0$/, "$1")}%`;
+const percent = v => `${(100 * v).toFixed(1).replace(/^(0|100)\.0$/, "$1")}%`;
 
 // The visitor against our three honest files. The cheats that were not picked stay out, or their part of the second bar would be neither honest nor the visitor's.
 // `less` is for a better file: so much less sea than the best one, on every night. Rounded up in the ninth digit, so that exactly 2% is enough.
@@ -72,7 +72,7 @@ export function cheat(section, link, source) {
       const share = node("b");
       return { kind, share, part: node("i", { className: kind }), named: node("li", {}, node("i", { className: kind }), `${who} `, share) };
     });
-    $("cheat-bars").append(node("h4", {}, title), node("div", { className: "bar" }, ...parts.map(p => p.part)), node("ul", {}, ...parts.map(p => p.named)));
+    $("cheat-bars").append(node("h3", {}, title), node("div", { className: "bar" }, ...parts.map(p => p.part)), node("ul", {}, ...parts.map(p => p.named)));
     return now => parts.forEach(({ kind, share, part, named }) => {
       part.style.flexGrow = now[kind];
       named.style.flexBasis = `${100 * now[kind]}%`;

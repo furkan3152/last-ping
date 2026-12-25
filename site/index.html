@@ -1,224 +1,162 @@
 <!doctype html>
-<html lang="en" data-record="../last-ping-record/">
+<html lang="en" data-record="https://furkan3152.github.io/last-ping-record/">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src https://furkan3152.github.io; connect-src *; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Last Ping: where is it now?</title>
-<meta name="description" content="When something drifting at sea stops sending its position, Last Ping draws where to look. A contest on the crypto network Bittensor, subnet 775 on the testnet, examined every night on more than a thousand real buoys.">
-<meta name="theme-color" content="#f7fbfd">
+<meta name="description" content="When something drifting at sea stops sending its position, Last Ping draws where to look. Behind it stands an open contest on the crypto network Bittensor, subnet 775 on the testnet: every night the sea itself shows which map was best.">
+<meta name="theme-color" content="#fdfeff">
+<link rel="canonical" href="https://furkan3152.github.io/last-ping/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://furkan3152.github.io/last-ping/">
 <meta property="og:title" content="Last Ping: where is it now?">
-<meta property="og:description" content="When something drifting at sea stops sending its position, Last Ping draws where to look. A contest on the crypto network Bittensor, subnet 775 on the testnet: every night the sea itself shows whose map was best.">
+<meta property="og:description" content="When something drifting at sea stops sending its position, Last Ping draws where to look. Behind it stands an open contest on the crypto network Bittensor, subnet 775 on the testnet: every night the sea itself shows which map was best.">
 <meta property="og:image" content="https://furkan3152.github.io/last-ping/preview.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/archivo-latin-standard-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <link rel="alternate" type="application/atom+xml" title="New maps of weather buoys that are adrift" href="https://furkan3152.github.io/last-ping-record/watch/feed.xml">
+<script src="js/moved.js"></script>
 </head>
-<body>
-<a class="skip" href="#tonight">Skip the chart</a>
-<p class="foreign" id="foreign" hidden></p>
-
-<header class="hero" id="top">
-  <div class="chart" id="hero-chart"></div>
-  <div class="title">
-    <p class="brand"><a href="#top">Last Ping</a></p>
-    <h1>Where is it now?</h1>
-    <p class="what">When something drifting at sea stops sending its position, Last Ping draws where to look. We are building it for weather services, fishing fleets and teams with ocean robots. The maps come from a contest on the crypto network Bittensor, subnet 775, still with test coins: every night the sea itself shows whose map was best.</p>
-    <p class="lead" id="hero-text" aria-live="polite">Loading a real buoy from the record…</p>
-    <div class="controls">
-      <div class="choice" id="hero-hours" role="group" aria-label="Hours after the last ping"></div>
-      <button type="button" id="hero-show" class="main">Show the answer</button>
-      <button type="button" id="hero-next">Another buoy</button>
-    </div>
-    <p class="score" id="hero-score"></p>
-  </div>
-  <nav aria-label="Page">
-    <a href="#how">How it works</a><a href="#tonight">Night by night</a><a href="#silent">My tracker went silent</a><a href="#champions">Champions</a><a href="#cheat" id="to-cheat" hidden>Try to cheat</a><a href="#check">Check us</a><a href="mine.html">Mine</a><a href="https://github.com/furkan3152/last-ping">GitHub</a>
-  </nav>
+<body class="front">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="head">
+  <p class="brand"><a href="./">Last Ping</a></p>
+  <button type="button" class="open" popovertarget="menu">Menu</button>
+  <nav id="menu" popover aria-label="Pages"><a href="how">How it works</a><a href="nights">Nights</a><a href="find">Find a tracker</a><a href="champions">Champions</a><a href="check">Check us</a><a href="video">Film</a><a href="https://github.com/furkan3152/last-ping">GitHub</a><a class="button main" href="mine">Take part</a></nav>
 </header>
+<p class="foreign" id="notice" hidden></p>
 
-<main>
-  <section id="how" class="how" aria-labelledby="how-title">
-    <p class="note" id="so-far"></p>
-    <p class="note" id="newest"></p>
-    <h2 id="how-title">An exam every night</h2>
-    <p class="wide">More than a thousand buoys drift on the oceans and report where they are. Every night Last Ping treats each one as if it had just gone silent. <b>Miners</b> are the people who compete: they send in prediction programs. <b>Validators</b> are the referees: they ask the questions, score the answers and publish everything. On Bittensor such a contest is called a subnet. Ours is number 775 on the test network, where the coins are worth no money.</p>
-    <ol>
-      <li><b>Lock</b> A miner finishes a prediction program, called a model file, and writes its fingerprint to the public Bittensor chain. A fingerprint is a short code that only this exact file has. After that the file cannot change.</li>
-      <li><b>Ask</b> The validator turns every drifting buoy into a question: this was its last ping, at midnight world time (UTC). Where will it be?</li>
-      <li><b>Answer</b> The validator runs every locked file. Each one draws a map for 24, 48 and 72 hours later, before anyone can know.</li>
-      <li><b>Pay</b> The buoys never really stopped. Where they turn up shows which map was best. A miner earns only when the new file beats every file before it.</li>
-    </ol>
-    <p class="wide">Anybody can take part. One button makes your computer a miner: it learns in a browser tab, and there is nothing to install.</p>
-    <p><a class="button main" href="mine.html">Start mining</a></p>
-  </section>
-
-  <section id="tonight" aria-labelledby="tonight-title">
-    <h2 id="tonight-title">Night by night</h2>
-    <p class="wide" id="tonight-text"></p>
-    <div class="nights" id="nights" role="group" aria-label="Night"></div>
-    <div class="spread">
-      <figure class="world"><div id="world"></div><figcaption id="world-legend"></figcaption></figure>
-      <aside><div class="chart small" id="one-chart"></div><p id="one-text"></p></aside>
-    </div>
-  </section>
-
-  <section id="silent" aria-labelledby="silent-title">
-    <h2 id="silent-title">My tracker went silent</h2>
-    <p class="wide">Give the last days of its track. The best public file runs here in your browser and draws where to look. Your track never leaves this page. Does your tracker still report? Then test us: the page can hide the last days of its track, draw the map from the rest, and show how far off it was.</p>
-    <div class="spread tool">
-      <form id="tool">
-        <label class="drop" id="drop"><input type="file" id="file" accept=".csv,.txt,.tsv,.gpx"><b>Drop a CSV or GPX file</b><span>or tap to choose one. It needs the time (UTC), latitude and longitude, at least one day of track, and a last position that is no older than three days.</span></label>
-        <label class="paste">or paste the lines here<textarea id="paste" rows="2" spellcheck="false" placeholder="2026-12-24 18:30, 44.115, -67.472"></textarea></label>
-        <p class="or">No track at hand? <button type="button" class="link" id="example">Use a real buoy's track</button></p>
-        <div id="tool-out" hidden>
-          <label for="elapsed" id="elapsed-label">Hours since the last ping</label>
-          <input type="range" id="elapsed" min="1" max="72" step="1" value="24">
-          <dl id="facts"></dl>
-          <button type="button" id="save">Save the search area as a map file</button>
-          <button type="button" id="test" hidden></button>
+<main id="main">
+  <section class="hero" aria-labelledby="title">
+    <div class="chart" id="hero-chart"></div>
+    <div class="title">
+      <h1 id="title">Where is it now?</h1>
+      <p class="what">When something drifting at sea stops sending its position, Last Ping draws where to look. We are building it for weather services, fishing fleets and teams with ocean robots.</p>
+      <p>Behind it stands an open contest of prediction programs on the crypto network <a href="how#bittensor">Bittensor</a>: subnet 775, still with test coins. Every night the sea itself shows which map was best.</p>
+      <p class="controls go-on"><a class="button main" href="find">Find my tracker</a><a class="button" href="how">How it works</a></p>
+      <div class="game">
+        <h2>Take a guess on a real buoy</h2>
+        <div class="controls">
+          <div class="choice" id="hero-hours" role="group" aria-label="Hours after the last ping"></div>
+          <button type="button" id="hero-show" hidden>Show the answer</button>
+          <button type="button" id="hero-next" hidden>Another buoy</button>
         </div>
-        <p id="tool-text" class="note" role="status"></p>
-      </form>
-      <figure>
-        <div class="chart" id="tool-chart"><div class="empty"><p>The search area appears here, drawn like the depths on a sea chart.</p></div></div>
-        <ul class="depths">
-          <li><i class="s0"></i>search here first, 1 in 4 chance</li>
-          <li><i class="s1"></i>1 in 2 up to here</li>
-          <li><i class="s2"></i>3 in 4</li>
-          <li><i class="s3"></i>9 in 10</li>
-        </ul>
-        <p class="note" id="watch" hidden>For whoever goes to fetch it: <a id="watch-map">the newest map of this buoy</a> as a file for map programs (GeoJSON), always at the same address, and <a id="watch-feed">a news feed</a> that announces every new map.</p>
-      </figure>
+        <p id="hero-text" aria-live="polite">Loading a real buoy from the record…</p>
+        <p class="score" id="hero-score"></p>
+      </div>
     </div>
-    <div class="gone" id="tested" hidden>
-      <h3>How far off, with the end of this track hidden</h3>
-      <div class="scroll"><table class="off">
-        <thead><tr><th scope="col">Track</th><th scope="col">The place of its last report</th><th scope="col">A guess from its old speed</th><th scope="col">The middle of our map</th><th scope="col">Inside our 90% area</th></tr></thead>
-        <tbody id="tested-rows"></tbody>
-      </table></div>
-      <p class="note">Each map knows only the winds and currents that were forecast on the day where the track was cut. One track proves little. A table with a whole fleet can be tested the same way on your own computer: <a href="https://github.com/furkan3152/last-ping/blob/main/docs/your-trackers.md">one command</a>.</p>
-    </div>
-    <div class="gone" id="loose" hidden>
-      <h3>Weather and tsunami buoys adrift right now</h3>
-      <p class="wide" id="loose-text"></p>
-      <div class="nights" id="loose-list" role="group" aria-label="Weather and tsunami buoys adrift right now"></div>
-      <h4>How far off, a day after the last report</h4>
-      <div class="scroll"><table class="off">
-        <thead><tr><th scope="col">Map</th><th scope="col">The place of its last report</th><th scope="col">A guess from its old speed</th><th scope="col">The middle of our map</th><th scope="col">Inside our 90% area</th></tr></thead>
-        <tbody id="loose-off"></tbody>
-        <tbody><tr><th scope="row">Five older drifts<small>531 test cases, typical values</small></th><td class="n" data-name="Last place">36 km</td><td class="n" data-name="Old speed">17 km</td><td class="n" data-name="Our map"><b>14 km</b></td><td class="n" data-name="Inside our 90% area">84%</td></tr></tbody>
-      </table></div>
-      <p class="note"><span id="loose-few"></span> In two of the five older drifts the guess from the old speed was as good as our map or better, in a third one on the first day only. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md#weather-buoys-that-tore-loose">The five drifts</a></p>
-    </div>
-    <div class="gone" id="gone" hidden>
-      <h3>Buoys that really went silent</h3>
-      <p class="wide" id="gone-text"></p>
-      <div class="nights" id="gone-list" role="group" aria-label="Buoys that really went silent"></div>
-    </div>
-    <p class="note">This is a research tool, not a rescue order. If someone is missing at sea, call the coast guard first. In most of Europe dial 112.</p>
   </section>
 
-  <section class="who" aria-labelledby="who-title">
-    <h2 id="who-title">Who goes looking</h2>
-    <dl class="three">
-      <div><dt>Weather services</dt><dd>Storms and ships tear weather buoys off their anchors. The thing weighs tonnes and is worth going for, but the ship needs a day or two. It has to steer for where the buoy will be.</dd></div>
-      <div><dt>Fishing fleets</dt><dd>When the satellite buoy on a raft or on lost gear stops answering, the boat can steer for where it is today, not for where it was yesterday.</dd></div>
-      <div><dt>Ocean robots</dt><dd>Diving robots that measure the sea, called floats and gliders, can lose their radio link and then drift at the surface like a buoy. The team loads the track and gets an area to sail to. We tested one glider that drifted for four months in 2026. After two days the middle of our map was typically 16 km off, its last known place 33 km. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md#a-glider-that-could-not-dive">The glider</a></dd></div>
-    </dl>
-    <p class="note">These are the people we are building for. None of them is a customer yet. The model file and this page stay free for everybody. What we want to sell later is a watch over trackers around the clock, and private exams for a customer's own kind of object.</p>
-    <div class="spread">
+  <section aria-labelledby="sea-title">
+    <div class="spread even">
       <div>
-        <h3>What they can use today</h3>
-        <p>The free standard is a drift program called OpenDrift. It starts from the last place and lets wind and current push the object. It does not use how the object has moved so far, and that past track says more than any map of wind or current. A careful user can correct it with the last day of the track, and that helps a lot. We put the same questions to all three: eleven nights, more than a thousand buoys each.</p>
+        <h2 id="sea-title">Less sea to search</h2>
+        <p class="big">After one day without a signal, the free standard program leaves 673&nbsp;km² of sea to search, or 287&nbsp;km² when a careful user corrects it with the track. Our prediction program, a small <a id="best-file">file that anyone can download</a>, leaves 115&nbsp;km².</p>
+        <p>The standard is a drift program called OpenDrift. It starts from the last place and lets wind and current push the object. It does not use how the object has moved so far, and in our comparison this past track made the biggest difference. We put the same questions to all three: eleven nights, more than a thousand small measuring buoys each. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md#against-opendrift">How we compared</a></p>
+        <p>Heavy weather buoys are harder. For five that tore loose, the middle of our map was typically 14&nbsp;km off after a day, and a guess from the old speed 17&nbsp;km. <a href="find#loose">See the table</a></p>
       </div>
       <figure class="sizes">
         <svg viewBox="0 0 400 180" role="img" aria-label="Area to search after 24 hours. OpenDrift: 673 square kilometres. OpenDrift corrected with the track: 287 square kilometres. Our free file: 115 square kilometres.">
-          <circle cx="86" cy="90" r="76" class="ring"/><path d="M86 14L166 28H180" class="leader"/><text x="186" y="33">OpenDrift, 673 km²</text>
-          <circle cx="86" cy="116.4" r="49.6" class="ring"/><path d="M86 66.8H180" class="leader"/><text x="186" y="71.8">OpenDrift corrected, 287 km²</text>
-          <circle cx="86" cy="134.6" r="31.4" class="best"/><path d="M86 103.2H180" class="leader"/><text x="186" y="108.2" class="best">Our free file, 115 km²</text>
+          <circle cx="86" cy="90" r="76" class="ring"/><path d="M86 14L166 28H180" class="leader"/><text x="186" y="33">OpenDrift, 673&nbsp;km²</text>
+          <circle cx="86" cy="116.4" r="49.6" class="ring"/><path d="M86 66.8H180" class="leader"/><text x="186" y="71.8">OpenDrift corrected, 287&nbsp;km²</text>
+          <circle cx="86" cy="134.6" r="31.4" class="best"/><path d="M86 103.2H180" class="leader"/><text x="186" y="108.2" class="best">Our free file, 115&nbsp;km²</text>
         </svg>
-        <figcaption>Typical area to search until the buoy is found, 24 hours after its last ping, drawn to scale. OpenDrift got the best settings and the better of two sets of wind and current maps. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md#against-opendrift">How we compared</a></figcaption>
+        <figcaption>Typical area to search until the buoy is found, 24 hours after its last ping, drawn to scale. OpenDrift got the best settings and the better of two sets of wind and current maps.</figcaption>
       </figure>
     </div>
   </section>
 
-  <section id="champions" aria-labelledby="champions-title">
-    <h2 id="champions-title">Champions</h2>
-    <p class="wide">Files are compared by how much sea one would have to search until the buoys are found. The less, the better.</p>
-    <dl class="three">
-      <div><dt>Getting in</dt><dd>A new file must need at least 2% less sea than the best file before it. That is measured over all its nights, five at least and the newest thirty at most. It must also beat every file that was locked earlier and still waits, so an exact copy never gets in before its original.</dd></div>
-      <div><dt>What is paid</dt><dd>Only the step: how much less sea the file needs than anybody before. A step of 25% earns the whole pay, a smaller one a part of it. Nobody is paid for a step that somebody else has already made.</dd></div>
-      <div><dt>For how long</dt><dd>The pay for a step falls by half after every 30 paid days. Nobody lives on old work. What nobody has earned is burned, which means destroyed: nobody gets it.</dd></div>
-    </dl>
-    <div id="lines"></div>
-    <div id="voters" class="voters" hidden></div>
+  <section id="how" aria-labelledby="how-title">
+    <h2 id="how-title">An exam every night</h2>
+    <p class="wide">More than a thousand buoys drift on the oceans and report where they are. Every night Last Ping treats each one as if it had just gone silent. <b>Miners</b> are the people who compete: they send in prediction programs. <b>Validators</b> are the referees: they ask the questions, score the answers and publish everything. On Bittensor such a contest is called a subnet.</p>
+    <ol class="steps4" id="steps">
+      <li><dl class="seal" id="step-lock"></dl><p><b>Lock</b>A miner finishes a prediction program, called a model file, and writes its fingerprint to the public Bittensor chain. After that the file cannot change.</p></li>
+      <li><div class="chart" id="step-ask"></div><p><b>Ask</b>The validator turns every drifting buoy into a question: this was its last ping, at midnight world time (UTC). Where will it be?</p></li>
+      <li><div class="chart" id="step-answer"></div><p><b>Answer</b>The validator runs every locked file. Each one draws a map for 24, 48 and 72 hours later, before anyone can know.</p></li>
+      <li><div class="chart" id="step-pay"></div><p><b>Pay</b>The buoys never really stopped. Where they turn up shows which map was best. A miner earns only when the new file beats every file before it.</p></li>
+    </ol>
+    <p class="note" id="steps-text"></p>
   </section>
 
-  <section id="cheat" aria-labelledby="cheat-title" hidden>
-    <h2 id="cheat-title">Try to cheat</h2>
-    <p class="wide">Pick a trick, and your browser works out what it would earn, with the same rules as the validator. This is the rehearsal from above, a replay of past nights. All files in it are ours, the cheats too. You race against the three honest ones. Cheats that you do not pick stay out.</p>
-    <div class="spread tool">
-      <div>
-        <fieldset class="tricks">
-          <legend>What do you try?</legend>
-          <label><input type="radio" name="trick" value="copy" checked><span>Copy the best file</span></label>
-          <label><input type="radio" name="trick" value="crowd"><span>Copy it for sixty accounts</span></label>
-          <label><input type="radio" name="trick" value="change"><span>Change every number a little</span></label>
-          <label><input type="radio" name="trick" value="join"><span>Join the best files into one</span></label>
-          <label><input type="radio" name="trick" value="smaller"><span>Draw smaller areas than you believe</span></label>
-          <label><input type="radio" name="trick" value="better"><span>Bring a better file</span></label>
-        </fieldset>
-        <div id="cheat-less" hidden>
-          <label for="less" id="less-label">10% less sea than the best file</label>
-          <input type="range" id="less" min="0" max="25" step="1" value="10">
-        </div>
+  <section aria-labelledby="so-title">
+    <h2 id="so-title">What has happened so far</h2>
+    <div class="spread few">
+      <div class="told">
+        <p id="so-far"></p>
+        <p id="sealed"></p>
+        <p id="newest"></p>
+        <p class="controls"><a class="button" href="nights">See every night</a><a class="button" href="check">Check it yourself</a></p>
+        <p>Judging the hackathon? <a href="https://github.com/furkan3152/last-ping/blob/main/JUDGES.md">Your six criteria, one by one</a>, with what is there and what is missing.</p>
       </div>
-      <figure class="pay">
-        <p id="cheat-answer" role="status"></p>
-        <div id="cheat-bars"></div>
-        <figcaption id="cheat-notes"></figcaption>
-      </figure>
+      <figure><div class="world" id="world"></div><figcaption class="legend" id="world-legend"></figcaption></figure>
     </div>
-    <p class="wide">In the rehearsal all five of our cheats ran at the same time and got nothing. If every good file were paid, they would have got <span id="cheat-all"></span>. This does not mean that nobody can cheat. Twelve attacks of our own got through, and against eleven of them we changed the rules. Two small holes are still open: a slightly improved copy can sometimes get in before its original, and a file that is a little too weak can get in by luck, in 4 tries of 40. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md#attacks-that-got-through">All twelve, and what else is still open</a></p>
   </section>
 
-  <section class="story" aria-labelledby="story-title">
-    <h2 id="story-title">It started with ninety buoys</h2>
-    <div class="spread"><div>
-    <p>In 2021 DARPA, the research agency of the US Department of Defense, showed 32 teams the last 20 days of 90 drifting buoys and asked where they would be ten days later. A team of one won, ahead of a water research institute and a university centre. Then the challenge ended.</p>
-    <p>The sea did not. Last Ping asks a similar question every night, on more than a thousand buoys, and what stays behind is <a id="best-file">one open model that anyone can download</a>, a file of three megabytes at most.</p>
-    <p><a href="https://www.darpa.mil/news/2021/turbulence-challenge-winners">DARPA on the winners</a></p>
-    </div>
-    <figure><canvas id="dots" role="img"></canvas><figcaption id="dots-text"></figcaption></figure></div>
-  </section>
+  <div class="coast" aria-hidden="true"></div>
 
-  <section id="check" class="check" aria-labelledby="check-title">
-    <h2 id="check-title">Do not take our word for it</h2>
-    <p class="wide">Everything is published: every question, every answer, where the buoys really were, and every payment. Press the first button, and your own device asks the published files all questions of one night again, scores the answers, applies the pay rule and compares everything with the record. On a laptop this takes about half a minute, on a phone up to four, and it loads about 10 MB. Press the second button, and your device asks a public computer of the Bittensor network what our validator wrote there.</p>
-    <p class="two"><button type="button" id="check-run" class="main" hidden>Recompute a night here</button><button type="button" id="chain-run" hidden>Ask the chain</button></p>
-    <div id="check-out"></div>
-    <div id="chain-out"></div>
-    <p class="wide">The same checks work on your own computer, with Python:</p>
-    <pre><code>python3 -m venv lp
-. lp/bin/activate
-pip install https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip
-lastping verify <span id="check-night">2026-12-23</span></code></pre>
-    <p class="wide">On Windows the first two lines are <code>py -m venv lp</code> and <code>lp\Scripts\activate</code>. Add <code>--rebuild</code> to compare every buoy with the list that NOAA keeps, or <code>--chain</code> to compare every lock and payment with the Bittensor chain. Both need something extra installed first: <a href="https://github.com/furkan3152/last-ping/blob/main/docs/validator.md#you-do-not-believe-us-check">how to do that</a>.</p>
-    <p class="wide">Think you can beat the champion? <a href="mine.html">Mine with one button</a>, or <a href="https://github.com/furkan3152/last-ping/blob/main/docs/miner.md">write a model of your own</a>. A laptop is enough for both.</p>
-  </section>
+  <div class="land">
+    <section class="who" aria-labelledby="who-title">
+      <h2 id="who-title">Who goes looking</h2>
+      <dl class="three">
+        <div><dt>Weather services</dt><dd>Storms and ships tear weather buoys off their anchors. The thing weighs tonnes and is worth going for, but the ship needs a day or two. It has to steer for where the buoy will be. <a href="find#loose">Those adrift now</a></dd></div>
+        <div><dt>Fishing fleets</dt><dd>When the satellite buoy on a raft or on lost gear stops answering, the boat should steer for where it is today, not for where it was yesterday. In 2025 the fleets of the eastern Pacific reported <a href="https://www.iattc.org/GetAttachment/32c3df36-e15e-4378-9ace-73f0e6f799e4/FAD-10-01_Floating-object-fishery-indicators-a-2025-report-EN.pdf">8,136 lost signals</a> of such buoys, and 1,984 that came back. We have not tested our maps on rafts or gear yet.</dd></div>
+        <div><dt>Ocean robots</dt><dd>A glider is a diving robot that measures the sea. When it can no longer dive, it drifts at the surface like a buoy. We tested one that drifted for four months in 2026. After two days the middle of our map was typically 16&nbsp;km off, its last known place 33&nbsp;km. One glider proves little. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md#a-glider-that-could-not-dive">The glider</a></dd></div>
+      </dl>
+      <p class="wide">These are the people we are building for. None of them is a customer yet. The model file and these pages stay free for everybody. What we want to sell later is a service that watches a customer's trackers day and night, for about 5 dollars per tracker and month, and a private contest for the customer's own kind of object, for example a raft or a glider. Nobody has agreed to a price yet, and the near market is small: if one raft in ten in two oceans paid, that would be 140,000 dollars a year. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/business.md">The whole sum, and who else could pay</a></p>
+    </section>
+
+    <section aria-labelledby="part-title">
+      <div class="spread even">
+        <div>
+          <h2 id="part-title">Your computer can take part</h2>
+          <p>One button makes your computer a miner. It learns in a browser tab where buoys drift, examines itself on nights that it has never seen, and hands its file in. The one thing you do yourself is to get free test coins, which are worth no money. There is nothing to install, and no graphics card is needed.</p>
+          <p class="controls"><a class="button main" href="mine">Start mining</a><a class="button" href="https://github.com/furkan3152/last-ping/blob/main/docs/miner.md">Write a model of your own</a></p>
+        </div>
+        <figure>
+          <a class="film-still" href="video"><img src="film/still.jpg" width="960" height="540" loading="lazy" alt="The film: a map of the seven weather and tsunami buoys that were adrift on 23 December 2026"><span></span></a>
+          <figcaption class="note">The film, under three minutes, with real maps and real numbers</figcaption>
+        </figure>
+      </div>
+    </section>
+  </div>
 </main>
 
 <footer>
-  <p><a href="video.html">Film, under three minutes</a>, <a href="https://github.com/furkan3152/last-ping/blob/main/docs/pitch.pdf">slides</a>, <a href="https://github.com/furkan3152/last-ping">code</a>, <a href="https://github.com/furkan3152/last-ping-record">public record</a></p>
-  <p>Buoys: NOAA OSMC. Winds: NOAA GFS. Currents: HYCOM ESPC-D-V02 and NOAA AOML. Coastline: Natural Earth, simplified. Not to be used for navigation.</p>
-  <p>Last Ping knows objects, not people. It has been tested on drifting buoys and one glider, not on boats or persons.</p>
-  <p id="updated"></p>
+  <div class="places">
+    <div><h2>The contest</h2><ul>
+      <li><a href="how">How it works</a></li>
+      <li><a href="nights">Night by night</a></li>
+      <li><a href="champions">Champions and what they earn</a></li>
+      <li><a href="champions#cheat">Try to cheat</a></li>
+      <li><a href="check">Check us</a></li></ul></div>
+    <div><h2>Lost something at sea?</h2><ul>
+      <li><a href="find">My tracker went silent</a></li>
+      <li><a href="find#loose">Weather buoys adrift now</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/your-trackers.md">Test a whole fleet</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/business.md">What we want to sell later</a></li></ul></div>
+    <div><h2>Take part</h2><ul>
+      <li><a href="mine">Mine with one button</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/miner.md">Write a model of your own</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/validator.md">Run a validator</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/issues">Ask or report something</a></li></ul></div>
+    <div><h2>Everything is open</h2><ul>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/JUDGES.md">For the judges</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping">Code</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping-record">Public record</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md">Every measurement</a></li>
+      <li><a href="video">Film, under three minutes</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/pitch.pdf">Slides</a></li></ul></div>
+  </div>
+  <div class="fine">
+    <p><b>If someone is missing at sea, call the coast guard first.</b> In most of Europe dial 112. Last Ping is a research tool and knows objects, not people. It has been tested on drifting buoys and one glider, not on boats, rafts or persons. Not to be used for navigation.</p>
+    <p>Buoys: NOAA OSMC. Winds: NOAA GFS. Currents: HYCOM ESPC-D-V02 and NOAA AOML. Coastlines: Natural Earth, simplified. The coast above is the south shore of the Black Sea.</p>
+    <p>Built by Furkan Akdoğan for the 2026 Bittensor Global Hackathon. <span id="updated"></span></p>
+  </div>
 </footer>
 <script src="vendor/internmap.min.js"></script><script src="vendor/d3-array.min.js"></script><script src="vendor/d3-geo.min.js"></script><script src="vendor/d3-contour.min.js"></script><script src="vendor/topojson-client.min.js"></script>
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/pages/home.js"></script>
 </body>
 </html>

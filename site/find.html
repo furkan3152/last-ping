@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en" data-record="https://furkan3152.github.io/last-ping-record/">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src https://furkan3152.github.io; connect-src *; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Last Ping: my tracker went silent</title>
+<meta name="description" content="Give the last days of a track, and the best public file draws in your browser where to look. Your track never leaves the page.">
+<meta name="theme-color" content="#fdfeff">
+<link rel="canonical" href="https://furkan3152.github.io/last-ping/find">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://furkan3152.github.io/last-ping/find">
+<meta property="og:title" content="Last Ping: my tracker went silent">
+<meta property="og:description" content="Give the last days of a track, and the best public file draws in your browser where to look. Your track never leaves the page.">
+<meta property="og:image" content="https://furkan3152.github.io/last-ping/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/archivo-latin-standard-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="alternate" type="application/atom+xml" title="New maps of weather buoys that are adrift" href="https://furkan3152.github.io/last-ping-record/watch/feed.xml">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="head">
+  <p class="brand"><a href="./">Last Ping</a></p>
+  <button type="button" class="open" popovertarget="menu">Menu</button>
+  <nav id="menu" popover aria-label="Pages"><a href="how">How it works</a><a href="nights">Nights</a><a href="find" aria-current="page">Find a tracker</a><a href="champions">Champions</a><a href="check">Check us</a><a href="video">Film</a><a href="https://github.com/furkan3152/last-ping">GitHub</a><a class="button main" href="mine">Take part</a></nav>
+</header>
+<p class="foreign" id="notice" hidden></p>
+
+<main id="main">
+  <section id="silent" aria-labelledby="title">
+    <h1 id="title">My tracker went silent</h1>
+    <p class="big">Give the last days of its track. The best public file runs here in your browser and draws where to look. Your track never leaves this page.</p>
+    <p class="wide">Does your tracker still report? Then test us: the page can hide the last days of its track, draw the map from the rest, and show how far off it was.</p>
+    <div class="spread tool">
+      <form id="tool">
+        <label class="drop" id="drop"><input type="file" id="file" accept=".csv,.txt,.tsv,.gpx"><b>Drop a CSV or GPX file</b><span>or tap to choose one. It needs the time (UTC), latitude and longitude, at least one day of track, and a last position that is no older than three days.</span></label>
+        <label class="paste">or paste the lines here<textarea id="paste" rows="2" spellcheck="false" placeholder="2026-12-24 18:30, 44.115, -67.472"></textarea></label>
+        <p class="or">No track at hand? <button type="button" class="link" id="example" disabled>Use a real buoy's track</button></p>
+        <p id="tool-text" class="note" role="status"></p>
+        <div id="tool-out" hidden>
+          <label for="elapsed" id="elapsed-label">Hours since the last ping</label>
+          <input type="range" id="elapsed" min="1" max="72" step="1" value="24">
+          <dl id="facts"></dl>
+          <button type="button" id="save">Save the search area as a map file</button>
+          <button type="button" id="test" hidden></button>
+        </div>
+      </form>
+      <figure>
+        <div class="chart" id="tool-chart"><div class="empty"><p>The search area appears here, drawn like the depths on a sea chart.</p></div></div>
+        <ul class="depths">
+          <li><i class="s0"></i>search here first, 1 in 4 chance</li>
+          <li><i class="s1"></i>1 in 2 up to here</li>
+          <li><i class="s2"></i>3 in 4</li>
+          <li><i class="s3"></i>9 in 10</li>
+        </ul>
+        <p class="note" id="watch" hidden>For whoever goes to fetch it: <a id="watch-map">the newest map of this buoy</a> as a file for map programs (GeoJSON), always at the same address, and <a id="watch-feed">a news feed</a> that announces every new map.</p>
+      </figure>
+    </div>
+    <div class="gone" id="tested" hidden>
+      <h2 class="minor">How far off, with the end of this track hidden</h2>
+      <div class="scroll"><table class="off">
+        <thead><tr><th scope="col">Track</th><th scope="col">The place of its last report</th><th scope="col">A guess from its old speed</th><th scope="col">The middle of our map</th><th scope="col">Inside our 90% area</th></tr></thead>
+        <tbody id="tested-rows"></tbody>
+      </table></div>
+      <p class="note">Each map knows only the winds and currents that were forecast on the day where the track was cut. One track proves little. A table with a whole fleet can be tested the same way on your own computer: <a href="https://github.com/furkan3152/last-ping/blob/main/docs/your-trackers.md">one command</a>.</p>
+    </div>
+    <p class="note">This is a research tool, not a rescue order. If someone is missing at sea, call the coast guard first. In most of Europe dial 112.</p>
+  </section>
+
+  <section id="loose" aria-labelledby="loose-title" hidden>
+    <h2 id="loose-title">Weather and tsunami buoys adrift right now</h2>
+    <p class="wide" id="loose-text"></p>
+    <div class="nights" id="loose-list" role="group" aria-label="Weather and tsunami buoys adrift right now"></div>
+    <p class="note">Press one, and the chart above shows its newest map.</p>
+    <h3>How far off, a day after the last report</h3>
+    <div class="scroll"><table class="off">
+      <thead><tr><th scope="col">Buoys</th><th scope="col">The place of its last report</th><th scope="col">A guess from its old speed</th><th scope="col">The middle of our map</th><th scope="col">Inside our 90% area</th></tr></thead>
+      <tbody id="loose-off"></tbody>
+      <tbody><tr><th scope="row">Five buoys that tore loose earlier<small>531 test cases, typical values</small></th><td class="n" data-name="Last place">36&nbsp;km</td><td class="n" data-name="Old speed">17&nbsp;km</td><td class="n" data-name="Our map"><b>14&nbsp;km</b></td><td class="n" data-name="Inside our 90% area">84%</td></tr></tbody>
+    </table></div>
+    <p class="note"><span id="loose-few"></span> In two of the five older drifts the guess from the old speed was as good as our map or better, in a third one on the first day only. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md#weather-buoys-that-tore-loose">The five drifts</a></p>
+  </section>
+
+  <section id="gone" aria-labelledby="gone-title" hidden>
+    <h2 id="gone-title">Buoys that really went silent</h2>
+    <p class="wide" id="gone-text"></p>
+    <div class="nights" id="gone-list" role="group" aria-label="Buoys that really went silent"></div>
+  </section>
+</main>
+
+<div class="coast" aria-hidden="true"></div>
+<footer>
+  <div class="places">
+    <div><h2>The contest</h2><ul>
+      <li><a href="how">How it works</a></li>
+      <li><a href="nights">Night by night</a></li>
+      <li><a href="champions">Champions and what they earn</a></li>
+      <li><a href="champions#cheat">Try to cheat</a></li>
+      <li><a href="check">Check us</a></li></ul></div>
+    <div><h2>Lost something at sea?</h2><ul>
+      <li><a href="find">My tracker went silent</a></li>
+      <li><a href="find#loose">Weather buoys adrift now</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/your-trackers.md">Test a whole fleet</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/business.md">What we want to sell later</a></li></ul></div>
+    <div><h2>Take part</h2><ul>
+      <li><a href="mine">Mine with one button</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/miner.md">Write a model of your own</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/validator.md">Run a validator</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/issues">Ask or report something</a></li></ul></div>
+    <div><h2>Everything is open</h2><ul>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/JUDGES.md">For the judges</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping">Code</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping-record">Public record</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md">Every measurement</a></li>
+      <li><a href="video">Film, under three minutes</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/pitch.pdf">Slides</a></li></ul></div>
+  </div>
+  <div class="fine">
+    <p><b>If someone is missing at sea, call the coast guard first.</b> In most of Europe dial 112. Last Ping is a research tool and knows objects, not people. It has been tested on drifting buoys and one glider, not on boats, rafts or persons. Not to be used for navigation.</p>
+    <p>Buoys: NOAA OSMC. Winds: NOAA GFS. Currents: HYCOM ESPC-D-V02 and NOAA AOML. Coastlines: Natural Earth, simplified. The coast above is the south shore of the Black Sea.</p>
+    <p>Built by Furkan Akdoğan for the 2026 Bittensor Global Hackathon. <span id="updated"></span></p>
+  </div>
+</footer>
+<script src="vendor/internmap.min.js"></script><script src="vendor/d3-array.min.js"></script><script src="vendor/d3-contour.min.js"></script><script src="vendor/topojson-client.min.js"></script>
+<script type="module" src="js/pages/find.js"></script>
+</body>
+</html>

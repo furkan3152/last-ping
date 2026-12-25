@@ -6,7 +6,7 @@ Every number here comes from public data, and nearly every one from a script in 
 |---|---|
 | [The rehearsal](#the-rehearsal) | 29 past nights with honest files and cheats, scored and paid by the rules |
 | [Against OpenDrift](#against-opendrift) | the free program that sea rescuers and scientists use, on the same questions |
-| [Which rule stops what](#which-rule-stops-what) | the same scores paid under other rules, and twelve attacks of our own that got through. One is still open |
+| [Which rule stops what](#which-rule-stops-what) | the same scores paid under other rules, and twelve attacks of our own that got through. Two small holes are still open |
 | [A validator that lies](#a-validator-that-lies) | 66 lies against our own check |
 | [Luck](#luck) | 24 equal files try to get in by chance |
 | [A second validator with its own downloads](#a-second-validator-with-its-own-downloads) | do two of them pay the same? |

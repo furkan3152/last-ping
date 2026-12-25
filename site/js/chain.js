@@ -1,6 +1,6 @@
 // Asks the Bittensor chain what our validator wrote there, and compares it with the record. The browser asks a public node by itself,
 // with plain HTTPS requests. Nothing of ours is in between.
-import { node } from "./dom.js";
+import { cell, node } from "./dom.js";
 
 export const NODES = {
   test: ["https://test.finney.opentensor.ai", "https://test.chain.opentensor.ai"],
@@ -21,6 +21,10 @@ function list(b, size, read) {
   const kind = b[0] & 3, wide = [1, 2, 4][kind], n = number(b, 0, wide) >>> 2;
   return Array.from({ length: n }, (_, i) => read(b, wide + i * size));
 }
+
+// Where anybody can look at a block, in a public block explorer that is not ours.
+const blockLink = (network, block) => `https://polkadot.js.org/apps/?rpc=${encodeURIComponent(NODES[network][0].replace("https", "wss") + ":443")}#/explorer/query/${block}`;
+export const blockNamed = (network, n) => { const name = `block ${n.toLocaleString("en-GB")}`; return NODES[network] ? node("a", { href: blockLink(network, n) }, name) : name; };
 
 const LETTERS = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 // The 32 bytes behind an address, as the chain writes them.
@@ -79,9 +83,9 @@ const day = t => new Date(t).toLocaleString("en-GB", { day: "numeric", month: "l
 
 export function chainAsker(button, box, source) {
   const { network, last_payment: paid } = source.index, number = n => n.toLocaleString("en-US");
-  const block = (n, at) => node("a", { href: `https://polkadot.js.org/apps/?rpc=${encodeURIComponent(NODES[network][0].replace("https", "wss") + ":443")}#/explorer/query/${n}`, title: "Look at it in a public block explorer" }, `block ${number(n)}`);
+  const block = n => blockNamed(network, n);
   const whose = uid => +uid === paid.owner ? "burned, because no miner has earned it" : `to number ${uid}, ${source.name(Object.keys(paid.shares).find(k => source.entry(k)?.hotkey === paid.to[uid]) ?? "a miner")}`;
-  const row = (what, says, right) => node("tr", { className: right ? "" : "bad" }, node("th", { scope: "row" }, what), node("td", {}, ...says), node("td", { className: "n", title: "The record says" }, right ? "the same" : "something else"));
+  const row = (what, says, right) => node("tr", { className: right ? "" : "bad" }, node("th", { scope: "row" }, what), node("td", {}, ...says), cell("The record says", right ? "the same" : "something else"));
   button.onclick = async () => {
     const state = node("p", { role: "status" }, "Asking a public node…"), body = node("tbody");
     button.disabled = true;

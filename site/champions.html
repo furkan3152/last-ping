@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en" data-record="https://furkan3152.github.io/last-ping-record/">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src https://furkan3152.github.io; connect-src *; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Last Ping: champions and what they earn</title>
+<meta name="description" content="Which files are in the race, how much sea each one saves, who is paid and who votes. And a place to try to cheat the rule.">
+<meta name="theme-color" content="#fdfeff">
+<link rel="canonical" href="https://furkan3152.github.io/last-ping/champions">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://furkan3152.github.io/last-ping/champions">
+<meta property="og:title" content="Last Ping: champions and what they earn">
+<meta property="og:description" content="Which files are in the race, how much sea each one saves, who is paid and who votes. And a place to try to cheat the rule.">
+<meta property="og:image" content="https://furkan3152.github.io/last-ping/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/archivo-latin-standard-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="head">
+  <p class="brand"><a href="./">Last Ping</a></p>
+  <button type="button" class="open" popovertarget="menu">Menu</button>
+  <nav id="menu" popover aria-label="Pages"><a href="how">How it works</a><a href="nights">Nights</a><a href="find">Find a tracker</a><a href="champions" aria-current="page">Champions</a><a href="check">Check us</a><a href="video">Film</a><a href="https://github.com/furkan3152/last-ping">GitHub</a><a class="button main" href="mine">Take part</a></nav>
+</header>
+<p class="foreign" id="notice" hidden></p>
+
+<main id="main">
+  <section aria-labelledby="title">
+    <h1 id="title">Champions</h1>
+    <p class="big">A file is a small prediction program that draws the maps. Files are compared by how much sea one would have to search until the buoys are found. The less, the better.</p>
+    <div id="live"></div>
+    <p class="controls"><a class="button main" href="mine">Bring a better file</a><a class="button" href="#cheat" id="to-cheat" hidden>Try to cheat</a></p>
+    <div id="lines" class="sub"></div>
+  </section>
+
+  <section aria-labelledby="rules-title">
+    <h2 id="rules-title">How a file becomes a champion</h2>
+    <dl class="three">
+      <div><dt>Getting in</dt><dd>A new file must need at least 2% less sea than the best file before it. That is measured over all its nights, five at least and the newest thirty at most. It must also beat every file that was locked earlier and still waits. So an exact copy cannot get in before its original, as long as the original answers on at least half of these nights.</dd></div>
+      <div><dt>What is paid</dt><dd>Only the step: how much less sea the file needs than anybody before. A step of 25% earns the whole pay, a smaller one a part of it. The same step is never paid twice.</dd></div>
+      <div><dt>For how long</dt><dd>A champion stays one when a better file comes, but the pay for its step falls by half after every 30 paid days. Nobody lives on old work. What nobody has earned is burned, which means destroyed: nobody gets it.</dd></div>
+    </dl>
+    <p><a href="https://github.com/furkan3152/last-ping/blob/main/docs/design.md#the-rule-in-force">The exact rule</a></p>
+    <div id="voters" class="voters" hidden></div>
+  </section>
+
+  <section id="cheat" aria-labelledby="cheat-title" hidden>
+    <h2 id="cheat-title">Try to cheat</h2>
+    <p class="wide">Pick a trick, and your browser works out what it would earn, with the same rules as the validator. This is the rehearsal from above, a replay of past nights. All files in it are ours, the cheats too. You race against the three honest ones. Cheats that you do not pick stay out.</p>
+    <div class="spread tool">
+      <div>
+        <fieldset class="tricks">
+          <legend>What do you try?</legend>
+          <label><input type="radio" name="trick" value="copy" checked><span>Copy the best file</span></label>
+          <label><input type="radio" name="trick" value="crowd"><span>Copy it for sixty accounts</span></label>
+          <label><input type="radio" name="trick" value="change"><span>Change every number a little</span></label>
+          <label><input type="radio" name="trick" value="join"><span>Join the best files into one</span></label>
+          <label><input type="radio" name="trick" value="smaller"><span>Draw smaller areas than you believe</span></label>
+          <label><input type="radio" name="trick" value="better"><span>Bring a better file</span></label>
+        </fieldset>
+        <div id="cheat-less" hidden>
+          <label for="less" id="less-label">10% less sea than the best file</label>
+          <input type="range" id="less" min="0" max="25" step="1" value="10">
+        </div>
+      </div>
+      <figure class="pay">
+        <p id="cheat-answer" role="status"></p>
+        <div id="cheat-bars"></div>
+        <figcaption id="cheat-notes"></figcaption>
+      </figure>
+    </div>
+    <p class="wide">In the rehearsal all five of our cheats ran at the same time and got nothing. If every good file were paid, they would have got <span id="cheat-all"></span>. This does not mean that nobody can cheat. Twelve attacks of our own got through, and against eleven of them we changed the rules. Two small holes are still open: a slightly improved copy can sometimes get in before its original, and a file that is a little too weak can get in by luck. With 1.4% less sea instead of 2% it did so in 4 tries of 40. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md#attacks-that-got-through">All twelve, and what else is still open</a></p>
+  </section>
+</main>
+
+<div class="coast" aria-hidden="true"></div>
+<footer>
+  <div class="places">
+    <div><h2>The contest</h2><ul>
+      <li><a href="how">How it works</a></li>
+      <li><a href="nights">Night by night</a></li>
+      <li><a href="champions">Champions and what they earn</a></li>
+      <li><a href="champions#cheat">Try to cheat</a></li>
+      <li><a href="check">Check us</a></li></ul></div>
+    <div><h2>Lost something at sea?</h2><ul>
+      <li><a href="find">My tracker went silent</a></li>
+      <li><a href="find#loose">Weather buoys adrift now</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/your-trackers.md">Test a whole fleet</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/business.md">What we want to sell later</a></li></ul></div>
+    <div><h2>Take part</h2><ul>
+      <li><a href="mine">Mine with one button</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/miner.md">Write a model of your own</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/validator.md">Run a validator</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/issues">Ask or report something</a></li></ul></div>
+    <div><h2>Everything is open</h2><ul>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/JUDGES.md">For the judges</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping">Code</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping-record">Public record</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md">Every measurement</a></li>
+      <li><a href="video">Film, under three minutes</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/pitch.pdf">Slides</a></li></ul></div>
+  </div>
+  <div class="fine">
+    <p><b>If someone is missing at sea, call the coast guard first.</b> In most of Europe dial 112. Last Ping is a research tool and knows objects, not people. It has been tested on drifting buoys and one glider, not on boats, rafts or persons. Not to be used for navigation.</p>
+    <p>Buoys: NOAA OSMC. Winds: NOAA GFS. Currents: HYCOM ESPC-D-V02 and NOAA AOML. Coastlines: Natural Earth, simplified. The coast above is the south shore of the Black Sea.</p>
+    <p>Built by Furkan Akdoğan for the 2026 Bittensor Global Hackathon. <span id="updated"></span></p>
+  </div>
+</footer>
+<script type="module" src="js/pages/champions.js"></script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 // Kilometres around a point. The same formulas as src/lastping/geo.py.
-export const EARTH_KM = 6371;
+const EARTH_KM = 6371;
 const RAD = Math.PI / 180;
 
 export function offsetKm(lat0, lon0, lat, lon) {

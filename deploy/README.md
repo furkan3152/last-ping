@@ -8,7 +8,7 @@ to the record's repository and nowhere else. The owner's coldkey is never on the
 
 ## Render, about 1 dollar a month
 
-`deploy/render.yaml` describes our own three validators. For a single one copy this repository and keep only the first service in that file.
+`deploy/render.yaml` describes our own three validators and our website. For a validator of your own copy this repository and keep only the first service in that file.
 
 1. New > Blueprint, choose your repository, blueprint path `deploy/render.yaml`.
 2. Press "Trigger Run" once and open the log. The first two lines are the address of the validator and the key for the record.

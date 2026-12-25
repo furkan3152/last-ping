@@ -21,7 +21,8 @@ import { words as en } from "../js/mine/words.js";
 import { Chain } from "./mine-node.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
-const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), place = process.env.RECORD ?? "https://furkan3152.github.io/last-ping-record/";
+const OURS = "https://furkan3152.github.io/last-ping-record/";                    // the address that stands in the page; here this server gives the record
+const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), place = process.env.RECORD ?? OURS;
 const record = (/^https?:/.test(place) ? place : pathToFileURL(place).href).replace(/\/*$/, "/"), fromRecord = async name => Buffer.from(await bytes(record + name));
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 const NIGHT = "2026-12-20", KEY = "past-winds-1", BOX = "https://lastping.pages.dev", sha256 = data => createHash("sha256").update(data).digest("hex");
@@ -54,6 +55,7 @@ before(async () => {
   assert.notEqual(quick, miner);
   Object.assign(made, {
     "/last-ping/js/mine/miner.js": Buffer.from(quick),
+    "/last-ping/mine.html": Buffer.from((await readFile(path.join(site, "mine.html"), "utf8")).replaceAll(`="${OURS}`, '="/last-ping-record/')),
     "/made/body": body, "/made/dense": Buffer.from(dense.buffer), "/last-ping/js/mine/engine.js": Buffer.from(ENGINE.replace("TURNS", count)),
     "/last-ping-record/training/columns/index.json": Buffer.from(JSON.stringify({ id: "test", exam: [NIGHT], best: "five-networks-6", record: "rehearsal/", turn: { name: "turn" } })),
     "/last-ping-record/training/columns/turn": Buffer.from(Float32Array.from({ length: count * 3 }, (_, i) => i % 3 === 0 ? 1 : 0).buffer),

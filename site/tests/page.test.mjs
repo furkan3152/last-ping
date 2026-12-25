@@ -1,4 +1,4 @@
-// The page in a real browser, on a phone and on a desktop, with a real record.
+// The pages in a real browser, on a phone and on a desktop, with a real record.
 //
 //   RECORD=../last-ping-record node --test "site/tests/*.test.mjs"
 //
@@ -16,7 +16,7 @@ import { chainOf, reply, weights } from "./node.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const record = process.env.RECORD ?? "https://furkan3152.github.io/last-ping-record/";
-const online = record.startsWith("http");
+const online = record.startsWith("http"), OURS = "https://furkan3152.github.io/last-ping-record/";                 // the address that stands in every page
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json",
   ".wasm": "application/wasm", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 let server, browser, address;
@@ -24,27 +24,34 @@ let server, browser, address;
 before(async () => {
   server = http.createServer(async (q, r) => {
     const url = decodeURIComponent(new URL(q.url, "http://x").pathname), [, top, ...rest] = url.split("/");
-    const root = top === "last-ping" ? site : path.resolve(record), file = path.join(root, rest.join("/") || "index.html");
+    const root = top === "last-ping" ? site : path.resolve(record), name = path.join(root, rest.join("/") || "index.html"), file = root === site && !path.extname(name) ? `${name}.html` : name;           // /how is how.html, as where we publish it
     try {
       if (!file.startsWith(root)) throw new Error("outside");
       const body = await readFile(file);
-      r.writeHead(200, { "content-type": types[path.extname(file)] ?? "application/octet-stream" }).end(body);
+      r.writeHead(200, { "content-type": types[path.extname(file)] ?? "application/octet-stream" }).end(!online && file.endsWith(".html") ? body.toString().replaceAll(`="${OURS}`, '="/last-ping-record/') : body);
     } catch { r.writeHead(404).end(); }
   }).listen(0, "127.0.0.1");
   await new Promise(done => server.once("listening", done));
-  address = `http://127.0.0.1:${server.address().port}/last-ping/${online ? `?record=${encodeURIComponent(record)}` : ""}`;
+  address = `http://127.0.0.1:${server.address().port}/last-ping/`;
   browser = await chromium.launch();
 });
 after(async () => { await browser.close(); server.close(); });
 
-async function open(phone, prepare = async () => {}, height = 844) {
+const at = (name, part = "") => `${address}${name}${online && record !== OURS ? `?record=${encodeURIComponent(record)}` : ""}${part}`;
+// The six pages that show the record, and what says that all of one is there.
+const READY = {
+  "": () => document.querySelector("#world .dots circle"), how: () => document.querySelector("#case-text").textContent, nights: () => document.querySelector("#tonight[aria-busy=false] #one-chart .way"),
+  find: () => document.querySelector("#example").onclick, champions: () => document.querySelector("#lines h2"), check: () => document.querySelector("#check-run").onclick,
+};
+
+async function open(name, phone, prepare = async () => {}, height = 844, ready = READY[name]) {
   const context = await browser.newContext(phone ? { viewport: { width: 390, height }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } });
   const page = await context.newPage(), problems = [];
   page.on("pageerror", e => problems.push(e.message));
   page.on("console", m => m.type() === "error" && !m.text().includes("404") && problems.push(m.text()));
   await prepare(page);
-  await page.goto(address);
-  await page.waitForSelector("#world .dots circle", { timeout: 30000 });
+  await page.goto(at(name));
+  await page.waitForFunction(ready, null, { timeout: 30000 });
   return { page, problems, close: async () => { await page.unrouteAll({ behavior: "ignoreErrors" }); await context.close(); } };
 }
 
@@ -76,14 +83,14 @@ for (const phone of [false, true]) {
   const where = phone ? "phone" : "desktop";
 
   test(`${where}: a tap on the chart brings the answer`, async () => {
-    const { page, problems, close } = await open(phone);
+    const { page, problems, close } = await open("", phone);
     await page.waitForSelector("#hero-chart .ring");
     await page.locator("#hero-chart").scrollIntoViewIfNeeded();           // with a record from another address a note stands on top and pushes the chart down
     const box = await page.locator("#hero-chart").boundingBox();
     const [x, y] = [box.x + box.width * 0.6, box.y + Math.min(box.height * 0.45, 500)];
     await (phone ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
     await page.waitForSelector("#hero-chart .found");
-    assert.match(await page.textContent("#hero-text"), /You were [\d.]+ km off\..*found it after [\d,]+ km²\. The model was 90% sure that it was inside the outer ring, and (it was|this time it was not)\./);
+    assert.match(await page.textContent("#hero-text"), /You were [\d.]+\skm off\..*found it after [\d,]+\skm²\. The model was 90% sure that it was inside the outer ring, and (it was|this time it was not)\./);
     if (phone) assert.ok(await page.evaluate(() => { const { top, bottom } = document.querySelector("#hero-text").getBoundingClientRect(); return top >= 0 && bottom <= innerHeight; }), "the answer in words is in view");
     assert.equal(await page.locator("#hero-chart .tint").count(), 4);
     await page.locator("#hero-next").click();
@@ -91,8 +98,12 @@ for (const phone of [false, true]) {
     assert.equal(await page.locator("#hero-chart .found").count(), 0);
     await page.locator("#hero-hours button").nth(2).click();
     assert.match(await page.textContent("#hero-text"), /72 hours later/);
-    await page.locator("#hero-show").click();
+    await page.locator("#hero-show").focus();                                 // the two buttons take turns, and the keyboard goes from one to the other
+    await page.keyboard.press("Enter");
     assert.match(await page.textContent("#hero-text"), /^The model's best single guess/);
+    assert.equal(await page.evaluate(() => document.activeElement.id), "hero-next");
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => document.activeElement.id === "hero-show");
     await page.locator("#hero-hours button").first().click();
     await page.locator("#hero-chart .seachart").click({ position: { x: box.width * 0.6, y: box.height * 0.3 } });
     await page.waitForSelector("#hero-chart .found");
@@ -101,8 +112,8 @@ for (const phone of [false, true]) {
     await close();
   });
 
-  test(`${where}: every night opens and no part is wider than the screen`, async () => {
-    const { page, problems, close } = await open(phone);
+  test(`${where}: every night opens`, async () => {
+    const { page, problems, close } = await open("nights", phone);
     const names = await page.locator("#nights button b").allTextContents();
     assert.deepEqual(names, [...new Set(names)], "a night is listed twice");
     for (const night of await page.locator("#nights button").all()) {
@@ -110,8 +121,6 @@ for (const phone of [false, true]) {
       await page.waitForSelector("#tonight[aria-busy=false] #one-chart .way");
     }
     assert.match(await page.textContent("#tonight-text"), /buoys/);
-    assert.equal(await page.locator("#foreign").isVisible(), online);
-    assert.ok(await page.locator("#lines h3").count() >= 0);
     const [wide, screen] = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
     assert.ok(wide <= screen, `${wide} > ${screen}`);
     assert.deepEqual(problems, []);
@@ -119,7 +128,7 @@ for (const phone of [false, true]) {
   });
 
   test(`${where}: the model runs in the browser`, async () => {
-    const { page, problems, close } = await open(phone);
+    const { page, problems, close } = await open("find", phone);
     await page.locator("#example").click();
     await page.waitForFunction(() => document.querySelector("#tool-text.bad") || / on your device/.test(document.querySelector("#tool-text").textContent), null, { timeout: 60000 });
     assert.match(await page.textContent("#tool-text"), /answered in \d+ ms on your device/);
@@ -129,9 +138,10 @@ for (const phone of [false, true]) {
     };
     const [a, b, c] = [await area(6), await area(24), await area(72)];
     assert.ok(a < b && b < c, `${a} ${b} ${c}`);
-    assert.match(await page.textContent("#elapsed-label"), /^72 hours after the last ping/);
+    assert.match(await page.textContent("#elapsed-label"), /^Example, a real buoy: 72 hours after the last ping, /);
+    assert.equal(await page.locator("#elapsed").getAttribute("aria-valuetext"), await page.textContent("#elapsed-label"));
     await page.locator("#elapsed").fill("1");
-    assert.match(await page.textContent("#elapsed-label"), /^1 hour after the last ping/);
+    assert.match(await page.textContent("#elapsed-label"), /^Example, a real buoy: 1 hour after the last ping, /);
     const [file] = await Promise.all([page.waitForEvent("download"), page.locator("#save").click()]);
     const geo = JSON.parse(await readFile(await file.path(), "utf8"));
     assert.deepEqual(geo.features.map(f => f.properties.probability), [0.9, 0.75, 0.5, 0.25]);
@@ -142,7 +152,7 @@ for (const phone of [false, true]) {
 }
 
 test("on a slow connection the night that was pressed last is shown, never another one under its date", async () => {
-  const { page, problems, close } = await open(false);
+  const { page, problems, close } = await open("nights", false);
   const nights = await page.evaluate(async () => {
     const { RECORD, Source } = await import("./js/data.js");
     const all = (await Promise.all([RECORD, RECORD + "rehearsal/"].map(b => Source.open(b)))).filter(Boolean).flatMap(s => s.nights());
@@ -153,6 +163,10 @@ test("on a slow connection the night that was pressed last is shown, never anoth
   await buttons.nth(slow).click();
   await buttons.nth(quick).click();
   await page.waitForFunction(n => document.querySelectorAll("#world .dots circle").length === n, nights[quick][1]);
+  const told = await page.textContent("#tonight-text"), hours = page.locator("#world-legend .choice button");
+  await buttons.nth(slow).click();                                                     // it is still on its way, and the reader looks at another hour of the night that is there
+  if (await hours.count()) { await hours.last().click(); assert.match(await page.textContent("#tonight-text"), new RegExp(`the last pings of ${told.match(/the last pings of (\d+\s\w+)/)[1]}, [\\d,]+ of ${nights[quick][1].toLocaleString("en-US")} buoys`)); }
+  await buttons.nth(quick).click();
   await free();
   assert.equal(await page.locator("#world .dots circle").count(), nights[quick][1]);
   assert.equal(await buttons.nth(quick).getAttribute("aria-pressed"), "true");
@@ -162,11 +176,14 @@ test("on a slow connection the night that was pressed last is shown, never anoth
 });
 
 test("a night that does not load is named, and pressing it once more tries again", async () => {
-  const { page, problems, close } = await open(false);
-  const last = page.locator("#nights button").last(), lost = route => route.abort();
+  const { page, problems, close } = await open("nights", false);
+  const last = page.locator("#nights button").last(), lost = route => route.abort(), shown = await page.locator("#nights button[aria-pressed=true]").textContent(), told = await page.textContent("#tonight-text");
   await page.route("**/view.json*", lost);
   await last.click();
   await page.waitForFunction(() => /could not be loaded. Press it once more/.test(document.querySelector("#tonight-text").textContent));
+  assert.deepEqual([await page.locator("#tonight").getAttribute("aria-busy"), await page.locator("#nights button[aria-pressed=true]").textContent()], ["false", shown], "the maps are still those of the night before");
+  const hours = page.locator("#world-legend .choice button[aria-pressed=true]");
+  if (await hours.count()) { await hours.click(); assert.equal(await page.textContent("#tonight-text"), told); }
   await page.unroute("**/view.json*", lost);
   await last.click();
   await page.waitForSelector("#tonight[aria-busy=false] #one-chart .way");
@@ -175,8 +192,33 @@ test("a night that does not load is named, and pressing it once more tries again
   await close();
 });
 
+test("a file of the site or of the record that does not arrive is named at the top of the page", async () => {
+  const missing = { "": ["land-50m.json", "land-110m.json", "tracks.bin", "view.json"], how: ["land-50m.json", "view.json"], nights: ["land-50m.json", "tracks.bin"], find: ["land-50m.json", "adrift.json"] };
+  for (const [name, files] of Object.entries(missing)) for (const file of files) {
+    const { close } = await open(name, false, page => page.route(`**/${file}*`, route => route.fulfill({ status: 404 })), 844,
+      () => document.querySelector("#notice").textContent === "A part of this page could not be loaded. Please load the page again in a minute." && !document.querySelector("#notice").hidden);
+    await close();
+  }
+});
+
+test("a track that is given while the page is still loading is read as soon as it can be, and no example stands in its place", async () => {
+  for (const way of ["file", "paste"]) {
+    let free;
+    const { page, problems, close } = await open("find", false, async page => { free = await hold(page, "**/land-50m.json"); }, 844, () => document.querySelector("#example"));
+    const track = await drifting(page, 40, -30, 0.01, 0.01);
+    assert.equal(await page.locator("#example").isDisabled(), true);
+    await (way === "file" ? page.setInputFiles("#file", track) : page.fill("#paste", track.buffer.toString()));
+    await free();
+    await answered(page);
+    assert.match(await page.textContent("#elapsed-label"), /^Your track: /, way);
+    assert.equal(await page.locator("#example").isEnabled(), true);
+    assert.deepEqual(problems, []);
+    await close();
+  }
+});
+
 test("on a slow connection the buoy that was pressed last is shown", async () => {
-  const { page, problems, close } = await open(false);
+  const { page, problems, close } = await open("find", false);
   const other = page.locator("#loose-list button, #gone-list button").last(), text = () => page.textContent("#tool-text");
   if (await other.count()) {
     const free = await hold(page, "**/world.bin");
@@ -194,13 +236,15 @@ test("on a slow connection the buoy that was pressed last is shown", async () =>
   await close();
 });
 
-test("the answer can be asked for before the first track has arrived", async () => {
+test("an hour that is pressed before the first track has arrived counts, and the answer cannot be asked for yet", async () => {
   let free;
-  const { page, problems, close } = await open(true, async page => { free = await hold(page, "**/tracks.bin"); });
+  const { page, problems, close } = await open("", true, async page => { free = await hold(page, "**/tracks.bin"); }, 844, () => document.querySelector("#hero-hours button"));
   await page.locator("#hero-hours button").nth(1).click();
-  await page.locator("#hero-show").click();
+  assert.deepEqual([await page.locator("#hero-show").isVisible(), await page.locator("#hero-next").isVisible()], [false, false]);
   await free();
-  await page.waitForSelector("#hero-chart .found");
+  await page.waitForSelector("#hero-chart .ring");
+  assert.match(await page.textContent("#hero-text"), / where you think it was 48 hours later\.$/);
+  await page.locator("#hero-show").click();
   assert.match(await page.textContent("#hero-text"), /^The model's best single guess/);
   assert.equal(await page.locator("#hero-hours button").nth(1).getAttribute("aria-pressed"), "true");
   assert.deepEqual(problems, []);
@@ -208,7 +252,11 @@ test("the answer can be asked for before the first track has arrived", async () 
 });
 
 test("an old copy of a night in the browser's memory is never mixed with a newer index", async () => {
-  const asked = [], { page, close } = await open(false, async page => page.on("request", r => asked.push(r.url())));
+  const asked = [], { page, close } = await open("nights", false, async page => page.on("request", r => asked.push(r.url())));
+  for (const name of ["", "find"]) {
+    await page.goto(at(name));
+    await page.waitForFunction(READY[name]);
+  }
   const stamps = await page.evaluate(async () => {
     const { RECORD, Source } = await import("./js/data.js");
     return (await Promise.all([RECORD, RECORD + "rehearsal/"].map(b => Source.open(b)))).filter(Boolean).map(s => s.index.updated_at);
@@ -219,7 +267,7 @@ test("an old copy of a night in the browser's memory is never mixed with a newer
   await close();
 });
 
-test("somebody else's record is named on the page, and nothing in it can run here", async () => {
+test("somebody else's record is named on every page, nothing in it can run here, and the menu goes on with it", async () => {
   const real = online ? record : new URL("/last-ping-record/", address).href, foreign = `${new URL(real).protocol}//record.example/`;
   const trap = `<img src=x onerror="window.ran = true">`, context = await browser.newContext(), page = await context.newPage();
   await page.route(foreign + "**", async route => {
@@ -229,23 +277,36 @@ test("somebody else's record is named on the page, and nothing in it can run her
       answer.json = await response.json();
       answer.json.nights.forEach(n => n.cases = trap);
       answer.json.line.forEach(e => Object.assign(e, { label: { name: trap, about: trap }, note: trap, why: trap }));
+      answer.json.nights.forEach(n => n.note = trap);
+      answer.json.burned = "1;position:fixed;inset:0;width:100vw;height:100vh;z-index:99;background:red";
     }
     await route.fulfill(answer);
   });
-  await page.goto(`${address.split("?")[0]}?record=${encodeURIComponent(foreign)}`);
-  await page.waitForSelector("#lines h3", { timeout: 30000 });
-  await page.waitForFunction(() => document.querySelector("#updated").textContent);
-  assert.equal(await page.locator("#foreign").isVisible(), true);
-  assert.ok((await page.textContent("#foreign")).includes(foreign));
-  for (const part of ["#lines", "#cheat-notes"]) assert.ok((await page.textContent(part)).includes(trap), "the words of the record are shown as words");
-  assert.equal(await page.locator("img[src=x]").count(), 0);
-  assert.equal(await page.evaluate(() => window.ran), undefined);
+  const query = `?record=${encodeURIComponent(foreign)}`;
+  const menu = async () => [...new Set(await page.locator("#menu a").evaluateAll(all => all.map(a => new URL(a.href)).filter(u => u.origin === location.origin).map(u => u.search)))];
+  for (const [name, ready] of Object.entries(READY)) {
+    await page.goto(address + name + query);
+    await page.waitForFunction(ready, null, { timeout: 30000 });
+    assert.equal(await page.locator("#notice").isVisible(), true, name);
+    assert.ok((await page.textContent("#notice")).includes(foreign), name);
+    if (name === "champions") for (const part of ["#lines", "#cheat-notes"]) assert.ok((await page.textContent(part)).includes(trap), "the words of the record are shown as words");
+    assert.equal(await page.locator("img[src=x]").count(), 0, name);
+    assert.equal(await page.evaluate(() => window.ran), undefined, name);
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("[style]")].filter(e => /position|url|background/.test(e.getAttribute("style"))).map(e => e.outerHTML)), [], "nothing of the record becomes a style");
+    assert.deepEqual(await menu(), [query], name);
+  }
+  await page.route(foreign + "**", () => {});                                         // the record never comes, and still nobody takes it for ours
+  await page.goto(address + "nights" + query);
+  await page.waitForSelector("#notice:not([hidden])");
+  assert.deepEqual(await menu(), [query]);
+  await page.goto(address + "mine" + query);                                           // where a key is open, only our own record counts
+  assert.equal(await page.evaluate(async () => { const { FOREIGN, RECORD } = await import("./js/data.js"); return FOREIGN || RECORD.includes("record.example"); }), false);
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await context.close();
 });
 
 test("the whole search area lies inside the chart, and the first buoy is a typical one", async () => {
-  const { page, problems, close } = await open(false);
+  const { page, problems, close } = await open("", false);
   await page.locator("#hero-show").click();
   await page.waitForSelector("#hero-chart .found");
   assert.match(await page.textContent("#hero-text"), /inside the outer ring, and it was\. /);
@@ -256,6 +317,8 @@ test("the whole search area lies inside the chart, and the first buoy is a typic
   assert.ok(await inside("#hero-chart"));
   const degrees = await page.locator("#hero-chart .degree").allTextContents();
   assert.deepEqual(degrees, [...new Set(degrees)], "a degree is written twice");
+  await page.goto(at("find"));
+  await page.waitForFunction(READY.find);
   for (const luck of [0.1, 0.5, 0.77, 0.9]) {
     await page.evaluate(v => { Math.random = () => v; document.querySelector("#tool-text").textContent = ""; }, luck);
     await page.locator("#example").click();
@@ -268,7 +331,7 @@ test("the whole search area lies inside the chart, and the first buoy is a typic
 });
 
 test("a buoy that really went silent is shown with its map and, if it came back, with the place", async () => {
-  const { page, problems, close } = await open(false);
+  const { page, problems, close } = await open("find", false);
   const rows = await page.evaluate(async () => {
     const { RECORD, Source } = await import("./js/data.js");
     return (await Promise.all([RECORD, RECORD + "rehearsal/"].map(b => Source.open(b)))).flatMap(s => [...(s?.index.silent?.now ?? []), ...(s?.index.silent?.back ?? [])]);
@@ -289,7 +352,7 @@ test("a buoy that really went silent is shown with its map and, if it came back,
 });
 
 test("weather buoys that are adrift are shown with tonight's map and, a day later, with the place", async () => {
-  const { page, problems, close } = await open(true);
+  const { page, problems, close } = await open("find", true);
   const { now, marks } = await page.evaluate(async () => {
     const { RECORD, Source } = await import("./js/data.js");
     return (await Source.open(RECORD)).index.adrift ?? { now: [] };
@@ -303,7 +366,7 @@ test("weather buoys that are adrift are shown with tonight's map and, a day late
     assert.equal(/prove(s)? nothing\.$/.test(how), marks[24].n > 0 && marks[24].n < 5, how);
     assert.equal(/typical/.test(how), marks[24].n >= 5, how);
     assert.equal(rows.length, Math.min(marks[24].n, marks[24].n < 5 ? 4 : 1));
-    assert.equal(new Set(rows.map(r => r.match(/^Buoy \w+map of \d+ \w+|^All so far/)[0])).size, rows.length, "two maps of one buoy are told apart");
+    assert.equal(new Set(rows.map(r => r.match(/^Buoy \w+map of \d+ \w+|^The buoys above, so far/)[0])).size, rows.length, "two maps of one buoy are told apart");
     assert.equal(await page.locator("#loose-off b").count(), rows.length, "the best guess of each row is bold");
     for (const b of now) assert.equal(new RegExp(`No map for buoy ${b.code}( tonight)?: [a-z]`).test(text), b.i === null, text);
     assert.doesNotMatch(text + how, /undefined|NaN|null/);
@@ -325,7 +388,7 @@ test("weather buoys that are adrift are shown with tonight's map and, a day late
 });
 
 test("a buoy adrift that has sent nothing for three days is not said to report still", async () => {
-  const { page, problems, close } = await open(true, page => page.route(/record\/index\.json/, async route => {
+  const { page, problems, close } = await open("find", true, page => page.route(/record\/index\.json/, async route => {
     const response = await route.fetch(), json = await response.json();
     json.adrift.now = ["silent", "stranded", "aboard"].map((why, k) => ({ code: `9999${k}`, night: json.nights.at(-1).night, i: null, why }));               // made up: nobody knows who is adrift tomorrow
     await route.fulfill({ response, json });
@@ -337,7 +400,7 @@ test("a buoy adrift that has sent nothing for three days is not said to report s
 });
 
 test("why a buoy has no map is told from the hour of the maps, also when the server wrote the night again later", async () => {
-  const { page, problems, close } = await open(true, page => page.route(/record\/index\.json/, async route => {
+  const { page, problems, close } = await open("find", true, page => page.route(/record\/index\.json/, async route => {
     const response = await route.fetch(), json = await response.json(), row = json.nights.at(-1), day = Date.parse(row.night) / 1000;
     json.adrift.now = [{ code: "99999", night: row.night, i: null, why: null }];         // made up: it lay still until thirty hours after midnight, and then went 111 km
     row.built_at = new Date((day + 40 * 3600) * 1000).toISOString();
@@ -353,7 +416,7 @@ test("why a buoy has no map is told from the hour of the maps, also when the ser
 
 test("the newest map of a buoy adrift and the feed of all maps are linked as soon as the record has them, and not before", async () => {
   for (const watch of [undefined, true]) {
-    const { page, problems, close } = await open(true, page => page.route(/record\/index\.json/, async route => {
+    const { page, problems, close } = await open("find", true, page => page.route(/record\/index\.json/, async route => {
       const response = await route.fetch(), json = await response.json();
       json.adrift.watch = watch;
       await route.fulfill({ response, json });
@@ -382,7 +445,7 @@ test("who votes, and whose answers stand behind each vote, is shown as soon as t
   const row = (uid, name, work, more = {}) => ({ uid, hotkey: `5Validator${uid}${"x".repeat(30)}`, stake: 0.25, trust: 1, voted_at: "2027-01-05T06:55:00Z", night: "2027-01-05", work, copied_from: null, label: name ? { name, ours: true } : {}, ...more });
   const rows = [row(5, "<b>odd</b>", "none", { night: null, trust: 0 }), row(0, "Our nightly job", "this record", { stake: 0.5 }), row(4, "", "copied", { copied_from: 0, trust: 0.98 })];
   for (const validators of [null, { block: 8733000, rows }]) {
-    const { page, problems, close } = await open(true, page => page.route(/record\/index\.json/, async route => {
+    const { page, problems, close } = await open("champions", true, page => page.route(/record\/index\.json/, async route => {
       const response = await route.fetch(), json = await response.json();
       await route.fulfill({ response, json: { ...json, validators } });
     }));
@@ -403,7 +466,7 @@ test("who votes, and whose answers stand behind each vote, is shown as soon as t
 });
 
 test("how good the maps were is told even if one night could not read the list of the buoys adrift", async () => {
-  const { page, problems, close } = await open(false, page => page.route(/record\/index\.json/, async route => {
+  const { page, problems, close } = await open("find", false, page => page.route(/record\/index\.json/, async route => {
     const response = await route.fetch(), json = await response.json(), before = new Date(Date.parse(json.nights[0].night) - 864e5).toISOString().slice(0, 10);
     json.nights.unshift({ ...json.nights[0], night: before });                          // made up: the record has no files of this night
     json.adrift.since = before;
@@ -416,19 +479,25 @@ test("how good the maps were is told even if one night could not read the list o
   await close();
 });
 
-test("what has happened so far stands near the top, worked out from the record", async () => {
-  const { page, problems, close } = await open(true);
+test("what has happened so far is worked out from the record, the same on every page", async () => {
+  const { page, problems, close } = await open("", true);
   const told = await page.evaluate(async () => { const { RECORD, Source } = await import("./js/data.js"); return (await Source.open(RECORD)).nights(n => n.known[0] !== null).length > 0; });
   if (told) await page.waitForFunction(() => document.querySelector("#newest").textContent);
-  const [line, news, right, top, first] = await page.evaluate(async () => {
-    const [{ RECORD, Source }, { soFar }] = [await import("./js/data.js"), await import("./js/words.js")], at = id => document.querySelector(id).getBoundingClientRect().top;
-    return [document.querySelector("#so-far").textContent, document.querySelector("#newest").textContent, soFar((await Source.open(RECORD)).index), at("#so-far"), at("#how-title")];
-  });
+  const said = () => page.evaluate(async () => {
+    const [{ RECORD, Source }, { soFar }] = [await import("./js/data.js"), await import("./js/words.js")];
+    return [document.querySelector("#so-far").textContent, soFar((await Source.open(RECORD)).index), document.querySelector("#newest")?.textContent];
+  }), [line, right, news] = await said();
   assert.equal(line, right);
   assert.match(line, /^The nightly exam has run since \d+ \w+ 20\d\d.* asked, /);
-  assert.match(news, told ? /^The newest result, (24|48|72) hours after the last pings of \d+ \w+: [\d,]+ of [\d,]+ buoys were found again, typically [\d.]+ km from the middle of the best file's map, and \d+% of them were inside / : /^$/);
-  assert.ok(top < first);
-  assert.doesNotMatch(await page.textContent("#lines"), /been asked so far/);           // the nights are counted in one place only, without the missing ones
+  assert.match(news, told ? /^The newest result, (24|48|72) hours after the last pings of \d+ \w+: [\d,]+ of [\d,]+ buoys were heard again, typically [\d.]+ km from the middle of the best file's map, and \d+% of them were inside / : /^$/);
+  await page.goto(at("nights"));
+  await page.waitForFunction(READY.nights);
+  assert.deepEqual(await said(), [right, right, undefined]);
+  const rows = await page.locator("#log tr").allTextContents(), nights = await page.evaluate(async () => { const { RECORD, Source } = await import("./js/data.js"); return (await Source.open(RECORD)).index.nights.length; });
+  assert.equal(rows.length, nights);
+  for (const row of rows) assert.match(row, /^\d+ \w+(Does not count(: .+)?)?[\d,]+(not yet|[\d,]+){3}(no|(\d+ \w+, )?\d\d:\d\d UTC, block [\d,]+)$/);
+  await page.goto(at("find"));
+  await page.waitForFunction(READY.find);
   assert.match(await page.textContent("#gone-text"), /Since \d+ \w+ this has happened (once|twice|\d+ times)\.|In our rehearsal on past nights this happened/);
   assert.doesNotMatch(await page.textContent("#gone-text"), /fallen silent since/);
   assert.deepEqual(problems, []);
@@ -436,7 +505,7 @@ test("what has happened so far stands near the top, worked out from the record",
 });
 
 test("a tracker that seldom reports is given to a file that knows such tracks", async () => {
-  const { page, problems, close } = await open(false);
+  const { page, problems, close } = await open("find", false);
   const [csv, ours] = await page.evaluate(async () => {
     const [{ RECORD, Source }, { moveKm }] = await Promise.all(["data", "geo"].map(m => import(`./js/${m}.js`)));
     const source = (await Promise.all([RECORD, RECORD + "rehearsal/"].map(b => Source.open(b)))).find(s => s?.nights(n => n.world).length);
@@ -457,9 +526,44 @@ test("a tracker that seldom reports is given to a file that knows such tracks", 
   await close();
 });
 
+test("the words of the first chart stay inside its frame, also with the answer, and the found buoy of the last step is named beside its own mark", async () => {
+  const { page, problems, close } = await open("", false);
+  for (const [width, height] of [[1920, 1080], [1440, 900], [1366, 768], [1280, 720], [1180, 820], [1024, 768]]) {
+    await page.setViewportSize({ width, height });
+    await page.reload();
+    await page.waitForFunction(READY[""]);
+    await page.locator("#hero-show").click();
+    await page.waitForSelector("#hero-chart .found");
+    const seen = await page.evaluate(() => {
+      const box = what => document.querySelector(what).getBoundingClientRect(), far = (a, b) => Math.hypot(Math.max(a.left - b.right, b.left - a.right, 0), Math.max(a.top - b.bottom, b.top - a.bottom, 0));
+      const name = box("#step-pay .found text"), pings = [...document.querySelectorAll("#step-pay .way circle")].at(-1).getBoundingClientRect();
+      return { room: box("#hero-chart").bottom - box(".hero .title").bottom, name: document.querySelector("#step-pay .found text").textContent, own: far(name, box("#step-pay .found circle")), other: far(name, pings) };
+    });
+    assert.ok(seen.room > 20, `${width}x${height}: ${seen.room} px`);
+    assert.equal(seen.name, "found");
+    assert.ok(seen.own < seen.other, `${width} px: ${seen.own} px to its own mark, ${seen.other} px to the last ping`);
+  }
+  assert.deepEqual(problems, []);
+  await close();
+});
+
+test("a tap beside the open menu closes it and is no guess", async () => {
+  const { page, problems, close } = await open("", true, undefined, 1200);
+  await page.waitForSelector("#hero-chart .ring");
+  await page.getByRole("button", { name: "Menu" }).tap();
+  const { y } = await page.locator("#hero-chart").boundingBox(), menu = await page.locator("#menu").boundingBox();
+  assert.ok(y + 100 < 1200 && y + 100 > menu.y + menu.height);
+  await page.touchscreen.tap(200, y + 100);
+  assert.equal(await page.locator("#menu").isVisible(), false);
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator("#hero-chart .found").count(), 0);
+  assert.deepEqual(problems, []);
+  await close();
+});
+
 test("no label of the guessing chart is cut or lies on another one", async () => {
   for (const phone of [true, false]) {
-    const { page, problems, close } = await open(phone, async page => {                  // always the same night of the rehearsal, so that this says the same every day
+    const { page, problems, close } = await open("", phone, async page => {                  // always the same night of the rehearsal, so that this says the same every day
       await page.route(/record\/index\.json/, route => route.fulfill({ status: 404 }));
       await page.route(/rehearsal\/index\.json/, async route => {
         const response = await route.fetch(), index = await response.json();
@@ -471,6 +575,7 @@ test("no label of the guessing chart is cut or lies on another one", async () =>
     for (let k = 0; k < 36; k++) {
       const before = await page.getAttribute("#hero-chart .seachart", "aria-label");
       await page.evaluate(v => { Math.random = () => v; }, 0.049 * k % 1);              // every 57th buoy of the night
+      if (!k) await page.locator("#hero-show").click();                                // the next buoy comes after an answer
       await page.locator("#hero-next").click();
       await page.waitForFunction(before => document.querySelector("#hero-chart .seachart").getAttribute("aria-label") !== before && !document.querySelector("#hero-chart .found"), before);
       await page.locator("#hero-hours button").nth(k % 3).click();
@@ -479,8 +584,8 @@ test("no label of the guessing chart is cut or lies on another one", async () =>
       await page.waitForSelector("#hero-chart .found");
       wrong.push(...await page.evaluate(() => {
         const svg = document.querySelector("#hero-chart .seachart"), { width } = svg.viewBox.baseVal;
-        const texts = where => [...svg.querySelectorAll(where)].map(t => [t.textContent, t.getBoundingClientRect()]), names = texts(".way text, .found text, .guess text");
-        const all = [...names, ...texts(".degree, .sea-name, .tints text, .scale text, .rose text")], at = svg.getBoundingClientRect();
+        const texts = where => [...svg.querySelectorAll(where)].map(t => [t.textContent, t.getBoundingClientRect()]), names = texts(".way text, .found text, .guess text, .tints text");
+        const all = [...names, ...texts(".degree, .sea-name, .scale text, .rose text")], at = svg.getBoundingClientRect();
         const over = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
         return [...names.filter(([, b]) => b.left - at.left < 13 || b.right - at.left > width - 13).map(([t]) => `${t} is cut`),
           ...names.flatMap(([t, a], i) => all.slice(i + 1).filter(([, b]) => over(a, b)).map(([u]) => `${t} lies on ${u}`))];
@@ -494,7 +599,7 @@ test("no label of the guessing chart is cut or lies on another one", async () =>
 
 test("after its first finished night the live exam speaks of one night, and of a reward only once there is a subnet", async () => {
   for (const netuid of [null, 417]) {
-    const { page, problems, close } = await open(true, page => page.route(/record\/index\.json/, async route => {
+    const { page, problems, close } = await open("champions", true, page => page.route(/record\/index\.json/, async route => {
       const response = await route.fetch(), json = await response.json();
       const scores = { [json.nights[0].night]: Object.fromEntries(json.line.map(({ key }, i) => [key, [7.5, 100 + i, 500 + i, 1200 + i]])) };          // made up
       await route.fulfill({ response, json: { ...json, netuid, scores } });
@@ -509,7 +614,7 @@ test("after its first finished night the live exam speaks of one night, and of a
 });
 
 test("every circle of the champions has its whole label, on a small phone too", async () => {
-  const { page, problems, close } = await open(true);
+  const { page, problems, close } = await open("champions", true);
   for (const width of [320, 390, 640, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     await page.reload();
@@ -542,7 +647,7 @@ test("every trick gets the answer of the rules and the published shares, and all
     smaller: [/ Over 14 nights your file needs 1\.9% more sea than “Five networks”, .* You get nothing\.$/, ours, [100, 0, 0]],
     better: [/^Your file gets in after five nights and earns 31\.9% of the miners' pay\. The honest files keep theirs, /, [ours[0], 31.9, 17.6], [51.3, 48.7, 0]],
   };
-  const { page, problems, close } = await open(true);
+  const { page, problems, close } = await open("champions", true);
   await page.emulateMedia({ reducedMotion: "reduce" });                            // the bars stand still at once
   assert.equal(await page.textContent("#cheat-all"), `${good[1]}%`);
   for (const width of [320, 390, 1440]) {
@@ -572,8 +677,8 @@ test("every trick gets the answer of the rules and the published shares, and all
 });
 
 test("a trick can be picked and a better file be built with the keyboard alone", async () => {
-  const { page, problems, close } = await open(false), said = () => page.textContent("#cheat-answer"), on = () => page.evaluate(() => document.activeElement.value), answers = [await said()];
-  await page.getByRole("link", { name: "Try to cheat" }).focus();
+  const { page, problems, close } = await open("champions", false), said = () => page.textContent("#cheat-answer"), on = () => page.evaluate(() => document.activeElement.value), answers = [await said()];
+  await page.locator("#to-cheat").focus();
   await page.keyboard.press("Enter");
   await page.keyboard.press("Tab");
   assert.equal(await on(), "copy");
@@ -599,7 +704,7 @@ test("a trick can be picked and a better file be built with the keyboard alone",
 
 test("a better file earns on its first day what we promise to miners, or every share is cut alike", async () => {
   const miners = await text("docs/miner.md"), [less, part] = ["You need less sea by", "Part of the pool on the first day"].map(name => miners.match(new RegExp(`^\\| ${name} \\| (.*) \\|$`, "m"))[1].split(" | ").map(parseFloat));
-  const { page, problems, close } = await open(false);
+  const { page, problems, close } = await open("champions", false);
   await page.locator("#cheat [value=better]").check();
   for (const [i, v] of less.entries()) {
     await page.locator("#less").fill(String(v));
@@ -613,41 +718,39 @@ test("a better file earns on its first day what we promise to miners, or every s
 
 test("without our rehearsal nobody is asked to cheat, and with it a link leads there", async () => {
   for (const change of [null, line => line.filter(e => e.hotkey !== "bluff")]) {
-    const { page, close } = await open(true, page => page.route(/rehearsal\/index\.json/, async route => {
+    const { page, close } = await open("champions", true, page => page.route(/rehearsal\/index\.json/, async route => {
       if (!change) return route.fulfill({ status: 404 });
       const response = await route.fetch(), index = await response.json();
       await route.fulfill({ response, json: { ...index, line: change(index.line) } });
-    }));
-    await page.waitForFunction(() => document.querySelector("#updated").textContent);                               // what comes after it on the page is there
+    }), 844, () => document.querySelector("#lines").childElementCount || document.querySelector("#live").textContent);
     assert.deepEqual([await page.locator("#cheat").isVisible(), await page.locator("#to-cheat").isVisible()], [false, false]);
     await close();
   }
-  const { page, close } = await open(true);
+  const { page, close } = await open("champions", true);
   await page.goto("about:blank");
-  await page.goto(`${address}#cheat`);
+  await page.goto(at("champions", "#cheat"));
   await page.waitForFunction(() => Math.abs(document.querySelector("#cheat").getBoundingClientRect().top) < 5);
   await close();
 });
 
 test("a link to a part of the page stays there while the parts above it fill, until the reader moves", async () => {
   for (const phone of [true, false]) {
-    const { page, problems, close } = await open(phone);
-    for (const part of ["check", "champions", "silent"]) {
-      let free;
+    const { page, problems, close } = await open("champions", phone);
+    for (const [name, part] of [["", "so-title"], ["champions", "cheat"], ["find", "loose"], ["nights", "log-title"]]) {
       await page.goto("about:blank");
       await page.unrouteAll({ behavior: "ignoreErrors" });
-      free = await hold(page, "**/view.json*");                              // the night by night part is filled last
-      await page.goto(`${address}#${part}`);
-      await page.waitForFunction(() => document.querySelector("#updated").textContent);
+      const free = await hold(page, /last-ping-record\/index\.json/);         // everything above the part is filled from it
+      await page.goto(at(name, `#${part}`));
+      await page.waitForTimeout(300);
       await free();
-      await page.waitForSelector("#tonight[aria-busy=false]");
+      await page.waitForFunction(READY[name]);
       await page.waitForTimeout(500);
       const top = () => page.evaluate(part => Math.round(document.querySelector(`#${part}`).getBoundingClientRect().top), part);
       assert.ok(Math.abs(await top()) < 5 || await page.evaluate(() => innerHeight + scrollY >= document.documentElement.scrollHeight - 2), `${part}: ${await top()}`);
-      if (part !== "champions") continue;
+      if (part !== "cheat") continue;
       await page.mouse.wheel(0, 700);                                        // now the reader moves, and nothing may pull the page back
       await page.waitForFunction(part => document.querySelector(`#${part}`).getBoundingClientRect().top < -300, part);
-      await page.evaluate(() => { document.querySelector("#so-far").style.paddingBottom = "300px"; });
+      await page.evaluate(() => { document.querySelector("#lines").style.paddingBottom = "300px"; });
       await page.waitForTimeout(300);
       assert.ok(Math.abs(await top()) > 200);
     }
@@ -656,14 +759,27 @@ test("a link to a part of the page stays there while the parts above it fill, un
   }
 });
 
-test("when the live record cannot be reached, the page says that it shows the rehearsal", async () => {
-  const { page, close } = await open(false, page => page.route(/record\/index\.json/, route => route.fulfill({ status: 404 })));
-  assert.equal(await page.textContent("#so-far"), "The live record cannot be reached right now. What you see here is our rehearsal on past nights.");
+test("when the live record cannot be reached, every page says that it shows the rehearsal, and when nothing can, it says that too", async () => {
+  const { page, problems, close } = await open("", false, page => page.route(/record\/index\.json/, route => route.fulfill({ status: 404 })));
+  for (const [name, ready] of Object.entries(READY)) {
+    await page.goto(at(name));
+    await page.waitForFunction(ready);
+    assert.equal(await page.textContent("#notice"), "The live record cannot be reached right now. What you see here is our rehearsal on past nights.", name);
+  }
+  await page.route(/\/index\.json/, route => route.fulfill({ status: 404 }));
+  for (const name of Object.keys(READY)) {
+    await page.goto(at(name));
+    await page.waitForFunction(() => document.querySelector("#notice").textContent);
+    await page.waitForTimeout(300);
+    assert.equal(await page.textContent("#notice"), "The public record cannot be reached right now. Please try again in a minute.", name);
+    assert.doesNotMatch(await page.innerText("main"), /undefined|NaN|null|Loading/, name);
+  }
+  assert.deepEqual(problems, []);
   await close();
 });
 
 test("the browser gives the answers of the record", async () => {
-  const { page, close } = await open(false);
+  const { page, close } = await open("find", false);
   const result = await page.evaluate(async () => {
     const [{ RECORD, HOURS, Source }, { parseTrack, toCase, toInputs }, { ask }, { middle, field }, { moveKm, km }] = await Promise.all(
       ["data", "track", "model", "area", "geo"].map(m => import(`./js/${m}.js`)));
@@ -693,7 +809,7 @@ test("the browser gives the answers of the record", async () => {
 });
 
 test("a tracker that still reports can be tested: the end of its track is hidden, and the marks are those of the exam", async () => {
-  const { page, problems, close } = await open(false);
+  const { page, problems, close } = await open("find", false);
   const result = await page.evaluate(async () => {
     const [{ RECORD, HOURS, Source }, { parseTrack, toInputs }, { ask }, { middle }, { moveKm, km }, { cuts, compare }] = await Promise.all(
       ["data", "track", "model", "area", "geo", "trial"].map(m => import(`./js/${m}.js`)));
@@ -720,7 +836,7 @@ test("a tracker that still reports can be tested: the end of its track is hidden
 });
 
 for (const phone of [false, true]) test(`${phone ? "phone" : "desktop"}: one button hides the last day, shows where the tracker was, and leads back`, async () => {
-  const { page, problems, close } = await open(phone), press = id => page.locator(id)[phone ? "tap" : "click"]();
+  const { page, problems, close } = await open("find", phone), press = id => page.locator(id)[phone ? "tap" : "click"]();
   await press("#example");
   await answered(page);
   const said = await page.textContent("#tool-text"), place = await page.textContent("#facts dd");
@@ -729,7 +845,7 @@ for (const phone of [false, true]) test(`${phone ? "phone" : "desktop"}: one but
   await page.waitForFunction(() => /^The last \d+ hours of this track are hidden/.test(document.querySelector("#tool-text").textContent), null, { timeout: 60000 });
   assert.match(await page.textContent("#tool-text"), / Really it was [\d.]+ km from the middle of the map, (in|out)side the 90% area\.$/);
   assert.equal(await page.locator("#tool-chart .found").count(), 1);
-  assert.match(await page.textContent("#elapsed-label"), /^2[1-7] hours after the last ping that the file saw, /);
+  assert.match(await page.textContent("#elapsed-label"), /^Example, a real buoy: 2[1-7] hours after the last ping that the file saw, /);
   const rows = await page.locator("#tested-rows tr").allTextContents();
   assert.ok(rows.length >= 1 && rows.every(r => /^\d+ hours hidden([\d.]+ km){3}(yes|no)$/.test(r)), rows.join("|"));
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "wider than the screen");
@@ -754,7 +870,7 @@ for (const phone of [false, true]) test(`${phone ? "phone" : "desktop"}: one but
 });
 
 test("land is left out of the search area", async () => {
-  const { page, problems, close } = await open(false);
+  const { page, problems, close } = await open("find", false);
   const areas = await page.evaluate(async () => {
     const [{ field, atSea }, { onLand }] = await Promise.all(["area", "seachart"].map(m => import(`./js/${m}.js`)));
     const f = field([[1, 0, 0, 10, 10, 0]]), box = (a, b) => new Path2D(`M${a} -9999H${b}V9999H${a}Z`);
@@ -774,7 +890,7 @@ test("land is left out of the search area", async () => {
 });
 
 test("every chart has the coast of its own place, all over the world", async () => {
-  const { page, problems, close } = await open(false);
+  const { page, problems, close } = await open("find", false);
   const wrong = await page.evaluate(async () => {
     const { coastline, loadLand } = await import("./js/seachart.js"), land = await loadLand("data/land-50m.json"), g = document.createElement("canvas").getContext("2d");
     const places = {                                                   // the place, a point on land, a point at sea
@@ -800,7 +916,7 @@ test("every chart has the coast of its own place, all over the world", async () 
 });
 
 test("off Casablanca the land is on the chart, and nobody is sent there", async () => {
-  const { page, problems, close } = await open(false);
+  const { page, problems, close } = await open("find", false);
   const ask = async track => {
     await page.evaluate(() => { document.querySelector("#tool-text").textContent = ""; });
     await page.setInputFiles("#file", track);
@@ -829,7 +945,7 @@ test("off Casablanca the land is on the chart, and nobody is sent there", async 
 });
 
 test("the open model of the story can really be downloaded", async () => {
-  const { page, close } = await open(false), link = await page.locator("#best-file").getAttribute("href");
+  const { page, close } = await open("how", false), link = await page.locator("#best-file").getAttribute("href");
   const [status, size] = await page.evaluate(async url => { const r = await fetch(url); return [r.status, (await r.arrayBuffer()).byteLength]; }, link);
   assert.equal(status, 200, link);
   assert.ok(size > 1e5 && size <= 3 * 2 ** 20, `${size}`);
@@ -837,7 +953,7 @@ test("the open model of the story can really be downloaded", async () => {
 });
 
 test("on a small phone a track of one's own brings the chart into view, and nothing old stays there", async () => {
-  const { page, problems, close } = await open(true, undefined, 664);
+  const { page, problems, close } = await open("find", true, undefined, 664);
   const seen = id => page.waitForFunction(id => { const { top, bottom } = document.querySelector(id).getBoundingClientRect(); return top >= 0 && bottom <= innerHeight + 1; }, id, { timeout: 5000 });
   const nothing = async () => {
     assert.equal(await page.locator("#tool-out").isVisible(), false, "old numbers");
@@ -870,7 +986,7 @@ test("on a small phone a track of one's own brings the chart into view, and noth
 });
 
 test("a wrong file gets a clear sentence", async () => {
-  const { page, problems, close } = await open(false);
+  const { page, problems, close } = await open("find", false);
   const give = async (name, text) => {
     await page.locator("#file").setInputFiles({ name, mimeType: "text/plain", buffer: Buffer.from(text) });
     await page.waitForFunction(() => document.querySelector("#tool-text.bad"));
@@ -878,7 +994,7 @@ test("a wrong file gets a clear sentence", async () => {
   };
   const hours = (n, step, move) => Array.from({ length: n }, (_, k) => `2026-12-${String(20 + Math.floor(k * step / 24)).padStart(2, "0")} ${String(Math.floor(k * step % 24)).padStart(2, "0")}:00,40,${(-30 + k * move).toFixed(3)}`).join("\n");
   assert.match(await give("a.csv", ""), /empty/);
-  assert.match(await give("b.csv", "hello,world,foo\n1,2,3"), /name the columns/);
+  assert.match(await give("b.csv", "hello,world,foo\n1,2,3"), /^I cannot read these lines\. .* If your table has more columns, name them in the first line: time, latitude, longitude\.$/);
   assert.match(await give("c.csv", "time,lat,lon\nyesterday,40,-30\ntoday,41,-30"), /not clear/);
   assert.match(await give("d.csv", "time,lat,lon\n" + hours(10, 1, 0.02)), /at least one day/);
   assert.match(await give("h.csv", "date,lat,lon\n" + hours(60, 1, 0.02).replace(/ \d\d:00/g, "")), /have no hour/);
@@ -897,7 +1013,7 @@ test("a wrong file gets a clear sentence", async () => {
 });
 
 test("a place far from every sea is not answered with a map, and one lost on the coast is", async () => {
-  const { page, problems, close } = await open(false);
+  const { page, problems, close } = await open("find", false);
   await page.setInputFiles("#file", await drifting(page, 48.2, 16.4, 0.004, 0.006));                                                          // Vienna
   await answered(page);
   assert.match(await page.textContent("#tool-text.bad"), /^By our coastline this last position lies more than 50 km from the sea\. Are latitude and longitude in the right order\?$/);
@@ -907,18 +1023,19 @@ test("a place far from every sea is not answered with a map, and one lost on the
 });
 
 test("lines that are pasted are read like a file, and lines that are typed as soon as the field is left", async () => {
-  const { page, problems, close } = await open(true);
+  const { page, problems, close } = await open("find", true);
   const track = (await drifting(page, 40, -30, 0.01, 0.01)).buffer.toString(), field = page.locator("#paste");
   await page.locator("#example").tap();                                      // a last ping that is certainly another one
   await answered(page);
   await field.tap();
   await page.evaluate(text => { document.querySelector("#tool-text").textContent = ""; document.execCommand("insertText", false, text); }, "nonsense");
-  assert.equal(await page.textContent("#tool-text"), "");                    // nobody is told off while typing
+  assert.deepEqual([await page.textContent("#tool-text"), await page.locator("#tool-out").isVisible(), await page.locator("#tool-chart .tint").count()], ["When all lines are in, click beside the box.", false, 0]);          // nobody is told off while typing, and no old answer stays
   await page.locator("h1").first().evaluate(() => document.activeElement.blur());
   await page.waitForFunction(() => document.querySelector("#tool-text.bad"));
   await field.fill("");
   await field.evaluate((e, text) => { e.value = text; e.dispatchEvent(new InputEvent("input", { inputType: "insertFromPaste", bubbles: true })); }, track);
   await page.waitForFunction(() => / on your device/.test(document.querySelector("#tool-text").textContent), null, { timeout: 60000 });
+  assert.match(await page.textContent("#elapsed-label"), /^Your track: /);
   assert.match(await page.textContent("#facts"), /^Look here first(39°5\d|40°0\d)\.\d′N (29°5\d|30°0\d)\.\d′W/);
   assert.equal(await page.locator("#tool-chart .tint").count(), 4);
   assert.deepEqual(problems, []);
@@ -926,7 +1043,7 @@ test("lines that are pasted are read like a file, and lines that are typed as so
 });
 
 test("a table is read the way people write it", async () => {
-  const { page, problems, close } = await open(false);
+  const { page, problems, close } = await open("find", false);
   const seen = await page.evaluate(async () => {
     const { parseTrack, toCase } = await import("./js/track.js"), { cutAtDateLine } = await import("./js/geo.js"), { km2 } = await import("./js/area.js");
     const two = k => String(k).padStart(2, "0"), day = k => `2026-12-${20 + Math.floor(k / 24)}`, hour = k => `${two(k % 24)}:00`;
@@ -958,7 +1075,7 @@ test("a table is read the way people write it", async () => {
 });
 
 test("the browser asks a public node what stands on the chain, and says so when none answers", async t => {
-  const { page, problems, close } = await open(false);
+  const { page, problems, close } = await open("check", false);
   const live = await page.evaluate(async () => { const { RECORD, Source } = await import("./js/data.js"); return (await Source.open(RECORD)).index; });
   if (!live.last_payment) { assert.equal(await page.locator("#chain-run").isHidden(), true); await close(); return t.skip("this record has paid nobody yet"); }
   const nodes = url => NODES[live.network].includes(url.origin), ask = async () => {
@@ -970,6 +1087,7 @@ test("the browser asks a public node what stands on the chain, and says so when 
   await answer({});
   assert.match(await ask(), /^Your browser asked test\.finney\.opentensor\.ai, a public node of the Bittensor testnet, which stands at block [\d,]+\. The record says what the chain says\.$/);
   assert.deepEqual(await page.locator("#chain-out td.n").allTextContents(), ["the same", "the same"]);
+  assert.deepEqual(await page.locator("#chain-out td.n").evaluateAll(all => all.map(td => td.dataset.name)), ["The record says", "The record says"]);                   // a phone has no room for the head of the table
   const link = await page.locator("#chain-out a").first().getAttribute("href");
   assert.ok(link.endsWith(`#/explorer/query/${live.last_payment.extrinsic.split("-")[0]}`), link);
   await page.unroute(nodes);
@@ -985,7 +1103,7 @@ test("the browser asks a public node what stands on the chain, and says so when 
   await close();
 });
 test("the browser works out who gets in, and notices a verdict that does not follow from the scores", async () => {
-  const { page, problems, close } = await open(false);
+  const { page, problems, close } = await open("check", false);
   const found = await page.evaluate(async () => {
     const { recount } = await import("./js/check.js"), { shares } = await import("./js/pay.js"), { Source, RECORD } = await import("./js/data.js");
     const { index } = await Source.open(RECORD + "rehearsal/");
@@ -1012,19 +1130,25 @@ test("the browser works out who gets in, and notices a verdict that does not fol
 });
 
 test("the browser recomputes a whole night and notices a changed score", { skip: online }, async () => {
-  const { page, problems, close } = await open(false), missing = [];
+  const { page, problems, close } = await open("check", false), missing = [];
   page.on("response", r => r.status() >= 400 && missing.push(r.url()));
   const [closed, why, live] = await page.evaluate(async () => {
     const { CLOSED, WHY_CLOSED, RECORD, Source } = await import("./js/data.js");
     return [CLOSED, WHY_CLOSED, (await Source.open(RECORD))?.nights(n => n.known.every(k => k !== null)).length > 0];         // then the button takes a live night, which this file never answered
   });
   await assert.rejects(readFile(path.join(record, "rehearsal/files", `${closed}.onnx`)), "this file is public now, so the page must not call it closed any more");
+  await page.goto(at("champions"));
+  await page.waitForFunction(READY.champions);
   assert.equal((await page.textContent("#lines")).split(why).length, 2);
+  await page.goto(at("check"));
+  await page.waitForFunction(READY.check);
   await page.locator("#check-run").click();
   await page.waitForSelector("#check-out .good, #check-out .bad[role=status]", { timeout: 170000 });
-  assert.match(await page.textContent("#check-out p"), /[\d,]+ questions, \d+ files, [\d,]+ maps in \d+ seconds on this device\. Questions, answers and scores are the published ones\. The pay rule, run here over all finished nights, lets in the same files and pays the same shares\./);
+  assert.match((await page.textContent("#check-out p")).replace("“Currents around” did not run, because it is not public yet: only its published answers were scored again. ", live ? "“Currents around”?" : ""),
+    /^[\d,]+ questions, \d+ files, [\d,]+ maps in \d+ seconds on this device\. Questions, answers and scores are the published ones\. The pay rule, run here over all finished nights, lets in the same files and pays the same shares\.$/);
   assert.ok(await page.locator("#check-out tbody tr").count() >= 3);
   assert.equal(await page.locator("#check-out tr.bad").count(), 0);
+  assert.equal(await page.locator("#check-out td.n:not([data-name])").count(), 0);
   assert.equal((await page.textContent("#check-out table")).split(why).length, live ? 1 : 2);
   assert.match(await page.textContent("#check-out"), /[Ll]ower/);
   assert.deepEqual(missing, []);
@@ -1057,7 +1181,7 @@ test("the browser does not judge a night or a payment that names other rules, an
     const response = await route.fetch();
     await route.fulfill({ response, json: { ...await response.json(), rules: 2 } });
   });
-  const { page, close } = await open(false, other);
+  const { page, close } = await open("check", false, other);
   page.on("request", r => asked.push(r.url().split("/").at(-1)));
   await page.locator("#check-run").click();
   await page.waitForSelector("#check-out .bad[role=status]");

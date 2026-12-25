@@ -24,7 +24,7 @@ const wrap = v => ((v + 180) % 360 + 360) % 360 - 180;
 const day = t => new Date(t * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 export const clock = t => new Date(t * 1000).toISOString().slice(11, 16);
 
-export function seaName(lat, lon) {
+function seaName(lat, lon) {
   if (lat < -60) return "Southern Ocean";
   if (lat > 66) return "Arctic Ocean";
   if (lat > 30 && lat < 46 && lon > -5.5 && lon < 36.5) return lat > 40.8 && lon > 27.5 ? "Black Sea" : "Mediterranean Sea";
@@ -72,8 +72,9 @@ export function onLand(coast, { west, north, cell, size }) {
 }
 
 export class SeaChart {
-  constructor(box, { land = null, focus = [0.5, 0.5], onTap = null, left = () => 0, top = () => 0 } = {}) {      // `left`, `top`: what lies on the chart there
-    Object.assign(this, { box, land, focus, onTap, left, top });
+  // `left`: how much of the chart something else covers there. `bare`: a small picture without the names of the sea and the degrees.
+  constructor(box, { land = null, focus = [0.5, 0.5], onTap = null, left = () => 0, bare = false } = {}) {
+    Object.assign(this, { box, land, focus, onTap, left, bare });
     this.svg = el("svg", { class: "seachart", role: "img" });
     box.append(this.svg);
     this.svg.addEventListener("click", e => {
@@ -104,9 +105,8 @@ export class SeaChart {
     const W = this.box.clientWidth, H = this.box.clientHeight;
     if (W < 120 || H < 120) return;
     const [fx, fy] = typeof this.focus === "function" ? this.focus(W, H) : this.focus;
-    const top = Math.max(this.top() - FRAME, 0), room = Math.min(W * Math.min(fx, 1 - fx), (H - top) * Math.min(fy, 1 - fy)) - FRAME - 6;
-    this.k = room / s.reach;
-    [this.cx, this.cy] = [W * fx, top + (H - top) * fy];
+    this.k = (Math.min(W * Math.min(fx, 1 - fx), H * Math.min(fy, 1 - fy)) - FRAME - 6) / s.reach;
+    [this.cx, this.cy] = [W * fx, H * fy];
     this.degree = [KM_PER_DEGREE * Math.cos(s.lat * Math.PI / 180), KM_PER_DEGREE];       // km per degree east, north
     const id = this.id ??= "c" + Math.random().toString(36).slice(2, 8);
     if (s.wind) this.corner = this.freeCorner(W, H);
@@ -123,8 +123,10 @@ export class SeaChart {
       layers.splice(!f.land && dry > 0.7 ? 1 : 0, 0, rings);           // the land covers the search area, unless the coast must be wrong
       layers.push(note);
     }
-    sea.append(this.grid(W, H), ...layers, this.name(W, H));
+    sea.append(this.grid(W, H), ...layers, ...this.bare ? [] : [this.name(W, H)]);
     if (s.likely) sea.append(el("path", { d: "M" + s.likely.map(([e, n]) => `${this.x(e).toFixed(1)} ${this.y(n).toFixed(1)}`).join("L"), class: "likely" }));
+    const [name, ninety] = [".sea-name", ".tints text"].map(what => svg.querySelector(what)), [a, b] = [name, ninety].map(e => e?.getBoundingClientRect());
+    if (a && b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) name.remove();                  // the chart is read for the area, not for the name of the sea
     const scale = this.scale(W, H), at = svg.getBoundingClientRect();
     sea.append(scale, ...s.wind ? [this.rose()] : []);
     this.taken = [...svg.querySelectorAll(".degree, .sea-name, .tints text, .scale, .rose")].map(e => e.getBoundingClientRect()).map(r => [r.left - at.left, r.top - at.top, r.right - at.left, r.bottom - at.top]);
@@ -158,7 +160,7 @@ export class SeaChart {
       for (const t of out) {
         const x = this.x(t.km), end = Math.min(this.x(t.km + step), W - FRAME);
         if (t.dark && end > x) g.append(el("rect", { x, y, width: end - x, height: b, class: "bar" }));
-        if (t.label && !top && x > 60 && x < W - 60) {
+        if (t.label && !top && !this.bare && x > 60 && x < W - 60) {
           g.append(el("text", { x, y: H - FRAME - 6, class: "degree", "text-anchor": "middle" }, text(wrap(t.m / 60) * 60, "E", "W")));
         }
       }
@@ -169,7 +171,7 @@ export class SeaChart {
       for (const t of out) {
         const y = this.y(t.km), end = Math.max(this.y(t.km + step), FRAME);
         if (t.dark && y > end) g.append(el("rect", { x, y: end, width: b, height: y - end, class: "bar" }));
-        if (t.label && !left && y > 60 && y < H - 40 && !(this.scene.wind && this.corner[0] > W / 2 && Math.abs(y - this.corner[1] - 8) < 60)) {
+        if (t.label && !left && !this.bare && y > 60 && y < H - 40 && !(this.scene.wind && this.corner[0] > W / 2 && Math.abs(y - this.corner[1] - 8) < 60)) {
           g.append(el("text", { x: W - FRAME - 6, y: y + 4, class: "degree", "text-anchor": "end" }, text(t.m, "N", "S")));
         }
       }
@@ -196,7 +198,7 @@ export class SeaChart {
 
   scale(W, H) {
     const room = Math.min(W * 0.3, 150) / this.k, unit = [1, 2, 5, 10, 20, 50, 100, 200, 500].filter(v => v <= room).at(-1) ?? 1;
-    const left = W > 900 ? W * 0.43 : FRAME + 14;             // on wide screens the title covers the left corner
+    const left = Math.max(FRAME + 14, this.left() + 20);     // beside what covers the left corner
     const g = el("g", { class: "scale", transform: `translate(${left} ${H - FRAME - 30})` });
     for (let i = 0; i < 4; i++) g.append(el("rect", { x: i * unit / 4 * this.k, y: 0, width: unit / 4 * this.k, height: 4, class: i % 2 ? "bar" : "gap" }));
     g.append(el("text", { x: 0, y: -6 }, `${unit} km`));
@@ -282,7 +284,7 @@ export class SeaChart {
 
   found() {
     const [e, n] = this.scene.truth, x = this.x(e), y = this.y(n), [me] = this.scene.map ? this.scene.map[0].slice(1, 2) : [0];
-    return el("g", { class: "found" }, el("circle", { cx: x, cy: y, r: 8 }), el("circle", { cx: x, cy: y, r: 2.5, class: "dot" }), this.label(x, y, "it was here", e < me));
+    return el("g", { class: "found" }, el("circle", { cx: x, cy: y, r: 8 }), el("circle", { cx: x, cy: y, r: 2.5, class: "dot" }), this.label(x, y, this.bare ? "found" : "it was here", e < me));
   }
 
   guessed() {

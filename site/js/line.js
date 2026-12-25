@@ -1,6 +1,6 @@
 // Who gets in: `decide` of src/lastping/line.py once more, for the browser, with the numbers of src/lastping/config.py.
 // Both are asked about the same invented races (site/tests/pay.json). Where they differ, Python is right.
-export const MARGIN = 0.02;
+const MARGIN = 0.02;
 const EXAM_DAYS = 5, RACE_NIGHTS = 30, RACE_FILES = 3, TWIN = 0.002, PRESENT = 0.5, LAST_TRUTH = 72 * 3600;
 const verdict = (status, days = [], ratio = null, against = null, asks = null) => ({ status, days, ratio, against, asks });
 const midnight = night => Date.parse(night) / 1000;
