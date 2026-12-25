@@ -80,7 +80,7 @@ const day = t => new Date(t).toLocaleString("en-GB", { day: "numeric", month: "l
 export function chainAsker(button, box, source) {
   const { network, last_payment: paid } = source.index, number = n => n.toLocaleString("en-US");
   const block = (n, at) => node("a", { href: `https://polkadot.js.org/apps/?rpc=${encodeURIComponent(NODES[network][0].replace("https", "wss") + ":443")}#/explorer/query/${n}`, title: "Look at it in a public block explorer" }, `block ${number(n)}`);
-  const whose = uid => +uid === paid.owner ? "to the owner's place, where it is burned" : `to number ${uid}, ${source.name(Object.keys(paid.shares).find(k => source.entry(k)?.hotkey === paid.to[uid]) ?? "a miner")}`;
+  const whose = uid => +uid === paid.owner ? "burned, because no miner has earned it" : `to number ${uid}, ${source.name(Object.keys(paid.shares).find(k => source.entry(k)?.hotkey === paid.to[uid]) ?? "a miner")}`;
   const row = (what, says, right) => node("tr", { className: right ? "" : "bad" }, node("th", { scope: "row" }, what), node("td", {}, ...says), node("td", { className: "n", title: "The record says" }, right ? "the same" : "something else"));
   button.onclick = async () => {
     const state = node("p", { role: "status" }, "Asking a public node…"), body = node("tbody");

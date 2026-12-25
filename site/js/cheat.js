@@ -41,9 +41,9 @@ function forQuality(line, scores) {
 export function answer(trick, less, { verdict: { status, days, ratio, against }, ours }, name) {
   if (status === "champion") return `Your file gets in after ${days.length === 5 ? "five" : days.length} nights and earns ${percent(ours.you)} of the miners' pay. `
     + (full(ours) ? "All steps together are worth more than the whole pay, so every share is cut alike." : "The honest files keep theirs, because yours comes out of what was burned before.");
-  const far = ratio && `${percent(Math.abs(ratio - 1))} ${ratio > 1 ? "more" : "less"} sea than ${name(against)}`;
+  const far = ratio && `${percent(Math.abs(ratio - 1))} ${ratio > 1 ? "more" : "less"} sea than “${name(against)}”`;
   return `${{
-    copy: "Your copy saves no sea that nobody saved before, and only that is paid.",
+    copy: "Your copy saves nothing new, and only new savings are paid.",
     crowd: "Sixty copies save no more sea than one, and the same step is never paid twice.",
     change: `It is no exact copy any more, but it needs ${far}, the file it came from. The rules ask for 2% less.`,
     join: `Together they need ${far}, the best of them. That is really better, but the rules ask for 2%.`,
@@ -54,12 +54,12 @@ export function answer(trick, less, { verdict: { status, days, ratio, against },
 
 // The small print: which file this is, when it was locked, and what the bars show.
 export function notes(trick, { file: { key, label, locked_at }, start, ours, last }, best, name) {
-  const day = date(new Date(1000 * locked_at).toISOString().slice(0, 10)), it = `${name(best)}, the best file of the rehearsal`;
-  return [label ? `This is ${name(key)} from the table above, a cheat we built${label.about ? `: ${label.about}` : ""}. It was locked on ${day}, and its scores are the real ones.`
-    : trick !== "better" ? `${trick === "crowd" ? "Sixty accounts lock" : "You lock"} a copy of ${it}, one block after it, on ${day}. A copy has the same scores.`
-    : `Your file is as good as ${it}, and better by the same amount on every night. It is locked one block after it, on ${day}.`
-      + (start ? ` On its first day it earned ${percent(start.you)}. ${full(start) && !full(ours) ? "All steps together were worth more than the whole pay then, so every share was cut alike. " : ""}Its pay halves with every 30 days of pay.` : ""),
-  `The bars show how the miners' pay would have been split after the last night, ${date(last)}. In the second one a file is good when it needs no more sea than the best one before it, and it is paid for all the sea that it saves, also for what others saved first.`];
+  const day = date(new Date(1000 * locked_at).toISOString().slice(0, 10)), it = `“${name(best)}”, the best file of the rehearsal`;
+  return [label ? `This is the file “${name(key)}” from the table above, a cheat we built${label.about ? `: ${label.about}` : ""}. It was locked on ${day}, and its scores are the real ones.`
+    : trick !== "better" ? `${trick === "crowd" ? "Sixty accounts lock" : "You lock"} a copy of ${it}, a few seconds after it, on ${day}. A copy has the same scores.`
+    : `We took the real scores of ${it}, and made your file better by the same amount on every night. You lock it a few seconds after that one, on ${day}.`
+      + (start ? ` On its first day it earned ${percent(start.you)}. ${full(start) && !full(ours) ? "All steps together were worth more than the whole pay then, so every share was cut alike. " : ""}Its pay falls by half after every 30 paid days.` : ""),
+  `The bars show how the miners' pay would have been split after the last night, ${date(last)}. What is burned is destroyed, so nobody gets it. The second bar shows another rule that sounds fair: every file that is at least as good as the best one before it is paid for its quality, even when somebody else was there first.`];
 }
 const full = pay => pay.burned < 1e-9;
 
@@ -92,5 +92,4 @@ export function cheat(section, link, source) {
   section.addEventListener("input", show);
   show();
   section.hidden = link.hidden = false;
-  if (location.hash === `#${section.id}`) section.scrollIntoView({ behavior: "instant" });                       // the browser has looked for it already, when it was still hidden
 }

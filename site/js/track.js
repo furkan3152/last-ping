@@ -49,7 +49,7 @@ function fromTable(text) {
     const p = { t: toSeconds(when(c)), lat: number(c[lat] ?? ""), lon: number(c[lon] ?? "") };
     if (c[lat] === "" || c[lon] === "") continue;
     if (!Number.isFinite(p.t)) throw new TrackProblem(`The time "${when(c)}" is not clear. Write times like 2026-12-24 18:30, in UTC.`);
-    if (!valid(p)) throw new TrackProblem(`Line ${i + 1 + cells.length - rows.length} has no valid position.`);
+    if (!valid(p)) throw new TrackProblem(`Line ${i + 1 + cells.length - rows.length} has no position that I can read. Write latitude and longitude as decimal numbers, like 44.115 and -67.472.`);
     points.push(p);
   }
   if (points.length && !rows.some(c => HAS_HOUR.test(when(c))))
@@ -81,9 +81,9 @@ function toSeconds(text = "") {
 
 export function toCase(points) {
   const last = points.at(-1);
-  let p = points.filter(q => q.t >= last.t - (HOURS + 1) * HOUR)
+  const all = points.filter(q => q.t >= last.t - (HOURS + 1) * HOUR)
     .map(q => { const [e, n] = offsetKm(last.lat, last.lon, q.lat, q.lon); return { t: q.t, e, n }; });
-  p = withoutGlitches(p);
+  const p = withoutGlitches(all), ship = new TrackProblem("This moves faster than anything drifts. Was it on board a ship?");
   const track = [], ok = [];
   let k = p.length - 1;
   for (let h = 0; h <= HOURS; h++) {
@@ -97,8 +97,8 @@ export function toCase(points) {
   }
   const hours = ok.flatMap((v, h) => v ? [h] : []), day = hours.reduce((a, b) => Math.abs(b - 24) < Math.abs(a - 24) ? b : a);
   if (hours.at(-1) < MIN_TRACK || day < DAY_AGO[0] || day > DAY_AGO[1])
-    throw new TrackProblem("The model needs at least one day of track before the last ping, with at least one report about a day before it.");
-  if (Math.hypot(...track[day]) > MAX_DAY * day / 24) throw new TrackProblem("This moves faster than anything drifts. Was it on board a ship?");
+    throw p.length < all.length / 2 ? ship : new TrackProblem("The model needs at least one day of track before the last ping, with at least one report about a day before it.");
+  if (Math.hypot(...track[day]) > MAX_DAY * day / 24) throw ship;
   const far = hours.filter(h => h <= 48).at(-1);
   if (Math.hypot(...track[far]) * 48 / far < MIN_MOVE) throw new TrackProblem("This track hardly moves. It looks moored or ashore, not adrift.");
   const gaps = p.slice(1).map((q, i) => (q.t - p[i].t) / HOUR).sort((a, b) => a - b);

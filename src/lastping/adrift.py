@@ -150,7 +150,11 @@ def summary(record):
     rows = [row for n in nights for row in record.read(f"nights/{n}/adrift.json")]
     marks = {}
     for h in HORIZONS:
-        m = [row["later"][str(h)] for row in rows if row.get("later", {}).get(str(h))]
-        marks[str(h)] = {"n": len(m), "inside": sum(x["inside"] for x in m),
+        first = {}                                                               # a buoy that reports once a day gets two maps from the same report: the first one counts
+        for row in rows:
+            if row.get("later", {}).get(str(h)):
+                first.setdefault((row["code"], row["last"]), row["later"][str(h)])
+        m = list(first.values())
+        marks[str(h)] = {"n": len(m), "buoys": len({code for code, _ in first}), "inside": sum(x["inside"] for x in m),
                          **{k: round(float(np.median([x[k] for x in m])), 1) if m else None for k in ("miss", "stayed", "kept")}}
     return {"since": str(nights[0]) if nights else None, "asked": len(rows), "now": record.read("adrift/now.json", []), "marks": marks}

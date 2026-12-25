@@ -2,13 +2,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { soFar, farOff, fewProve, noMap, foundSilent, waiting, inTheRace, whoseAnswers } from "../js/words.js";
+import { soFar, newest, farOff, fewProve, noMap, foundSilent, spelled, waiting, inTheRace, whoseAnswers, trouble } from "../js/words.js";
 
 const read = name => readFileSync(new URL(`../../${name}`, import.meta.url), "utf8");
 const night = (d, more = {}) => ({ night: `2027-01-${String(d).padStart(2, "0")}`, valid: true, cases: 1170, files: 5, note: "", ...more });
 const at = (d, hour = 15) => Date.UTC(2027, 0, d, hour), ours = ["starter", "strong"].map(key => ({ key, hotkey: "", base: true, status: "base", share: 0, label: {} }));
 const file = (hotkey, status, share = 0, label = {}) => ({ key: `${hotkey}-1`, hotkey, base: false, status, share, label });
-const record = (nights, more = {}) => ({ nights, scores: Object.fromEntries(nights.slice(0, -3).map(n => [n.night, {}])), line: ours, netuid: null, network: null, last_payment: null, reached: null, ...more });
+const record = (nights, more = {}) => ({ nights, scores: Object.fromEntries(nights.slice(0, -3).map(n => [n.night, {}])), line: ours, netuid: null, network: null, last_payment: null, reached: null, updated_at: "2027-01-01T06:55:00Z", ...more });
 const open = { netuid: 7, network: "test" }, days = (from, to) => Array.from({ length: to - from + 1 }, (_, k) => night(from + k));
 
 test("the line about what has happened is true before the subnet opens", () => {
@@ -33,24 +33,38 @@ test("the line about what has happened names the subnet, the files of others and
 });
 
 test("a night that is missing or does not count is named", () => {
-  const some = (nights, d, hour) => soFar(record(nights, open), at(d, hour)).replace(/^.*testnet: /, "").replace(/ No file.*/, "");
+  const some = (nights, d, hour, updated_at) => soFar(record(nights, { ...open, ...updated_at && { updated_at } }), at(d, hour)).replace(/^.*testnet: /, "").replace(/ No file.*/, "");
   const lost = { valid: false, note: "only 312 buoys could be asked about", cases: 312, files: 0 }, never = { valid: false, note: "it could not be asked in time", cases: 0, files: 0 };
   assert.equal(some(days(1, 6), 7, 3), "6 nights asked, 3 finished.");                                    // it is still early in the day
-  assert.equal(some(days(1, 6), 7, 13), "6 nights asked, 3 finished. The night of 7 January is missing.");
+  assert.equal(some(days(1, 6), 7, 13, "2027-01-07T12:55:00Z"), "6 nights asked, 3 finished. The night of 7 January has not been asked yet, because the public data for it are late. We look again at 18:50 UTC.");
+  assert.equal(some(days(1, 6), 7, 20, "2027-01-07T18:55:00Z"), "6 nights asked, 3 finished. The night of 7 January has not been asked yet, because the public data for it are late. We look again at 00:50 UTC.");
+  assert.equal(some(days(1, 6), 7, 13, "2027-01-06T18:55:00Z"), "6 nights asked, 3 finished. The night of 7 January has not been asked yet. Our server last wrote to the record on 6 January at 18:55 UTC.");
+  assert.equal(some(days(1, 6), 8, 1), "6 nights asked, 3 finished. The night of 7 January is missing.");       // its day is over, and nobody can ask it any more
   assert.equal(some([night(1), night(2), night(4), night(5)], 5), "4 nights asked, 1 finished. The night of 3 January is missing.");
-  assert.equal(some([night(1), night(2, never), night(3), night(4), night(5)], 6), "4 nights asked, 1 finished. The nights of 2 January and 6 January are missing.");
+  assert.equal(some([night(1), night(2, never), night(3), night(4), night(5)], 6, 15, "2027-01-06T12:55:00Z"), "4 nights asked, 1 finished. The night of 6 January has not been asked yet, because the public data for it are late. We look again at 18:50 UTC. The night of 2 January is missing.");
   assert.equal(some([night(1), night(2, lost), night(3), night(4), night(5)], 5), "4 nights asked, 1 finished. The night of 2 January does not count: only 312 buoys could be asked about.");
   assert.equal(some([night(1), night(2, { valid: false, note: "late" }), night(3, { valid: false, note: "late" }), night(4), night(5), night(6)], 6), "6 nights asked, 1 finished. The nights of 2 January and 3 January do not count.");
-  assert.equal(some(days(1, 6), 12), "6 nights asked, 3 finished. 6 nights are missing.");
+  assert.equal(some([night(1), night(2, never), night(3), night(4), night(5)], 7, 3), "4 nights asked, 1 finished. The nights of 2 January and 6 January are missing.");
+  assert.equal(some(days(1, 6), 12, 7), "6 nights asked, 3 finished. 5 nights are missing.");
 });
 
-test("the first results of a night are announced, and nothing is promised when they are late", () => {
-  const tonight = { night: "2027-01-05", files: 5 };
-  assert.equal(waiting(tonight, 1164, at(5, 17) + 30 * 6e4), "1,164 buoys have been asked about and 5 model files have answered. The first results come on 6 January, around 07:00 UTC. That is in 13 h 30 min.");
-  assert.equal(waiting({ ...tonight, files: 1 }, 1164, at(6, 9)), "1,164 buoys have been asked about and 1 model file has answered. The first results have been due since 07:00 UTC on 6 January.");
-  const [, minute, hours] = read("deploy/render.yaml").match(/schedule: "(\d+) ([\d,]+) \* \* \*"/), start = hours.split(",").find(h => h >= 6) * 60 + +minute;       // the truth is frozen six hours after the day
-  assert.match(waiting(tonight, 1164, at(6, 0) + (start + 5) * 6e4), /The first results come on/, "the server is still at it");
-  assert.match(waiting(tonight, 1164, at(6, 0) + (start + 30) * 6e4), /have been due since/);
+test("the first results of a night are announced, and when they are late the page says why and when we look again", () => {
+  const tonight = { night: "2027-01-05", files: 5 }, drawn = "5 prediction files have each drawn maps for 1,164 buoys, and nobody knows yet where they are. ", before = "2027-01-05T18:55:00Z", after = "2027-01-06T06:53:00Z";
+  assert.equal(waiting(tonight, 1164, before, at(5, 17) + 30 * 6e4), drawn + "The first results come in 13 hours and 30 minutes, on 6 January around 07:00 UTC, or later that day if the public list of buoy positions is late.");
+  assert.equal(waiting({ ...tonight, files: 1 }, 1164, before, at(6, 5) + 59 * 6e4), "1 prediction file has drawn maps for 1,164 buoys, and nobody knows yet where they are. The first results come in 1 hour and 1 minute, on 6 January around 07:00 UTC, or later that day if the public list of buoy positions is late.");
+  assert.match(waiting(tonight, 1164, before, at(6, 6) + 4 * 6e4), / come in 56 minutes, on 6 January /);
+  assert.equal(waiting(tonight, 1164, after, at(6, 9)), drawn + "The first results are late, because the public list of buoy positions does not reach that far yet. We look again at 12:50 UTC.");
+  assert.equal(waiting(tonight, 1164, before, at(6, 9)), drawn + "The first results have been due since 07:00 UTC on 6 January. Our server last wrote to the record on 5 January at 18:55 UTC.");
+  const [, minute, hours] = read("deploy/render.yaml").match(/schedule: "(\d+) ([\d,]+) \* \* \*"/), looks = hours.split(",").map(h => h * 60 + +minute), start = looks.find(v => v >= 360);       // the truth is frozen six hours after the day
+  assert.match(waiting(tonight, 1164, before, at(6, 0) + (start + 5) * 6e4), /The first results come in/, "the server is still at it");
+  assert.match(waiting(tonight, 1164, before, at(6, 0) + (start + 30) * 6e4), /have been due since/);
+  const said = [...looks, 1440 + looks[0]].map(v => waiting(tonight, 1164, after, at(7, 0) + (v - 1) * 6e4).match(/We look again at (\d\d):(\d\d) UTC\.$/).slice(1));
+  assert.deepEqual(said.map(([h, m]) => h * 60 + +m), [...looks, looks[0]], "the page knows the hours of the server");
+});
+
+test("the newest result of the live exam is told with its numbers", () => {
+  assert.equal(newest({ night: "2027-01-05", hours: 24, seen: 1171, asked: 1176, miss: 5.94, inside: 95 }),
+    "The newest result, 24 hours after the last pings of 5 January: 1,171 of 1,176 buoys were found again, typically 5.9 km from the middle of the best file's map, and 95% of them were inside the area that it had given a 90% chance.");
 });
 
 test("each of a handful of maps has a row of its own, and nothing is called typical", () => {
@@ -60,7 +74,9 @@ test("each of a handful of maps has a row of its own, and nothing is called typi
   assert.deepEqual(rows, [{ name: "Buoy 21413", more: "map of 23 December", far: ["11 km", "20 km", "13 km"], best: 0, inside: "yes" },
     { name: "Buoy 44027", more: "map of 24 December", far: ["30 km", "9.1 km", "8.2 km"], best: 2, inside: "no" }]);
   assert.equal(farOff({ n: 1 }, [{ ...two, kept: 5 }])[0].best, 1, "a simple guess that was better than our map is the bold one");
-  assert.deepEqual(farOff({ n: 5, inside: 4, kept: 14.7, miss: 10.6, stayed: 20.4 }, []), [{ name: "All maps so far", more: "5 maps, typical values", far: ["20 km", "15 km", "11 km"], best: 2, inside: "4 of 5" }]);
+  const all = { n: 5, inside: 4, kept: 14.7, miss: 10.6, stayed: 20.4 }, told = { name: "All so far", more: "5 maps, typical values", far: ["20 km", "15 km", "11 km"], best: 2, inside: "4 of 5" };
+  assert.deepEqual(farOff(all, []), [told]);                                              // a record from before the buoys were counted
+  assert.deepEqual(farOff({ ...all, buoys: 3 }, []), [{ ...told, more: "5 reports of 3 buoys, typical values" }]);
   assert.deepEqual([0, 1, 4, 5].map(fewProve), ["The first maps are drawn. How good they are is known a day later.", "One case proves nothing.", "So few cases prove nothing.", ""]);
 });
 
@@ -69,7 +85,7 @@ test("the older cases on the page are those of docs/evidence.md", () => {
   const inside = read("docs/evidence.md").match(/^\| All five.* \| (\d+), \d+, \d+% \|$/m)[1], [questions, stayed, kept, ours] = cases.pop(), asGood = cases.map(([, , kept, ours]) => kept.map((v, k) => v <= ours[k]).join());        // after one, two and three days
   assert.equal(cases.reduce((s, [n]) => s + n, 0), questions);
   assert.deepEqual(asGood.sort(), ["false,false,false", "false,false,false", "true,false,false", "true,true,true", "true,true,true"]);
-  const page = read("site/index.html"), row = page.match(/<th scope="row">Five older drifts<small>(\d+) questions, typical values<\/small><\/th>(.*)<\/tr>/);
+  const page = read("site/index.html"), row = page.match(/<th scope="row">Five older drifts<small>(\d+) test cases, typical values<\/small><\/th>(.*)<\/tr>/);
   assert.equal(+row[1], questions);
   assert.deepEqual([...row[2].matchAll(/<td [^>]+>(.*?)<\/td>/g)].map(m => m[1]), [`${stayed[0]} km`, `${kept[0]} km`, `<b>${ours[0]} km</b>`, `${inside}%`]);
   assert.ok(page.includes(" In two of the five older drifts the guess from the old speed was as good as our map or better, in a third one on the first day only. "));
@@ -82,7 +98,9 @@ test("the glider on the page is the one of docs/evidence.md", () => {
 
 test("the page counts the attacks that got through as docs/evidence.md does", () => {
   const [, through, changed] = read("docs/evidence.md").match(/(\w+) attacks got through, [^.]+\. Against (\w+) of them we changed the rules\. The last one is small and still open/);
-  assert.ok(read("site/index.html").includes(`${through} attacks of our own got through, and against ${changed} of them we changed the rules. The last one is small and still open: `));
+  const page = read("site/index.html"), [, tries, of] = read("docs/evidence.md").match(/\| (\d+) tries of (\d+), and [\d.]+ \|/);
+  assert.ok(page.includes(`${through} attacks of our own got through, and against ${changed} of them we changed the rules. `));
+  assert.ok(page.includes(`Two small holes are still open: a slightly improved copy can sometimes get in before its original, and a file that is a little too weak can get in by luck, in ${tries} tries of ${of}.`));
 });
 
 test("a buoy without a map is told why, also when the reason has gone in the meantime", () => {
@@ -101,24 +119,34 @@ test("a buoy without a map is told why, also when the reason has gone in the mea
   for (const [, why] of [...reasons, ...adrift]) assert.match(noMap({ ...buoy, why }), /: (it|its|too) [a-z ]+\.$/);
 });
 
-test("buoys were found silent since a night, they fell silent before", () => {
+test("silent buoys are counted by the times that it happened, because one buoy can do it more than once", () => {
   const seen = { asked: 3, returned: 0, inside: 0, since: "2026-12-23" };
-  assert.equal(foundSilent(seen, false), "Since 23 December, 3 have been found silent, and none of them has been heard again so far");
-  assert.equal(foundSilent({ ...seen, returned: 1, inside: 1 }, false), "Since 23 December, 3 have been found silent, 1 of them has been heard again so far, and 1 of those was inside the 90% area");
-  assert.equal(foundSilent({ ...seen, asked: 44, returned: 6, inside: 6 }, true), "44 fell silent in our rehearsal on past nights, 6 of them were heard again within three days, and 6 of those were inside the 90% area");
+  assert.equal(foundSilent(seen, false), "Since 23 December this has happened 3 times. No such buoy has been heard again so far.");
+  assert.equal(foundSilent({ ...seen, asked: 1, returned: 1, inside: 1 }, false), "Since 23 December this has happened once. The buoy was heard again within three days, inside our 90% area.");
+  assert.equal(foundSilent({ ...seen, asked: 4, returned: 1, inside: 1 }, false), "Since 23 December this has happened 4 times. In one of these cases the buoy was heard again within three days, inside our 90% area.");
+  assert.equal(foundSilent({ ...seen, returned: 2, inside: 1 }, false), "Since 23 December this has happened 3 times. In 2 of these cases the buoy was heard again within three days, once inside our 90% area.");
+  assert.equal(foundSilent({ ...seen, asked: 44, returned: 6, inside: 6 }, true), "In our rehearsal on past nights this happened 44 times. In 6 of these cases the buoy was heard again within three days, each time inside our 90% area.");
+  assert.equal(foundSilent({ ...seen, asked: 2 }, true), "In our rehearsal on past nights this happened twice. No buoy was heard again within three days.");
+});
+
+test("the short codes of the American list are spelled out", () => {
+  assert.equal(spelled("20 sea miles SE of Jonesport, ME"), "20 sea miles SE of Jonesport, Maine");
+  assert.equal(spelled("240 sea miles SW of Manzanillo, MX"), "240 sea miles SW of Manzanillo, Mexico");
+  assert.equal(spelled("330 sea miles NE St Martin Is"), "330 sea miles NE of St Martin Island");
+  for (const name of ["195 sea miles WSW of Negril, Jamaica", "Somewhere, QQ"]) assert.equal(spelled(name), name);
 });
 
 test("a file in the race: over how many nights, what it still needs, and which night it missed", () => {
   const e = (n, more = {}) => ({ days: days(1, n).map(d => d.night), ratio: null, asks: null, why: "", ...more });
-  assert.equal(inTheRace(e(0)), "In the race, the first night is still to come. It needs at least five");
-  assert.equal(inTheRace(e(1)), "In the race for 1 night. It needs at least five");
-  assert.equal(inTheRace(e(4, { why: "no valid answer on 2027-01-03" })), "In the race for 4 nights. It needs at least five. No valid answer on 3 January");
-  assert.equal(inTheRace(e(5, { ratio: 0.9852, asks: 0.02 }), "Strong formula"), "In the race for 5 nights, over all of them 1.5% less sea than Strong formula, 2% needed");
-  assert.equal(inTheRace(e(23, { ratio: 1.0000001, asks: 0.0185 }), "Past winds"), "In the race for 23 nights, over all of them no less sea than Past winds, 1.9% needed");
-  assert.equal(inTheRace(e(6, { ratio: 0.97, asks: 0.02, why: "no valid answer on 2027-01-07" }), "Strong formula"),
-    "In the race for 6 nights, over all of them 3.0% less sea than Strong formula, 2% needed. No valid answer on 7 January");
+  assert.equal(inTheRace(e(0)), "In the race. Its first night is still to come, and it needs at least five.");
+  assert.equal(inTheRace(e(1)), "Has raced for 1 night and needs at least five.");
+  assert.equal(inTheRace(e(4, { why: "no valid answer on 2027-01-03" })), "Has raced for 4 nights and needs at least five. No valid answer on 3 January.");
+  assert.equal(inTheRace(e(5, { ratio: 0.9852, asks: 0.02 }), "“Strong formula”"), "Has raced for 5 nights. Over all of them it needs 1.5% less sea than “Strong formula”, and the rules ask for 2% less.");
+  assert.equal(inTheRace(e(23, { ratio: 1.0000001, asks: 0.0185 }), "“Past winds”"), "Has raced for 23 nights. Over all of them it needs as much sea as “Past winds”, and the rules ask for 1.9% less.");
+  assert.equal(inTheRace(e(6, { ratio: 1.04, asks: 0.02, why: "no valid answer on 2027-01-07" }), "“Strong formula”"),
+    "Has raced for 6 nights. Over all of them it needs 4.0% more sea than “Strong formula”, and the rules ask for 2% less. No valid answer on 7 January.");
   const most = +read("src/lastping/config.py").match(/^RACE_NIGHTS = (\d+)/m)[1], old = { ...e(0), days: Array(most).fill("2027-01-05"), ratio: 0.9852, asks: 0.02 };     // the record keeps the newest thirty
-  assert.equal(inTheRace(old, "Strong formula"), `In the race for ${most} nights or more, over the newest ${most} of them 1.5% less sea than Strong formula, 2% needed`);
+  assert.equal(inTheRace(old, "“Strong formula”"), `Has raced for ${most} nights or more. Over the newest ${most} it needs 1.5% less sea than “Strong formula”, and the rules ask for 2% less.`);
 });
 
 test("whose answers stand behind the vote of a validator", () => {
@@ -128,7 +156,7 @@ test("whose answers stand behind the vote of a validator", () => {
   assert.equal(say("copied", { copied_from: 0 }), "5 January, copied from validator 0 and worth nothing under this key");
   assert.equal(say("unknown"), "5 January, answers that nobody can look up here");
   assert.equal(say("unread"), "5 January, its own record could not be read just now");
-  assert.equal(say("none", { night: null }), "None");
+  assert.equal(say("none", { night: null }), "none yet, so nobody can see what this vote rests on");
   const known = [...readFileSync(new URL("../../src/lastping/voters.py", import.meta.url), "utf8").matchAll(/"(this record|own record|copied|unknown|unread|none)"/g)].map(m => m[1]);
   assert.equal(new Set(known).size, 6);
   for (const work of known) assert.doesNotMatch(say(work, { copied_from: 0 }), /undefined|null/);

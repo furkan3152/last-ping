@@ -10,11 +10,12 @@ import { chainAsker, NODES } from "./chain.js";
 import { cheat } from "./cheat.js";
 import { checker } from "./check.js";
 import { cell, node } from "./dom.js";
-import { date, dist, farOff, FEW, fewProve, foundSilent, noMap, soFar, waiting } from "./words.js";
+import { date, dist, farOff, FEW, fewProve, foundSilent, newest, noMap, soFar, spelled, trouble, waiting } from "./words.js";
 
 const $ = id => document.getElementById(id);
 const number = n => n.toLocaleString("en-US");
 const FASTEST = 260;                              // km a day, nothing drifts faster
+const small = matchMedia("(max-width: 900px)");      // as in style.css: everything stands in one column
 const median = a => { const s = a.filter(v => v !== null).sort((x, y) => x - y); return s.length ? s[s.length >> 1] : null; };
 
 function choice(box, options, value, change) {
@@ -33,6 +34,14 @@ function reachOf(track, days) {
   return Math.max(18, 1.6 * day * days, Math.min(past * 1.08, 2.4 * day * Math.max(days, 1.6)));
 }
 
+// A link to one part of the page. The parts above it fill later and push it down, so the page stays with it until the reader moves.
+if (location.hash.length > 1) {
+  const go = () => $(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" }), grown = new ResizeObserver(go), stop = () => grown.disconnect();
+  grown.observe(document.querySelector("main"));
+  for (const type of ["wheel", "touchstart", "pointerdown", "keydown"]) addEventListener(type, stop, { once: true, passive: true });
+  setTimeout(stop, 15000);
+}
+
 $("foreign").hidden = !FOREIGN;
 $("foreign").textContent = `This page now shows the record at ${RECORD}. What it says is the word of whoever publishes it there, not ours.`;
 
@@ -41,7 +50,7 @@ const [live, rehearsal, land50, land110] = await Promise.all([
 const sources = [live, rehearsal].filter(Boolean);
 if (!sources.length) $("hero-text").textContent = "The public record cannot be reached right now. Please try again in a minute.";
 else { hero(); tonight(); silent(); champions($("lines"), live, rehearsal); voters($("voters"), live); cheat($("cheat"), $("to-cheat"), rehearsal); story(); foot(); }
-if (live) $("so-far").textContent = soFar(live.index);
+if (sources.length) $("so-far").textContent = live ? soFar(live.index) : "The live record cannot be reached right now. What you see here is our rehearsal on past nights.";
 
 // --- the question ------------------------------------------------------------------------
 
@@ -49,8 +58,10 @@ async function hero() {
   const from = sources.find(s => s.nights(n => n.known[2] !== null).length), row = from?.nights(n => n.known[2] !== null).at(-1);
   if (!row) { $("hero-text").textContent = "The first night is not finished yet. Three days after its midnight you can guess here where a real buoy went."; return; }
   const night = await from.night(row.night);
-  const chart = new SeaChart($("hero-chart"), { land: land50, focus: (W, H) => W > 900 ? [0.64, 0.5] : [0.5, 0.5], onTap: tap,
-    left: () => document.querySelector(".hero .title").getBoundingClientRect().right + 21 });                              // the title lies on the chart
+  const chart = new SeaChart($("hero-chart"), { land: land50, focus: (W, H) => W > 900 ? [0.64, 0.5] : [0.5, 0.5], onTap: tap,          // the title and the menu lie on the chart
+    left: () => document.querySelector(".hero .title").getBoundingClientRect().right + 21,
+    top: () => small.matches ? 0 : document.querySelector(".hero nav").getBoundingClientRect().bottom - document.querySelector(".hero").getBoundingClientRect().top + 24 });
+  const see = () => small.matches && $("hero-text").scrollIntoView({ block: "nearest" });           // on a phone the words stand above the chart, and the buttons below it
   let i, h = 0, guess = null, open = false, track, tries = [];
   const good = [...Array(night.count).keys()].filter(k => HOURS.every((_, j) => night.truthAt(k, j)));
   const far = k => Math.hypot(...night.truthAt(k, 0)), usual = [night.swept[0], good.map(far)].map(a => median(a));
@@ -71,6 +82,7 @@ async function hero() {
     const map = night.map(i, h);
     tries.push([km(at, night.truthAt(i, h)), km(middle(map), night.truthAt(i, h))]);
     draw();
+    see();
   }
 
   function draw(ping = false) {
@@ -83,28 +95,28 @@ async function hero() {
       map: open ? map : null, truth: open ? truth : null, label: `Track of buoy ${night.code[i]} before its last ping` });
     const when = `${clock(start)} UTC on ${date(new Date(start * 1000).toISOString().slice(0, 10))}`;
     const text = $("hero-text");
-    if (!open) text.textContent = `A buoy sent its last ping here at ${when}. Tap the chart where you think it was ${HOURS[h]} hours later.`;
+    if (!open) text.textContent = `A buoy sent its last ping here at ${when}. Click or tap the chart where you think it was ${HOURS[h]} hours later.`;
     else {
       const f = field(map), area = swept(f, map, ...truth), hit = density(map, ...truth) >= f.levels.at(-1);
       const you = guess ? `You were ${dist(km(guess, truth))} km off. ` : "";
       text.textContent = `${you}The model's best single guess was ${dist(km(middle(map), truth))} km off. Searching the darkest blue first, you would have found it after ${km2(area)} km².`
-        + (hit ? "" : " This time it was outside the 90% area.") + " The buoy never really went silent, that is how we know.";
+        + ` The model was 90% sure that it was inside the outer ring, and ${hit ? "it was" : "this time it was not"}. The buoy never really went silent, that is how we know.`;
     }
     $("hero-show").hidden = open;
     $("hero-next").classList.toggle("main", open);
     const mean = k => tries.reduce((s, t) => s + t[k], 0) / tries.length;                  // of two or three tries none is typical
     $("hero-score").textContent = (tries.length > 1 ? `After ${tries.length} tries you were ${dist(mean(0))} km off on average, the model ${dist(mean(1))} km.`
-      : from.index.replay ? "From our rehearsal on past nights. The model had learned only from nights before 22 November. " : "")
-      + (i === typical && tries.length < 2 ? "This is a typical case of that night, neither the best nor the worst. The next ones are drawn at random." : "");
+      : from.index.replay ? "A real buoy from our test on past nights. The model had learned only from nights before 22 November. " : "")
+      + (i === typical && tries.length < 2 ? "This one is a typical case, the next ones are picked at random." : "");
   }
 
-  choice($("hero-hours"), HOURS.map((v, j) => [j, `${v} hours`]), 0, v => { h = v; guess = null; open = false; draw(); });
-  $("hero-show").onclick = () => { open = true; draw(); };
-  $("hero-next").onclick = () => pick(good[Math.floor(Math.random() * good.length)]);
+  choice($("hero-hours"), HOURS.map((v, j) => [j, `${v} hours`]), 0, v => { h = v; guess = null; open = false; draw(); see(); });
+  $("hero-show").onclick = () => { open = true; draw(); see(); };
+  $("hero-next").onclick = async () => { await pick(good[Math.floor(Math.random() * good.length)]); see(); };
   await pick(typical);
 }
 
-// --- tonight ---------------------------------------------------------------------------------
+// --- night by night --------------------------------------------------------------------------
 
 async function tonight() {
   const seen = new Set(), first = n => !seen.has(n.night) && seen.add(n.night);           // a live night goes before its rehearsal
@@ -114,7 +126,7 @@ async function tonight() {
   let row, night, h = 0, chosen = null;
 
   const buttons = nights.slice(0, 14).map(n => {
-    const b = document.createElement("button"), state = n.known.every(k => k !== null) ? "all known" : n.known[0] !== null ? "coming in" : "locked";
+    const b = document.createElement("button"), state = n.known.every(k => k !== null) ? "finished" : n.known[0] !== null ? "first results" : "answers locked";
     b.type = "button"; b.innerHTML = `<b></b><span></span>`;
     b.firstChild.textContent = date(n.night, { month: "short" }); b.lastChild.textContent = n.source.index.replay ? "rehearsal" : state;
     b.onclick = () => open(n);
@@ -140,23 +152,28 @@ async function tonight() {
     choose(null);
   }
 
+  // What the sea has said about the night on the map: how many were found again, how far off the middle was, how many percent were inside the area.
+  function result() {
+    const seen = night.truth[h].filter(Boolean).length, inside = night.swept[h].filter((v, k) => v !== null && v <= night.area90[h][k]).length;
+    const miss = median(night.truth[h].map((t, k) => t && answered(night.map(k, h)) ? km(t, middle(night.map(k, h))) : null));
+    return { night: row.night, hours: HOURS[h], seen, asked: night.count, miss, inside: Math.round(100 * inside / seen) };
+  }
+
   function draw() {
     world.show(night, h);
-    const known = night.truth[h], name = row.source.name(row.shown);
-    const next = HOURS.findIndex((_, j) => row.known[j] === null), text = $("tonight-text");
-    if (next === 0) text.textContent = waiting(row, night.count);
+    const known = night.truth[h], text = $("tonight-text");
+    if (row.known[0] === null) text.textContent = waiting(row, night.count, row.source.index.updated_at);
     else {
-      const seen = night.truth[h].filter(Boolean).length, inside = night.swept[h].filter((v, k) => v !== null && v <= night.area90[h][k]).length;
-      const miss = median(night.truth[h].map((t, k) => t && answered(night.map(k, h)) ? km(t, middle(night.map(k, h))) : null));
-      text.textContent = `${row.source.index.replay ? "A rehearsal night: the models had never seen it. " : ""}${HOURS[h]} hours after the last ping of ${date(row.night)}, ${number(seen)} of ${number(night.count)} buoys were found again. `
-        + `The best file (${name}) typically missed them by ${dist(miss)} km, and ${Math.round(100 * inside / seen)}% were inside its 90% area.`;
+      const { seen, miss, inside } = result();
+      text.textContent = `${row.source.index.replay ? "A rehearsal night: the files had never seen it. " : ""}${HOURS[h]} hours after the last pings of ${date(row.night)}, ${number(seen)} of ${number(night.count)} buoys were found again. `
+        + `The best file, “${row.source.name(row.shown)}”, typically missed them by ${dist(miss)} km. ${inside}% of them were inside the area that it had given a 90% chance.`;
     }
     const legend = $("world-legend");
     legend.innerHTML = known
       ? `<span class="key in">inside the 90% area</span><span class="key out">outside</span><span class="key lost">not heard again</span>`
-      : `<span class="key wait">asked about, answer locked</span>`;
+      : `<span class="key wait">map drawn and locked, answer not known yet</span>`;
     const box = document.createElement("div");
-    box.className = "choice"; legend.append(box);
+    box.className = "choice"; legend.append("Click or tap a circle to see its search area.", box);
     const can = HOURS.map((v, j) => [j, `${v} h`]).filter(([j]) => row.known[j] !== null);
     if (can.length) choice(box, can, h, v => { h = v; draw(); if (chosen !== null) choose(chosen); });
   }
@@ -170,11 +187,13 @@ async function tonight() {
     const map = night.map(chosen, h), truth = night.truthAt(chosen, h), [lat, lon] = [night.lat[chosen], night.lon[chosen]];
     const far = Math.max(reachOf(track, HOURS[h] / 24), truth ? 1.2 * Math.hypot(...truth) : 0, answered(map) ? extent(map) : 0);
     chart.show({ lat, lon, time: night.start[chosen], track, map, truth, reach: far, label: `Buoy ${night.code[chosen]}, search area after ${HOURS[h]} hours` });
-    $("one-text").textContent = `Buoy ${night.code[chosen]}, last ping at ${place(lat, lon)}. ${HOURS[h]} hours later, 90% of the probability lies within ${km2(night.area90[h][chosen])} km².`
-      + (truth ? ` It was ${dist(km(truth, middle(map)))} km from the middle of the map.` : " Where it really is, nobody knows yet.");
+    $("one-text").textContent = `Buoy ${night.code[chosen]}, last ping at ${place(lat, lon)}. The file ${truth ? "was" : "is"} 90% sure that ${HOURS[h]} hours later the buoy ${truth ? "would be" : "is"} inside the outer ring, an area of ${km2(night.area90[h][chosen])} km².`
+      + (truth ? ` It was ${dist(km(truth, middle(map)))} km from the middle of the map.` : row.known[h] === null ? " Where it really is, nobody knows yet." : " It was not heard again.");
   }
 
-  if (nights.length) await open(nights[0]);
+  const told = nights.find(n => n.source === live && n.known[0] !== null);                // the newest live night of which something is known
+  if (nights.length) await open(told ?? nights[0]);
+  if (told && row === told && night) $("newest").textContent = newest(result());
 }
 
 // --- the tool ----------------------------------------------------------------------------------
@@ -185,7 +204,9 @@ async function silent() {
   const drop = $("drop"), say = (text, bad = false) => { $("tool-text").textContent = text; $("tool-text").classList.toggle("bad", bad); };
   const from = sources.find(s => s.nights(n => n.world).length);
   const ours = from?.index.line.filter(e => e.base).at(-1), leader = from?.entry(from.index.best) ?? ours;
-  const empty = $("tool-chart").firstElementChild, look = () => $("tool-chart").scrollIntoView({ block: "nearest" });
+  const empty = $("tool-chart").firstElementChild, called = file => `“${from.name(file.key)}”`;
+  const look = () => small.matches ? $("tool-text").scrollIntoView({ block: "start" }) : $("tool-chart").scrollIntoView({ block: "nearest" });           // on a phone the words stand above the chart and the numbers below it
+  if (leader) $("best-file").href = `${from.base}files/${leader.sha256}.onnx`;
   let chart, answer, c, ground, turn = 0;                    // `turn` counts what was asked for: only the newest wish is shown
 
   $("file").onchange = e => {
@@ -199,6 +220,10 @@ async function silent() {
     if (type === "drop" && e.dataTransfer.files[0]) read(e.dataTransfer.files[0]);
   });
   const read = async file => run(() => file.text(), file.name);
+  let pasted = "";
+  const paste = () => { if ($("paste").value.trim() && $("paste").value !== pasted) run(() => pasted = $("paste").value, "your lines"); };
+  $("paste").oninput = e => e.inputType === "insertFromPaste" && paste();
+  $("paste").onchange = paste;                    // somebody has typed them in
   gone();
   loose();
   $("example").onclick = () => run(async () => {
@@ -223,11 +248,12 @@ async function silent() {
       if (mine !== turn) return;
       const asked = toCase(parseTrack(lines));
       const nights = from.nights(n => n.world).map(n => [n.night, Date.parse(n.night + "T00:00:00Z") / 1000]).reverse();
-      const [newest] = nights, first = nights.at(-1);
-      if (asked.time > newest[1] + 36 * 3600) throw new TrackProblem(`The newest maps are from ${date(newest[0])}, and this track ends later. Try again after 07:00 UTC, when the next maps are in.`);
+      const [last] = nights, first = nights.at(-1);
+      if (asked.time > Date.now() / 1000 + 3600) throw new TrackProblem("This track ends in the future. Please check the dates, and that the times are in UTC.");
+      if (asked.time > last[1] + 36 * 3600) throw new TrackProblem(`The newest wind and current maps are from ${date(last[0])}, and this track ends later. Try again after 07:00 UTC, when the next maps are in.`);
       if (asked.time < first[1] - 24 * 3600) throw new TrackProblem(`This track is too old. The oldest wind and current maps that we keep are from ${date(first[0])}.`);
       const own = nights.find(n => n[1] <= asked.time) ?? first;
-      const wanted = [...new Set([nights.find(n => n[1] <= asked.time + 72 * 3600) ?? newest, own].map(n => n[0]))];
+      const wanted = [...new Set([nights.find(n => n[1] <= asked.time + 72 * 3600) ?? last, own].map(n => n[0]))];
       say("Fetching the winds and currents…");
       const worlds = await Promise.all(wanted.map(n => from.world(n)));
       if (mine !== turn) return;
@@ -240,13 +266,13 @@ async function silent() {
       if (got.maps.some((m, k) => !(Math.hypot(...middle(m)) < FASTEST * HOURS[k] / 24)))
         throw new TrackProblem("The model has no believable answer for this track.");
       c = asked; answer = got;
-      coast();
+      if (coast(50)) throw new TrackProblem("By our coastline this last position lies more than 50 km from the sea. Are latitude and longitude in the right order?");
       const since = (Date.now() / 1000 - c.time) / 3600;
       $("elapsed").value = Math.max(1, Math.min(72, Math.round(since)));
       $("tool-out").hidden = false;
-      say(`${file.status === "champion" ? "The champion, " : ""}${from.name(file.key)}, answered in ${Math.max(1, Math.round(answer.ms))} ms on your device. Its fingerprint matches the published one.`
-        + (rare ? ` This tracker reports ${c.every < 20 ? `about every ${Math.round(c.every)} hours` : "about once a day"}, so the area is larger than for one that reports every hour.` : "")
-        + (file !== leader ? ` The champion is examined on hourly trackers only, so ${from.name(file.key)} was used, which also learned from tracks like this one.` : "")
+      say(`${file.status === "champion" ? `The champion, ${called(file)},` : `Our public file ${called(file)}`} answered in ${Math.max(1, Math.round(answer.ms))} ms on your device. It is exactly the published file.`
+        + (rare ? ` This tracker reports ${c.every < 20 ? `about every ${Math.round(c.every)} hours` : "about once a day"}, so the area is usually larger than for one that reports every hour.` : "")
+        + (file !== leader ? ` The champion is examined on hourly trackers only, so ${called(file)} was used, which also learned from tracks like this one.` : "")
         + (since > 72 ? " The last ping is more than three days old, which is as far as the model looks." : "")
         + (c.ashore ? " By our simplified coastline the last ping lies on land, but that line is coarse." : ""));
       draw();
@@ -255,7 +281,7 @@ async function silent() {
       if (mine !== turn) return;
       $("tool-out").hidden = true;
       if (!(e instanceof TrackProblem)) console.error(e);
-      say(e instanceof TrackProblem ? e.message : `The model could not run here: ${e.message}`, true);
+      say(e instanceof TrackProblem ? e.message : `The model could not run here: ${trouble(e)}`, true);
     }
   }
 
@@ -282,8 +308,9 @@ async function silent() {
     const none = await Promise.all(now.filter(b => b.i === null).map(async b => noMap(b, ...b.why ? [] : [await s.places(b.code), await upTo(b)])));
     $("loose-text").append(none.map(v => " " + v).join(""));
     const drew = n => s.adrift(n.night).catch(e => { if (!/^404/.test(e.message)) throw e; return []; });                 // the list could not be read that night, so nothing was drawn
-    const nights = marks[24].n < FEW ? s.nights(n => n.night >= since) : [], rows = await Promise.all(nights.map(drew));
-    const off = farOff(marks[24], rows.flatMap((r, k) => r.filter(v => v.later?.[24]).map(v => ({ code: v.code, night: nights[k].night, ...v.later[24] }))));
+    const nights = marks[24].n < FEW ? s.nights(n => n.night >= since) : [], rows = await Promise.all(nights.map(drew)), counted = new Set();
+    const first = ({ code, last }) => !counted.has(code + last) && counted.add(code + last);                              // a report of which two nights drew a map counts once, as in src/lastping/adrift.py
+    const off = farOff(marks[24], rows.flatMap((r, k) => r.filter(v => v.later?.[24] && first(v)).map(v => ({ code: v.code, night: nights[k].night, ...v.later[24] }))));
     $("loose-off").replaceChildren(...off.map(({ name, more, far, best, inside }) => node("tr", {}, node("th", { scope: "row" }, name, node("small", {}, more)),
       ...far.map((v, i) => cell(["Last place", "Old speed", "Our map"][i], i === best ? node("b", {}, v) : v)), cell("Inside our 90% area", inside))));
     $("loose-few").textContent = fewProve(marks[24].n);
@@ -295,8 +322,8 @@ async function silent() {
     const mine = ++turn, row = (await source.adrift(b.night))[b.i];
     if (mine !== turn) return;
     const later = Object.values(row.later ?? {}).filter(Boolean), last = later.at(-1);
-    say(`Buoy ${row.code}${b.name.startsWith("Adrift") ? "" : ` was anchored ${b.name}. It`} is ${number(b.far)} km from its anchor now${loosened(b)}. The map starts at its report of ${when(row.last)} and was drawn by ${source.name(row.file)} before anyone knew the rest. `
-      + (last ? `${Math.round(last.after)} hours later the buoy was ${dist(last.miss)} km from the middle of the map, ${last.inside ? "inside" : "outside"} the 90% area.` : "Tomorrow the buoy itself will tell how good it is."));
+    say(`Buoy ${row.code}${b.name.startsWith("Adrift") ? "" : ` was anchored ${spelled(b.name)}. It`} is ${number(b.far)} km from its anchor now${loosened(b)}. The map starts at its report of ${when(row.last)} and was drawn by the file “${source.name(row.file)}” before anyone knew the rest. `
+      + (last ? `${Math.round(last.after)} hours later the buoy was ${dist(last.miss)} km from the middle of the map, ${last.inside ? "inside" : "outside"} the 90% area.` : "One day after that report the buoy itself shows how good the map was."));
     show(row, later, last ? last.after : 24);
     $("watch").hidden = !source.index.adrift.watch;
     $("watch-map").href = `${source.base}watch/${row.code}.geojson`;
@@ -309,16 +336,16 @@ async function silent() {
     const rows = sources.flatMap(s => [...(s.index.silent?.now ?? []).map(b => ({ ...b, source: s })), ...(s.index.silent?.back ?? []).slice().reverse().map(b => ({ ...b, source: s }))]);
     if (!rows.length) return;
     $("gone-text").textContent = "In the nightly exam the buoys never really stop. These did. Every night the public list is searched for buoys that have sent nothing for a whole day, and the best public file maps them. "
-      + sources.filter(s => s.index.silent?.asked).map(s => foundSilent(s.index.silent, s.index.replay)).join(". ") + ". A buoy can also fall silent because it was picked up, sank or washed ashore. Then there is nothing to find.";
+      + sources.filter(s => s.index.silent?.asked).map(s => foundSilent(s.index.silent, s.index.replay)).join(" ") + " A buoy can also fall silent because it was picked up, sank or washed ashore. Then there is nothing to find.";
     $("gone-list").replaceChildren(...rows.slice(0, 24).map(b => choice(`Buoy ${b.code}`,
-      b.after ? `back after ${Math.round(b.after)} h, ${b.inside ? "inside" : "outside"}` : `silent for ${Math.round((Date.now() / 1000 - b.last) / 3600)} h`, () => real(b))));
+      b.after ? `heard again after ${Math.round(b.after)} h, ${b.inside ? "inside" : "outside"} our 90% area` : `silent for ${Math.round((Date.now() / 1000 - b.last) / 3600)} h`, () => real(b))));
     $("gone").hidden = false;
   }
 
   async function real(b) {
     const mine = ++turn, row = (await b.source.silent(b.night))[b.i], back = row.heard, since = (Date.now() / 1000 - row.last) / 3600;
     if (mine !== turn) return;
-    say(`Buoy ${row.code} sent its last ping on ${when(row.last)} and then nothing for more than a day. The map is from ${b.source.name(row.file)}, ${b.source.index.replay ? "made later in our rehearsal, but only from what was known at that moment" : "drawn before anyone knew where it was"}. `
+    say(`Buoy ${row.code} sent its last ping on ${when(row.last)} and then nothing for more than a day. The map is from the file “${b.source.name(row.file)}”, ${b.source.index.replay ? "made later in our rehearsal, but only from what was known at that moment" : "drawn before anyone knew where it was"}. `
       + (back ? `It was heard again ${Math.round(back.after)} hours later, ${dist(back.miss)} km from the middle of the map of that hour, ${back.inside ? "inside" : "outside"} the 90% area.`
         : since > 72 ? "It has not been heard again." : "Where it is now, nobody knows yet."));
     show(row, back ? [back] : [], back ? back.after : since);
@@ -338,9 +365,11 @@ async function silent() {
     draw();
   }
 
-  function coast() {
+  // Is there nothing but land within so many km?
+  function coast(within = 0) {
     ground = new Path2D(coastline(land50, c.lat, c.lon));
     [c.ashore] = onLand(ground, { west: -0.05, north: 0.05, cell: 0.1, size: 1 });                                         // the last ping itself
+    return within > 0 && onLand(ground, { west: -within, north: within, cell: within / 10, size: 20 }).every(Boolean);
   }
 
   function draw() {

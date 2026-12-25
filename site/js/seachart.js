@@ -72,8 +72,8 @@ export function onLand(coast, { west, north, cell, size }) {
 }
 
 export class SeaChart {
-  constructor(box, { land = null, focus = [0.5, 0.5], onTap = null, left = () => 0 } = {}) {
-    Object.assign(this, { box, land, focus, onTap, left });
+  constructor(box, { land = null, focus = [0.5, 0.5], onTap = null, left = () => 0, top = () => 0 } = {}) {      // `left`, `top`: what lies on the chart there
+    Object.assign(this, { box, land, focus, onTap, left, top });
     this.svg = el("svg", { class: "seachart", role: "img" });
     box.append(this.svg);
     this.svg.addEventListener("click", e => {
@@ -104,9 +104,9 @@ export class SeaChart {
     const W = this.box.clientWidth, H = this.box.clientHeight;
     if (W < 120 || H < 120) return;
     const [fx, fy] = typeof this.focus === "function" ? this.focus(W, H) : this.focus;
-    const room = Math.min(W * Math.min(fx, 1 - fx), H * Math.min(fy, 1 - fy)) - FRAME - 6;
+    const top = Math.max(this.top() - FRAME, 0), room = Math.min(W * Math.min(fx, 1 - fx), (H - top) * Math.min(fy, 1 - fy)) - FRAME - 6;
     this.k = room / s.reach;
-    [this.cx, this.cy] = [W * fx, H * fy];
+    [this.cx, this.cy] = [W * fx, top + (H - top) * fy];
     this.degree = [KM_PER_DEGREE * Math.cos(s.lat * Math.PI / 180), KM_PER_DEGREE];       // km per degree east, north
     const id = this.id ??= "c" + Math.random().toString(36).slice(2, 8);
     if (s.wind) this.corner = this.freeCorner(W, H);
@@ -191,7 +191,7 @@ export class SeaChart {
   }
 
   name(W, H) {
-    return el("text", { x: W * (W > 700 ? 0.72 : 0.5), y: H - FRAME - 40, class: "sea-name", "text-anchor": "middle" }, seaName(this.scene.lat, this.scene.lon));
+    return el("text", { x: W * (W > 700 ? 0.72 : 0.5), y: this.scene.wind && W < 700 && this.corner[1] > H / 2 ? FRAME + 34 : H - FRAME - 40, class: "sea-name", "text-anchor": "middle" }, seaName(this.scene.lat, this.scene.lon));
   }
 
   scale(W, H) {
@@ -245,6 +245,7 @@ export class SeaChart {
       if (b[0] - a[0] > 1) gap += line; else if (a[0] < -72) old += line; else fresh += line;
     }
     g.append(el("path", { d: old, class: "old" }), el("path", { d: gap, class: "hole" }), el("path", { d: fresh }));
+    for (const [h, e, n] of track) if (h && h % 24 === 0) this.taken.push([this.x(e) - 4, this.y(n) - 4, this.x(e) + 4, this.y(n) + 4]);                 // no date is written over the dot of another day
     for (const [h, e, n] of track) {
       if (h === 0 || h % 24) continue;
       const x = this.x(e), y = this.y(n);

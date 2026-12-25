@@ -103,12 +103,26 @@ def test_every_night_gets_one_map_and_the_buoy_marks_it(sea):
     row, = record.read(f"nights/{FIRST}/adrift.json")
     miss = round(abs(row["maps"][0][0][1] - 12), 1)
     assert row["later"]["24"] == {"at": f"{FIRST + dt.timedelta(days=1)}T06:30:00Z", "after": 24.0, "xy": [12.0, 0.0], "inside": True, "miss": miss, "stayed": 12.0, "kept": 0.0}
-    assert marks["24"] == {"n": 1, "inside": 1, "miss": miss, "stayed": 12.0, "kept": 0.0} and marks["48"]["n"] == 0
+    assert marks["24"] == {"n": 1, "buoys": 1, "inside": 1, "miss": miss, "stayed": 12.0, "kept": 0.0} and marks["48"]["n"] == 0
     for day in (2, 3):
         end = one_pass(record, ocean, day)
     assert [end["marks"][h]["n"] for h in ("24", "48", "72")] == [3, 2, 1] and end["asked"] == 4
     track = record.read("adrift/42057.json")["places"]                            # longer than the page keeps
     assert len(track) == 48 + 72 and track == sorted(track)
+
+
+def test_two_maps_from_one_report_are_counted_once(sea):
+    """A buoy that reports once a day: the next night finds the same last report again."""
+    record, ocean = sea
+    one_pass(record, ocean, 0)
+    one_pass(record, ocean, 1)
+    row, = record.read(f"nights/{FIRST}/adrift.json")
+    next_night = FIRST + dt.timedelta(days=1)
+    record.write(f"nights/{next_night}/adrift.json", [{**row, "later": {"24": {**row["later"]["24"], "miss": 99.0}}}])
+    end = adrift.summary(record)
+    assert end["asked"] == 2 and {k: end["marks"]["24"][k] for k in ("n", "buoys", "miss")} == {"n": 1, "buoys": 1, "miss": row["later"]["24"]["miss"]}
+    record.write(f"nights/{next_night}/adrift.json", [{**row, "last": row["last"] + 3600}])
+    assert {k: adrift.summary(record)["marks"]["24"][k] for k in ("n", "buoys")} == {"n": 2, "buoys": 1}
 
 
 def test_an_hour_without_an_answer_gets_no_mark(sea):

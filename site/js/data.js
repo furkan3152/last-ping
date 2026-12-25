@@ -8,7 +8,7 @@ const OURS = { starter: "Starter network", plain: "Plain formula", strong: "Stro
 const TRACK_HOURS = 121, LAND = -128;
 // The one file of the rehearsal that the record does not have. A test fails as soon as it does, then these three lines go.
 export const CLOSED = "580803dfa2d2f5653e98f229c838d003585cf3a7aa5a7d139963d554205ebf4f";
-export const WHY_CLOSED = "Our own best file of the rehearsal. It is better than what we enter, so whoever matches it first gets that step. We publish it when somebody has, and at the latest when the contest closes on 19 January 2027.";
+export const WHY_CLOSED = "This is our best file. It is better than the one that we have entered, so there is still a step to win: the first miner who gets as good as this one is paid for it. We publish this file as soon as somebody has done that, and on 19 January 2027 at the latest.";
 
 async function get(url) {
   const r = await fetch(url);

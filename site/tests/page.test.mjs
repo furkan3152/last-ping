@@ -82,7 +82,8 @@ for (const phone of [false, true]) {
     const [x, y] = [box.x + box.width * 0.6, box.y + Math.min(box.height * 0.45, 500)];
     await (phone ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
     await page.waitForSelector("#hero-chart .found");
-    assert.match(await page.textContent("#hero-text"), /You were [\d.]+ km off\..*found it after [\d,]+ km²/);
+    assert.match(await page.textContent("#hero-text"), /You were [\d.]+ km off\..*found it after [\d,]+ km²\. The model was 90% sure that it was inside the outer ring, and (it was|this time it was not)\./);
+    if (phone) assert.ok(await page.evaluate(() => { const { top, bottom } = document.querySelector("#hero-text").getBoundingClientRect(); return top >= 0 && bottom <= innerHeight; }), "the answer in words is in view");
     assert.equal(await page.locator("#hero-chart .tint").count(), 4);
     await page.locator("#hero-next").click();
     await page.waitForSelector("#hero-chart .ring");
@@ -246,7 +247,7 @@ test("the whole search area lies inside the chart, and the first buoy is a typic
   const { page, problems, close } = await open(false);
   await page.locator("#hero-show").click();
   await page.waitForSelector("#hero-chart .found");
-  assert.doesNotMatch(await page.textContent("#hero-text"), /outside the 90% area/);
+  assert.match(await page.textContent("#hero-text"), /inside the outer ring, and it was\. /);
   const inside = id => page.evaluate(id => {
     const box = document.querySelector(id), a = box.querySelector(".tint.t3").getBBox();
     return a.x >= 0 && a.y >= 0 && a.x + a.width <= box.clientWidth && a.y + a.height <= box.clientHeight;
@@ -275,7 +276,7 @@ test("a buoy that really went silent is shown with its map and, if it came back,
   assert.equal(buttons.length, Math.min(rows.length, 24));
   assert.equal(await page.locator("#gone").isVisible(), rows.length > 0);
   for (const b of buttons.slice(0, 6)) {
-    const back = (await b.textContent()).includes("back after");
+    const back = (await b.textContent()).includes("heard again after");
     await b.click();
     await page.waitForFunction(code => document.querySelector("#tool-text").textContent.includes(code), (await b.locator("b").textContent()).replace("Buoy ", ""));
     assert.match(await page.textContent("#tool-text"), back ? /It was heard again \d+ hours later, [\d.]+ km from the middle/ : /nobody knows yet|not been heard again/);
@@ -301,7 +302,7 @@ test("weather buoys that are adrift are shown with tonight's map and, a day late
     assert.equal(/prove(s)? nothing\.$/.test(how), marks[24].n > 0 && marks[24].n < 5, how);
     assert.equal(/typical/.test(how), marks[24].n >= 5, how);
     assert.equal(rows.length, Math.min(marks[24].n, marks[24].n < 5 ? 4 : 1));
-    assert.equal(new Set(rows.map(r => r.match(/^Buoy \w+map of \d+ \w+|^All maps so far/)[0])).size, rows.length, "two maps of one buoy are told apart");
+    assert.equal(new Set(rows.map(r => r.match(/^Buoy \w+map of \d+ \w+|^All so far/)[0])).size, rows.length, "two maps of one buoy are told apart");
     assert.equal(await page.locator("#loose-off b").count(), rows.length, "the best guess of each row is bold");
     for (const b of now) assert.equal(new RegExp(`No map for buoy ${b.code}( tonight)?: [a-z]`).test(text), b.i === null, text);
     assert.doesNotMatch(text + how, /undefined|NaN|null/);
@@ -378,7 +379,7 @@ test("the newest map of a buoy adrift and the feed of all maps are linked as soo
 
 test("who votes, and whose answers stand behind each vote, is shown as soon as the record has it", async () => {
   const row = (uid, name, work, more = {}) => ({ uid, hotkey: `5Validator${uid}${"x".repeat(30)}`, stake: 0.25, trust: 1, voted_at: "2027-01-05T06:55:00Z", night: "2027-01-05", work, copied_from: null, label: name ? { name, ours: true } : {}, ...more });
-  const rows = [row(0, "Our nightly job", "this record", { stake: 0.5 }), row(4, "", "copied", { copied_from: 0, trust: 0.98 }), row(5, "<b>odd</b>", "none", { night: null, trust: 0 })];
+  const rows = [row(5, "<b>odd</b>", "none", { night: null, trust: 0 }), row(0, "Our nightly job", "this record", { stake: 0.5 }), row(4, "", "copied", { copied_from: 0, trust: 0.98 })];
   for (const validators of [null, { block: 8733000, rows }]) {
     const { page, problems, close } = await open(true, page => page.route(/record\/index\.json/, async route => {
       const response = await route.fetch(), json = await response.json();
@@ -388,9 +389,10 @@ test("who votes, and whose answers stand behind each vote, is shown as soon as t
     assert.equal(await page.locator("#voters").isVisible(), Boolean(validators));
     if (validators) {
       const cells = await page.locator("#voters tbody tr").evaluateAll(r => r.map(x => [...x.children].map(c => c.textContent)));
-      assert.deepEqual(cells, [["Our nightly jobLast Ping, validator 0", "50%", "100%", "5 January, the answers of this record"], ["5Vali…xxxxvalidator 4", "25%", "98%", "5 January, copied from validator 0 and worth nothing under this key"],
-        ["<b>odd</b>Last Ping, validator 5", "25%", "0%", "None"]]);
-      assert.deepEqual(await page.locator("#voters tbody tr").first().locator("td.n").evaluateAll(c => c.map(x => getComputedStyle(x, "::before").content)), ['"Stake "', '"Agrees with the others "']);
+      assert.deepEqual(cells, [["Our nightly jobLast Ping, validator 0", "50.0%", "100%", "5 January, the answers of this record"], ["5Vali…xxxxvalidator 4", "25.0%", "98%", "5 January, copied from validator 0 and worth nothing under this key"],
+        ["<b>odd</b>Last Ping, validator 5", "25.0%", "0%", "none yet, so nobody can see what this vote rests on"]]);
+      assert.deepEqual(await page.locator("#voters tbody tr").first().locator("td.n").evaluateAll(c => c.map(x => getComputedStyle(x, "::before").content)), ['"Share of the vote "', '"Agrees with the others "', '"Newest fingerprint: "']);
+      assert.doesNotMatch(await page.locator("#voters").textContent(), /all of them are ours/);
       assert.match(await page.locator("#voters").textContent(), /after block 8,733,000/);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
@@ -415,15 +417,18 @@ test("how good the maps were is told even if one night could not read the list o
 
 test("what has happened so far stands near the top, worked out from the record", async () => {
   const { page, problems, close } = await open(true);
-  const [line, right, top, first] = await page.evaluate(async () => {
+  const told = await page.evaluate(async () => { const { RECORD, Source } = await import("./js/data.js"); return (await Source.open(RECORD)).nights(n => n.known[0] !== null).length > 0; });
+  if (told) await page.waitForFunction(() => document.querySelector("#newest").textContent);
+  const [line, news, right, top, first] = await page.evaluate(async () => {
     const [{ RECORD, Source }, { soFar }] = [await import("./js/data.js"), await import("./js/words.js")], at = id => document.querySelector(id).getBoundingClientRect().top;
-    return [document.querySelector("#so-far").textContent, soFar((await Source.open(RECORD)).index), at("#so-far"), at("#how-title")];
+    return [document.querySelector("#so-far").textContent, document.querySelector("#newest").textContent, soFar((await Source.open(RECORD)).index), at("#so-far"), at("#how-title")];
   });
   assert.equal(line, right);
   assert.match(line, /^The nightly exam has run since \d+ \w+ 20\d\d.* asked, /);
+  assert.match(news, told ? /^The newest result, (24|48|72) hours after the last pings of \d+ \w+: [\d,]+ of [\d,]+ buoys were found again, typically [\d.]+ km from the middle of the best file's map, and \d+% of them were inside / : /^$/);
   assert.ok(top < first);
   assert.doesNotMatch(await page.textContent("#lines"), /been asked so far/);           // the nights are counted in one place only, without the missing ones
-  assert.match(await page.textContent("#gone-text"), /Since \d+ \w+, \d+ ha(s|ve) been found silent|fell silent in our rehearsal/);
+  assert.match(await page.textContent("#gone-text"), /Since \d+ \w+ this has happened (once|twice|\d+ times)\.|In our rehearsal on past nights this happened/);
   assert.doesNotMatch(await page.textContent("#gone-text"), /fallen silent since/);
   assert.deepEqual(problems, []);
   await close();
@@ -445,8 +450,8 @@ test("a tracker that seldom reports is given to a file that knows such tracks", 
   await page.setInputFiles("#file", { name: "track.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
   await page.waitForFunction(() => document.querySelector("#tool-text.bad") || / on your device/.test(document.querySelector("#tool-text").textContent), null, { timeout: 60000 });
   const said = await page.textContent("#tool-text");
-  assert.ok(said.startsWith(`${ours}, answered in`), said);
-  assert.match(said, /This tracker reports about every 6 hours, so the area is larger/);
+  assert.ok(said.startsWith(`Our public file “${ours}” answered in`), said);
+  assert.match(said, /This tracker reports about every 6 hours, so the area is usually larger/);
   assert.deepEqual(problems, []);
   await close();
 });
@@ -529,11 +534,11 @@ test("every trick gets the answer of the rules and the published shares, and all
   const table = (await text("docs/evidence.md")).split("## Which rule stops what").at(-1);
   const [ours, ourCrowd, good, goodCrowd] = [...table.matchAll(/^\| .* \| ([\d.]+)% \| ([\d.]+)% \| ([\d.]+)% \|$/gm)].map(([, ...shares]) => shares.map(Number));
   const tricks = {                                                                 // what the rules say, our shares, and those if every good file were paid. The files that play alone here stand in no other table
-    copy: [/^Your copy saves no sea that nobody saved before, and only that is paid\. You get nothing\.$/, ours, [62.5, 37.5, 0]],
+    copy: [/^Your copy saves nothing new, and only new savings are paid\. You get nothing\.$/, ours, [62.5, 37.5, 0]],
     crowd: [/^Sixty copies save no more sea than one, .* All sixty get nothing\.$/, ourCrowd, goodCrowd],
-    change: [/ needs 0\.3% more sea than Past winds, .* You get nothing\.$/, ours, [100, 0, 0]],
-    join: [/ need 0\.9% less sea than Past winds, .* the rules ask for 2%\. You get nothing\.$/, ours, [86.4, 13.6, 0]],
-    smaller: [/ Over 14 nights your file needs 1\.9% more sea than Five networks, .* You get nothing\.$/, ours, [100, 0, 0]],
+    change: [/ needs 0\.3% more sea than “Past winds”, .* You get nothing\.$/, ours, [100, 0, 0]],
+    join: [/ need 0\.9% less sea than “Past winds”, .* the rules ask for 2%\. You get nothing\.$/, ours, [86.4, 13.6, 0]],
+    smaller: [/ Over 14 nights your file needs 1\.9% more sea than “Five networks”, .* You get nothing\.$/, ours, [100, 0, 0]],
     better: [/^Your file gets in after five nights and earns 31\.9% of the miners' pay\. The honest files keep theirs, /, [ours[0], 31.9, 17.6], [51.3, 48.7, 0]],
   };
   const { page, problems, close } = await open(true);
@@ -620,6 +625,39 @@ test("without our rehearsal nobody is asked to cheat, and with it a link leads t
   await page.goto("about:blank");
   await page.goto(`${address}#cheat`);
   await page.waitForFunction(() => Math.abs(document.querySelector("#cheat").getBoundingClientRect().top) < 5);
+  await close();
+});
+
+test("a link to a part of the page stays there while the parts above it fill, until the reader moves", async () => {
+  for (const phone of [true, false]) {
+    const { page, problems, close } = await open(phone);
+    for (const part of ["check", "champions", "silent"]) {
+      let free;
+      await page.goto("about:blank");
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+      free = await hold(page, "**/view.json*");                              // the night by night part is filled last
+      await page.goto(`${address}#${part}`);
+      await page.waitForFunction(() => document.querySelector("#updated").textContent);
+      await free();
+      await page.waitForSelector("#tonight[aria-busy=false]");
+      await page.waitForTimeout(500);
+      const top = () => page.evaluate(part => Math.round(document.querySelector(`#${part}`).getBoundingClientRect().top), part);
+      assert.ok(Math.abs(await top()) < 5 || await page.evaluate(() => innerHeight + scrollY >= document.documentElement.scrollHeight - 2), `${part}: ${await top()}`);
+      if (part !== "champions") continue;
+      await page.mouse.wheel(0, 700);                                        // now the reader moves, and nothing may pull the page back
+      await page.waitForFunction(part => document.querySelector(`#${part}`).getBoundingClientRect().top < -300, part);
+      await page.evaluate(() => { document.querySelector("#so-far").style.paddingBottom = "300px"; });
+      await page.waitForTimeout(300);
+      assert.ok(Math.abs(await top()) > 200);
+    }
+    assert.deepEqual(problems, []);
+    await close();
+  }
+});
+
+test("when the live record cannot be reached, the page says that it shows the rehearsal", async () => {
+  const { page, close } = await open(false, page => page.route(/record\/index\.json/, route => route.fulfill({ status: 404 })));
+  assert.equal(await page.textContent("#so-far"), "The live record cannot be reached right now. What you see here is our rehearsal on past nights.");
   await close();
 });
 
@@ -728,6 +766,14 @@ test("off Casablanca the land is on the chart, and nobody is sent there", async 
   await close();
 });
 
+test("the open model of the story can really be downloaded", async () => {
+  const { page, close } = await open(false), link = await page.locator("#best-file").getAttribute("href");
+  const [status, size] = await page.evaluate(async url => { const r = await fetch(url); return [r.status, (await r.arrayBuffer()).byteLength]; }, link);
+  assert.equal(status, 200, link);
+  assert.ok(size > 1e5 && size <= 3 * 2 ** 20, `${size}`);
+  await close();
+});
+
 test("on a small phone a track of one's own brings the chart into view, and nothing old stays there", async () => {
   const { page, problems, close } = await open(true, undefined, 664);
   const seen = id => page.waitForFunction(id => { const { top, bottom } = document.querySelector(id).getBoundingClientRect(); return top >= 0 && bottom <= innerHeight + 1; }, id, { timeout: 5000 });
@@ -779,7 +825,40 @@ test("a wrong file gets a clear sentence", async () => {
   assert.match(await give("e.csv", "time,lat,lon\n" + hours(60, 1, 0)), /hardly moves/);
   assert.match(await give("f.csv", "time,lat,lon\n2020-01-01 00:00,40,-30\n2020-01-01 12:00,40,-30.1\n2020-01-02 00:00,40,-30.2\n2020-01-02 12:00,40,-30.3"), /too old/);
   assert.match(await give("g.gpx", "<gpx><trk></trk></gpx>"), /no points/);
-  assert.match(await give("j.csv", "time,lat,lon\n" + hours(60, 1, 0.02).replaceAll("2026-", "2036-")), /this track ends later\. Try again after 07:00 UTC, when the next maps are in/);
+  assert.match(await give("j.csv", "time,lat,lon\n" + hours(60, 1, 0.02).replaceAll("2026-", "2036-")), /^This track ends in the future\. Please check the dates/);
+  assert.match(await give("k.csv", "time,lat,lon\n" + hours(60, 1, 0.02).replaceAll(",40,", ",N 40 6.9,")), /^Line 2 has no position that I can read\. Write latitude and longitude as decimal numbers, like 44\.115 and -67\.472\.$/);
+  assert.match(await give("l.csv", "time,lat,lon\n" + hours(60, 1, 0.8)), /faster than anything drifts\. Was it on board a ship\?/);          // every step looks like a wrong position, and all of them are thrown away
+  await page.clock.setFixedTime(new Date("2036-12-23T00:00:00Z"));                                                                           // as if the server had written nothing for years
+  assert.match(await give("m.csv", "time,lat,lon\n" + hours(60, 1, 0.02).replaceAll("2026-", "2036-")), /^The newest wind and current maps are from \d+ \w+, and this track ends later\. Try again after 07:00 UTC, when the next maps are in\.$/);
+  assert.deepEqual(problems, []);
+  await close();
+});
+
+test("a place far from every sea is not answered with a map, and one lost on the coast is", async () => {
+  const { page, problems, close } = await open(false);
+  await page.setInputFiles("#file", await drifting(page, 48.2, 16.4, 0.004, 0.006));                                                          // Vienna
+  await answered(page);
+  assert.match(await page.textContent("#tool-text.bad"), /^By our coastline this last position lies more than 50 km from the sea\. Are latitude and longitude in the right order\?$/);
+  assert.equal(await page.locator("#tool-out").isVisible(), false);
+  assert.deepEqual(problems, []);
+  await close();
+});
+
+test("lines that are pasted are read like a file, and lines that are typed as soon as the field is left", async () => {
+  const { page, problems, close } = await open(true);
+  const track = (await drifting(page, 40, -30, 0.01, 0.01)).buffer.toString(), field = page.locator("#paste");
+  await page.locator("#example").tap();                                      // a last ping that is certainly another one
+  await answered(page);
+  await field.tap();
+  await page.evaluate(text => { document.querySelector("#tool-text").textContent = ""; document.execCommand("insertText", false, text); }, "nonsense");
+  assert.equal(await page.textContent("#tool-text"), "");                    // nobody is told off while typing
+  await page.locator("h1").first().evaluate(() => document.activeElement.blur());
+  await page.waitForFunction(() => document.querySelector("#tool-text.bad"));
+  await field.fill("");
+  await field.evaluate((e, text) => { e.value = text; e.dispatchEvent(new InputEvent("input", { inputType: "insertFromPaste", bubbles: true })); }, track);
+  await page.waitForFunction(() => / on your device/.test(document.querySelector("#tool-text").textContent), null, { timeout: 60000 });
+  assert.match(await page.textContent("#facts"), /^Look here first(39°5\d|40°0\d)\.\d′N (29°5\d|30°0\d)\.\d′W/);
+  assert.equal(await page.locator("#tool-chart .tint").count(), 4);
   assert.deepEqual(problems, []);
   await close();
 });

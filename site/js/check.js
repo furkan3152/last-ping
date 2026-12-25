@@ -6,6 +6,7 @@ import { node } from "./dom.js";
 import { decide } from "./line.js";
 import { session } from "./model.js";
 import { shares } from "./pay.js";
+import { trouble } from "./words.js";
 
 const REACH = HOURS.map(h => 260 / 24 * (h + 3)), SPREAD = 0.01;                       // as in src/lastping/score.py
 const RULES = 1, ONE_QUESTION = 3, YARDSTICK = "strong";                                // as in src/lastping/config.py
@@ -173,7 +174,7 @@ export function checker(button, box, source, night) {
       state.className = r.right ? "good" : "bad";
     } catch (e) {
       console.error(e);
-      state.textContent = `This did not work here: ${e.message}`;
+      state.textContent = `This did not work here: ${trouble(e)}`;
       state.className = "bad";
     }
     button.disabled = false;
