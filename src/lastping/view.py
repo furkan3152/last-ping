@@ -72,7 +72,7 @@ def named(url):
     if found := GITHUB.match(url or ""):
         return {"name": f"{found[1] or found[2]} on GitHub"}
     found = BOX.fullmatch(url or "")
-    return found and {"name": found[1], "about": "trained with the one-button miner, whose owner chose this name"}
+    return found and {"name": found[1], "about": "one-button miner"}
 
 
 def board(record):

@@ -162,19 +162,9 @@ def test_one_command_maps_the_silent_trackers_of_a_fleet(sea, tmp_path, capsys):
     assert out["id"] == "boat 2" and out["hours"] == 25 and np.allclose([out["lat"], out["lon"]], [lat, lon], atol=1e-3)
 
 
-def test_a_table_straight_from_noaa_is_read(tmp_path):
-    """Its second line holds the units."""
-    (tmp_path / "t.csv").write_text("platform_code,time,latitude,longitude\n,UTC,degrees_north,degrees_east\n"
-                                    "4401,2027-01-01T00:00:00Z,1.5,-2.5\n4402,2027-01-01T01:00:00Z,3,4\n")
-    r = watch.read_trackers(tmp_path / "t.csv")
-    assert list(r.code) == ["4401", "4402"] and r.lat.tolist() == [1.5, 3] and r.lon.tolist() == [-2.5, 4]
-
-
 @pytest.mark.parametrize("text, said", [
-    ("a,b\n1,2", "first line has to name the columns"),
-    ("time,latitude,longitude\n2027-01-02 00:00,91,0", "line 2 is not clear"),
-    ("time,latitude,longitude\nyesterday,1,1", "line 2 is not clear"),
-    ("date,latitude,longitude\n2027-01-01,1,1\n2027-01-02,1.05,1", "line 2 has a date but no hour"),
+    ("a,b\n1,2", "t.csv: I cannot read these lines"),
+    ("date,latitude,longitude\n2027-01-01,1,1\n2027-01-02,1.05,1", "t.csv: The times in this file have no hour"),
     ("time,latitude,longitude\n2027-01-01 23:00,1,1\n2027-01-02 00:00,1.05,1", "at least one day of track")])
 def test_a_table_that_cannot_be_read_gets_one_sentence(sea, tmp_path, capsys, text, said):
     record, ocean = sea
@@ -193,12 +183,3 @@ def test_one_odd_buoy_does_not_stop_the_other_silent_ones(sea, monkeypatch):
     for day in range(4):
         now = one_night(record, ocean, day)
     assert [b["code"] for b in now["now"]] == ["0006"]
-
-
-def test_date_and_time_may_stand_in_two_columns(tmp_path):
-    """Read as a date alone, every position of a day would lie at midnight."""
-    (tmp_path / "t.csv").write_text("id,date,time,lat,lon\nb,2026-12-23,18:30,1.5,-2.5\nb,2026-12-24,06:00:00,3,4\n")
-    r = watch.read_trackers(tmp_path / "t.csv")
-    assert [dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime("%d %H:%M") for t in r.time] == ["23 18:30", "24 06:00"]
-    (tmp_path / "t.csv").write_text("day,utc time,lat,lon\n2026-12-23,2026-12-23 18:30,1.5,-2.5\n")          # the time says it all
-    assert dt.datetime.fromtimestamp(watch.read_trackers(tmp_path / "t.csv").time[0], dt.timezone.utc).hour == 18

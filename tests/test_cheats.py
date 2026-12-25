@@ -128,3 +128,16 @@ def test_twins_that_take_turns_sell_a_step_only_once():
     assert honest == pytest.approx(cheats.pool_days(*once, cheats.own_clocks))
     assert cheats.pool_days(*again, cheats.own_clocks) > 1.8 * honest         # the hole in our first rule
     assert cheats.pool_days(*again, cheats.line.pay) <= honest
+
+
+def test_a_crown_pays_for_standing_still_and_takes_everything_from_whoever_is_overtaken():
+    """The best file gets everything. That stops copies as well, so what is our rule good for?"""
+    still, game = cheats.twins(90, 0), cheats.overtaken(120, 60)
+    waiting = cheats.pool_days(*still, lambda *a: {} if cheats.crown(*a) else {"nobody": 1.0})
+    assert cheats.pool_days(*still, cheats.crown) == 90 - waiting and waiting < 10                   # every day of a year in which nobody finds anything
+    first, second = (cheats.pool_days(*game, cheats.crown, k) for k in ("first", "second"))
+    assert first + second == 120 - waiting and second > 50
+    assert cheats.pool_days(*game, cheats.crown, "first") == pytest.approx(cheats.pool_days(*cheats.overtaken(120, 200), cheats.crown, "first") - second)
+    ours = [cheats.pool_days(*game, cheats.line.pay, k) for k in ("first", "second")]
+    assert ours[0] == pytest.approx(cheats.pool_days(*cheats.overtaken(120, 200), cheats.line.pay, "first"))            # nothing is taken away from it
+    assert ours[1] < ours[0]                                                  # the smaller step earns less

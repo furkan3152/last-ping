@@ -13,12 +13,12 @@ track, the last two and the last three, and after a few seconds it shows how far
 With Python 3.11 or newer:
 
 ```bash
-python3 -m venv lp && . lp/bin/activate          # on Windows: py -m venv lp, then lp\Scripts\activate
+python3 -m venv lp && . lp/bin/activate   # Windows: py -m venv lp, then lp\Scripts\activate
 pip install https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip
 lastping trial fleet.csv
 ```
 
-The table has the columns id, time (UTC), latitude and longitude. Each tracker is cut off at every midnight whose winds and currents our public record still has:
+[What the table needs](#which-tables-it-reads). Each tracker is cut off at every midnight whose winds and currents our public record still has:
 the last 16, and none before 23 December 2026. This is the answer for 60 buoys that we drew by lot from NOAA's public list on 25 December 2026:
 
 ```
@@ -39,6 +39,18 @@ python tools/adrift.py --tracks old.csv --files five-networks=src/lastping/files
 
 This fetches the winds and currents of that time from public archives. A track of one week took a minute. With the same script we have tested the map on [five
 weather buoys that tore loose](evidence.md#weather-buoys-that-tore-loose) and on [an underwater glider](evidence.md#a-glider-that-could-not-dive).
+
+## Which tables it reads
+
+A table needs a column with the time, one with the latitude and one with the longitude, in any order and among any others. A table with more than one tracker also needs a column with its name or number. A GPX file works too.
+The page and the command read the same way.
+
+You should not have to change what you have. We tried 54 real files, from NOAA, the International Arctic Buoy Programme, the Argos web service, Movebank and PANGAEA, and the exports of MetOcean, Spotter and SPOT trackers. 36 of them are read
+as they are. The other 18 are refused, each with a reason. Twelve are no table with one position in each line, for example the raw messages of the Argos satellites, or JSON. Two count the longitude to the west, two hold several trackers and
+do not say which line belongs to which, one has no year, and one counts the days of the year.
+
+- **It does not guess.** Is 03/04 the third of April or the fourth of March? When the rest of the table does not settle it, the program says so and stops.
+- **No time zone in the table?** Then the times are read as UTC, and the answer says so.
 
 ## What it can tell you
 

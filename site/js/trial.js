@@ -3,7 +3,8 @@
 import { HOURS } from "./data.js";
 import { between, density, field, middle } from "./area.js";
 import { km, offsetKm } from "./geo.js";
-import { toCase, TrackProblem } from "./track.js";
+import { TrackProblem } from "./tables.js";
+import { toCase } from "./track.js";
 
 const HOUR = 3600, NEAR = 3, STALE = 36;
 

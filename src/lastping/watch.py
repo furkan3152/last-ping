@@ -5,7 +5,6 @@ nothing for a whole day, and the best file draws a map from the last ping on. If
 is marked. Nobody is paid for this part. The same code reads the trackers of a fleet from a file: `lastping find`.
 """
 
-import csv
 import datetime as dt
 import gzip
 import json
@@ -288,44 +287,3 @@ def find(record, code, reports, hour, file=None):
             "last_lon": round(c["lon"], 5), "hours": round(hour, 2), "lat": round(float(lat), 4), "lon": round(float(lon), 4),
             "km2_half": round(area(one, 0.5)), "km2_90": round(area(one)), "map": np.round(one, 4).tolist(),
             "file": entry["key"] if entry else str(file)}
-
-
-def _is_time(text):
-    try:
-        return bool(dt.datetime.fromisoformat(text))
-    except ValueError:
-        return False
-
-
-def _says_all(text):
-    return len(text) > 10 and _is_time(text)
-
-
-def read_trackers(path):
-    """A table with the columns time (UTC), latitude, longitude and, for more than one tracker, id."""
-    with open(path, newline="", encoding="utf-8-sig") as f:
-        rows = [{(k or "").strip().lower(): (v or "").strip() for k, v in row.items() if not isinstance(v, list)} for row in csv.DictReader(f)]
-    names = {"id": ("id", "code", "name", "tracker", "platform", "buoy"), "time": ("time", "utc", "hour"), "day": ("date", "day"),
-             "lat": ("lat",), "lon": ("lon", "lng")}
-    there = list(rows[0]) if rows else []
-    column = {k: next((c for c in there if any(c.startswith(s) for s in starts)), None) for k, starts in names.items()}
-    when = [column[k] for k in ("day", "time") if column[k]]
-    if not when or not column["lat"] or not column["lon"]:
-        raise ValueError(f"{path}: the first line has to name the columns: time, latitude, longitude, and id if there is more than one tracker")
-    units = rows[0][column["lat"]].lower().startswith("degree")                  # NOAA writes the units into the second line
-    alone = next((c for c in reversed(when) for row in rows[units:units + 1] if _says_all(row[c])), None)
-    out = []
-    for n, row in list(enumerate(rows, 2))[units:]:
-        text = row[alone] if alone else " ".join(row[c] for c in when)            # date and time in two columns, as on the page
-        if len(text) == 10 and _is_time(text):
-            raise ValueError(f"{path}: line {n} has a date but no hour. Write times like 2026-12-24 18:30, in UTC")
-        try:
-            t = dt.datetime.fromisoformat(text.replace("Z", "+00:00"))
-            t = t.replace(tzinfo=t.tzinfo or dt.timezone.utc).timestamp()
-            lat, lon = float(row[column["lat"]]), float(row[column["lon"]])
-            if not (abs(lat) <= 90 and abs(lon) <= 360):
-                raise ValueError
-        except ValueError:
-            raise ValueError(f"{path}: line {n} is not clear. Write times like 2026-12-24 18:30 in UTC, and places in degrees") from None
-        out.append((row[column["id"]] if column["id"] else "tracker", t, lat, lon))
-    return Reports.join([Reports(*(np.array(v) for v in zip(*out)))])

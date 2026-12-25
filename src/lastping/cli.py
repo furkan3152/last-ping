@@ -20,12 +20,12 @@ UTC = dt.timezone.utc
 _now = lambda: dt.datetime.now(UTC)
 EXAM_NIGHTS = 14                # nights of the exam at home
 EXTRAS = {"eccodes": "data", "netCDF4": "data", "torch": "train", "onnxscript": "train", "bittensor": "chain"}
-TABLE = "CSV with the columns time (UTC), latitude, longitude, and id for more than one tracker"
+TABLE = "table with the columns time (UTC), latitude, longitude, and id for more than one tracker, or a GPX file"
 MODEL = "an ONNX file, for example one that `lastping train` has written"
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(prog="lastping", description="Where is it now? Find drifting objects after their last signal.")
+    p = argparse.ArgumentParser(prog="lastping", description="Where is it now? Find drifting objects after their last ping.")
     p.add_argument("--version", action="version", version=f"lastping {__version__}, version {config.RULES} of the rules")
     sub = p.add_subparsers(dest="command", required=True, metavar="command")
 
@@ -52,9 +52,9 @@ def main(argv=None):
         (["--out"], {"type": pathlib.Path, "help": "write every single case to this JSON file"}))
     add("exam", exam, "examine a file on recorded nights, exactly as the subnet does", file, record,
         (["--nights"], {"type": int, "default": EXAM_NIGHTS}))
-    add("train", train, "train the starter network and write one ONNX file", (["out"], {"type": pathlib.Path}),
+    add("train", train, "train one of our networks or formulas and write it as one ONNX file", (["out"], {"type": pathlib.Path}),
         (["--data"], {"nargs": "+", "default": TRAINING, "help": "training set files or addresses, by default the published set"}),
-        (["--autumn"], {"action": "store_true", "help": "learn from October to December 2025 too, another 59 MB. None of our own files has"}),
+        (["--autumn"], {"action": "store_true", "help": "learn from October to December 2025 too, another 59 MB. The five unpaid files have not"}),
         (["--more"], {"nargs": "+", "default": [], "metavar": "FILE", "help": "learn from these nights too, for example from `lastping dataset`"}),
         (["--kind"], {"default": "starter", "choices": ["starter", "wind", "plain", "strong"]}),
         (["--networks"], {"type": int, "default": 1, "choices": range(1, config.COMPONENTS + 1), "metavar": "N",
@@ -106,6 +106,18 @@ def _must_be_there(path, what):
         raise ValueError(f"{path}: there is no such file. It has to be {what}")
 
 
+def _trackers(a):
+    from . import tables
+
+    _must_be_there(a.track, f"a {TABLE}")
+    if a.file:
+        _must_be_there(a.file, MODEL)
+    trackers, zone = tables.read(a.track)
+    if not zone:
+        print(f"{a.track} names no time zone, its times are read as UTC", file=sys.stderr)
+    return trackers
+
+
 # --- for whoever has lost something -----------------------------------------------------------
 
 
@@ -117,12 +129,10 @@ def find(a):
     from . import watch
     from .record import open_record
 
-    _must_be_there(a.track, f"a {TABLE}")
-    if a.file:
-        _must_be_there(a.file, MODEL)
+    trackers = _trackers(a)
     now = dt.datetime.fromisoformat(a.now) if a.now else dt.datetime.now(UTC)
     now = now.replace(tzinfo=now.tzinfo or UTC).timestamp()
-    record, trackers, out, refused = open_record(a.record), watch.read_trackers(a.track), [], 0
+    record, out, refused = open_record(a.record), [], 0
     for code in np.unique(trackers.code):
         r = type(trackers)(*(v[trackers.code == code] for v in (trackers.code, trackers.time, trackers.lat, trackers.lon)))
         silent = (now - r.time.max()) / 3600
@@ -139,7 +149,7 @@ def find(a):
         out.append(m)
         print(f"{code}: last ping {silent:.0f} h ago at {m['last_lat']}, {m['last_lon']}\n"
               f"  {m['hours']:.0f} h after it, look here first: {m['lat']}, {m['lon']}\n"
-              f"  1 in 2 chance within {m['km2_half']:,} km2, 9 in 10 within {m['km2_90']:,} km2")
+              f"  50% chance within {m['km2_half']:,} km2, 90% within {m['km2_90']:,} km2")
         if hour > HORIZONS[-1]:
             print(f"  the map ends {HORIZONS[-1]} hours after the last ping, so by now it is farther away and the area larger")
     if a.out:
@@ -157,10 +167,8 @@ def trial(a):
     from . import watch
     from .record import open_record
 
-    _must_be_there(a.track, f"a {TABLE}")
-    if a.file:
-        _must_be_there(a.file, MODEL)
-    record, trackers = open_record(a.record), watch.read_trackers(a.track)
+    trackers = _trackers(a)
+    record = open_record(a.record)
     rows, left = own.trial(record, trackers, a.file)
     print("\n".join(own.told(rows, left, len(np.unique(trackers.code)), next(iter(watch.nights_with_maps(record)), "never"))))
     if a.out:
@@ -241,6 +249,11 @@ def _beside_ours(path, inputs):
     return times, run
 
 
+def _called(row):
+    """The name of a file of the line, and for a miner without one the beginning of the address."""
+    return row["label"].get("name") or (row["key"] if row["base"] else row["key"][:12])
+
+
 def _in_front(where, nights, mine):
     """Lines about the files that were locked before and still wait, and how a new file does against each of them on the nights that both have answered."""
     from .record import open_record
@@ -254,7 +267,7 @@ def _in_front(where, nights, mine):
     for r in rows:
         both = [(ours[n], s[r["key"]][0]) for n, s in x["scores"].items() if n in ours and r["key"] in s]
         ahead = f"{math.exp(sum(a - b for a, b in both) / len(both)) - 1:+.1%} search area on {len(both)} night{'s' * (len(both) > 1)}" if both else "no night in common yet"
-        yield f"  {r['label'].get('name') or r['key'][:12]:32}{ahead}"
+        yield f"  {_called(r):32}{ahead}"
 
 
 def exam(a):
@@ -437,12 +450,11 @@ def status(a):
     where = "rehearsal on past nights, without a chain" if x["replay"] else "not on the chain yet"
     print((f"subnet {x['netuid']} on {x['network']}" if x["netuid"] is not None else where) + f", updated {x['updated_at']}")
     for r in x["line"]:
-        name = r["label"].get("name") or r["key"][:12]
         if r["status"] == "base":
-            print(f"  {name:24}{r['note']}")
+            print(f"  {_called(r):24}{r['note']}")
             continue
         area = "" if r["ratio"] is None else f"{r['ratio'] - 1:+.1%} area"
-        print(f"  {name:24}{r['status'] or '':10}{len(r['days'])} nights  {area:14}{r['share']:7.2%}  {r['why'] or r['note'] or ''}")
+        print(f"  {_called(r):24}{r['status'] or '':10}{len(r['days'])} nights  {area:14}{r['share']:7.2%}  {r['why'] or r['note'] or ''}")
     print(f"  {'burned':49}{x['burned']:16.2%}")
     if x.get("reached"):
         print(f"paid so far: up to {x['reached']['less']:.1%} less sea than our own best file, reached on {x['reached']['night']}. Every night on which a bit of that way is paid makes it worth a little less")
@@ -469,7 +481,7 @@ def verify(a):
             raise ValueError(f"this record has no night {nights[0]}, only {there[0]} to {there[-1]}")
     check.known_rules(record)
     bad, doubts, now, chain = 0, [], _now(), None
-    if a.chain and a.netuid is None and (record.read("index.json") or {}).get("netuid") is None:
+    if a.chain and (record.read("index.json") or {}).get("netuid") is None:
         paid = any(not r.get("rehearsal") for r in record.lines("payments.jsonl"))
         bad += paid
         print("WRONG this record holds payments, so it names its subnet" if paid else "-     this record is not on a chain yet, so there is nothing to compare")

@@ -18,7 +18,6 @@ from .sources import midnight
 
 HOUR = 3600.0
 OK, NO_REPORT, TOO_FAST, STUCK = 0, 1, 2, 3
-REASONS = ("ok", "no report within an hour", "faster than anything drifts", "same position as the last report")
 
 
 @dataclasses.dataclass

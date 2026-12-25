@@ -10,6 +10,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
+authors = [{ name = "Furkan Akdoğan" }]
 dependencies = ["numpy>=1.26", "onnx>=1.16", "onnxruntime>=1.18"]
 
 [project.optional-dependencies]
@@ -18,6 +19,11 @@ train = ["torch>=2.4", "onnxscript>=0.1"]
 chain = ["bittensor==11.3.11"]
 server = ["lastping[chain]", "cryptography"]      # what deploy/nightly.py needs beside data
 dev = ["pytest>=8"]
+
+[project.urls]
+Homepage = "https://lastping.org"
+Repository = "https://github.com/furkan3152/last-ping"
+Record = "https://github.com/furkan3152/last-ping-record"
 
 [project.scripts]
 lastping = "lastping.cli:main"

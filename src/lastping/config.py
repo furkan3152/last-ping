@@ -78,4 +78,4 @@ RECORD_URL = "https://furkan3152.github.io/last-ping-record"
 PAGE_URL = "https://furkan3152.github.io/last-ping/"            # the same pages as at lastping.org. It stands in the feed, which the check compares word for word, so it stays
 PROGRAM_URL = "https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip"      # what pip installs
 TRAINING = tuple(f"{RECORD_URL}/training/{part}.npz" for part in ("2026-10-14_2026-11-17", "2026-11-18_2026-12-22"))
-AUTUMN = f"{RECORD_URL}/training/2025-10-01_2025-12-31.npz"      # the same season a year before. None of our files has learned from it
+AUTUMN = f"{RECORD_URL}/training/2025-10-01_2025-12-31.npz"      # the same season a year before. The five unpaid files have not learned from it

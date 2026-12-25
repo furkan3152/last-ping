@@ -61,7 +61,7 @@ def test_the_index_tells_what_is_known(published):
 def test_a_file_is_called_after_the_github_account_that_it_came_from(published, tmp_path):
     """Its hotkey has signed the address, and the file was there in time. Whoever locks a copy with the same address later gets no name out of it."""
     other, raw = Record(shutil.copytree(published[0].root, tmp_path / "copy")), "https://raw.githubusercontent.com/"
-    box, second, chosen = "https://box.lastping.org/f/", "https://lastping.pages.dev/f/", {"about": "trained with the one-button miner, whose owner chose this name"}
+    box, second, chosen = "https://box.lastping.org/f/", "https://lastping.pages.dev/f/", {"about": "one-button miner"}
     rows = [("early", raw + "ayse/m/main/a.onnx", "gone"), ("ayse", raw + "ayse/m/main/a.onnx", "ok"), ("thief", raw + "Ayse/m/main/a.onnx", "ok"),
             ("ali", "https://ali-k.github.io/a.onnx", "ok"), ("web", "https://example.org/ayse/a.onnx", "ok"), ("known", raw + "zeynep/m/main/a.onnx", "ok"),
             ("ours", raw + "furkan3152/m/main/a.onnx", "ok"), ("button", box + "deniz-7/0123456789abcdef.onnx", "ok"), ("again", box + "deniz-7/fedcba9876543210.onnx", "ok"),
@@ -387,8 +387,9 @@ def test_a_payment_that_cannot_be_read_is_told_in_one_sentence_and_never_called_
 
 
 @pytest.mark.parametrize("call, missing, what", [
-    (["find", "track.csv"], "track.csv", "a CSV with the columns time (UTC), latitude, longitude, and id for more than one tracker"),
+    (["find", "track.csv"], "track.csv", "a table with the columns time (UTC), latitude, longitude, and id for more than one tracker"),
     (["find", "fleet.csv", "--file", "mine.onnx"], "mine.onnx", "an ONNX file"),
+    (["trial", "fleet.csv", "--file", "mine.onnx"], "mine.onnx", "an ONNX file"),
     (["exam", "mine.onnx"], "mine.onnx", "an ONNX file"),
     (["exam", "folder"], "folder", "an ONNX file"),
     (["lock", "mine.onnx", "--url", "https://example.org/mine.onnx"], "mine.onnx", "an ONNX file")])
@@ -651,9 +652,8 @@ def test_a_kill_while_writing_never_leaves_half_a_file(published, tmp_path, monk
     assert path.exists()
 
 
-def test_verify_names_the_nights_that_do_not_count(published, tmp_path, capsys, monkeypatch):
-    """And before there is a subnet, the daily check says that there is nothing on a chain to compare."""
-    monkeypatch.setattr(config, "NETUID", None)
+def test_verify_names_the_nights_that_do_not_count(published, tmp_path, capsys):
+    """And a record without a subnet, like the one of the rehearsal, is not compared with the chain of ours."""
     other = Record(shutil.copytree(published[0].root, tmp_path / "copy"))
     other.write(f"nights/{FIRST}/night.json", {"night": str(FIRST), "valid": False, "note": "it could not be asked in time"})
     (other.root / f"nights/{FIRST}/scores.json").unlink()

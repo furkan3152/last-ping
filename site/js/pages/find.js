@@ -3,27 +3,28 @@ import { HOURS } from "../data.js";
 import { SeaChart, clock, coastline, loadLand, onLand } from "../seachart.js";
 import { atSea, best, between, extent, field, km2, middle } from "../area.js";
 import { cutAtDateLine, moveKm, place } from "../geo.js";
-import { TrackProblem, parseTrack, toCase, toInputs } from "../track.js";
+import { TrackProblem, decode, readTracks } from "../tables.js";
+import { toCase, toInputs } from "../track.js";
 import { ask } from "../model.js";
 import { compare, cuts } from "../trial.js";
 import { cell, node } from "../dom.js";
-import { FEW, date, dist, farOff, fewProve, foundSilent, hid, inWords, noMap, spelled, tried, trouble } from "../words.js";
+import { FEW, date, dist, farOff, fewProve, first, foundSilent, hid, inWords, noMap, spelled, tie, tried, trouble } from "../words.js";
 import { $, number, openRecord, reachOf, small } from "../page.js";
 
 const FASTEST = 260;                              // km a day, nothing drifts faster
-const when = t => `${date(new Date(t * 1000).toISOString().slice(0, 10))} at ${clock(t)} UTC`;
+const dayOf = t => date(new Date(t * 1000).toISOString().slice(0, 10)), when = t => `${dayOf(t)} at ${clock(t)} UTC`;
 const [{ sources }, land50] = await Promise.all([openRecord(), loadLand("data/land-50m.json")]);
 if (sources.length) silent();
 
 async function silent() {
-  const drop = $("drop"), say = (text, bad = false) => { $("tool-text").textContent = text; $("tool-text").classList.toggle("bad", bad); };
+  const drop = $("drop"), say = (text, bad = false) => { $("tool-text").textContent = tie(text); $("tool-text").classList.toggle("bad", bad); };
   const from = sources.find(s => s.nights(n => n.world).length);
   const ours = from?.index.line.filter(e => e.base).at(-1), leader = from?.entry(from.index.best) ?? ours;
   const empty = $("tool-chart").firstElementChild, called = file => `“${from.name(file.key)}”`;
   const look = () => small.matches ? $("tool-text").scrollIntoView({ block: "start" }) : $("tool-chart").scrollIntoView({ block: "nearest" });           // on a phone the words stand above the chart and the numbers below it
   let chart, answer, c, ground, turn = 0;                    // `turn` counts what was asked for: only the newest wish is shown
 
-  const clear = () => { pressed(null); $("tool-out").hidden = $("watch").hidden = $("tested").hidden = true; $("tool-chart").replaceChildren(empty); };
+  const clear = () => { pressed(null); $("fleet").hidden = $("tool-out").hidden = $("watch").hidden = $("tested").hidden = true; $("tool-chart").replaceChildren(empty); };
   $("file").onchange = e => {
     const [file] = e.target.files;
     if (file) read(file);
@@ -34,9 +35,9 @@ async function silent() {
     drop.classList.toggle("over", type === "dragover");
     if (type === "drop" && e.dataTransfer.files[0]) read(e.dataTransfer.files[0]);
   });
-  const read = async file => run(() => file.text(), file.name, "Your track");
+  const read = file => run(async () => readTracks(decode(await file.arrayBuffer())), file.name, "Your track");
   let pasted = "";
-  const paste = () => { if ($("paste").value.trim() && $("paste").value !== pasted) run(() => pasted = $("paste").value, "your lines", "Your track"); };
+  const paste = () => { if ($("paste").value.trim() && $("paste").value !== pasted) run(() => readTracks(pasted = $("paste").value), "your lines", "Your track"); };
   $("paste").oninput = e => { if (e.inputType === "insertFromPaste") return paste(); turn++; clear(); say("When all lines are in, click beside the box."); };
   $("paste").onchange = paste;                    // somebody has typed them in
   gone();
@@ -47,22 +48,23 @@ async function silent() {
       const [lat, lon] = moveKm(night.lat[i], night.lon[i], e, n);
       return `${new Date((night.start[i] + h * 3600) * 1000).toISOString().slice(0, 19)}Z,${lat.toFixed(5)},${lon.toFixed(5)}`;
     });
-    return ["time,latitude,longitude", ...lines.reverse()].join("\n");
+    return readTracks(["time,latitude,longitude", ...lines].join("\n"));
   }, "a real buoy", "Example, a real buoy");
   $("example").disabled = false;
   const [early] = $("file").files;                // chosen or pasted while the page was still loading
   if (early) { read(early); $("file").value = ""; } else paste();
 
-  async function run(text, name, whose) {
+  async function run(get, name, whose) {
     const mine = ++turn;
     try {
       if (!from) throw new TrackProblem("No wind and current maps have been published yet.");
       say(`Reading ${name}…`);
       clear();                                                                      // the numbers and the chart of the question before are no answer to this one
       look();
-      const lines = await text();
+      const tracks = await get();
       if (mine !== turn) return;
-      const points = parseTrack(lines), asked = toCase(points);
+      if (tracks.size > 1) return which(tracks);
+      const [points] = tracks.values(), asked = toCase(points);
       const nights = from.nights(n => n.world).map(n => [n.night, Date.parse(n.night + "T00:00:00Z") / 1000]).reverse();
       const [last] = nights, first = nights.at(-1);
       if (asked.time > Date.now() / 1000 + 3600) throw new TrackProblem("This track ends in the future. Please check the dates, and that the times are in UTC.");
@@ -90,7 +92,8 @@ async function silent() {
         + (rare ? ` This tracker reports ${c.every < 20 ? `about every ${Math.round(c.every)} hours` : "about once a day"}, so the area is usually larger than for one that reports every hour.` : "")
         + (file !== leader ? ` The champion is examined on hourly trackers only, so ${called(file)} was used, which also learned from tracks like this one.` : "")
         + (since > 72 ? " The last ping is more than three days old, which is as far as the model looks." : "")
-        + (c.ashore ? " By our simplified coastline the last ping lies on land, but that line is coarse." : ""));
+        + (c.ashore ? " By our simplified coastline the last ping lies on land, but that line is coarse." : "")
+        + (tracks.zone ? "" : " No time zone is named in this track, so its times were read as UTC."));
       draw();
       offer(cuts(points, nights), file);
       look();
@@ -101,6 +104,20 @@ async function silent() {
       say(e instanceof TrackProblem ? e.message : `The model could not run here: ${trouble(e)}`, true);
       if (e.old) $("tool-text").append(" ", node("a", { href: document.querySelector("#tested a").href }, "For older tracks there is a program for your own computer."));
     }
+  }
+
+  // A file with more than one tracker.
+  function which(tracks) {
+    const names = [...tracks.keys()].sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+    $("tracker").replaceChildren(node("option", { value: "" }, "Choose one"), ...names.map((name, i) => node("option", { value: i }, `${name}, last ping ${when(tracks.get(name).at(-1).t)}`)));
+    $("tracker").onchange = () => {
+      const name = names[$("tracker").value];
+      if (!name) return;
+      run(() => Object.assign(new Map([[name, tracks.get(name)]]), { zone: tracks.zone }), name, name);
+      $("fleet").hidden = false;                    // for the next one
+    };
+    say(`There are ${inWords(tracks.size)} trackers in this file.`);
+    $("fleet").hidden = false;
   }
 
   // How good would the map have been for this very thing? The end of its track is hidden, and the same file draws the map from the rest.
@@ -133,7 +150,7 @@ async function silent() {
 
   function asRows(off) {
     return off.map(({ name, more, far, best, inside }) => node("tr", {}, node("th", { scope: "row" }, name, ...more ? [node("small", {}, more)] : []),
-      ...far.map((v, i) => cell(["Last place", "Old speed", "Our map"][i], i === best ? node("b", {}, v) : v)), cell("Inside our 90% area", inside)));
+      ...far.map((v, i) => cell(["The place of its last report", "A guess from its old speed", "The middle of our map"][i], i === best ? node("b", {}, v) : v)), cell("Inside our 90% area", inside)));
   }
 
   function pressed(button) { for (const o of document.querySelectorAll("#gone-list button, #loose-list button")) o.setAttribute("aria-pressed", o === button); }
@@ -151,7 +168,7 @@ async function silent() {
     if (!s) return;
     const { now, marks, since } = s.index.adrift, one = now.length === 1, heard = now.filter(b => b.why !== "silent").length;
     const drawn = now.filter(b => b.i !== null).sort((a, b) => (b.since ?? "").localeCompare(a.since ?? ""));           // the latest loss first
-    $("loose-text").textContent = `${now.length} anchored ${one ? "buoy" : "buoys"} of the US National Data Buoy Center tore loose and ${one ? "is" : "are"} adrift today. ${heard === now.length ? "They still report" : `${heard} of them still report${heard === 1 ? "s" : ""}`}, so that somebody can go and get them. But a ship needs a day or two, and by then they are somewhere else. Every night the best public file draws where.`;
+    $("loose-text").textContent = `${first(inWords(now.length))} anchored ${one ? "buoy" : "buoys"} of the US National Data Buoy Center tore loose and ${one ? "is" : "are"} adrift today. ${heard === now.length ? "They still report" : `${first(inWords(heard))} of them still report${heard === 1 ? "s" : ""}`}, so that somebody can go and get them. But a ship needs a day or two, and by then they are somewhere else. Every night the best public file draws where.`;
     $("loose-list").replaceChildren(...drawn.map(b => choice(`Buoy ${b.code}`, `${number(b.far)} km from its anchor${loosened(b)}`, () => adrift(s, b))));
     $("loose").hidden = !drawn.length;
     if (drawn.length) { pressed($("loose-list").firstChild); adrift(s, drawn[0], false); }                                // so that the chart shows a real case at once
@@ -160,8 +177,8 @@ async function silent() {
     $("loose-text").append(none.map(v => " " + v).join(""));
     const drew = n => s.adrift(n.night).catch(e => { if (!/^404/.test(e.message)) throw e; return []; });                 // the list could not be read that night, so nothing was drawn
     const nights = marks[24].n < FEW ? s.nights(n => n.night >= since) : [], rows = await Promise.all(nights.map(drew)), counted = new Set();
-    const first = ({ code, last }) => !counted.has(code + last) && counted.add(code + last);                              // a report of which two nights drew a map counts once, as in src/lastping/adrift.py
-    const off = farOff(marks[24], rows.flatMap((r, k) => r.filter(v => v.later?.[24] && first(v)).map(v => ({ code: v.code, night: nights[k].night, ...v.later[24] }))));
+    const isNew = ({ code, last }) => !counted.has(code + last) && counted.add(code + last);                              // a report of which two nights drew a map counts once, as in src/lastping/adrift.py
+    const off = farOff(marks[24], rows.flatMap((r, k) => r.filter(v => v.later?.[24] && isNew(v)).map(v => ({ code: v.code, night: nights[k].night, ...v.later[24] }))));
     $("loose-off").replaceChildren(...asRows(off));
     $("loose-few").textContent = fewProve(marks[24].n);
   }
@@ -190,7 +207,7 @@ async function silent() {
       + sources.filter(s => s.index.silent?.asked).map(s => foundSilent(s.index.silent, s.index.replay)).join(" ") + " A buoy can also fall silent because it was picked up, sank or washed ashore. Then there is nothing to find. "
       + `The list shows ${[[now, `${inWords(now)} that ${now === 1 ? "is" : "are"} silent now`], [shown.length - now, `${inWords(shown.length - now)} that ${shown.length - now === 1 ? "was" : "were"} heard again`]].filter(([n]) => n).map(([, t]) => t).join(" and ")}. Press one, and the chart above shows its map.`;
     $("gone-list").replaceChildren(...shown.map(b => choice(`Buoy ${b.code}`,
-      b.after ? `heard again after ${Math.round(b.after)} h, ${b.inside ? "inside" : "outside"} our 90% area` : `silent for ${Math.round((Date.now() / 1000 - b.last) / 3600)} h`, () => real(b))));
+      tie(b.after ? `silent from ${dayOf(b.last)}, heard again after ${Math.round(b.after)} hours, ${b.inside ? "inside" : "outside"} our 90% area` : `silent since ${dayOf(b.last)}, for ${Math.round((Date.now() / 1000 - b.last) / 3600)} hours`), () => real(b))));
     $("gone").hidden = false;
   }
 
@@ -239,7 +256,7 @@ async function silent() {
     const water = f.land ? " of water" : "";
     $("facts").innerHTML = "";
     for (const [k, v] of [["Look here first", place(lat, lon)], ["Drifted", `about ${dist(Math.hypot(e, n))} km since the last ping`],
-      ["1 in 2 chance", `in an area of ${km2(f.areas[1])} km²${water}`], ["9 in 10 chance", `in an area of ${km2(f.areas[3])} km²${water}`],
+      ["50% chance", `in an area of ${km2(f.areas[1])} km²${water}`], ["90% chance", `in an area of ${km2(f.areas[3])} km²${water}`],
       ...f.land && f.dry > 0.5 ? [["Or ashore", `${Math.round(100 * f.dry)}% of the map lies on land`]] : []]) {
       const [a, b] = [document.createElement("dt"), document.createElement("dd")];
       a.textContent = k; b.textContent = v; $("facts").append(a, b);

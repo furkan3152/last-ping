@@ -1,3 +1,3 @@
-"""Last Ping: where is it now, after the last signal?"""
+"""Last Ping: where is it now, after the last ping?"""
 
 __version__ = "0.1.0"

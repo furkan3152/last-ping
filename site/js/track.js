@@ -1,81 +1,10 @@
-// From a file of positions to the exact input of a model. The same rules as src/lastping/package.py.
+// From the positions of a tracker to the exact input of a model. The same rules as src/lastping/package.py.
 import { offsetKm, moveKm } from "./geo.js";
+import { TrackProblem } from "./tables.js";
 
 const HOUR = 3600, HOURS = 120, NEAR = 0.5, MIN_TRACK = 24, DAY_AGO = [12, 36], MAX_STEP = 20, MIN_MOVE = 3, MAX_DAY = 260;
 const WIND_HOURS = Array.from({ length: 33 }, (_, i) => -120 + 6 * i);
 const PATCH = [-80, -40, 0, 40, 80];
-
-export class TrackProblem extends Error {}
-
-// --- reading -----------------------------------------------------------------------------
-
-export function parseTrack(text) {
-  const body = text.replace(/^\uFEFF/, "").trim();
-  if (!body) throw new TrackProblem("The file is empty.");
-  const points = body.startsWith("<") ? fromGpx(body) : fromTable(body);
-  points.sort((a, b) => a.t - b.t);
-  const clean = points.filter((p, i) => i === 0 || p.t > points[i - 1].t);
-  if (clean.length < 2) throw new TrackProblem("At least two positions with different times are needed.");
-  return clean;
-}
-
-function fromGpx(text) {
-  const xml = new DOMParser().parseFromString(text, "text/xml");
-  const points = [...xml.querySelectorAll("trkpt, rtept, wpt")].map(p => ({
-    t: Date.parse(p.querySelector("time")?.textContent ?? "") / 1000, lat: +p.getAttribute("lat"), lon: +p.getAttribute("lon") }));
-  const good = points.filter(valid);
-  if (!good.length) throw new TrackProblem("This GPX file has no points with a time.");
-  return good;
-}
-
-const valid = p => Number.isFinite(p.t) && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 360;
-
-function fromTable(text) {
-  const lines = text.split(/\r?\n/).filter(l => l.trim() && !l.startsWith("#"));
-  const sep = [";", "\t", ","].find(s => lines[0].includes(s)) ?? /\s{2,}/;
-  const cells = lines.map(l => split(l, sep).map(c => c.trim()));
-  const number = c => Number(c.replace(",", "."));
-  const named = (...names) => cells[0].findIndex(c => names.some(n => c.toLowerCase().replace(/[^a-z]/g, "").startsWith(n)));
-  let [t, day, lat, lon] = [named("time", "utc", "hour"), named("date", "day"), named("lat"), named("lon", "lng")];
-  let rows = cells;
-  if (lat >= 0 && lon >= 0 && (t >= 0 || day >= 0)) rows = cells.slice(1);
-  else if (cells[0].length >= 3 && Number.isFinite(number(cells[0][1]))) [t, day, lat, lon] = [0, -1, 1, 2];
-  else throw new TrackProblem("I cannot read these lines. Each line needs the time, the latitude and the longitude as decimal numbers, like this: 2026-12-24 18:30, 44.115, -67.472. If your table has more columns, name them in the first line: time, latitude, longitude.");
-  if (/^degree/i.test(rows[0]?.[lat])) rows = rows.slice(1);                                          // NOAA writes the units into the second line
-  const first = rows[0] ?? [], alone = [t, day].find(k => k >= 0 && HAS_HOUR.test(first[k]) && Number.isFinite(toSeconds(first[k])));
-  const when = c => alone !== undefined ? c[alone] : [day, t].filter(k => k >= 0).map(k => c[k]).join(" ");      // date and time in two columns
-  const points = [];
-  for (const [i, c] of rows.entries()) {
-    const p = { t: toSeconds(when(c)), lat: number(c[lat] ?? ""), lon: number(c[lon] ?? "") };
-    if (c[lat] === "" || c[lon] === "") continue;
-    if (!Number.isFinite(p.t)) throw new TrackProblem(`The time "${when(c)}" is not clear. Write times like 2026-12-24 18:30, in UTC.`);
-    if (!valid(p)) throw new TrackProblem(`Line ${i + 1 + cells.length - rows.length} has no position that I can read. Write latitude and longitude as decimal numbers, like 44.115 and -67.472.`);
-    points.push(p);
-  }
-  if (points.length && !rows.some(c => HAS_HOUR.test(when(c))))
-    throw new TrackProblem("The times in this file have no hour. Write times like 2026-12-24 18:30, in UTC.");
-  return points;
-}
-
-// A comma inside quotes belongs to the number: "34,62".
-function split(line, sep) {
-  if (typeof sep !== "string" || !line.includes('"')) return line.split(sep);
-  return line.split('"').flatMap((part, i) => i % 2 ? [part] : part.split(sep).flatMap((c, k) => k ? [null, c] : [c]))
-    .reduce((out, c) => { if (c === null) out.push(""); else out[out.length - 1] += c; return out; }, [""]);
-}
-
-const HAS_HOUR = /\d{1,2}:\d{2}|^\d{9,13}(\.\d+)?$/;
-
-function toSeconds(text = "") {
-  if (/^\d{9,10}(\.\d+)?$/.test(text)) return +text;
-  if (/^\d{12,13}$/.test(text)) return +text / 1000;
-  const m = text.replace(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/, "$3-$2-$1")                             // 24.12.2026 is the day first everywhere
-    .match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T ]+(\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?\s*(Z|UTC|[+-]\d{2}:?\d{2})?$/i);
-  if (!m) return NaN;
-  const [, y, mo, d, h = 0, mi = 0, s = 0, zone] = m;
-  const shift = /^[+-]/.test(zone ?? "") ? (+zone.slice(1, 3) * 60 + +zone.slice(-2)) * (zone[0] === "-" ? -1 : 1) : 0;
-  return Date.UTC(y, mo - 1, d, h, mi, s) / 1000 - shift * 60;
-}
 
 // --- one hour, one position ------------------------------------------------------------------
 
