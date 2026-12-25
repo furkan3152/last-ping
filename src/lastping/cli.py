@@ -12,7 +12,7 @@ import time
 
 from . import __version__, config
 from .config import (AUTUMN, BUILD_DELAY_H, DOWNLOAD_SECONDS, EXAM_DAYS, HORIZONS, MARGIN, MAX_PACE, NETWORK, RACE_FILES, RECORD_URL, TRAINING,
-                     TRUTH_DELAY_H)
+                     TRUTH_DELAY_H, TWIN)
 from .line import in_order
 from .sources import midnight
 
@@ -215,6 +215,22 @@ def _beside_ours(path, inputs):
     return times, run
 
 
+def _in_front(where, nights, mine):
+    """Lines about the files that were locked before and still wait, and how a new file does against each of them on the nights that both have answered."""
+    from .record import open_record
+
+    record, ours = open_record(where), dict(zip(map(str, nights), mine))
+    x = record.read("index.json") or {"line": []}
+    rows = [r for r in x["line"] if not r["base"] and r["status"] in ("ok", "waiting")]     # "ok" is a file before its first night
+    if rows:
+        yield (f"locked before yours and still waiting: {len(rows)}. Each of them has to be beaten too, "
+               f"by {TWIN:.1%} while it waits, by up to {MARGIN:.0%} once it is in")
+    for r in rows:
+        both = [(ours[n], s[r["key"]][0]) for n, s in x["scores"].items() if n in ours and r["key"] in s]
+        ahead = f"{math.exp(sum(a - b for a, b in both) / len(both)) - 1:+.1%} search area on {len(both)} night{'s' * (len(both) > 1)}" if both else "no night in common yet"
+        yield f"  {r['label'].get('name') or r['key'][:12]:32}{ahead}"
+
+
 def exam(a):
     from .runner import BadModel, predict
     from .validator import grade, yardstick
@@ -245,6 +261,8 @@ def exam(a):
         print(f"to get in, a file needs {-MARGIN:+.0%} or better over all its nights, {EXAM_DAYS} at least: {EXAM_DAYS} were enough in {got} of {len(ratio)} tries")
     if ahead > 1 - MARGIN:
         print("do not lock this file: it would become public without earning anything, and somebody else could build on it")
+    for line in _in_front(a.record, nights, mine):
+        print(line)
     print(f"your file takes {times:.1f} times as long as our strong formula on this computer, {MAX_PACE:g} times are allowed"
           + (f". That is too close: below {MAX_PACE / 2:g} nobody can call it too slow without being noticed" if times > MAX_PACE / 2 else ""))
     knows, fair = _learned_until(a.file), _may_know(record, nights)

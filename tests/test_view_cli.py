@@ -3,6 +3,7 @@ import datetime as dt
 import gzip
 import json
 import pathlib
+import re
 import shutil
 import sys
 import tomllib
@@ -20,7 +21,7 @@ from lastping.kit.dataset import Dataset
 from lastping.record import Record
 from lastping.sources import Grid, SourceNotReady, Sources
 from lastping.validator import run_once
-from lastping.view import publish
+from lastping.view import board, publish
 
 
 @pytest.fixture(scope="module")
@@ -55,6 +56,20 @@ def test_the_index_tells_what_is_known(published):
     assert [e["key"] for e in x["line"]] == ["starter", "plain", "strong"] and x["burned"] == 1
     score, *swept = x["scores"][str(FIRST)]["strong"]
     assert score > 0 and swept == sorted(swept)
+
+
+def test_a_file_is_called_after_the_github_account_that_it_came_from(published, tmp_path):
+    """Its hotkey has signed the address, and the file was there in time. Whoever locks a copy with the same address later gets no name out of it."""
+    other, raw = Record(shutil.copytree(published[0].root, tmp_path / "copy")), "https://raw.githubusercontent.com/"
+    rows = [("early", raw + "ayse/m/main/a.onnx", "gone"), ("ayse", raw + "ayse/m/main/a.onnx", "ok"), ("thief", raw + "Ayse/m/main/a.onnx", "ok"),
+            ("ali", "https://ali-k.github.io/a.onnx", "ok"), ("web", "https://example.org/ayse/a.onnx", "ok"), ("known", raw + "zeynep/m/main/a.onnx", "ok"),
+            ("ours", raw + "furkan3152/m/main/a.onnx", "ok")]
+    other.write("entries.json", [*other.entries(), *({"key": f"{hotkey}-{k}", "hotkey": hotkey, "text": "", "block": k, "index": 0, "locked_at": 1.0, "sha256": "a" * 64,
+                                                      "url": url, "status": status, "note": ""} for k, (hotkey, url, status) in enumerate(rows))])
+    other.write("labels.json", {"known": {"about": "invited by the founder"}, "ours": {"name": "Our entry", "ours": True}})
+    assert {r["hotkey"]: r["label"] for r in board(other)["line"] if not r["base"]} == {
+        "early": {}, "ayse": {"name": "ayse on GitHub"}, "thief": {}, "ali": {"name": "ali-k on GitHub"}, "web": {},
+        "known": {"name": "zeynep on GitHub", "about": "invited by the founder"}, "ours": {"name": "Our entry", "ours": True}}
 
 
 def test_the_files_of_a_night_can_be_read_back(published):
@@ -454,6 +469,24 @@ def test_an_exam_on_rehearsal_nights_uses_the_file_that_has_to_be_beaten_today(p
     assert main(["exam", str(good), "--record", "https://example.org"]) == 0
     said = capsys.readouterr().out
     assert "using the rehearsal nights" in said and "against the file to beat (plain): -" in said
+
+
+def test_an_exam_names_the_files_that_wait_in_front(published, tmp_path, capsys):
+    """The best file on the line is not the only one that a new file has to beat."""
+    record, folder = published
+    call = ["exam", str(simple(folder / "mine.onnx", (1, 12, 0, 24, 24, 0))), "--record"]
+    assert main([*call, str(record.root)]) == 0 and "still waiting" not in capsys.readouterr().out
+    live = Record(shutil.copytree(record.root, tmp_path / "live"))
+    x = live.read("index.json")
+    row, scores = {**x["line"][0], "base": False}, x["scores"][str(FIRST)]
+    scores["alice-10"] = scores["strong"]
+    live.write("index.json", {**x, "line": [*x["line"], {**row, "key": "alice-10", "status": "waiting", "label": {"name": "Alice"}},
+                                            {**row, "key": "bob-11", "status": "ok"}, {**row, "key": "carol-12", "status": "failed"}]})
+    assert main([*call, str(live.root)]) == 0
+    said = capsys.readouterr().out
+    ahead = re.search(r"against the file to beat \(strong\): (\S+) search area", said)[1]
+    assert "locked before yours and still waiting: 2. Each of them has to be beaten too, by 0.2% while it waits, by up to 2% once it is in" in said
+    assert re.search(rf"Alice +{re.escape(ahead)} search area on 1 night\n", said) and re.search(r"bob-11 +no night in common yet\n", said) and "carol" not in said
 
 
 def test_more_networks_than_a_map_has_room_for_are_refused_before_the_training(tmp_path, capsys):
