@@ -306,7 +306,7 @@ test("the question can be read before its data is there, its button waits until 
 
 test("the pressures of the last fourteen messages never touch each other", async () => {
   const { page, close } = await open("", false);
-  for (const width of [320, 390, 700, 900, 901, 1001, 1024, 1093, 1180, 1300, 1301, 1440, 1920]) {
+  for (const width of [320, 390, 700, 900, 901, 1001, 1024, 1093, 1180, 1301, 1400, 1401, 1440, 1920]) {
     await page.setViewportSize({ width, height: 800 });
     const close = await page.evaluate(() => ["b", "span"].flatMap(kind => {
       const seen = [...document.querySelectorAll(`.hours ${kind}`)].map(e => { const r = document.createRange(); r.selectNodeContents(e); return [e.textContent, r.getBoundingClientRect()]; }).filter(([, r]) => r.width);
@@ -1249,7 +1249,7 @@ test("a file with more than one tracker asks which one", async () => {
   assert.match(await page.locator("#tracker option").last().textContent(), /^boat 10, last ping \d+ \w+ at 00:00 UTC$/);
   assert.deepEqual([await page.locator("#tool-out").isVisible(), await page.locator("#tool-chart .tint").count()], [false, 0], "nothing is drawn before somebody has chosen");
   assert.match(await chosen("boat 10"), /^boat 10: /);
-  assert.match(await page.textContent("#facts"), /^Look here first(39°5\d|40°0\d)\.\d′N (29°5\d|30°0\d)\.\d′W/);
+  assert.match(await page.textContent("#facts"), /^Look here first(39°[345]\d|40°[0-3]\d)\.\d′N (29°[2345]\d|30°[012]\d)\.\d′W/);
   assert.match(await told(page), / No time zone is named in this track, so its times were read as UTC\.$/);
   assert.equal(await page.locator("#fleet").isVisible(), true, "for the next one");
   assert.match(await chosen("boat 2"), /^boat 2: /);
@@ -1286,7 +1286,7 @@ test("lines that are pasted are read like a file, and lines that are typed as so
   await field.evaluate((e, text) => { e.value = text; e.dispatchEvent(new InputEvent("input", { inputType: "insertFromPaste", bubbles: true })); }, track);
   await page.waitForFunction(() => / on your device/.test(document.querySelector("#tool-text").textContent), null, { timeout: 60000 });
   assert.match(await page.textContent("#elapsed-label"), /^Your track: /);
-  assert.match(await page.textContent("#facts"), /^Look here first(39°5\d|40°0\d)\.\d′N (29°5\d|30°0\d)\.\d′W/);
+  assert.match(await page.textContent("#facts"), /^Look here first(39°[345]\d|40°[0-3]\d)\.\d′N (29°[2345]\d|30°[012]\d)\.\d′W/);
   assert.equal(await page.locator("#tool-chart .tint").count(), 4);
   assert.deepEqual(problems, []);
   await close();

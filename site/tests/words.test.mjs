@@ -131,8 +131,9 @@ test("the numbers of the story are those of the buoy's own messages and of docs/
 test("the page counts the attacks that got through as docs/evidence.md does", () => {
   const [, through, changed] = read("docs/evidence.md").match(/(\w+) attacks got through, [^.]+\. Against (\w+) of them we changed the rules\. The last one is small and still open/);
   const [, tries, of] = read("docs/evidence.md").match(/\| (\d+) tries of (\d+), and [\d.]+ \|/);
-  const open = "Two small holes are still open: a slightly improved copy can sometimes get in before its original, and a file that is a little too weak can get in by luck.";
-  assert.ok(plain(read("site/check.html")).includes(`${through} attacks of our own got through on 24 December, before anybody was paid. Against ${changed} of them we changed the rules. ${open} With 1.4% less sea instead of 2% it did so in ${tries} tries of ${of}.`));
+  assert.equal(`${through} ${changed}`, "Twelve eleven");                                  // and of the eleven one, the ninth, is closed only in part
+  const open = "Ten are closed, one is closed only in part, and one is still open. So two small holes remain: a slightly improved copy can sometimes get in before its original, and a file that is a little too weak can get in by luck.";
+  assert.ok(plain(read("site/check.html")).includes(`${through} attacks of our own got through on 24 December, before anybody was paid. ${open} With 1.4% less sea instead of 2% it did so in ${tries} tries of ${of}.`));
   assert.ok(read("site/champions.html").includes("two small holes are still open"));
 });
 

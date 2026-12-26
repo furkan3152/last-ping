@@ -332,7 +332,7 @@ pre { margin: 0; background: var(--ink); color: #e9f3f8; padding: 1.1rem 1.3rem;
 }
 @media (max-width: 62.5em) { .group > div { max-width: 74ch; } .nothing { margin-top: 2.6rem; } }
 @media (max-width: 43.75em) { .known { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem 4px; } .known li:last-child { grid-area: 3 / 3 / span 2 / span 2; } .silent { gap: .25rem 3px; } .days time { font-size: .78rem; } .silent time { font-size: .7rem; } .known li:last-child time { font-size: .84rem; white-space: normal; } }
-@media (max-width: 81.25em) { .hours li:is(:nth-child(2), :nth-child(4), :nth-child(6), :nth-child(8), :nth-child(10), :nth-child(12), :nth-child(13), :nth-child(15), :nth-child(17)) :is(b, span) { display: none; } }          /* no room for all of them */
+@media (max-width: 87.5em) { .hours li:is(:nth-child(2), :nth-child(4), :nth-child(6), :nth-child(8), :nth-child(10), :nth-child(12), :nth-child(13), :nth-child(15), :nth-child(17)) :is(b, span) { display: none; } }          /* no room for all of them */
 @media (max-width: 56.25em) {
   .hours b { display: none; } .hours li:is(:nth-child(1), :nth-child(14)) b { display: block; } .hours span { display: none; } .hours li:is(:nth-child(1), :nth-child(7), :nth-child(14), :nth-child(18)) span { display: block; left: -1rem; right: -1rem; }
   .hours li:first-child :is(b, span) { left: 0; right: auto; text-align: left; } .hours li:last-child span { left: auto; right: 0; }
