@@ -16,7 +16,7 @@ to the record's repository and nowhere else. The owner's coldkey is never on the
 4. Open the subnet with that address: `python tools/open_subnet.py --wallet owner --validator 5...`
 5. Set `NETUID` in the environment of the job.
 
-The job runs four times a day for about three minutes. It asks for 2 GB of memory because a locked file may use up to one.
+The job runs five times a day for about three minutes. It asks for 2 GB of memory because a locked file may use up to one.
 
 Each run asks, scores and sends the record to GitHub first. Only then does it sign the fingerprint and the weights, and sends the record once more. So if the server dies in the middle, everything that stands on the chain
 can already be looked up.

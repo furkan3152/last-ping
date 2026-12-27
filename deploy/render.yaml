@@ -4,7 +4,7 @@ services:
     name: last-ping-nightly
     runtime: docker
     plan: 1c-2g
-    schedule: "50 0,6,12,18 * * *"      # a list that was hours behind at 06:01 UTC was complete at 06:42
+    schedule: "50 0,6,8,12,18 * * *"    # at 06:50 it copies the files of the miners. NOAA's list of the night is often complete only at half past seven, so it looks again at 08:50
     dockerfilePath: ./deploy/Dockerfile
     dockerContext: .
     autoDeployTrigger: checksPass       # a change that breaks a test never reaches the server
@@ -28,7 +28,7 @@ services:
     name: last-ping-second
     runtime: docker
     plan: 1c-2g
-    schedule: "20 1,7,13,19 * * *"
+    schedule: "20 1,7,9,13,19 * * *"
     dockerfilePath: ./deploy/Dockerfile
     dockerContext: .
     autoDeployTrigger: checksPass
@@ -59,7 +59,7 @@ services:
     name: last-ping-third
     runtime: docker
     plan: 1c-2g
-    schedule: "50 1,7,13,19 * * *"
+    schedule: "50 1,7,9,13,19 * * *"
     dockerfilePath: ./deploy/Dockerfile
     dockerContext: .
     autoDeployTrigger: checksPass

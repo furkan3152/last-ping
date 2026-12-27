@@ -5,6 +5,7 @@ Every number here comes from public data, and most of them from a script in this
 | | |
 |---|---|
 | [The rehearsal](#the-rehearsal) | 29 past nights with honest files and cheats, scored and paid by the rules |
+| [The first live night](#the-first-live-night) | is it as good on the real subnet? |
 | [Against OpenDrift](#against-opendrift) | the free program that sea rescuers and scientists use, on the same questions |
 | [Which rule stops what](#which-rule-stops-what) | the same scores paid under other rules, and twelve attacks of our own that got through. Two small holes are still open |
 | [A validator that lies](#a-validator-that-lies) | 66 lies against our own check |
@@ -99,6 +100,23 @@ The maps are slightly too careful. There is a little to win here for a miner.
 
 The live line starts higher than the rehearsal did: five files up to "Five networks" stand on it unpaid.
 A miner starts from there, and these five are never paid. On the testnet we have also entered [files of our own](#our-own-entries), under the same rules as everybody.
+
+## The first live night
+
+The night of 23 December was the first one on the real calendar: nobody knew the answers when the maps were published. It was finished on 26 December. Of 1,176 buoys 1,166 were found again after three days. "Five networks", the file to beat:
+
+| | 24 h | 48 h | 72 h |
+|---|--:|--:|--:|
+| Typical miss, live | 5.9 km | 12.7 km | 18.8 km |
+| the same in the rehearsal | 6.0 km | 12.7 km | 20.1 km |
+| Sea to search, live | 111 km² | 495 km² | 1,117 km² |
+| the same in the rehearsal | 115 km² | 510 km² | 1,258 km² |
+| Buoys inside the 90% area, live | 94.5% | 94.1% | 93.7% |
+
+The buoys had drifted 17, 33 and 46 km by then. All three validators gave this night the same scores. `lastping verify 2026-12-23` works them out again. That is one night, and one night can be easy or hard.
+
+**Where the three differ.** The third validator asked the night of 26 December five hours before the other two. Meanwhile one more old report of one buoy had reached NOAA's list, one of 142,175 hours that the files are shown.
+So its fingerprint of that night is another one, and the questions are the same.
 
 ## Against OpenDrift
 
@@ -516,24 +534,24 @@ and the exam at home gives them their marks. Then the same five learn once more,
 All numbers are search area against the file to beat, "Five networks". At home every row was in after five nights in ten exams of ten. The file itself has seen the nights of that exam, so there it has no number.
 
 The last column is a first look, by hand, on 25 December: the 3,505 places that were known by then, one day later for the nights of 23 and 24 December and two days later for the first of them. None of these networks has learned from them. It is less than at home,
-and we expected that, because we had chosen the recipe on the nights of that exam. Two nights prove little. We have not entered any of the files in this table.
+and we expected that, because we had chosen the recipe on the nights of that exam. On 27 December we looked again at the file of the second row, with all 6,990 places of the first three nights: **-15.2%**. Three nights still prove little. We have not entered any of the files in this table.
 
 ### Our own entries
 
 Four honest files of our own team are in the live race, besides [the cheats](../examples/cheats). They are there so that the whole way from a lock to a payment can be seen. All carry our label, and on the main network we enter nothing.
 
-| File | What it is | Locked on 25 December | At home | First look at live nights |
+| File | What it is | Locked on 25 December | At home | The first three live nights |
 |---|---|--:|--:|--:|
-| [Currents around, one network](../examples/around.onnx) | our good idea in its smallest form | 04:19 UTC | -2.7% | -1.3% |
-| Button test | the first try of the button, ten small networks trained for minutes | 12:11 UTC | -3.0% | -1.3% |
-| [Currents around](../examples/currents-around.onnx) | the best file of our rehearsal: the same idea, five networks | 21:39 UTC | -9.3% | **-4.0%** |
-| [More nights, no idea](../examples/more-nights.onnx) | one larger network that has also learned from last autumn | 21:41 UTC | -3.8% | -3.8% |
+| [Currents around, one network](../examples/around.onnx) | our good idea in its smallest form | 04:19 UTC | -2.7% | -1.8% |
+| Button test | the first try of the button, ten small networks trained for minutes | 12:11 UTC | -3.0% | -2.2% |
+| [Currents around](../examples/currents-around.onnx) | the best file of our rehearsal: the same idea, five networks | 21:39 UTC | -9.3% | **-4.7%** |
+| [More nights, no idea](../examples/more-nights.onnx) | one larger network that has also learned from last autumn | 21:41 UTC | -3.8% | -3.5% |
 
-Again search area against "Five networks", and in the last column the same 3,505 places. The number at home is that of the exam on the last 14 nights of the rehearsal, for "Currents around" that of its last eleven nights. "More nights, no idea" was entered after
+Again search area against "Five networks", and in the last column the 6,990 places of 23 to 25 December that were known on 27 December (by hand). These nights do not count for the files, theirs begin on 26 December. The number at home is that of the exam on the last 14 nights of the rehearsal, for "Currents around" that of its last eleven nights. "More nights, no idea" was entered after
 it had learned from all nights, so at home we examined its twin that knows nothing after 21 November.
 
-**What we expect:** a file has to bring 2% over five nights. So the third one gets in on 2 January. The first two are too weak, and the fourth stays outside although it is about as good as the third, because a step is paid once.
-On the same two nights the command from [the guide](miner.md#1-train-and-examine) had -6.5%, from either random start, and both wind ideas with three networks had -12.4%. Whoever comes with one of them still finds a step.
+**What we expect:** a file has to bring 2% over five nights. So the third one gets in on 2 January. The first two are close to the limit, and luck may decide. The fourth stays outside behind the third, because a step is paid once.
+On the first two nights the command from [the guide](miner.md#1-train-and-examine) had -6.5%, from either random start, and both wind ideas with three networks had -12.4%. Whoever comes with one of them still finds a step.
 
 ## A tracker that reports rarely
 

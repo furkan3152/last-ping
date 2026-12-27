@@ -1,6 +1,6 @@
 # Validator guide
 
-A validator asks, runs the files, looks up the truth, scores and pays. All of that is one job that is started four times a day.
+A validator asks, runs the files, looks up the truth, scores and pays. All of that is one job that is started five times a day.
 
 ## You do not believe us? Check
 
@@ -109,7 +109,7 @@ It can be stopped at any moment and started again at any time. Nothing is done t
 
 ### What you should know
 
-- Start it every six hours. Weights lapse after 5,000 blocks, about 16 hours. And NOAA's list grows in steps: when it does not cover the night yet, the job waits for its next start.
+- Start it every six hours, and once more at about nine in the morning UTC. Weights lapse after 5,000 blocks, about 16 hours. And NOAA's list grows in steps: on 26 December it did not cover the night at 07:21 UTC and did at 07:51. When it does not, the job waits for its next start. The start before that, at 06:50, is there to copy the miners' files.
 - The chain takes no weights from a new validator at first. It has to be registered for 100 blocks, about 20 minutes, and it needs a permit. The chain gives one only to a key with stake, once in 360 blocks, 72 minutes. If your first pass comes earlier, the chain calls it a bad request. The job writes that into the record and ends with 1. The next pass pays.
 - HYCOM deletes its forecasts after about nine days, and NOAA replaces its satellite maps. The job keeps a small copy of what it used in `raw/`, for 16 days, so that others can check it. Leave it there.
 - A night has to be asked within 24 hours of its midnight, or its fingerprint comes after the first truth and the night does not count.

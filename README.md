@@ -12,9 +12,10 @@
 - **Public record:** https://github.com/furkan3152/last-ping-record (every question, answer, truth, score and payment)
 - **For the judges:** [JUDGES.md](JUDGES.md), your six criteria one by one, and how to check what we say
 
-**Where it stands on 25 December 2026.** Live on testnet subnet 775. The exam has run every night since 23 December, with more than 1,100 real buoys a night, and
-[our first fingerprint](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732869) and
-[our first weights](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732872) are on the chain. Three validators downloaded the night of 25 December, each for itself, and came to the same answers.
+**Where it stands on 27 December 2026.** Live on testnet subnet 775. The exam has run every night since 23 December, with more than 1,100 real buoys a night. [The first night is finished](docs/evidence.md#the-first-live-night), and our maps
+were as good as in the rehearsal: a day after its last ping the typical buoy was 5.9 km from the middle of its map.
+[Our first fingerprint](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732869) and
+[our first weights](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732872) are on the chain. Three validators ask, download and score, each for itself, and gave the first night the same scores.
 
 **Not there yet.** All three validators are ours, and so is every file in the race: [honest ones](docs/evidence.md#our-own-entries) and [cheats](examples/cheats) that should earn nothing. No miner from outside, no customer, and nobody has been paid.
 The first pay can come on 2 January, most probably to a file of ours. [What has run where](JUDGES.md#what-has-run-where)
@@ -87,7 +88,7 @@ A machine of GitHub does all of it once a day, for the live nights: [![The last 
 ## Take part
 
 - **Press the button:** [this page](https://lastping.org/mine) trains five networks on your computer, examines them and hands them in as one file. You only add free test coins. In our first full run the five needed 17.5% less sea in the exam at home than the best free file
-  that every miner starts from, and in a [first look at two live nights](docs/evidence.md#the-button) their file needed 15.0% less. All files from this button are alike, so the first good one gets in, and after it only a better idea does.
+  that every miner starts from, and on the [first three live nights](docs/evidence.md#the-button) their file needed 15.2% less. All files from this button are alike, so the first good one gets in, and after it only a better idea does.
 - **Beat it with an idea of your own:** [docs/miner.md](docs/miner.md). Three commands to a trained and examined file, on a laptop, and [what we have tried already](docs/evidence.md#can-a-newcomer-get-in).
 - **Check us, or validate beside us:** [docs/validator.md](docs/validator.md).
 - **Find something of yours:** open the [page](https://lastping.org/find) and drop a CSV or GPX file, or type `lastping find track.csv`. The model runs on your side, and the track stays with you.

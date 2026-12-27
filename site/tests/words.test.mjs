@@ -69,13 +69,13 @@ test("a night that is missing or does not count is named", () => {
 });
 
 test("the first results of a night are announced, and when they are late the page says why and when we look again", () => {
-  const tonight = { night: "2027-01-05", files: 5 }, drawn = "Five prediction files have each drawn maps for 1,164 buoys. Where the buoys really were 24 hours later is not in the record yet. ", before = "2027-01-05T18:55:00Z", after = "2027-01-06T06:53:00Z";
-  assert.equal(waiting(tonight, 1164, before, at(5, 17) + 30 * 6e4), drawn + "The first results come in 13 hours and 30 minutes, on 6 January around 07:00 UTC, or later that day if the public list of buoy positions is late.");
-  assert.equal(waiting({ ...tonight, files: 1 }, 1164, before, at(6, 5) + 59 * 6e4), "One prediction file has drawn maps for 1,164 buoys. Where the buoys really were 24 hours later is not in the record yet. The first results come in 1 hour and 1 minute, on 6 January around 07:00 UTC, or later that day if the public list of buoy positions is late.");
-  assert.match(waiting(tonight, 1164, before, at(6, 6) + 4 * 6e4), / come in 56 minutes, on 6 January /);
-  assert.equal(waiting(tonight, 1164, after, at(6, 9)), drawn + "The first results are late, because the public list of buoy positions does not reach that far yet. We look again at 12:50 UTC.");
-  assert.equal(waiting(tonight, 1164, before, at(6, 9)), drawn + "The first results have been due since 07:00 UTC on 6 January. Our server last wrote to the record on 5 January at 18:55 UTC.");
-  const [, minute, hours] = read("deploy/render.yaml").match(/schedule: "(\d+) ([\d,]+) \* \* \*"/), looks = hours.split(",").map(h => h * 60 + +minute), start = looks.find(v => v >= 360);       // the truth is frozen six hours after the day
+  const tonight = { night: "2027-01-05", files: 5 }, drawn = "Five prediction files have each drawn maps for 1,164 buoys. Where the buoys really were 24 hours later is not in the record yet. ", before = "2027-01-05T18:55:00Z", after = "2027-01-06T08:53:00Z";
+  assert.equal(waiting(tonight, 1164, before, at(5, 17) + 30 * 6e4), drawn + "The first results come in 15 hours and 30 minutes, on 6 January around 09:00 UTC, or later that day if the public list of buoy positions is late.");
+  assert.equal(waiting({ ...tonight, files: 1 }, 1164, before, at(6, 7) + 59 * 6e4), "One prediction file has drawn maps for 1,164 buoys. Where the buoys really were 24 hours later is not in the record yet. The first results come in 1 hour and 1 minute, on 6 January around 09:00 UTC, or later that day if the public list of buoy positions is late.");
+  assert.match(waiting(tonight, 1164, before, at(6, 8) + 4 * 6e4), / come in 56 minutes, on 6 January /);
+  assert.equal(waiting(tonight, 1164, after, at(6, 9) + 6e4), drawn + "The first results are late, because the public list of buoy positions does not reach that far yet. We look again at 12:50 UTC.");
+  assert.equal(waiting(tonight, 1164, before, at(6, 9) + 6e4), drawn + "The first results have been due since 09:00 UTC on 6 January. Our server last wrote to the record on 5 January at 18:55 UTC.");
+  const [, minute, hours] = read("deploy/render.yaml").match(/schedule: "(\d+) ([\d,]+) \* \* \*"/), looks = hours.split(",").map(h => h * 60 + +minute), start = looks.find(v => v >= 480);       // the look after NOAA's list is complete
   assert.match(waiting(tonight, 1164, before, at(6, 0) + (start + 5) * 6e4), /The first results come in/, "the server is still at it");
   assert.match(waiting(tonight, 1164, before, at(6, 0) + (start + 30) * 6e4), /have been due since/);
   const said = [...looks, 1440 + looks[0]].map(v => waiting(tonight, 1164, after, at(7, 0) + (v - 1) * 6e4).match(/We look again at (\d\d):(\d\d) UTC\.$/).slice(1));

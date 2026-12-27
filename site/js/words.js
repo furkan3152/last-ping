@@ -11,7 +11,7 @@ export const date = (d, more = {}) => new Date(d + "T00:00:00Z").toLocaleDateStr
 export const dist = v => v < 10 ? v.toFixed(1) : Math.round(v).toString();
 export const FEW = 5;                             // from so many cases on there is a typical one
 const HOUR = 36e5, DAY = 24 * HOUR;
-const LOOKS = [0, 6, 12, 18].map(h => h * HOUR + 50 * 6e4);        // when the server looks at the world again, as in deploy/render.yaml
+const LOOKS = [0, 6, 8, 12, 18].map(h => h * HOUR + 50 * 6e4);        // when the server looks at the world again, as in deploy/render.yaml
 const NO_MAP = { stranded: "it hardly moves", aboard: "it moves like a ship", frozen: "its position never changes", short: "too little of its track is known", silent: "it has sent nothing for three days" };
 const number = n => n.toLocaleString("en-US"), some = (n, one, many = one + "s") => `${number(n)} ${n === 1 ? one : many}`;
 const nightsOf = days => days.length > 3 ? `${first(inWords(days.length))} nights` : `The night${days.length > 1 ? "s" : ""} of ${days.map(d => date(d)).join(", ").replace(/, ([^,]*)$/, " and $1")}`;
@@ -23,7 +23,7 @@ const nextLook = now => { const day = Math.floor(now / DAY) * DAY; return clock(
 export function soFar({ nights, scores, line, validators, netuid, network, last_payment: last, reached, updated_at: updated }, now = Date.now()) {
   if (!nights.length) return "The nightly exam has not begun yet.";
   const rows = new Map(nights.map(n => [n.night, n])), due = [];
-  for (let t = Date.parse(nights[0].night); t < now - DAY / 3; t += DAY) due.push(new Date(t).toISOString().slice(0, 10));      // by eight in the morning a night has been asked
+  for (let t = Date.parse(nights[0].night); t < now - 9.5 * HOUR; t += DAY) due.push(new Date(t).toISOString().slice(0, 10));      // by half past nine in the morning a night has been asked
   const asked = nights.filter(n => n.files).length, done = nights.filter(n => n.valid && scores[n.night]).length;
   const young = now < Date.parse(nights.find(n => n.valid)?.night) + 3.5 * DAY;                                                // the last mark comes after 72 hours and six more
   const absent = due.filter(d => !rows.get(d)?.valid && !rows.get(d)?.cases), late = absent.find(d => !rows.has(d) && now < Date.parse(d) + DAY);       // until its day is over a night can still be asked
@@ -74,13 +74,13 @@ export const tried = cases => cases.map(c => row(`${Math.round(c.hours)} hours h
 export const hid = ({ hours, miss, inside }) => `The last ${Math.round(hours)} hours of this track are hidden, and the same file drew this map from the rest. `
   + `Really it was ${dist(miss)} km from the middle of the map, ${inside ? "inside" : "outside"} the 90% area.`;
 
-// A night of which nobody knows an answer yet. The server begins at 06:50 UTC and needs some minutes.
+// A night of which nobody knows an answer yet. The public list is often complete only at half past seven, so the server's look at 08:50 UTC counts. It needs some minutes.
 export function waiting({ night, files }, cases, updated, now = Date.now()) {
-  const due = Date.parse(night) + 31 * HOUR, left = due - now, day = date(new Date(due).toISOString().slice(0, 10)), h = Math.floor(left / HOUR), m = Math.floor(left / 6e4) % 60;          // a day and seven hours after midnight
+  const due = Date.parse(night) + 33 * HOUR, left = due - now, day = date(new Date(due).toISOString().slice(0, 10)), h = Math.floor(left / HOUR), m = Math.floor(left / 6e4) % 60;          // a day and nine hours after midnight
   return `${files === 1 ? "One prediction file has" : `${first(inWords(files))} prediction files have each`} drawn maps for ${some(cases, "buoy")}. Where the buoys really were 24 hours later is not in the record yet. `
-    + (left > 0 ? `The first results come in ${h ? `${some(h, "hour")} and ` : ""}${some(m, "minute")}, on ${day} around 07:00 UTC, or later that day if the public list of buoy positions is late.`
+    + (left > 0 ? `The first results come in ${h ? `${some(h, "hour")} and ` : ""}${some(m, "minute")}, on ${day} around 09:00 UTC, or later that day if the public list of buoy positions is late.`
       : Date.parse(updated) >= due - HOUR ? `The first results are late, because the public list of buoy positions does not reach that far yet. We look again at ${nextLook(now)}.`
-      : `The first results have been due since 07:00 UTC on ${day}. ${lastPass(updated)}`);
+      : `The first results have been due since 09:00 UTC on ${day}. ${lastPass(updated)}`);
 }
 
 // Why has this buoy no map? The record says how things stand now. If it could have one now, its places ([time, latitude, longitude]) tell how things

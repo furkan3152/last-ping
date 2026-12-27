@@ -304,7 +304,7 @@ never a good result, so nobody can hide behind a version that does not exist.
 |---|---|
 | Lock of a file | `SetChannelCommitment`, channel 1: `lastping1:<seal>:<https address of the file>` |
 | Fingerprint of a night | `Commitments.set_commitment`: `lastping1:<night>:<seal>`, signed by the validator's hotkey before the first truth |
-| Payment | `SetWeights`, four times a day |
+| Payment | `SetWeights`, five times a day |
 | Entry | `BurnedRegister` |
 
 Bittensor puts the votes of all validators together by itself (Yuma consensus). A vote counts by the stake behind it, and a weight that less than half of the stake supports is cut down. Everything else follows the chain's defaults, except three settings. New miners are protected for 65,535 blocks, about nine days,
