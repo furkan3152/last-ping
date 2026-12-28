@@ -12,12 +12,12 @@
 - **Public record:** https://github.com/furkan3152/last-ping-record (every question, answer, truth, score and payment)
 - **For the judges:** [JUDGES.md](JUDGES.md), your six criteria one by one, and how to check what we say
 
-**Where it stands on 27 December 2026.** Live on testnet subnet 775. The exam has run every night since 23 December, with more than 1,100 real buoys a night. [The first night is finished](docs/evidence.md#the-first-live-night), and our maps
+**Where it stands on 28 December 2026.** Live on testnet subnet 775. The exam has run every night since 23 December, with more than 1,100 real buoys a night. [The first two nights are finished](docs/evidence.md#the-first-live-night). On the first one our maps
 were as good as in the rehearsal: a day after its last ping the typical buoy was 5.9 km from the middle of its map.
 [Our first fingerprint](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732869) and
 [our first weights](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732872) are on the chain. Three validators ask, download and score, each for itself, and gave the first night the same scores.
 
-**Not there yet.** All three validators are ours, and so is every file in the race: [honest ones](docs/evidence.md#our-own-entries) and [cheats](examples/cheats) that should earn nothing. No miner from outside, no customer, and nobody has been paid.
+**Not there yet.** All three validators are ours, and so is every file in the race but one: [honest ones](docs/evidence.md#our-own-entries) and [cheats](examples/cheats) that should earn nothing. The first miner from outside, invited by the founder, handed in a file on 28 December. There is no customer, and nobody has been paid.
 The first pay can come on 2 January, most probably to a file of ours. [What has run where](JUDGES.md#what-has-run-where)
 
 ## Who needs this
