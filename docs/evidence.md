@@ -464,10 +464,10 @@ lastping exam my.onnx                                                   # "5 wer
 (`--until exam` means 21 November as long as the exam at home uses the rehearsal nights. From 30 December on, when five live nights are finished, it uses those, the date moves along, and the
 numbers will not be exactly these.)
 
-- **What have we entered ourselves?** On 24 December we left all these steps open and entered only the smallest form of the good idea, one small network. A day later [our button](#the-button) made a much larger step easy for
+- **What have we entered ourselves?** On 24 December we left all these steps open and entered only the smallest form of the good idea, one small network. A day later [our button](#the-first-button) made a much larger step easy for
   everybody. So we entered the best file of our rehearsal too, and the file from the command above. They carry our label, and [this is what we expect of them](#our-own-entries).
 - We had the good idea ourselves and tried it on these very nights. A stranger has to find an idea of their own, or start from ours: [examples/around.py](../examples/around.py). Behind our files the command above no longer gets in.
-  This one does. At home it needed 2.6% less sea than the best of ours, in ten exams of ten: `lastping train my.onnx --kind wind --size 384 --autumn --idea around.py --until exam`
+  Until 28 December this one did, when better files came from the button. At home it needed 2.6% less sea than the best of ours, in ten exams of ten: `lastping train my.onnx --kind wind --size 384 --autumn --idea around.py --until exam`
 
 Our first version of this table was too friendly: the newcomer had learned from two more weeks than the file to beat. Since then
 `lastping exam` warns when a comparison is unfair in this way.
@@ -489,7 +489,7 @@ only 1.2% further. So we tried what costs nothing: more nights to learn from, an
 The small networks had nothing left to learn from another autumn, and the large one learns a few nights by heart. Together they are the next step. Three of them are 2.1% better than one, which would have been the step
 after that in eight exams of ten. All of this is a few minutes of training on four cores. And it was one autumn: the public sources [go back to 14 August 2024](miner.md#2-make-it-better).
 
-**We have not entered these.** What five larger networks bring stands [further down](#the-button).
+**We have not entered these.** What five larger networks bring stands [further down](#the-first-button).
 
 **What else helps, and what does not.** On 25 December we changed one thing at a time in that command and examined the files at home against the file to beat, as in the first table. Where there are two
 numbers we trained twice, from two random starts. So a difference of less than one point says little:
@@ -512,15 +512,15 @@ numbers we trained twice, from two random starts. So a difference of less than o
 | `--size 512` | -10.7% | |
 | the whole map of the currents as it is | -9.0% | |
 
-The last six did not help us. The strongest hint is the line with half of the nights: it needs 8% more sea. So we tried [many more nights](#the-button) on the same day.
+The last six did not help us. The strongest hint is the line with half of the nights: it needs 8% more sea. So we tried [many more nights](#the-first-button) on the same day.
 
 One hint of ours turned out to be worth less than we thought. Nobody keeps old forecasts of the currents, so none of our files has learned from them, and a live night has them. We gave one network
 the currents of afterwards instead, a perfect forecast (by hand). It needed 2.1% less sea. A real forecast is worse, so that alone will get nobody in.
 
-### The button
+### The first button
 
 On 25 December we put what had worked into [one button](https://lastping.org/mine): the good idea, both wind ideas and five networks with two layers of 384, stored in 16 bits. The program learns in a browser or in a console
-from the 162 nights of the two training sets and of last autumn. Meanwhile it pulls the weights towards zero and leaves out one number in twenty ([the recipe](../site/js/mine/plan.js)). First five networks practise without the nights after 21 November,
+from the 162 nights of the two training sets and of last autumn. Meanwhile it pulled the weights towards zero and left out one number in twenty ([the recipe](https://github.com/furkan3152/last-ping/blob/47598a5/site/js/mine/plan.js)). First five networks practised without the nights after 21 November,
 and the exam at home gives them their marks. Then the same five learn once more, from all nights, and go into the file.
 
 | Five networks | Have learned from | The 14 nights of the exam at home | First look at live nights |
@@ -535,6 +535,45 @@ All numbers are search area against the file to beat, "Five networks". At home e
 
 The last column is a first look, by hand, on 25 December: the 3,505 places that were known by then, one day later for the nights of 23 and 24 December and two days later for the first of them. None of these networks has learned from them. It is less than at home,
 and we expected that, because we had chosen the recipe on the nights of that exam. On 27 December we looked again at the file of the second row, with all 6,990 places of the first three nights: **-15.2%**. Three nights still prove little. We have not entered any of the files in this table.
+
+### Four ways to learn
+
+On 28 December the button got better, and since then the miner chooses how the networks learn. Four files had come from the first button by then, all much alike, so we looked for more. We changed one thing at a time and examined single networks on 15 nights
+of November and December and on the 14 nights of the exam at home. We began with the recipe of the first button, but with 395 nights and three times the training. One such network had -19.7%, on the average of the two and of three random starts. Most changes were tried from one random start only,
+so a difference of half a point can be luck:
+
+| Kept | Points less sea |
+|---|--:|
+| the network knows where on the earth the buoy is | 1.9 |
+| it knows the season | 1.2 |
+| pairs of cells are multiplied with each other, so that one number can switch another | 0.9 |
+| no shortened copies of the tracks among the lessons | 0.8 |
+| the search area may lean, where it had stood upright before | 0.8 |
+| it leaves out one number in fifty while it learns, and no longer one in twenty | 0.5 |
+| **all six together** | **4.9** |
+
+| Not kept | Points more sea |
+|---|--:|
+| without the maps of the currents around | 15.7 |
+| without the wind | 1.3 |
+| twice the pull towards zero | 1.2 |
+
+What else we tried: networks of 608 were no better than longer training, and take longer too. Five networks trained as one team gained less than half a point. A team mixed from two ways was as good as a team from one of them. More nights helped again, by about one point:
+we made them for all of 2025 and 2026 and back to August 2024, 854 nights in all.
+
+| Five networks | They learn from | Each looks at | Exam at home | Live nights |
+|---|---|--:|--:|--:|
+| the first button | 131 nights of autumn | 4 million questions | -17.4% | about -15% |
+| Quick | autumn and winter | 4 million | **-26.1%** | -23.3% |
+| The whole year | all seasons | 12 million | **-28.0%** | -25.4% |
+| Physics first: a straight formula answers, and the networks learn what it gets wrong | all seasons | 12 million | **-28.2%** | -25.0% |
+| Slow and thorough | all seasons | 24 million | **-28.6%** | -25.9% |
+
+All numbers are search area against the file to beat, "Five networks", and all networks here have practised only on nights up to 21 November. The last column holds the 5,848 places of 23 to 27 December that were known on 28 December, mostly one day after the last ping. We made these five teams by hand,
+while the newest nights were still coming in, so the longer ways had about five sixths of the nights that the button has now. While we worked we saw the marks in both columns, so they flatter us a little. The live race will tell.
+
+What this means for a miner: a longer way needs 2 to 3% less sea than Quick, and 2% are asked. That is close and not sure. Among the three longer ways the differences are smaller than that, so the first of them that comes is most likely the only one that is paid. We offer all three so that people can try, not because we know that it helps:
+the best five out of ten networks from two ways had -28.3%, so mixing brought almost nothing. And what we could not test: no exam has asked these networks about spring or summer.
 
 ### Our own entries
 
@@ -551,7 +590,7 @@ Again search area against "Five networks", and in the last column the 6,990 plac
 it had learned from all nights, so at home we examined its twin that knows nothing after 21 November.
 
 **What we expect:** a file has to bring 2% over five nights. So the third one gets in on 2 January. The first two are close to the limit, and luck may decide. The fourth stays outside behind the third, because a step is paid once.
-On the first two nights the command from [the guide](miner.md#1-train-and-examine) had -6.5%, from either random start, and both wind ideas with three networks had -12.4%. Whoever comes with one of them still finds a step.
+On the first two nights the command from [the guide](miner.md#1-train-and-examine) had -6.5%, from either random start, and both wind ideas with three networks had -12.4%. Until the first files from the button came on 28 December, each of them would have found a step.
 
 ## A tracker that reports rarely
 
@@ -629,7 +668,7 @@ All files of the rehearsal are in its record. The last one, "Currents around", c
 ## What we could not show
 
 - Nothing about boats, rafts or people, and little about heavy buoys and robots: five buoys, and in two of them a simple guess was as good or better, and one glider.
-- Little about spring and summer. All nights that our published files have learned from, and all nights of the exams, lie between 1 October and 24 December. Only the networks with [395 nights](#the-button) have seen January to March and a September as well. The glider drifted from January to May, and one of the weather buoys in July and August.
+- Little about spring and summer. All nights that our published files have learned from, and all nights of the exams, lie between 1 October and 27 December. The three longer ways of [the button](#four-ways-to-learn) have learned from every season, but no exam has asked them about a night in spring or summer yet. The glider drifted from January to May, and one of the weather buoys in July and August.
 - Little about closed seas. In the Mediterranean there are only about twenty buoys.
 - We chose our ideas while looking at some of the same nights. The real proof is the live exam, where files are locked before the
   night exists.
@@ -645,4 +684,4 @@ The first four miners from outside used the one-button page on 28 December 2026.
 | What they said | Who | What we changed on 28 December |
 |---|---|---|
 | The bright pages hurt the eyes | one of four | Every page has dark colours. They follow the computer, and a button in the head of the page switches them |
-| It is not clear what the pictures mean, what a buoy is and what one has to set | two of four | The page now says that there is nothing to set, and explains every sign of its pictures. The two sentences below the chart are simpler |
+| It is not clear what the pictures mean, what a buoy is and what one has to set | two of four | The page now says what there is to choose, and explains every sign of its pictures. The two sentences below the chart are simpler |

@@ -4,13 +4,13 @@ site/tests/mine.test.mjs are made here:   python tests/test_mine.py   writes sit
 import json
 import math
 import pathlib
+import sys
 
 import numpy as np
 import pytest
 import torch
 from torch import nn
 
-from lastping.kit.net import surprise, to_map
 from lastping.score import day_score, limited, loss
 
 FILE = pathlib.Path(__file__).parents[1] / "site/tests/mine.json"
@@ -20,35 +20,66 @@ def numbers(a, digits=7):
     return [None if math.isnan(v) else float(f"{v:.{digits}g}") for v in np.asarray(a, float).ravel()]
 
 
-def steps(n=9, a=16, b=8, batch=8, unit=6 / 127, rate=2e-3, decay=0.1):
+LEAN = 0.95
+
+
+def leaning(o, y, days):
+    """-ln(density) for one ellipse of five numbers: place, two sizes as logarithms, and how much the two misses go together."""
+    o, known = o.reshape(-1, 3, 5), torch.isfinite(y).all(-1)
+    size, lean = o[..., 2:4].clamp(-4, 4), LEAN * torch.tanh(o[..., 4])
+    e, r = ((torch.where(known[..., None], y, 0.0) - o[..., :2]) * torch.exp(-size)).unbind(-1)
+    rest = 1 - lean * lean
+    v = size.sum(-1) + 0.5 * torch.log(rest) + 3 * torch.log1p((e * e + r * r - 2 * lean * e * r) / rest / 4) + math.log(2 * math.pi) + 2 * torch.log(10 * days)
+    return torch.where(known, v + (o[..., 2:4].abs() - 4).clamp(min=0).sum(-1), 0.0), known
+
+
+class Small(nn.Module):
+    """The network of mine/learn.c: the last cells of the first layer are pairs, and the first of a pair is multiplied by the tanh of the second."""
+
+    def __init__(self, n, a, b, pairs):
+        super().__init__()
+        self.pairs, self.layers = pairs, nn.ModuleList([nn.Linear(n, a), nn.Linear(a, b), nn.Linear(b, 15)])
+
+    def forward(self, x):
+        h = self.layers[0](x)
+        plain, first, second = h.split([h.shape[1] - 2 * self.pairs, self.pairs, self.pairs], 1)
+        h = torch.cat([torch.relu(plain), first * torch.tanh(second), torch.relu(second)], 1)
+        return self.layers[2](torch.relu(self.layers[1](h)))
+
+
+def steps(n=9, a=16, b=8, pairs=5, batch=8, unit=6 / 127, rate=2e-3, decay=0.1):
     """Three steps of AdamW on one small batch. The weights stand in the order of mine/learn.c: every matrix by its inputs, then its shift."""
     r = np.random.default_rng(4)
     x, y = r.integers(-127, 128, (batch, n)).astype("i1"), r.normal(0, 1, (batch, 3, 2)).astype("f4")
     y[2, 1], days = np.nan, r.uniform(1, 3.2, (batch, 3)).astype("f4")
-    net = nn.Sequential(nn.Linear(n, a), nn.ReLU(), nn.Linear(a, b), nn.ReLU(), nn.Linear(b, 12))
+    net = Small(n, a, b, pairs)
     with torch.no_grad():
         for p in net.parameters():
             p.copy_(torch.from_numpy(r.normal(0, 0.3, tuple(p.shape)).astype("f4")))
-    flat = lambda: np.concatenate([v for i in (0, 2, 4) for v in (net[i].weight.detach().numpy().T.ravel(), net[i].bias.detach().numpy())])
+    flat = lambda: np.concatenate([v for l in net.layers for v in (l.weight.detach().numpy().T.ravel(), l.bias.detach().numpy())])
     start, losses = flat(), []
     adam = torch.optim.AdamW([{"params": [p for p in net.parameters() if p.ndim > 1], "weight_decay": decay},
                               {"params": [p for p in net.parameters() if p.ndim == 1], "weight_decay": 0.0}], lr=rate)
     for _ in range(3):
-        v, known = surprise(net(torch.from_numpy(x * np.float32(unit))).reshape(-1, 3, 4), torch.from_numpy(y), torch.from_numpy(days))
+        v, known = leaning(net(torch.from_numpy(x * np.float32(unit))), torch.from_numpy(y), torch.from_numpy(days))
         cost = v.sum() / known.sum()
         adam.zero_grad()
         cost.backward()
         adam.step()
         losses.append(float(cost.detach()))
-    return {"layers": [n, a, b], "batch": batch, "unit": unit, "rate": rate, "decay": decay, "x": x.ravel().tolist(), "y": numbers(y), "days": numbers(days),
+    return {"layers": [n, a, b], "pairs": pairs, "batch": batch, "unit": unit, "rate": rate, "decay": decay, "x": x.ravel().tolist(), "y": numbers(y), "days": numbers(days),
             "start": numbers(start), "losses": numbers(losses), "end": numbers(flat())}
+
+
+sys.path.insert(0, str(FILE.parents[2] / "tools"))
+from lessons import leaning_map  # noqa: E402
 
 
 def exam(members=3, nights=4, each=9):
     """The marks of a team as `lastping exam` gives them. The page never turns the ellipses back to east and north, which changes no density."""
     r = np.random.default_rng(5)
     q = nights * each
-    answers = r.normal(0, 0.6, (members, q, 12)).astype("f4")
+    answers = r.normal(0, 0.6, (members, q, 15)).astype("f4")
     answers[0, 3, 2], answers[1, 7, 3], answers[2, 5, 0] = -5.0, 4.4, 9.0                  # sizes beyond the limits and one place far away
     y, age, angle = r.normal(0, 0.8, (q, 3, 2)).astype("f4"), r.uniform(0, 3, (q, 1)), r.uniform(-3, 3, q)
     y[4, 2] = np.nan
@@ -56,7 +87,7 @@ def exam(members=3, nights=4, each=9):
     u, flip = np.stack([np.cos(angle), np.sin(angle)], 1).astype("f4"), r.choice([-1.0, 1.0], (q, 1)).astype("f4")
     flip = np.concatenate([np.ones((q, 1), "f4"), flip], 1)
     f = {k: torch.from_numpy(v) for k, v in {"u": u, "flip": flip, "days": days}.items()}
-    maps = np.concatenate([to_map(torch.from_numpy(a).reshape(-1, 3, 4), f).numpy() for a in answers], 2)
+    maps = np.concatenate([leaning_map(torch.from_numpy(a).reshape(-1, 3, 5), f).numpy() for a in answers], 2)
     maps[..., 0] /= members
     # the true place, turned back like the centre of an ellipse: aim() is the way there
     c = y * 10 * days[..., None] * flip[:, None]

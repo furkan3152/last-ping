@@ -1,7 +1,7 @@
 #!/bin/sh
 # Starts a miner of Last Ping in a console, for example on a rented computer without a screen:
 #
-#   curl -fsSL https://lastping.org/mine.sh | sh -s -- [KEY] [--threads N] [--name NAME]
+#   curl -fsSL https://lastping.org/mine.sh | sh -s -- [KEY] [--learn WAY] [--threads N] [--name NAME]
 #
 # KEY is the key of a miner that you already have. Without one you get a new miner. The same line again shows it once more, and --stop stops it.
 # Everything goes into the folder ~/.last-ping, or into the one that you choose with --home FOLDER, and nothing else is touched. It needs curl, tar
@@ -27,6 +27,8 @@ main() {
   if ! { [ -d "$home/program" ] && [ -f "$home/pid" ] && kill -0 "$(cat "$home/pid")" 2> /dev/null; }; then
     curl -fsSL "$site/mine.tgz" -o "$home/program.tgz" || stop "The program could not be fetched from $site. Is this computer online?"
     unpack "$home/program.tgz" "$home/program" 0
+  elif ! grep -q 'learn: {' "$home/program/mine/cli.mjs"; then
+    case " $* " in *" --learn"*) stop "This miner is already at work with an older program that does not know --learn. Stop it first with --stop, then start it again." ;; esac
   fi
   exec "$node" "$home/program/mine/cli.mjs" --home "$home" "$@" < /dev/null
 }

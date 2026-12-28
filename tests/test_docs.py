@@ -79,13 +79,15 @@ def test_the_front_texts_say_the_numbers_of_the_evidence():
     lies, wrong = row("The check now, all lies together", 0), re.search(r"(\d+) of the lies end with the word `WRONG`", evidence)[1]
     buoys, best = re.search(r"([\d,]+) buoys, [\d,]+ places", evidence)[1], re.search(r"it needed ([\d.]+%) less sea", " ".join(evidence.split()))[1]
     button = row("our first full run", 1).strip("*-")
+    quick, slow = (round(float(row(way, i).strip("*-%"))) for way, i in (("Quick", 2), ("Slow and thorough", 2)))
+    live = [round(float(row(way, 3).strip("*-%"))) for way in ("Quick", "Slow and thorough")]
     subnet = re.search(r'key: NETUID\s+value: "(\d+)"', (ROOT / "deploy/render.yaml").read_text())[1]
     said = {
         "README.md": [f"number {subnet} on the testnet", f"On {buoys} buoys", f"left {plain} to search after a day, and {corrected} when", f"The best of the five free files that every miner starts from: {ours}.",
-                      f"together got {honest} of what miners could earn", f"all {lies} lies", f"It calls {wrong} of them wrong", f"the five needed {button} less sea"],
+                      f"together got {honest} of what miners could earn", f"all {lies} lies", f"It calls {wrong} of them wrong", f"needed {quick} to {slow}% less sea than the best free file", f"{live[0]} to {live[1]}% less"],
         "JUDGES.md": [f"subnet **{subnet}**", f"[{ours} to search]", f"the free drift program of the Norwegian weather service, {plain.split()[0]}, or {corrected.split()[0]} when", f"the five would have got {cheats}, and all together {crowd}",
-                      f"[{lies} lies]", f"{wrong} are called wrong", f"its networks needed [{button} less sea]"],
-        "docs/miner.md": [f"and {best} less than the best file that [our own team]", f"The button has -{button}"],
+                      f"[{lies} lies]", f"{wrong} are called wrong", f"the networks of the first button needed {button} less sea", f"needed {quick} to {slow}% less at home"],
+        "docs/miner.md": [f"and {best} less than the best file that [our own team]", f"The first button had -{button}"],
         "docs/first-file.ipynb": [f"that file needed {best} less sea than the best of ours"],
         "docs/business.md": [f"left {plain} to search", f"9.5 km and {corrected}", f"km and {ours}"],
         "site/index.html": [f"subnet {subnet} on the testnet", *(f"<dt>{name}</dt><dd>{area}</dd>" for name, area in (("OpenDrift", plain), ("OpenDrift corrected", corrected), ("Our free file", ours)))]}

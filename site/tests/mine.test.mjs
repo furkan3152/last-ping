@@ -14,14 +14,14 @@ import { bytes } from "../js/bytes.js";
 import { npz } from "../js/numpy.js";
 import { bits, half, number } from "../js/mine/half.js";
 import { notes, write } from "../js/mine/file.js";
-import { turns } from "../js/mine/lessons.js";
+import { open as lessons, turns } from "../js/mine/lessons.js";
 import { DOOR, PAUSE, STEP, openMiner, wish } from "../js/mine/work.js";
 import { DAY, HOUR, deadline, decided, firstNight } from "../js/mine/nights.js";
 import { proof } from "../js/mine/proof.js";
 import { fate, steps } from "../js/mine/steps.js";
 import { openStore } from "../js/mine/store.js";
 import { ahead, choose, densities, marks } from "../js/mine/team.js";
-import { next } from "../js/mine/plan.js";
+import { WAYS, known, next } from "../js/mine/plan.js";
 import { complaint, words } from "../js/mine/words.js";
 import { way } from "../js/mine/way.js";
 
@@ -37,12 +37,12 @@ test("numbers in 16 bits are the ones of numpy", () => {
 });
 
 test("a step of the training program is the step of PyTorch", async () => {
-  const { layers: [n, a, b], batch, x, unit, y, days, start, rate, decay, losses, end } = right.steps;
+  const { layers: [n, a, b], pairs, batch, x, unit, y, days, start, rate, decay, losses, end } = right.steps;
   for (const file of ["learn.wasm", "learn-relaxed.wasm"]) {
     const module = await WebAssembly.compile(readFileSync(new URL(`../js/mine/${file}`, import.meta.url))).catch(() => null);
     if (!module) { assert.notEqual(file, "learn.wasm"); continue; }                    // an old Node does not know the faster instructions
     const c = (await WebAssembly.instantiate(module, {})).exports, at = [x.length, y.length * 4, days.length * 4, batch * 4].map(size => c.take(size));
-    assert.ok(c.net(n, a, b, batch, 1));
+    assert.ok(c.net(n, a, b, pairs, batch, 1));
     new Int8Array(c.memory.buffer, at[0], x.length).set(x);
     new Float32Array(c.memory.buffer, at[1], y.length).set(y.map(v => v ?? NaN));
     new Float32Array(c.memory.buffer, at[2], days.length).set(days);
@@ -55,14 +55,14 @@ test("a step of the training program is the step of PyTorch", async () => {
 });
 
 test("a file holds the weights at their places, and notes that can be read again", () => {
-  const sizes = [["weights.0", 6], ["bias.0", 2], ["weights.1", 2], ["bias.1", 1], ["weights.2", 12], ["bias.2", 12]], members = 2, empty = new Uint8Array([8, 10, 18, 72, ...new Uint8Array(72 * members / 2)]);
+  const sizes = [["weights.0", 6], ["bias.0", 2], ["weights.1", 2], ["bias.1", 1], ["weights.2", 15], ["bias.2", 15]], members = 2, empty = new Uint8Array([8, 10, 18, 72, ...new Uint8Array(82 * members / 2)]);
   let at = 4;
-  const places = sizes.map(([name, size]) => { const place = { name, at, shape: [members, size] }; at += size * members * 2; return place; }), weights = [1, 2].map(m => Float32Array.from({ length: 35 }, (_, i) => m * i / 4));
+  const places = sizes.map(([name, size]) => { const place = { name, at, shape: [members, size] }; at += size * members * 2; return place; }), weights = [1, 2].map(m => Float32Array.from({ length: 41 }, (_, i) => m * i / 4));
   const room = new Uint8Array(at).map((_, i) => empty[i] ?? 0);
   room[3] = 0;                                                                       // a field without anything, and the weights are not looked at
   const file = write(room, { layers: [2, 1], members, places }, 3, weights, { practice: "-0.1729", lessons: "ağ" }), view = new DataView(file.buffer);
   assert.deepEqual([0, 5, 6, 11].map(i => number(view.getUint16(4 + 2 * i, true))), [0, 1.25, 0, 2.5]);             // both networks one after the other, matrix by matrix
-  assert.equal(number(view.getUint16(at - 2, true)), 17);
+  assert.equal(number(view.getUint16(at - 2, true)), 20);
   assert.throws(() => write(room, { layers: [2, 1], members, places }, 4, weights), /wrong size/);
   assert.deepEqual(notes(file.subarray(at)), { practice: "-0.1729", lessons: "ağ" });
   assert.deepEqual(notes(new Uint8Array([8, 10, 58, 1, 0])), {});
@@ -110,6 +110,56 @@ test("first five networks practise, then the same five learn from all nights, th
   assert.deepEqual([add({ team: [...nets.slice(0, 4), other] })].map(n => [n.set, n.of]), [["all", other.id]]);
 });
 
+test("a new way of learning first shows what it can do, and its networks join the ones that are there", () => {
+  const net = (id, more) => ({ id, set: "practice", mark: -0.1, recipe: { looks: 1 }, ...more }), old = [1, 2, 3, 4, 5].map(id => net(id)), nets = [...old, ...[6, 7, 8, 9, 10].map(id => net(id, { set: "all", of: id - 5 }))];
+  for (let i = 0; i < 5; i++) {
+    const n = next(nets, nets.length + 1, old, { looks: 9 }, () => 0.4, "year");
+    assert.deepEqual([n.set, n.way, n.looks], ["practice", "year", 9]);
+    nets.push(n);
+  }
+  const mixed = [old[0], old[1], ...nets.slice(-3)], lonely = next(nets, 16, mixed, { looks: 9 }, () => 0.4, "year");
+  assert.deepEqual([lonely.set, lonely.of, lonely.way, lonely.looks], ["all", nets.at(-3).id, "year", 9]);
+  const back = next(nets, 16, mixed, { looks: 1 }, () => 0.4, "quick");                             // somebody goes back while a twin of the other way is still missing
+  assert.deepEqual([back.of, back.way], [nets.at(-3).id, "year"]);
+  assert.deepEqual([known(undefined), known("toString"), known("year")], ["quick", "quick", "year"]);
+  for (const id of Object.keys(WAYS)) assert.ok(words.ways[id].name && words.ways[id].text && WAYS[id].megabytes && WAYS[id].time, id);
+});
+
+test("a person who changes the way sees how far the new one is, in questions and not in networks", () => {
+  const old = [1, 2, 3, 4, 5].map(id => ({ id, set: "practice", way: "quick", size: 4e6 })), twins = [6, 7, 8, 9].map(id => ({ id, set: "all", of: id - 5, way: "quick", size: 4e6 })), team = { members: [1, 2, 3, 4, 5] };
+  let now;
+  for (let s = 0; s <= 120; s += 10) now = way({ nets: [...old, ...twins], team, chosen: "slow", work: [{ id: 10, set: "practice", way: "slow", size: 24e6, done: s / 3600 }] }, NOON + 1e7 + s * 1000);
+  near(now.done, 120 / 3600 / 10, 1e-9, "bar");
+  near(now.minutes, 600 - 2, 0.5, "ten networks of an hour");
+  const done = [...old, ...[11, 12, 13, 14, 15].map(id => ({ id, set: "practice", way: "slow", size: 24e6 }))];
+  near(way({ nets: done, team: { members: [11, 12, 13, 14, 15] }, chosen: "slow", work: [] }, NOON + 2e7).done, 0.5, 1e-9, "half of the way");
+});
+
+test("a file gets the season, and a straight line only for the networks that began with one", () => {
+  const places = [{ name: "weights.0", at: 0, shape: [2, 4] }, { name: "lines", at: 16, shape: [2, 2, 2] }, { name: "season", at: 32, shape: [2, 1, 1] }];
+  const file = write(new Uint8Array(36), { layers: [2], members: 2, places }, 2, [new Float32Array(4), new Float32Array(4).fill(1)], {}, { season: -0.5, lines: [null, (c, k) => c * 2 + k] }), v = new DataView(file.buffer);
+  assert.deepEqual(Array.from({ length: 10 }, (_, i) => number(v.getUint16(16 + 2 * i, true))), [0, 0, 0, 0, 0, 1, 2, 3, -0.5, -0.5]);
+});
+
+test("older nights stand before the others, and only who wants them loads them", async t => {
+  const folder = mkdtempSync(join(tmpdir(), "lessons-")), part = (first, last, rows) => {       // two columns, and in the first one the day of the month
+    const days = Array.from({ length: rows }, (_, i) => i % 2), body = Buffer.concat([Buffer.from(Int8Array.from([...days.map(d => +first.slice(8) + d), ...days])), Buffer.from(new Float32Array(rows * 7).buffer), Buffer.from(Uint16Array.from(days).buffer)]);
+    const packed = gzipSync(body), sum = createHash("sha256").update(packed).digest("hex"), name = `${first}-${sum.slice(0, 8)}.gz`;
+    writeFileSync(join(folder, name), packed);
+    return { name, bytes: packed.length, rows, nights: [first, last] };
+  };
+  t.after(() => rmSync(folder, { recursive: true }));
+  const yard = gzipSync(Buffer.alloc(24));
+  writeFileSync(join(folder, "yard.gz"), yard);
+  const parts = [part("2026-10-14", "2026-10-15", 4)], older = [part("2025-01-30", "2025-01-31", 6), part("2026-10-20", "2026-10-21", 2)];
+  writeFileSync(join(folder, "index.json"), JSON.stringify({ columns: 2, unit: 1, parts, older, nights: ["2026-10-14", "2026-10-15"], practice_until: "2026-10-14", choice: ["2026-10-14"], exam: ["2026-10-15"], bar: [1, 1], yard: { name: "yard.gz" }, line: { name: "yard.gz" } }));
+  const at = pathToFileURL(folder) + "/", few = await lessons(at), all = await lessons(at, () => {}, true);
+  assert.deepEqual([few.rows, few.about.nights.length, few.extra], [4, 2, 0]);
+  assert.deepEqual([all.rows, all.about.nights, all.extra], [12, ["2025-01-30", "2025-01-31", "2026-10-14", "2026-10-15", "2026-10-20", "2026-10-21"], 8]);
+  assert.deepEqual([...all.night], [0, 1, 0, 1, 0, 1, 4, 5, 2, 3, 2, 3]);
+  assert.deepEqual([...all.x].filter((_, i) => i % 2 === 0), [30, 31, 30, 31, 30, 31, 20, 21, 14, 15, 14, 15]);
+});
+
 test("the time that is left is measured from the first step of the networks, not from the moment the button was pressed", () => {
   const at = (s, done) => way({ nets: [], work: done.map(d => d === null ? null : { set: "practice", done: d }) }, NOON + s * 1000).minutes;
   for (let s = 0; s <= 40; s += 5) assert.equal(at(s, []), null);                                   // the lessons come in
@@ -148,6 +198,8 @@ test("when a file goes into the race", () => {
   assert.deepEqual(wish(file, step, NOON), { do: "wait", until: step.at + PAUSE });
   assert.deepEqual(wish(file, { ...step, at: NOON - DAY }, NOON), { do: "wait", until: NOON - DAY + PAUSE });
   assert.equal(wish(file, { ...step, at: NOON - PAUSE }, NOON).do, "lock");
+  assert.equal(wish({ ...file, ahead: -0.28 }, last({ ahead: -0.261, at: NOON - PAUSE }), NOON).do, "lock");       // 2% of what is left, as the rules count, and not two points
+  assert.equal(wish({ ...file, ahead: -0.275 }, last({ ahead: -0.261, at: NOON - PAUSE }), NOON).do, "race");
   assert.deepEqual(wish(file, null, NOON + 11.8 * HOUR), { do: "wait", until: NOON + 12 * HOUR });        // the file would not be in the box in time
   assert.deepEqual(wish(file, { ...step, at: NOON - DAY }, NOON + 11.8 * HOUR), { do: "wait", until: NOON - DAY + PAUSE });
   assert.equal(wish(file, { ...last({ sha: "b" }), void: true }, NOON).do, "lock");                       // nobody could fetch it, so it counts for nothing
@@ -245,6 +297,10 @@ const engine = new URL(`data:text/javascript,${encodeURIComponent(`
       lessons = JSON.parse(readFileSync(new URL("index.json", what.start.lessons))).id;
       parentPort.postMessage({ open: { rows: 1, nights: 1, nets: what.start.saved.length, lessons } });
       if (!what.start.saved.length) parentPort.postMessage({ net: { id: 1, set: "practice", mark: -0.1, recipe: {}, lessons, dense: new Float32Array(3) } });
+    }
+    if (what.threads === 6) {
+      for (let id = 11; id < 21; id++) parentPort.postMessage({ net: { id, set: id < 16 ? "practice" : "all", ...id > 15 && { of: id - 5 }, way: "year", mark: -0.2, recipe: {}, lessons, dense: new Float32Array(3) } });
+      parentPort.postMessage({ team: { members: [11, 12, 13, 14, 15], ahead: -0.2 } });
     }
     if (what.threads === 9) parentPort.postMessage({ trouble: "It broke." });
     const ready = { 1: [-0.16, "a"], 2: [-0.17, "b"], 3: [-0.25, "c"], 4: [-0.3, "d"] }[what.threads];
@@ -390,6 +446,90 @@ test("the whole life of a miner", async t => {
   w.time += 16 * MINUTE;
   await miner.tend();
   assert.deepEqual([calls.length, calls.at(-1), w.view.trouble], [7, "put denizfeneri 5Habcde d", null]);
+});
+
+test("who chooses another way wakes the computer, and it rests again when that way has shown what it can do", async t => {
+  const w = world(t);
+  w.free = 2;
+  let miner = await w.open();
+  await miner.start();
+  await miner.threads(1);
+  await w.until(v => v.file && v.open);
+  await miner.tend(); await miner.tend(); await miner.tend();
+  assert.deepEqual([w.view.chosen, w.view.on, w.view.rest, w.view.locks.length], ["quick", false, true, 1]);
+  await miner.choose("year");
+  await w.until(v => v.open);
+  await miner.tend();
+  assert.deepEqual([w.view.chosen, w.view.on, w.view.rest], ["year", true, false]);      // the file in the race came from the other way
+  await miner.threads(6);                                                             // now this way has a team too
+  await w.until(v => v.team);
+  await miner.tend();
+  assert.deepEqual([w.view.on, w.view.rest, w.view.locks.length], [false, true, 1]);
+  miner.close();
+  miner = await w.open();
+  assert.equal(w.view.chosen, "year");
+  await miner.start();
+  await miner.stop();
+  await miner.choose("quick");                                                        // a paused one only remembers it
+  assert.deepEqual([w.view.chosen, w.view.on], ["quick", false]);
+});
+
+test("a better file waits for its turn without the processor, and new lessons that bring nothing do not keep the computer awake", async t => {
+  const w = world(t);
+  w.free = 2;
+  let miner = await w.open();
+  await miner.start();
+  await miner.threads(1);
+  await w.until(v => v.file && v.open);
+  await miner.tend(); await miner.tend(); await miner.tend();
+  assert.deepEqual([w.view.rest, w.view.locks.length], [true, 1]);
+  await miner.choose("year");
+  await w.until(v => v.open);
+  await miner.threads(6);
+  await w.until(v => v.team);
+  await miner.threads(3);                                                             // -25%, less than three days after the first file
+  await w.until(v => v.file?.ahead === -0.25);
+  await miner.tend();
+  assert.deepEqual([w.view.next.do, w.view.on, w.view.rest, w.view.locks.length], ["wait", false, true, 1]);
+  w.time += PAUSE;
+  await miner.tend(); await miner.tend();
+  assert.deepEqual([w.view.rest, w.view.locks.length], [true, 2]);                    // it goes in while the computer rests
+  w.lessons("new");
+  w.time += 2 * HOUR;
+  await miner.tend();
+  await w.until(v => v.open?.lessons === "new");
+  assert.equal(w.view.on, true);
+  await miner.threads(6);
+  await w.until(v => v.team);
+  await miner.tend();
+  assert.deepEqual([w.view.next.do, w.view.rest, w.view.locks.length], ["race", true, 2]);              // no better file came of it
+  w.time += 2 * HOUR;
+  await miner.tend();
+  assert.equal(w.view.rest, true);
+});
+
+test("a finished file that could not be checked yet keeps the computer from its rest", async t => {
+  let broken = false;
+  const w = world(t, async () => { if (broken) throw new Error("no connection"); });
+  w.free = 2;
+  const miner = await w.open();
+  await miner.start();
+  await miner.threads(1);
+  await w.until(v => v.file && v.open);
+  await miner.tend(); await miner.tend(); await miner.tend();
+  await miner.choose("year");
+  await w.until(v => v.open);
+  broken = true;
+  await miner.threads(3);
+  await w.until(v => v.trouble?.where === "check");
+  await miner.threads(6);
+  await w.until(v => v.team);
+  await miner.tend();
+  assert.deepEqual([w.view.on, w.view.rest], [true, false]);
+  broken = false;
+  w.time += 2 * 6e4;
+  await miner.tend();
+  assert.deepEqual([w.view.file.ahead, w.view.on, w.view.rest], [-0.25, false, true]);
 });
 
 test("a file that nobody could fetch in its first night goes in once more", async t => {

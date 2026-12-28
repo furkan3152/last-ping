@@ -1,4 +1,4 @@
-// One small network learns here: three layers, dropout, the loss of the exam, AdamW. No library. The same file is built for WebAssembly and for this machine.
+// One small network learns here: three layers, cells that multiply, dropout, the loss of the exam, AdamW. No library. The same file is built for WebAssembly and for this machine.
 #ifdef __wasm__
 #include <wasm_simd128.h>
 #define EXPORT(name) __attribute__((export_name(#name), used)) name
@@ -7,6 +7,7 @@
 #define NV 2
 #else
 #include <math.h>
+#define size_ fabsf
 #define EXPORT(name) name
 #if defined(__AVX512F__)
 #define VL 16
@@ -51,6 +52,7 @@ void *EXPORT(take)(u bytes) {                                            // memo
 void *memset(void *d, int c, unsigned long n) { char *p = d; while (n--) *p++ = c; return d; }
 void *memcpy(void *d, const void *s, unsigned long n) { char *p = d; const char *q = s; while (n--) *p++ = *q++; return d; }
 static f root(f x) { return __builtin_sqrtf(x); }
+static f size_(f x) { return __builtin_fabsf(x); }
 // exp and log for the few numbers of the loss, good to the last digits of a float
 static f exp_(f x) {
   f k = __builtin_floorf(x * 1.44269504088896341f + 0.5f);
@@ -144,22 +146,27 @@ static void seed(u s) {
 }
 
 // --- the network ------------------------------------------------------------------------------
-static int N, H1, H2, B, P, T;
-#define OUT 12
-static f *w, *g, *m1, *m2, *X, *A1, *A2, *O, *D0, *D1, *D2;
+// The last 2 G cells of the first layer are pairs (z, v): the first of a pair becomes z tanh(v), so that one thing can be multiplied with another. All other
+// cells, and the second of a pair, are zero below zero. The answer is five numbers for each of the three times: place, two sizes as logarithms, and a lean.
+static int N, H1, H2, G, B, P, T;
+#define K 5
+#define OUT (3 * K)
+#define LEAN 0.95f
+static f *w, *g, *m1, *m2, *X, *A1, *A2, *O, *D0, *D1, *D2, *Z1, *TH, *KEPT, *FIRST;            // Z1: the first layer before anything is cut. TH: tanh(v). KEPT: what dropout left of the products
 f *EXPORT(weights)(void) { return w; }
 int EXPORT(size)(void) { return P; }
 
-int EXPORT(net)(int n, int h1, int h2, int batch, u s) {
-  if (n != N || h1 != H1 || h2 != H2 || batch != B) {
-    N = n; H1 = h1; H2 = h2; B = batch;
+int EXPORT(net)(int n, int h1, int h2, int pairs, int batch, u s) {
+  if (n != N || h1 != H1 || h2 != H2 || pairs != G || batch != B) {
+    N = n; H1 = h1; H2 = h2; G = pairs; B = batch;
     P = n * h1 + h1 + h1 * h2 + h2 + h2 * OUT + OUT;
     int wide = (n > h1 ? n : h1) > h2 ? (n > h1 ? n : h1) : h2;
     pa = take(4 * KC * MC); pb = take(4 * KC * (wide + NR));
     w = take(4 * P + 64); g = take(4 * P + 64); m1 = take(4 * P + 64); m2 = take(4 * P + 64);
     X = take(4 * B * N); A1 = take(4 * B * H1 + 64); A2 = take(4 * B * H2 + 64); O = take(4 * B * OUT);
     D0 = take(4 * B * OUT); D1 = take(4 * B * H1 + 64); D2 = take(4 * B * H2 + 64);
-    if (!D2) return 0;
+    Z1 = take(4 * B * H1 + 64); TH = take(4 * B * G + 64); KEPT = take(4 * B * G + 64); FIRST = take(4 * B * G + 64);
+    if (!FIRST) return 0;
   }
   seed(s);
   T = 0;
@@ -182,10 +189,11 @@ static void gather(const void *x, int kind, f unit, const int *rows, int from, i
 }
 
 // One layer: Z = A M + bias, then only what is above zero stays. While learning, some of it is dropped and the rest made larger.
-static void layer(const f *A, int a, int z, const f *M, f *Z, int n, f drop) {
+static void layer(const f *A, int a, int z, const f *M, f *Z, int n, f drop, f *raw) {
   const f *bias = M + a * z;
   for (int i = 0; i < n; i++) memcpy(Z + i * z, bias, 4 * z);
   mul(n, z, a, A, a, 1, M, z, 1, Z, z);
+  if (raw) memcpy(raw, Z, 4 * n * z);
   if (drop > 0) {
     W x = *(W *)r4[0], y = *(W *)r4[1], c = *(W *)r4[2], d = *(W *)r4[3], line = (W){} + (u)(drop * 4294967295.0);
     V more = splat(1 / (1 - drop)), zero = splat(0.0f);
@@ -198,28 +206,43 @@ static void layer(const f *A, int a, int z, const f *M, f *Z, int n, f drop) {
   } else for (int i = 0; i < n * z; i += VL) { V v = load(Z + i); store(Z + i, (V)((W)v & (W)(v > splat(0.0f)))); }
 }
 
+static f tanh_(f x) { f e = exp_(2 * (x < -9 ? -9 : x > 9 ? 9 : x)); return (e - 1) / (e + 1); }
+
+static void products(int n, f drop) {
+  f more = 1 / (1 - drop);
+  u line = (u)(drop * 4294967295.0);
+  for (int i = 0; i < n; i++) for (int j = 0; j < G; j++) {
+    const f *z = Z1 + i * H1 + H1 - 2 * G + j;
+    f t = TH[i * G + j] = tanh_(z[G]), k = KEPT[i * G + j] = drop > 0 ? (next() > line ? more : 0) : 1;
+    A1[i * H1 + H1 - 2 * G + j] = z[0] * t * k;
+  }
+}
+
 static void forward(int n, f drop) {
   const f *w2 = w + N * H1 + H1, *w3 = w2 + H1 * H2 + H2;
-  layer(X, N, H1, w, A1, n, drop);
-  layer(A1, H1, H2, w2, A2, n, drop);
+  layer(X, N, H1, w, A1, n, drop, Z1);
+  products(n, drop);
+  layer(A1, H1, H2, w2, A2, n, drop, 0);
   for (int i = 0; i < n; i++) memcpy(O + i * OUT, w3 + H2 * OUT, 4 * OUT);
   mul(n, OUT, H2, A2, H2, 1, w3, OUT, 1, O, OUT);
 }
 
-// The loss of the exam for one ellipse, and which way it falls. y: true places in units of the network, NaN where nobody knows.
+// The loss of the exam for one ellipse, and which way it falls. The lean says how much a miss along the first axis goes with one along the second. y: true places in units of the network, NaN where nobody knows.
 static f slope(const f *y, const f *days, const int *rows, const f *much, int n) {
   f sum = 0, known = 0;
   for (int i = 0; i < n; i++) for (int h = 0; h < 3; h++) {
-    const f *t = y + rows[i] * 6 + h * 2, *o = O + i * OUT + h * 4;
-    f *d = D0 + i * OUT + h * 4, k = much ? much[rows[i]] : 1;
-    d[0] = d[1] = d[2] = d[3] = 0;
+    const f *t = y + rows[i] * 6 + h * 2, *o = O + i * OUT + h * K;
+    f *d = D0 + i * OUT + h * K, k = much ? much[rows[i]] : 1;
+    for (int j = 0; j < K; j++) d[j] = 0;
     if (!(t[0] == t[0]) || k == 0) continue;
     f a = o[2] < -4 ? -4 : o[2] > 4 ? 4 : o[2], b = o[3] < -4 ? -4 : o[3] > 4 ? 4 : o[3], p = exp_(-a), q = exp_(-b);
-    f e = (t[0] - o[0]) * p, r = (t[1] - o[1]) * q, z = 1 + (e * e + r * r) / 4, c = 1.5f / z;
-    sum += k * (a + b + 3 * log_(z) + 1.8378770664093453f + 2 * log_(10 * days[rows[i] * 3 + h]) + (o[2] < -4 ? -4 - o[2] : o[2] > 4 ? o[2] - 4 : 0) + (o[3] < -4 ? -4 - o[3] : o[3] > 4 ? o[3] - 4 : 0));
+    f e = (t[0] - o[0]) * p, r = (t[1] - o[1]) * q, th = tanh_(o[4]), l = LEAN * th, s = 1 - l * l, m = e * e + r * r - 2 * l * e * r, z = 1 + m / s / 4, c = 1.5f / z;
+    f x = (e - l * r) / s, v = (r - l * e) / s;
+    sum += k * (a + b + 0.5f * log_(s) + 3 * log_(z) + 1.8378770664093453f + 2 * log_(10 * days[rows[i] * 3 + h]) + (a == o[2] ? 0 : size_(o[2]) - 4) + (b == o[3] ? 0 : size_(o[3]) - 4));
     known += k;
-    d[0] = -k * c * e * p; d[1] = -k * c * r * q;
-    d[2] = k * (o[2] < -4 ? -1 : o[2] > 4 ? 1 : 1 - c * e * e); d[3] = k * (o[3] < -4 ? -1 : o[3] > 4 ? 1 : 1 - c * r * r);
+    d[0] = -k * c * p * x; d[1] = -k * c * q * v;
+    d[2] = k * (a == o[2] ? 1 - c * e * x : a / 4); d[3] = k * (b == o[3] ? 1 - c * r * v : b / 4);
+    d[4] = k * LEAN * (1 - th * th) * (c * (l * m / s - e * r) - l) / s;
   }
   f s = known > 0 ? 1 / known : 0;
   for (int i = 0; i < n * OUT; i++) D0[i] *= s;
@@ -233,11 +256,22 @@ static void back(const f *A, int a, int z, const f *D, f *G, int n) {           
   for (int i = 0; i < n; i++) for (int j = 0; j < z; j++) b[j] += D[i * z + j];
 }
 
-static void through(const f *D, int z, const f *M, int a, const f *A, f *E, int n, f more) {      // E = D M' where A is above zero
+static void through(const f *D, int z, const f *M, int a, const f *A, f *E, int n, f more, f *first) {      // E = D M' where A is above zero
   memset(E, 0, 4 * n * a);
   mul(n, a, z, D, z, 1, M, 1, z, E, a);
+  if (first) for (int i = 0; i < n; i++) memcpy(first + i * G, E + i * a + a - 2 * G, 4 * G);
   V k = splat(more), zero = splat(0.0f);
   for (int i = 0; i < n * a; i += VL) store(E + i, (V)((W)(load(E + i) * k) & (W)(load(A + i) > zero)));
+}
+
+// Back through the products: what falls on z tanh(v) goes to z and to v. FIRST has it as it was before `through` cut it where the cell is below zero.
+static void factors(f *E, int n) {
+  int s = H1 - 2 * G;
+  for (int i = 0; i < n; i++) for (int j = 0; j < G; j++) {
+    f t = TH[i * G + j], p = FIRST[i * G + j] * KEPT[i * G + j];
+    E[i * H1 + s + j] = p * t;
+    E[i * H1 + s + G + j] += p * Z1[i * H1 + s + j] * (1 - t * t);
+  }
 }
 
 static void adam(f *p, f *q, f *a, f *b, int n, f lr, f decay) {
@@ -263,9 +297,10 @@ f EXPORT(step)(const void *x, int kind, f unit, const f *y, const f *days, const
   f v = slope(y, days, rows, much, B), more = 1 / (1 - drop);
   int a = N * H1, b = a + H1, c = b + H1 * H2, d = c + H2, e = d + H2 * OUT;
   back(A2, H2, OUT, D0, g + d, B);
-  through(D0, OUT, w + d, H2, A2, D2, B, more);
+  through(D0, OUT, w + d, H2, A2, D2, B, more, 0);
   back(A1, H1, H2, D2, g + b, B);
-  through(D2, H2, w + b, H1, A1, D1, B, more);
+  through(D2, H2, w + b, H1, A1, D1, B, more, FIRST);
+  factors(D1, B);
   back(X, N, H1, D1, g, B);
   T++;
   adam(w, g, m1, m2, a, lr, decay); adam(w + a, g + a, m1 + a, m2 + a, H1, lr, 0);
@@ -277,7 +312,7 @@ f EXPORT(step)(const void *x, int kind, f unit, const f *y, const f *days, const
 // The rows from .. from + n in a new order, by the chance of this network.
 void EXPORT(shuffle)(int *rows, int n) { for (int i = n - 1; i > 0; i--) { int j = (int)(((unsigned long long)next() * (i + 1)) >> 32), t = rows[i]; rows[i] = rows[j]; rows[j] = t; } }
 
-// Four numbers for every horizon of the rows from .. from + n.
+// Five numbers for every horizon of the rows from .. from + n.
 void EXPORT(guess)(const void *x, int kind, f unit, int from, int n, f *to) {
   for (int i = 0; i < n; i += B) {
     int k = n - i < B ? n - i : B;

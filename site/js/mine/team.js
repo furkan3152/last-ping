@@ -2,24 +2,32 @@
 // The same numbers as in src/lastping/score.py and src/lastping/validator.py. A team is an average: every member draws its own ellipse.
 
 const SPREAD = 0.01, UNIT = 10, ONE_QUESTION = 3, REACH = [24, 48, 72].map(h => 260 / 24 * (h + 3));
+const LEAN = 0.95, WIDE = 5;                                             // as in learn.c: five numbers for one ellipse
 const FLOOR = REACH.map(r => SPREAD / (Math.PI * r * r)), limit = x => Math.max(-4, Math.min(4, x));
 
 // Probability per km2 that one network gave to the true place of every question, NaN where nobody knows the place.
 export function densities(answers, y, days) {
-  const out = new Float32Array(answers.length / 4);
+  const out = new Float32Array(answers.length / WIDE);
   for (let i = 0; i < out.length; i++) {
-    const o = i * 4, d = UNIT * days[i], s = Math.max(Math.exp(limit(answers[o + 2])) * d, 1), t = Math.max(Math.exp(limit(answers[o + 3])) * d, 1);
-    const a = (y[i * 2] - answers[o]) * d / s, b = (y[i * 2 + 1] - answers[o + 1]) * d / t;
+    const o = i * WIDE, d = UNIT * days[i], [s, t, turn] = axes(answers, o, d), x = (y[i * 2] - answers[o]) * d, z = (y[i * 2 + 1] - answers[o + 1]) * d, c = Math.cos(turn), n = Math.sin(turn);
+    const a = (x * c + z * n) / s, b = (z * c - x * n) / t;
     out[i] = (1 + (a * a + b * b) / 4) ** -3 / (2 * Math.PI * s * t);
   }
   return out;
 }
 
+// Two sizes and a lean become the longer axis, the shorter one, and the angle of the longer one. No size is below 1 km, as the validators count it.
+function axes(answers, o, d) {
+  const a = (Math.exp(limit(answers[o + 2])) * d) ** 2, b = (Math.exp(limit(answers[o + 3])) * d) ** 2, l = LEAN * Math.tanh(answers[o + 4]);
+  const half = (a - b) / 2, side = l * Math.sqrt(a * b), long = (a + b) / 2 + Math.hypot(half, side);
+  return [Math.max(Math.sqrt(long), 1), Math.max(Math.sqrt(a * b * (1 - l * l) / long), 1), Math.atan2(side, half) / 2];
+}
+
 // The ellipse that one network draws for question i, k = 0, 1, 2 for the three times: [weight, east km, north km, size 1, size 2, angle], as area.js wants it.
 // The network sees every question turned and perhaps mirrored. `turn` says how, so that the answer can be turned back.
 export function ellipse(answers, i, k, days, [u, v, flip]) {
-  const o = (i * 3 + k) * 4, d = UNIT * days, x = answers[o] * d, y = answers[o + 1] * d * flip, size = n => Math.max(Math.exp(limit(answers[o + n])) * d, 1);
-  return [1, x * u - y * v, x * v + y * u, size(2), size(3), Math.atan2(v, u)];
+  const o = (i * 3 + k) * WIDE, d = UNIT * days, x = answers[o] * d, y = answers[o + 1] * d * flip, [s, t, turn] = axes(answers, o, d);
+  return [1, x * u - y * v, x * v + y * u, s, t, Math.atan2(v, u) + turn * flip];
 }
 
 // Mean loss of a team on each night. `exam` has { night: which night every row belongs to, nights: how many, yard: the loss of the strong formula }.

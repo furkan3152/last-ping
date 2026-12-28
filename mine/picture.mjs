@@ -25,7 +25,7 @@ export function picture(out, { key, page }) {
     const W = Math.max(40, Math.min(out.columns || 80, 92)), wide = W - 7;
     let rows = [], spare = 0;                                            // every line knows how easily it can be spared, for a window with few lines
     const put = (...x) => { for (const text of x) rows.push({ text, spare: text ? spare : 5 }); };
-    put("", `  ${bold("Last Ping")}  ${soft(`${v.name ? `${v.name}, ` : ""}Bittensor testnet, subnet 775`)}`, "");
+    put("", `  ${bold("Last Ping")}  ${soft(`${v.name ? `${v.name}, ` : ""}${v.chosen ? `${w.ways[v.chosen].name}, ` : ""}Bittensor testnet, subnet 775`)}`, "");
     way(v).forEach((s, i) => {
       put(`  ${s.state === 2 ? blue("✓") : s.state ? pink(String(i + 1)) : soft(String(i + 1))}  ${s.state ? bold(s.name) : soft(s.name)}`);
       spare = s.state ? 0 : 4;
@@ -48,7 +48,7 @@ export function picture(out, { key, page }) {
       put("");
     }
     if (v.trouble) put(...wrap(complaint(v.trouble), wide).map(l => `  ${red(l)}`), "");
-    [[v.rest ? w.rest : w.closeConsole, 1], [w.keyConsole(key, page), 2], ...handed(v) ? [[w.leaveConsole, 1], [w.tellConsole, 3]] : []].forEach(([text, easily]) => { spare = easily; put(...wrap(text, wide).map(l => `  ${soft(l)}`)); });
+    [[v.rest ? w.rest(v.chosen) : w.closeConsole, 1], [w.keyConsole(key, page), 2], ...handed(v) ? [[w.leaveConsole, 1], [w.tellConsole, 3]] : []].forEach(([text, easily]) => { spare = easily; put(...wrap(text, wide).map(l => `  ${soft(l)}`)); });
     put("");
     for (let k = 5; k && rows.length >= (out.rows || Infinity); k--) rows = rows.filter(r => r.spare !== k);
     out.write(`${lines ? `\x1b[${lines}A` : ""}\x1b[?25l\x1b[?7l${rows.map(r => `\r${r.text}\x1b[K`).join("\n")}\x1b[J\n\x1b[?7h`);        // in a narrow window a line is cut and never becomes two

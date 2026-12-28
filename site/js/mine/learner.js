@@ -25,8 +25,8 @@ async function load({ program: module, columns }) {
 
 function begin(what) {
   net = { ...what.net, step: 0 };
-  const [a, b] = net.layers;
-  if (!program.net(at.columns, a, b, BATCH, net.seed)) throw new Error("There is not enough memory for one more thread.");
+  const { layers: [a, b], pairs } = net;
+  if (!program.net(at.columns, a, b, pairs, BATCH, net.seed)) throw new Error("There is not enough memory for one more thread.");
   say({ want: 2 });
 }
 

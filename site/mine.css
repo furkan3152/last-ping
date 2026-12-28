@@ -8,6 +8,7 @@
 #go { font-size: 1.45rem; font-weight: 650; padding: .85rem 1.9rem; min-width: min(15.5rem, 100%); }
 #go:disabled { background: var(--line); border-color: var(--line); color: var(--soft); cursor: default; }
 .power { display: grid; gap: .3rem; font-size: .95rem; color: var(--soft); } .power button { font-size: .95rem; padding: .3rem .7rem; }
+.ways { display: grid; justify-items: start; gap: .3rem; font-size: .95rem; color: var(--soft); } .ways .choice { display: grid; gap: .4rem; width: 100%; max-width: 38rem; } .ways .choice button { margin: 0; border-radius: 2px; padding: .5rem .8rem; font-size: .95rem; font-weight: 450; line-height: 1.4; text-align: left; white-space: normal; } .ways button strong { display: block; } .ways p { max-width: 56ch; }
 .now { min-height: 1.6em; color: var(--soft); } #trouble:empty { display: none; }
 
 /* four steps, one after the other: the line between them is the way */

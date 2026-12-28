@@ -2,13 +2,13 @@
 import { node } from "../dom.js";
 import { DAY } from "./nights.js";
 import { fate, steps } from "./steps.js";
+import { WAYS } from "./plan.js";
 import { way } from "./way.js";
 import { complaint, less, words as w } from "./words.js";
 
 const $ = id => document.getElementById(id), { lessons, network, netuid, ...data } = document.documentElement.dataset, BOX = data.box.split(" ");       // the first address of the box stands in the locks
 const HOURS = [24, 48, 72], FAUCET = $("faucet").href;
-const MEGABYTES = 60;                                                    // of the first download
-let miner, sea, old = false, alone = true, story = null, drawn = {}, screen, planned = 0, areas = null, answers = null;
+let miner, sea, old = false, alone = true, story = null, drawn = {}, screen, planned = 0, areas = null, answers = null, newest = null;           // the lessons that are public now
 
 // --- the button --------------------------------------------------------------------------------------------------------
 
@@ -17,7 +17,7 @@ async function open() {
     import("./send.js"), import("./box.js"), import("../data.js")]);
   alone = await new Promise(yes => navigator.locks.request("last-ping-miner", { ifAvailable: true }, lock => { yes(!!lock); return lock && new Promise(() => {}); }));
   if (!alone) {                                                          // as soon as the other tab is closed, from the beginning, and with the key of the link if there was one
-    navigator.locks.request("last-ping-miner", () => { if (key) history.replaceState(null, "", `#${new URLSearchParams({ key, ...called && { name: called } })}`); location.reload(); });
+    navigator.locks.request("last-ping-miner", () => { if (key) history.replaceState(null, "", `#${new URLSearchParams({ key, ...called && { name: called }, ...learn && { learn } })}`); location.reload(); });
     return draw();
   }
   const cores = navigator.hardwareConcurrency || 4, base = new URL(lessons, location.href).href;
@@ -25,6 +25,7 @@ async function open() {
     box: { cleanName: box.cleanName, reach: () => box.reach(BOX), address: a => box.address({ ...a, box: BOX[0] }), put: a => box.put({ ...a, box: BOX[0] }) },
     test: (body, last) => proof(body, last, RECORD), hear: () => soon() });
   if (key && key !== miner.secret()) await take(key, called, wallet);
+  if (key && learn && key === miner.secret()) await miner.choose(learn);
   $("go").onclick = press;
   $("go").disabled = false;
   if (miner.wasOn && !story) press(); else miner.tend();
@@ -53,15 +54,14 @@ async function take(secret, name, { openWallet }) {
 
 async function press() {
   story = null;
-  if (miner.view.on) { screen?.release(); return miner.stop(); }
+  if (miner.view.on) return miner.stop();
   navigator.storage?.persist?.();                                        // asks the browser not to throw the key away when the disk is full
-  awake();
   await miner.start();
   draw();
 }
 
 // The computer does not fall asleep while it learns. A browser forgets that whenever the page is out of sight.
-const awake = async () => { screen = await navigator.wakeLock?.request("screen").catch(() => null); };
+const awake = async () => { screen = await navigator.wakeLock?.request("screen").catch(() => null); if (!miner.view.on) screen?.release(); };
 document.addEventListener("visibilitychange", () => { if (miner?.view.on && !document.hidden) awake(); });
 
 // --- drawing ------------------------------------------------------------------------------------------------------------
@@ -78,7 +78,8 @@ function draw() {
   put("now", said(v));
   put("trouble", old ? w.trouble.old : story ? String(story.message ?? story) : v?.trouble ? complaint(v.trouble) : "");
   if (!v) return;
-  power(v); way4(v); yours(v); files(v); area(v);
+  if (drawn.on !== v.on) { drawn.on = v.on; if (v.on) awake(); else screen?.release(); }          // also when it wakes or rests by itself
+  power(v); ways(v); way4(v); yours(v); files(v); area(v);
   strip(v);
 }
 
@@ -88,9 +89,10 @@ function said(v) {
   if (!v || old) return "";
   if (v.on && v.loading !== null) return w.loading(v.loading);
   if (v.on) return v.work.some(Boolean) ? w.busy(v.work.filter(Boolean).length) : w.opening;
-  if (v.rest) return `${w.rest} ${w.mayClose}`;
+  if (v.rest) return `${w.rest(v.chosen)} ${v.next?.do === "wait" ? w.mayWait(v.next.until) : w.mayClose}`;
+  if (v.nets.length && !v.open && newest && v.nets.every(n => n.lessons !== newest)) return `${w.renewed} ${w.first(WAYS[v.chosen])}`;
   if (v.nets.length) return !v.open ? w.again(v.nets.length) : v.file && !v.next?.weak && !v.locks.length && !v.last ? w.pausedReady : w.paused;
-  return `${w.first(MEGABYTES)}${matchMedia("(pointer: coarse) and (max-width: 900px)").matches ? ` ${w.phone}` : ""}`;
+  return `${w.first(WAYS[v.chosen])}${matchMedia("(pointer: coarse) and (max-width: 900px)").matches ? ` ${w.phone}` : ""}`;
 }
 
 function power({ cores, threads }) {
@@ -100,6 +102,15 @@ function power({ cores, threads }) {
   if (drawn.power === threads) return;
   drawn.power = threads;
   choose(box, list.findIndex(([n]) => n === threads));
+}
+
+// How the networks learn is the choice of the person. All ways stand there with their words, so that nobody has to choose one to read about it.
+function ways({ chosen }) {
+  const box = $("way-choice"), names = Object.keys(WAYS);
+  if (!box.childElementCount) box.append(...names.map(id => node("button", { type: "button", onclick: () => miner.choose(id) }, node("strong", {}, w.ways[id].name), " ", node("span", {}, w.ways[id].text))));
+  if (drawn.way === chosen) return;
+  drawn.way = chosen;
+  choose(box, names.indexOf(chosen));
 }
 
 // Of the buttons in a box one is chosen. Older browsers know the attribute only, not the property.
@@ -160,6 +171,7 @@ function files(v) {
 
 async function look(base) {
   const { openSea } = await import("./sea.js");
+  fetch(`${base}index.json`).then(r => r.json()).then(r => { newest = r.id; soon(); }, () => {});
   sea = await openSea($("chart"), base, a => { areas = a; soon(); });
   $("hours").replaceChildren(...HOURS.map((h, i) => node("button", { type: "button", onclick: () => { choose($("hours"), i); sea.hour(i); } }, w.hours(h))));
   choose($("hours"), 1);
@@ -198,9 +210,9 @@ function copyButton(id, what) {
   };
 }
 copyButton("copy-address", () => miner.view.coldkey);
-const link = () => `${here()}#key=${miner.secret()}&name=${miner.view.name}`;
+const link = () => `${here()}#key=${miner.secret()}&name=${miner.view.name}&learn=${miner.view.chosen}`;
 copyButton("copy-link", link);
-copyButton("copy-console", () => `curl -fsSL ${new URL("mine.sh", here())} | sh -s -- ${miner.secret()} --name ${miner.view.name}`);
+copyButton("copy-console", () => `curl -fsSL ${new URL("mine.sh", here())} | sh -s -- ${miner.secret()} --name ${miner.view.name} --learn ${miner.view.chosen}`);
 $("backup").onclick = $("backup-now").onclick = saveKey;
 function saveKey() {
   const { coldkey, hotkey } = miner.view, words = miner.words();
@@ -212,7 +224,7 @@ function saveKey() {
 
 // --- the beginning -------------------------------------------------------------------------------------------------------------------
 
-const [key, called] = ["key", "name"].map(k => new URLSearchParams(location.hash.slice(1)).get(k));
+const [key, called, learn] = ["key", "name", "learn"].map(k => new URLSearchParams(location.hash.slice(1)).get(k));
 if (location.hash) history.replaceState(null, "", location.pathname + location.search);          // the key does not stay in the address
 
 old = !(navigator.locks && [].with && globalThis.indexedDB && globalThis.DecompressionStream && globalThis.WebAssembly?.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])));

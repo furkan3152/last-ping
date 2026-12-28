@@ -57,8 +57,8 @@ before(async () => {
     "/last-ping/js/mine/work.js": Buffer.from(quick),
     "/last-ping/mine.html": Buffer.from((await readFile(path.join(site, "mine.html"), "utf8")).replaceAll(`="${OURS}`, '="/last-ping-record/')),
     "/made/body": body, "/made/dense": Buffer.from(dense.buffer), "/last-ping/js/mine/engine.js": Buffer.from(ENGINE.replace("TURNS", count)),
-    "/last-ping-record/training/columns/index.json": Buffer.from(JSON.stringify({ id: "test", exam: [NIGHT], best: "five-networks-6", record: "rehearsal/", turn: { name: "turn" } })),
-    "/last-ping-record/training/columns/turn": Buffer.from(Float32Array.from({ length: count * 3 }, (_, i) => i % 3 === 0 ? 1 : 0).buffer),
+    "/last-ping-record/training/lessons/index.json": Buffer.from(JSON.stringify({ id: "test", exam: [NIGHT], best: "five-networks-6", record: "rehearsal/", turn: { name: "turn" } })),
+    "/last-ping-record/training/lessons/turn": Buffer.from(Float32Array.from({ length: count * 3 }, (_, i) => i % 3 === 0 ? 1 : 0).buffer),
   });
   server = http.createServer(async (q, r) => {
     const url = new URL(q.url, "http://x").pathname, [, top, ...rest] = url.split("/"), type = types[path.extname(url)] ?? (url.startsWith("/made/") || top !== "last-ping" ? "application/octet-stream" : "text/html");
@@ -105,7 +105,7 @@ const narrow = page => page.evaluate(() => document.documentElement.scrollWidth 
 test("one button, some test coins, and the file is in the race", async () => {
   const world = { chain: new Chain(), box: [] }, home = await computer(world), page = await home.page();
   assert.equal(await text(page, "go"), en.go);
-  assert.match(await text(page, "now"), /^The first start loads 60 MB/);
+  assert.match(await text(page, "now"), /^The first start loads 107 MB/);
   assert.equal(await page.isVisible("#yours"), false);                               // no key is made before somebody wants one
   await says(page, "chart-area", "The dashed line is where our best free file would search");
 
@@ -146,7 +146,7 @@ test("one button, some test coins, and the file is in the race", async () => {
   world.closed = BOXES.slice(1);                                                     // one that closes only what lies under pages.dev, as we saw it in Turkey
   await says(page, "enter", "Handed in on");
   assert.equal(await text(page, "trouble"), "");
-  await says(page, "now", `${en.rest} ${en.mayClose}`);                              // the file is in the race, and the computer rests
+  await says(page, "now", `${en.rest("quick")} ${en.mayClose}`);                              // the file is in the race, and the computer rests
   assert.deepEqual([await text(page, "go"), await page.isVisible("#called"), await page.isVisible("#tell")], [en.on, false, true]);
   assert.deepEqual([world.chain.came.length, world.box.length], [2, 1]);
   assert.match(world.box[0].url, /^https:\/\/box\.lastping\.org\/f\/deniz-feneri\/[0-9a-f]{16}\.onnx$/);
@@ -167,7 +167,7 @@ test("one button, some test coins, and the file is in the race", async () => {
 
   await page.reload();                                                               // it still rests on the next visit, until somebody wants more
   await says(page, "enter", "Handed in on");
-  await says(page, "now", en.rest);
+  await says(page, "now", en.rest("quick"));
   await page.click("#go");
   await says(page, "now", en.busy(1));
   await page.click("#go");

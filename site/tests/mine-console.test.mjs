@@ -76,7 +76,7 @@ test("a miner that is stopped and started again is the same one", { skip: proces
 test("the help names the line that works on every computer", async () => {
   const p = start("help", "--help");
   assert.equal(await p.end, 0);
-  for (const line of ["curl -fsSL https://lastping.org/mine.sh | sh -s -- [KEY] [--threads N]", "curl -fsSL https://lastping.org/mine.sh | sh -s -- --stop"]) assert.ok(p.said.includes(line), p.said);
+  for (const line of ["curl -fsSL https://lastping.org/mine.sh | sh -s -- [KEY] [--learn WAY] [--threads N]", "curl -fsSL https://lastping.org/mine.sh | sh -s -- --stop"]) assert.ok(p.said.includes(line), p.said);
 });
 
 test("the picture shows every step, within the width and the height of the window", () => {

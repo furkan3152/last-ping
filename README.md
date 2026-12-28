@@ -87,8 +87,8 @@ A machine of GitHub does all of it once a day, for the live nights: [![The last 
 
 ## Take part
 
-- **Press the button:** [this page](https://lastping.org/mine) trains five networks on your computer, examines them and hands them in as one file. You only add free test coins. In our first full run the five needed 17.5% less sea in the exam at home than the best free file
-  that every miner starts from, and on the [first three live nights](docs/evidence.md#the-button) their file needed 15.2% less. All files from this button are alike, so the first good one gets in, and after it only a better idea does.
+- **Press the button:** [this page](https://lastping.org/mine) trains five networks on your computer, examines them and hands them in as one file. You only add free test coins. You choose how they learn, quick or in one of three longer ways. In the exam at home such teams, made by hand, needed 26 to 29% less sea than the best free file
+  that every miner starts from, and on the [first live nights](docs/evidence.md#four-ways-to-learn) 23 to 26% less. Files that have learned the same way are much alike, so of those only the first is paid, and behind the longer ways it takes a better idea.
 - **Beat it with an idea of your own:** [docs/miner.md](docs/miner.md). Three commands to a trained and examined file, on a laptop, and [what we have tried already](docs/evidence.md#can-a-newcomer-get-in).
 - **Check us, or validate beside us:** [docs/validator.md](docs/validator.md).
 - **Find something of yours:** open the [page](https://lastping.org/find) and drop a CSV or GPX file, or type `lastping find track.csv`. The model runs on your side, and the track stays with you.

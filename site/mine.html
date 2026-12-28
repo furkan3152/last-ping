@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-record="https://furkan3152.github.io/last-ping-record/" data-lessons="https://furkan3152.github.io/last-ping-record/training/columns/" data-box="box.lastping.org lastping.pages.dev" data-network="test" data-netuid="775">
+<html lang="en" data-record="https://furkan3152.github.io/last-ping-record/" data-lessons="https://furkan3152.github.io/last-ping-record/training/lessons/" data-box="box.lastping.org lastping.pages.dev" data-network="test" data-netuid="775">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://furkan3152.github.io https://box.lastping.org https://lastping.pages.dev https://test.finney.opentensor.ai https://test.chain.opentensor.ai https://archive.chain.opentensor.ai; object-src 'none'; base-uri 'none'; form-action 'none'">
@@ -42,6 +42,7 @@
         <button type="button" class="main" id="go" disabled>Start mining</button>
         <div class="power" id="power" hidden><span id="power-name">Use of the processor</span><div class="choice" id="power-choice" role="group" aria-labelledby="power-name"></div></div>
       </div>
+      <div class="ways"><span id="way-name">How your networks learn</span><div class="choice" id="way-choice" role="group" aria-labelledby="way-name" aria-describedby="way-text"></div><p class="note" id="way-text">If you change it while networks are learning, those begin again. Finished ones stay.</p></div>
       <p class="now" id="now" aria-live="polite">Loading. If this line stays for a minute, load the page again.</p>
       <p class="bad" id="trouble" role="alert"></p>
       <ol class="steps">
@@ -69,7 +70,7 @@
 
   <section aria-labelledby="guide">
     <h2 id="guide">What you see here</h2>
-    <p class="big">There is nothing to set. The page trains, tests and hands in by itself. You get the free test coins in step 2, choose a name if you like, and save your key.</p>
+    <p class="big">You can choose one thing: how your networks learn. The rest the page does by itself: it trains, tests and hands in. You get the free test coins in step 2, choose a name if you like, and save your key.</p>
     <dl class="ask signs">
       <div><dt>A buoy</dt><dd>A floating ball, 35&nbsp;cm wide, that drifts with the sea. Mostly every hour it tells a satellite where it is. More than a thousand of them are asked about every night. <a href="how">See one from the side</a>.</dd></div>
       <div><dt>The question</dt><dd>A buoy sends its last signal, the last ping, and then nothing more. Where is it one, two or three days later? For practice we take buoys that went on sending, and hide what came later. So the right answer is known.</dd></div>
@@ -79,7 +80,8 @@
       <div><dt><i class="sign ring"></i>The pink ring</dt><dd>Where the buoy really was. A good search area is small, and the ring still lies inside.</dd></div>
       <div><dt>The number in km²</dt><dd>So much sea a ship would have to search until it finds the buoy, strongest blue first. Less is better. On one buoy luck plays a part, so what counts is the result over many buoys and nights.</dd></div>
       <div><dt><i class="sign dot"></i>The dots</dt><dd>Every dot is one small network that your computer has trained. 10% means that it needs 10% less sea than our best free file. The larger pink dot is your best five together, and they become your file. From 5% on it is good enough to enter.</dd></div>
-      <div><dt>The buttons</dt><dd>24, 48 and 72 hours and “Another buoy” only change the picture, not your result. “Use of the processor” decides how fast your computer learns. Choose less when you want to work on it meanwhile.</dd></div>
+      <div><dt>How your networks learn</dt><dd>This is your part of the work. “Quick” is ready first. The three longer ways need 2 to 3% less sea than a quick file. The rules ask for 2%, so one of them can get in behind a quick file, but it is close and not sure. Among themselves they ended almost level in our tests, and then only the first file is paid. You may change the choice at any time, also when a file of yours is in the race already: finished networks stay, and the best five may come from different ways. The dots show how well they do.</dd></div>
+      <div><dt>The other buttons</dt><dd>24, 48 and 72 hours and “Another buoy” only change the picture, not your result. “Use of the processor” decides how fast your computer learns. Choose less when you want to work on it meanwhile.</dd></div>
     </dl>
   </section>
 
@@ -102,12 +104,12 @@
   <section aria-labelledby="good">
     <h2 id="good">Good to know</h2>
     <dl class="ask">
-      <div><dt>Who is paid?</dt><dd>The first file that needs clearly less sea than all files before it. The rules ask for 2% less than every file before it. This page hands your file in from 5% less than our best free file. A better file may already be in the race, and then yours has to beat that one by 2% too. Everybody who presses this button gets a similar file, so as a rule only the first one is paid. A later one has to beat it by 2%, and for that it takes an idea of your own. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/miner.md#try-an-idea-of-your-own">How to try your own idea</a>.</dd></div>
+      <div><dt>Who is paid?</dt><dd>The first file that needs clearly less sea than all files before it. The rules ask for 2% less than every file before it. This page hands your file in from 5% less than our best free file. A better file may already be in the race, and then yours has to beat that one by 2% too. Files that have learned the same way are much alike, so of those only the first one is paid. A later one has to beat it by 2%. A longer way to learn may do that to a quick file. Behind a file from a long way it takes an idea of your own. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/miner.md#try-an-idea-of-your-own">How to try your own idea</a>.</dd></div>
       <div><dt>What do I earn?</dt><dd>If your file is paid: test coins of our subnet, which are worth no money, and your name in the public table. Last Ping runs on the testnet of Bittensor. If it moves to the main network one day, we promise that the step which an idea of your own has made here moves along, so keep your key. A file straight from this button brings nothing along: what the button makes becomes a free starting point for everybody then. There is no date for that yet, and nothing for it is built.</dd></div>
-      <div><dt>May I close this page?</dt><dd>While it learns, leave the tab open and the computer awake. The tab may stay in the background. If you close it, only the networks that were just learning start again. A file that is handed in stays in the race without your computer.</dd></div>
+      <div><dt>May I close this page?</dt><dd>While it learns, leave the tab open and the computer awake. The tab may stay in the background. If you close it, only the networks that were just learning start again. When a better file has to wait for its turn, open the page again at the time that it tells you. A file that is handed in stays in the race without your computer.</dd></div>
       <div><dt>What do others see?</dt><dd>When you start, this page makes a miner for you. It has a name, two public addresses, which work like account numbers, and a secret key, which works like a password. Others see the name, the addresses and the file that you have handed in. A copy of the file earns nothing. The key stays in this browser, unless you copy the link or the line for a rented machine that the page offers after the start: both hold it.</dd></div>
       <div><dt>Where does my file go?</dt><dd>Into a store on the web that we run, and from there to the validators. Your computer sends it only after its fingerprint stands on the chain, so nobody can hand it in before you, not even we.</dd></div>
-      <div><dt>Do I need a graphics card?</dt><dd>No. The rules allow only small files, and an ordinary processor trains them in minutes.</dd></div>
+      <div><dt>Do I need a graphics card?</dt><dd>No. The rules allow only small files, and an ordinary processor can train them. The quick way is the shortest, and the slow one can take a night.</dd></div>
       <div><dt>Something is unclear or did not work?</dt><dd>Then please say so, a few honest lines are enough. The form is on GitHub and needs an account there. Everybody can read what you write. <a href="https://github.com/furkan3152/last-ping/issues/new?template=feedback.yml">Open the short form</a>.</dd></div>
     </dl>
   </section>

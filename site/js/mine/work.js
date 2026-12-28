@@ -7,6 +7,7 @@ import { NODE, spawn } from "./thread.js";
 import { sha256 } from "./hash.js";
 import { notes } from "./file.js";
 import { DAY, HOUR, deadline, firstNight } from "./nights.js";
+import { known, untried } from "./plan.js";
 
 const MINUTE = 6e4;
 export const DOOR = 0.05;                        // a first file goes in when it needs so much less sea than our best free one: then five nights are enough to decide
@@ -20,7 +21,7 @@ const QUIETLY = ["engine", "lessons", "wrong", "room"];                  // trou
 // same day would take the place of the first one, but at the end of the line, behind everybody who has come in between. So the first one stays.
 export function wish(file, last, now) {
   if (last?.void) last = null;
-  if (last && (!file || last.sha === file.sha || file.ahead > last.ahead - STEP)) return { do: "race" };
+  if (last && (!file || last.sha === file.sha || 1 + file.ahead > (1 + last.ahead) * (1 - STEP) + 1e-9)) return { do: "race" };
   if (!file) return { do: "learn" };
   if (file.ahead > -DOOR) return { do: "learn", weak: true };
   if (last && now - last.at < PAUSE) return { do: "wait", until: last.at + PAUSE };
@@ -29,8 +30,8 @@ export function wish(file, last, now) {
 }
 
 export async function openMiner({ store, settings, chain, box, wallet, test, hear, now = Date.now, every = 12000, wait = MINUTE, engine = new URL("engine.js", import.meta.url) }) {
-  const { network, netuid, lessons, record } = settings, short = ({ id, set, of, mark, recipe, seed, at }) => ({ id, set, of, mark, recipe, seed, at });
-  const view = { on: false, cores: settings.cores, threads: await store.get("threads") ?? settings.threads, name: await store.get("name"), loading: null, open: null, work: [], nets: (await store.all("net ")).map(short), glimpses: {}, team: null,
+  const { network, netuid, lessons, record } = settings, short = ({ id, set, of, mark, way, looks, recipe, lessons, seed, at }) => ({ id, set, of, mark, way: known(way), size: looks, recipe, lessons, seed, at });
+  const view = { on: false, cores: settings.cores, threads: await store.get("threads") ?? settings.threads, name: await store.get("name"), chosen: known(await store.get("way")), loading: null, open: null, work: [], nets: (await store.all("net ")).map(short), glimpses: {}, team: null,
     file: await store.get("file") ?? null, locks: await store.get("locks") ?? [], listed: [], coins: null, need: null, uid: null, chain: null, step: "learn", busy: null, trouble: null };
   let keys = null, making = null, foreman = null, again = null, fails = 0, tending = null, seen = null, further = false, tick = 0, asked = 0, read = 0, ahead = 0;
   let unchecked = null;                                    // a finished file that the program of the validators has not run yet
@@ -104,7 +105,7 @@ export async function openMiner({ store, settings, chain, box, wallet, test, hea
     if (foreman) return foreman.say({ rest: !view.on });
     const one = foreman = spawn(engine, what => one === foreman && said(what).catch(e => trouble(e.where ?? "engine", e)), e => one === foreman && broken(e));
     tell({ nets: nets.map(short), loading: 0, open: null, team: null, glimpses: {} });
-    foreman.say({ start: { lessons, threads: view.threads, saved: nets, limit: settings.limit, recipe: settings.recipe } });
+    foreman.say({ start: { lessons, threads: view.threads, saved: nets, limit: settings.limit, recipe: settings.recipe, way: view.chosen } });
     if (!view.on) foreman.say({ rest: true });
   }
 
@@ -123,6 +124,21 @@ export async function openMiner({ store, settings, chain, box, wallet, test, hea
     foreman?.say({ rest: true });
     await keep("on", view.on);
   }
+
+  // Another way of learning. What was half learned in the old way is lost, and every finished network stays. A computer that rests wakes up, because now there is something to try.
+  async function choose(way) {
+    if (known(way) === view.chosen) return;
+    const go = view.on || view.rest;
+    tell({ chosen: known(way), rest: false });
+    await keep("way", view.chosen);
+    foreman?.stop();
+    foreman = null;
+    tell({ on: false, loading: null, open: null, work: [], glimpses: {} });
+    if (go) await start();
+  }
+
+  // Has the chosen way shown what it can do? Then five of its networks have practised, and the best team has learned from all nights.
+  const tried = () => !untried(view.nets, view.chosen) && view.team?.members.every(id => view.nets.some(n => n.of === id));
 
   async function threads(n) {
     foreman?.say({ threads: n });
@@ -155,9 +171,9 @@ export async function openMiner({ store, settings, chain, box, wallet, test, hea
   // Before anybody else sees a file, the same program that the validators use runs it. For that it fetches a past night, and if the network fails it tries again.
   async function check() {
     while (unchecked) {
-      const one = unchecked, { body, until, why, ...file } = one;
+      const one = unchecked, { body, trial = body, until, why, ...file } = one;
       if (now() < until) throw why;
-      try { await test(body, file.last); } catch (e) {
+      try { await test(trial, file.last); } catch (e) {
         Object.assign(one, { until: now() + MINUTE, why: Object.assign(e, { where: e.wrong ? "wrong" : "check" }) });
         if (e.wrong && unchecked === one) unchecked = null;
         throw e;
@@ -239,9 +255,12 @@ export async function openMiner({ store, settings, chain, box, wallet, test, hea
       await ask(() => { tell({ step: "place", busy: "place" }); return chain.register({ network, netuid, wallet: keys }); });
       return true;
     }
-    if (next.do === "race" && view.on && !further && view.open?.lessons === last.lessons) {                                    // more learning would only cost electricity
+    // From here on more learning would only cost electricity, unless a new way has not shown yet what it can do. A better file that has to wait for its turn needs no learning either.
+    const enough = view.open && (tried() || last?.lessons === view.open.lessons && (last.way ?? "quick") === view.chosen);
+    if (["race", "wait"].includes(next.do) && enough && view.on && !further && !unchecked) {
+      const { lessons } = view.open;
       await stop();
-      await keep("rest", resting = last.lessons);
+      await keep("rest", resting = lessons);
       tell({ rest: true });
     }
     return lock && enter(last);
@@ -278,9 +297,9 @@ export async function openMiner({ store, settings, chain, box, wallet, test, hea
       throw Object.assign(e, { where: "box" });
     });
     if (!file) return { void: true };
-    const body = new Uint8Array(file), { practice, lessons } = notes(body);
+    const body = new Uint8Array(file), { practice, lessons, way } = notes(body);
     if (!practice) throw Object.assign(new Error("not from here"), { where: "other" });
-    return { sha: await sha256(body), ahead: Number(practice), lessons };
+    return { sha: await sha256(body), ahead: Number(practice), lessons, way };
   }
 
   // Locks the newest file. `last` is what stands on the chain so far, and it does not count, even if it has the same words. The next look finds the new lock and hands the file over.
@@ -290,7 +309,7 @@ export async function openMiner({ store, settings, chain, box, wallet, test, hea
     const seal = await sha256(new TextEncoder().encode(`${keys.hotkey}:${sha}`)), url = box.address({ name: view.name, seal }), text = `lastping1:${seal}:${url}`;
     await box.reach();                                                                  // before anything stands on the chain: a file that nobody can fetch would be void
     await keep(`body ${sha}`, body.buffer);                                       // both are written down first: the lock may come in although this program never hears of it
-    await remember([...view.locks.filter(l => l.text !== text), { text, sha, seal, url, name: view.name, ahead: view.file.ahead, lessons: view.file.lessons, at: chainNow(), sent: false }]);
+    await remember([...view.locks.filter(l => l.text !== text), { text, sha, seal, url, name: view.name, ahead: view.file.ahead, way: view.file.way, lessons: view.file.lessons, at: chainNow(), sent: false }]);
     await ask(() => { tell({ busy: "lock" }); return chain.lock({ network, netuid, wallet: keys, text, after: last?.block ?? 0 }); });
     return true;
   }
@@ -308,5 +327,5 @@ export async function openMiner({ store, settings, chain, box, wallet, test, hea
 
   const clock = setInterval(() => { if (keys && (view.step === "coins" || view.trouble && !QUIETLY.includes(view.trouble.where) || !(++tick % 5))) tend(); }, every);        // every minute is enough, but not for a person who waits
   if (NODE) clock.unref?.();
-  return { view, wasOn, start, stop, threads, rename, tend, adopt, secret: () => keys?.secret, words: () => keys?.words, close: () => { clearInterval(clock); clearTimeout(again); foreman?.stop(); } };
+  return { view, wasOn, start, stop, choose, threads, rename, tend, adopt, secret: () => keys?.secret, words: () => keys?.words, close: () => { clearInterval(clock); clearTimeout(again); foreman?.stop(); } };
 }

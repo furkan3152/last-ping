@@ -7,7 +7,7 @@ your computer off.
 
 **[Open the page](https://lastping.org/mine) and press "Start mining".** Nothing to install, no account, no commands. An ordinary browser on Windows, a Mac or Linux will do, and no graphics card is needed.
 
-1. **Your computer learns.** The first start loads 60 MB. The file is ready after about half an hour on two cores, or a quarter of an hour on four. Leave the tab open meanwhile, you can go on working. Meanwhile you can type the name that you
+1. **Your computer learns.** You choose how your networks learn: quick, or one of three longer ways. The first start loads 107 or 218 MB. With the quick way the file is ready after about half an hour on four cores, and a longer way takes one to four hours. Leave the tab open meanwhile, you can go on working. Meanwhile you can type the name that you
    want in the public table. A file that has been handed in keeps its name.
 2. **You get test coins.** That is the one step that needs you: copy the address from the page, open the faucet, paste it, tick "Verify you are human" and press "Claim". You need no wallet for it, so leave "Connect Wallet" alone. The faucet gives
    2 test coins for free, once a day for each internet connection. As a rule 0.02 are enough, and up to 0.1 when many miners come in at the same time.
@@ -20,8 +20,10 @@ Another computer can work for the same miner: open the link from the page there.
 curl -fsSL https://lastping.org/mine.sh | sh
 ```
 
-**Who wins?** Everybody who presses this button gets a similar file. The first one that is clearly better than every file before it gets in, and the next one has to need 2% less sea than that. For this you need an idea of your own, and that is
-what the rest of this page is about.
+There the quick way is the usual one. For another add `-s -- --learn year` at the end, or `physics`, or `slow`.
+
+**Who wins?** The first file that is clearly better than every file before it gets in, and the next one has to need 2% less sea than that. Files that have learned the same way are much alike, so of those only the first is paid. In our tests a file from a longer way needed
+2 to 3% less sea than a quick one, so it is close, and the three longer ways ended almost level ([the numbers](evidence.md#four-ways-to-learn)). Whoever comes behind one of those needs an idea of their own, and that is what the rest of this page is about.
 
 ## Why join
 
@@ -70,7 +72,7 @@ night your score, the score of the file you have to beat, and the difference in 
 five at least. At the end you read how often five nights would have been enough, and it warns you if your file has learned from later nights than the other one.
 The last lines name the files that were locked before yours and still wait. Each of them has to be beaten too, by 0.2% while it waits, and by up to 2% once it is on the line.
 
-This first file will not get in. It is one of those that we give to everybody. This one has a chance. It starts from our own idea, [examples/around.py](../examples/around.py), how the current changes around the object:
+This first file will not get in. It is one of those that we give to everybody. The next one shows what an idea brings. It starts from ours, [examples/around.py](../examples/around.py), how the current changes around the object:
 
 ```bash
 curl -O https://raw.githubusercontent.com/furkan3152/last-ping/main/examples/around.py       # in PowerShell: curl.exe
@@ -78,8 +80,10 @@ lastping train my.onnx --kind wind --size 384 --autumn --idea around.py --until 
 ```
 
 At home it needed 11.6% less sea than the file to beat, and 2.6% less than the best file that [our own team](evidence.md#our-own-entries) has in the race before you. It passed ten exams of ten. The live nights are harder: in a first look at
-two of them it was 6.5%, and again 2.6%. You need 2% less than every file on the line, so this is narrow. With the two wind ideas and three networks from the [next chapter](#2-make-it-better) it was 12.4% on the same live nights. We
-have entered neither of the two: whoever comes first gets the step.
+two of them it was 6.5%, and again 2.6%. With the two wind ideas and three networks from the [next chapter](#2-make-it-better) it was 12.4% on the same live nights. 
+
+**Until 28 December such a file could get in. Now it is practice.** Four files of the first button were handed in on that day, with about 15% less sea on the live nights, and the button of today makes files that need 23 to 26% less there ([the numbers](evidence.md#four-ways-to-learn)).
+The kit cannot do yet what the button does. So for a file that is to be paid, start from the button: [what its networks see](../tools/lessons.py), [its recipe](../site/js/mine/plan.js) and [its training step](../mine/learn.c) are open. Look at [the line](https://lastping.org/champions) before you begin.
 
 ## 2. Make it better
 
@@ -136,11 +140,11 @@ We changed one thing at a time in the command with `around.py` above and examine
 - **More networks.** `--networks 3` has -13.5%, and the file just fits into 3 MB. Together with an idea of your own add `--size 350`. With the weights stored in 16 bits instead of 32 the file scores the same and is almost half
   as large. Then five networks fit: -13.9%. The kit cannot do that yet, you need your own code for it.
 - **The wind in more detail:** -13.7%. We added the wind in steps of six hours, and what such a wind does to the top layer of the sea: it pushes, the turning of the earth bends the push into circles, and friction ends it. Each
-  of the two alone brought half of that. **Together with three networks of `--size 350`: -15.6%**. This is [examples/button.py](../examples/button.py), and the button learns from the same inputs.
-- **The training itself.** The button has -17.5%, with five networks of 384 in 16 bits. What it does differently from the kit: it pulls the weights towards zero (0.3) and leaves out one number in twenty while it learns
-  ([its recipe](../site/js/mine/plan.js), [its file format](../site/js/mine/file.js)). Start from there: the file that you have to beat may well come from the button.
-- **More nights.** This is the largest step that we know, and we leave it to you. With every second night only, the same command falls to -4.7%. The button's five networks practise on 131 nights. With 264 older ones as well, from
-  October 2024 on and none from April to August, they went from -17.4% to -20.5%, and trained three times as long to **-21.8%**. So such a file needs 4 to 5% less sea than one straight from the button, and 2% are asked. You make the nights
+  of the two alone brought half of that. **Together with three networks of `--size 350`: -15.6%**. This is [examples/button.py](../examples/button.py), and the first button learned from the same inputs. The button of today knows the place on the earth and the season as well.
+- **The training itself.** The first button had -17.5%, with five networks of 384 in 16 bits. What it did differently from the kit: it pulled the weights towards zero (0.3) and left out one number in twenty while it learned
+  ([its recipe](https://github.com/furkan3152/last-ping/blob/47598a5/site/js/mine/plan.js), [its file format](../site/js/mine/file.js)). Start from the button of today: the file that you have to beat may well come from it.
+- **More nights.** For the first button this was the largest step. With every second night only, the same command falls to -4.7%. The first button's five networks practised on 131 nights. With 264 older ones as well, from
+  October 2024 on and none from April to August, they went from -17.4% to -20.5%, and trained three times as long to **-21.8%**. Since 28 December the button learns from such nights too. You make them
   yourself with `lastping dataset`, as [above](#2-make-it-better). For these 264 that took us two hours with three commands at a time. By our estimate the kit needs about 5 GB of memory for so many.
 - **The forecast of the currents.** Every live night has it, for 12, 36 and 60 hours ahead. The training set does not, because nobody keeps old forecasts. Do not expect too much of it alone: with a perfect forecast one network
   needed 2.1% less sea.

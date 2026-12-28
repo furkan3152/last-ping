@@ -2,16 +2,19 @@
 import { bytes } from "../bytes.js";
 import { sha256 } from "./hash.js";
 
-export const BATCH = 512, PARCEL = 16 * BATCH, OUT = 12;                  // rows in one step, rows in one parcel, numbers in one answer
+export const BATCH = 512, PARCEL = 16 * BATCH, OUT = 15;                  // rows in one step, rows in one parcel, numbers in one answer
 
 const zipped = body => { const [a, b] = new Uint8Array(body, 0, Math.min(2, body.byteLength)); return a === 0x1f && b === 0x8b; };
 const unzip = async body => zipped(body) ? new Response(new Blob([body]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer() : body;      // some servers unpack it themselves
 
-// Everything in one place: x [rows, columns] in small whole numbers, the rest as it is. `hear(done, all)` counts the bytes.
-export async function open(base, hear = () => {}) {
-  const about = await index(base), n = about.columns, rows = about.parts.reduce((s, p) => s + p.rows, 0), all = about.parts.reduce((s, p) => s + p.bytes, 0);
-  const out = { about, columns: n, rows, unit: about.unit, x: new Int8Array(rows * n), y: new Float32Array(rows * 6), days: new Float32Array(rows * 3), night: new Uint16Array(rows),
-    plain: new Uint8Array(rows) };                                       // 1 for a question as it was asked, 0 for the same one with fewer reports
+// Everything in one place: x [rows, columns] in small whole numbers, the rest as it is. `hear(done, all)` counts the bytes. `older` are the nights that
+// only some ways of learning use. They stand before the others, and the questions of the exam stay the same.
+export async function open(base, hear = () => {}, older = false) {
+  const about = await index(base);
+  const extra = older && about.older ? about.older.reduce((s, p) => s + p.rows, 0) : 0;
+  if (extra) Object.assign(about, { parts: [...about.older, ...about.parts], nights: [...about.older.flatMap(p => between(...p.nights)), ...about.nights].sort() });
+  const n = about.columns, rows = about.parts.reduce((s, p) => s + p.rows, 0), all = about.parts.reduce((s, p) => s + p.bytes, 0);
+  const out = { about, columns: n, rows, extra, unit: about.unit, x: new Int8Array(rows * n), y: new Float32Array(rows * 6), days: new Float32Array(rows * 3), night: new Uint16Array(rows) };
   const from = about.parts.map((_, i) => about.parts.slice(0, i).reduce((s, p) => s + p.rows, 0));
   const when = new Map(about.nights.map((n, i) => [day(n), i]));
   let done = 0, next = 0;
@@ -21,20 +24,20 @@ export async function open(base, hear = () => {}) {
       const body = await unzip(await fetchPart(base + p.name));
       if (body.byteLength !== p.rows * (n + 30)) throw new Error("A part of the lessons arrived damaged.");
       fill(out, from[i], p.rows, body, k => when.get(day(p.nights[0]) + k));
-      out.plain.fill(1, from[i], from[i] + p.plain);
       hear(done += p.bytes, all);
     }
   };
-  await Promise.all([line(), line(), line()]);
-  return { ...out, ...questions(out, new Float32Array(await unzip(await fetchPart(base + about.yard.name)))), file: async () => new Uint8Array(await unzip(await fetchPart(base + about.file.name))) };
+  const [straight] = await Promise.all([fetchPart(base + about.line.name).then(unzip), line(), line(), line()]);
+  return { ...out, line: new Float32Array(straight), ...questions(out, new Float32Array(await unzip(await fetchPart(base + about.yard.name)))), file: async () => new Uint8Array(await unzip(await fetchPart(base + about.file.name))) };
 }
 
 const day = date => Date.parse(date) / 864e5;
+const between = (first, last) => Array.from({ length: day(last) - day(first) + 1 }, (_, i) => new Date((day(first) + i) * 864e5).toISOString().slice(0, 10));
 
 // The nights that no network of the practice has seen: on the earlier ones a miner chooses its team, on the later ones the team is examined.
-function questions({ about, rows, plain, night }, yard) {
+function questions({ about, rows, night }, yard) {
   const place = new Map([...about.choice, ...about.exam].map((n, i) => [about.nights.indexOf(n), i])), list = [];
-  for (let r = 0; r < rows; r++) if (plain[r] && place.has(night[r])) list.push(r);
+  for (let r = 0; r < rows; r++) if (place.has(night[r])) list.push(r);
   list.sort((a, b) => place.get(night[a]) - place.get(night[b]) || a - b);
   const k = about.choice.length, edge = list.filter(r => place.get(night[r]) < k).length;
   const part = (from, to, first, count) => ({ from: from * 3, to: to * 3, nights: count, night: list.slice(from, to).map(r => place.get(night[r]) - first),

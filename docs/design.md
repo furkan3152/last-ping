@@ -140,8 +140,8 @@ finished](#when-something-breaks).)
 *Does the maker of a step lose it when somebody overtakes?* No. The next file is paid for what it adds, and the older step keeps its own pay
 until that has faded.
 
-*How much is left to win?* We do not know the limit, but we have measured the next steps at home. The networks of our button need 17.5% less sea than our best free file. With three times as many nights to learn from it is 20.5%, and
-with three times the training on top 21.8% ([how we measured this](evidence.md#the-button)). So every further step costs more work than the one before, and somewhere the sea itself sets the limit, because nobody can foresee every eddy.
+*How much is left to win?* We do not know the limit, but we have measured the next steps at home. The networks of our first button needed 17.5% less sea than our best free file. With the nights of all seasons, longer training and a better shape of
+the answer it is 28% ([how we measured this](evidence.md#four-ways-to-learn)). Twice the training on top brought about half a point. So every further step costs more work than the one before, and somewhere the sea itself sets the limit, because nobody can foresee every eddy.
 Finding out where is what the miners are paid for.
 
 *And if nobody brings a step for months?* Then the pay of the old steps fades, and nearly all of the miners' part is burned. The nights go on, because they cost about a dollar a
