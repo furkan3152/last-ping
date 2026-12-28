@@ -31,6 +31,13 @@ progress::-webkit-progress-bar { background: var(--paper); } progress::-webkit-p
 .nets .axis { stroke: var(--ink); stroke-width: 1.5; } .nets .tick { stroke: var(--ink); stroke-width: 1; } .nets .zero { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 2 5; } .nets .good { fill: var(--t2); }
 .nets circle { fill: var(--t1); stroke: var(--paper); stroke-width: 1; transition: cx .5s; } .nets .learning { fill: var(--paper); stroke: var(--t0); stroke-width: 2; } .nets .chosen { fill: var(--t0); } .nets .team { fill: var(--note); } .nets .lead { stroke: var(--note); stroke-width: 1.5; fill: none; }
 
+/* what the pictures mean: every sign as it is drawn there */
+.sign { display: inline-block; width: 1.9rem; height: .95rem; margin-right: .6rem; vertical-align: -.1em; }
+.sign.track { height: .3em; border-top: 2.5px solid var(--ink); vertical-align: .1em; } .sign.dashed { height: .3em; border-top: 2.5px dotted var(--note); vertical-align: .1em; }
+.sign.blue { background: linear-gradient(90deg, var(--t0) 25%, var(--t1) 25% 50%, var(--t2) 50% 75%, var(--t3) 75%); }
+.sign.ring { width: 1.05rem; height: 1.05rem; border: 2.4px solid var(--note); border-radius: 50%; background: radial-gradient(circle, var(--note) 2.5px, var(--paper) 3px); }
+.sign.dot { width: .85rem; height: .85rem; border-radius: 50%; background: var(--t1); }
+
 /* the miner itself */
 .mine main > .yours { grid-template-columns: 1fr 1fr; gap: 2.4rem clamp(2rem, 5vw, 5rem); align-items: start; }
 .yours > div { display: grid; gap: 1rem; justify-items: start; min-width: 0; } .yours .files { grid-column: 1 / -1; justify-items: stretch; }

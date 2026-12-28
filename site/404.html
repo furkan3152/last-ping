@@ -9,11 +9,13 @@
 <base href="/">
 <script>if (location.pathname.startsWith("/last-ping/")) document.querySelector("base").href = "/last-ping/";</script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<script src="js/theme.js"></script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="head">
   <p class="brand"><a href="./">Last Ping</a></p>
+  <button type="button" class="colours" id="colours" aria-label="Dark colours" title="Dark colours" aria-pressed="false" hidden></button>
   <button type="button" class="open" popovertarget="menu">Menu</button>
   <nav id="menu" popover aria-label="Pages"><a href="how">How it works</a><a href="nights">Nights</a><a href="find">Find a tracker</a><a href="champions">Champions</a><a href="check">Check us</a><a href="video">Film</a><a href="https://github.com/furkan3152/last-ping">GitHub</a><a class="button main" href="mine">Take part</a></nav>
 </header>

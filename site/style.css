@@ -7,9 +7,20 @@
   color-scheme: light;
   --water: #f7fbfd; --paper: #fdfeff; --ink: #14242e; --soft: #48606d; --line: #bccdd6; --rim: #7b93a0;
   --t0: #3a7fb1; --t1: #7db1d4; --t2: #b4d4e8; --t3: #dbebf5;
-  --land: #f2dfa6; --shore: #a98a3e; --ground: #f6e8bd; --note: #b3186d;
+  --land: #f2dfa6; --shore: #a98a3e; --ground: #f6e8bd; --note: #b3186d; --flag: #b3186d;       /* the flag is a note with white letters on it */
+  --deep: #1d557d; --name: #4f748a; --tide: #2b6a98; --dot: #2f76a9; --gray: #9db0ba; --moss: #4d5140; --wrong: #8c1130; --press: #2c4451; --slab: #14242e; --coast: url(coast.svg);
   --side: clamp(1.1rem, 5vw, 4.5rem);
   --edge: max(var(--side), calc((100% - 88rem) / 2 + var(--side)));             /* where the text begins, also on a very wide screen */
+}
+/* The same chart at night. A ship's bridge dims its charts after dark: black water, and the blue grows brighter where it was deeper by day. On paper it is always day */
+@media screen {
+  :root[data-theme=dark] {
+    color-scheme: dark;
+    --water: #0f1e29; --paper: #0b1821; --ink: #dde8ee; --soft: #9fb4c0; --line: #2b4252; --rim: #64808f;
+    --t0: #64b1e2; --t1: #3b82b3; --t2: #245a80; --t3: #163a54;
+    --land: #453d25; --shore: #a08a50; --ground: #2b2719; --note: #ff7ab8;
+    --deep: #a9d8f6; --name: #7fa3b7; --tide: #8cc6ec; --dot: #5aa7da; --gray: #6d828e; --moss: #c3c0a2; --wrong: #ff94a8; --press: #ffffff; --slab: #060e14; --coast: url(coast-dark.svg);
+  }
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -20,7 +31,7 @@ a:hover { color: var(--note); }
 :focus-visible { outline: 3px solid var(--note); outline-offset: 2px; } button:disabled { opacity: .5; cursor: default; }
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 1rem; top: 1rem; z-index: 9; background: var(--water); padding: .5rem 1rem; }
-.foreign { background: var(--note); color: #fff; padding: .7rem var(--side); overflow-wrap: anywhere; }
+.foreign { background: var(--flag); color: #fff; padding: .7rem var(--side); overflow-wrap: anywhere; }
 h1, h2 { font-style: italic; font-stretch: 112%; font-weight: 560; letter-spacing: -.02em; text-wrap: balance; margin: 0; }
 h1 { font-size: min(clamp(2.5rem, 5.2vw, 4.3rem), 13vw); line-height: 1; }
 h2 { font-size: clamp(1.75rem, 3.1vw, 2.5rem); line-height: 1.08; }
@@ -40,6 +51,8 @@ figure { margin: 0; }
 .brand a { text-decoration: none; }
 .brand a::before { content: ""; display: inline-block; width: .42em; height: .42em; border-radius: 50%; background: var(--note); box-shadow: 0 0 0 .2em var(--paper), 0 0 0 .34em var(--note); margin: 0 .75em .1em .34em; }
 .front .head { padding-bottom: .85rem; } .front .head::after { display: none; }                  /* there the frame of the chart follows at once */
+.colours { margin: -.4rem 0 -.4rem auto; padding: min(.6rem, 2.4vw); border-color: transparent; background: none; line-height: 0; border-radius: 50%; } .colours:hover { background: var(--t3); }
+.colours::before { content: ""; display: inline-block; width: min(1.25rem, 5vw); height: min(1.25rem, 5vw); border: 2px solid var(--ink); border-radius: 50%; background: linear-gradient(90deg, var(--ink) 50%, transparent 50%); }
 #menu { position: static; inset: auto; display: flex; align-items: center; gap: .3rem clamp(.9rem, 1.9vw, 1.7rem); width: auto; height: auto; margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; }
 #menu a { text-decoration-color: transparent; white-space: nowrap; } #menu a:hover { text-decoration-color: var(--note); }
 #menu a[aria-current] { font-weight: 650; text-decoration-color: var(--note); } #menu .button[aria-current] { background: var(--water); color: var(--ink); }
@@ -55,7 +68,7 @@ main > section:first-child:not(.hero) { padding-top: clamp(2.2rem, 5vw, 4rem); }
 
 /* The coast at which every page ends: the bay in Ireland where the buoy of the story came ashore, and the land behind it. coast.svg is 3300 units wide, the ring on the beach stands at 1642 */
 .coast, .bay { --unit: calc(max(100vw, 81rem) / 2400); --from: calc(50vw - 1642 * var(--unit)); position: relative; }
-.coast, .bay::after { background: url(coast.svg) left var(--from) bottom var(--below, 0px) / calc(3300 * var(--unit)) auto no-repeat; }
+.coast, .bay::after { background: var(--coast) left var(--from) bottom var(--below, 0px) / calc(3300 * var(--unit)) auto no-repeat; }
 .coast { --below: calc(-110 * var(--unit)); height: calc(470 * var(--unit)); margin-top: clamp(1.5rem, 4vw, 3rem); }
 .coast::before, .bay::before { content: ""; position: absolute; inset: 0 0 auto; height: 6px; border: solid var(--ink); border-width: 1px 0; background: repeating-linear-gradient(90deg, var(--ink) 0 2.6rem, var(--paper) 2.6rem 5.2rem); }
 .land, footer { background: var(--ground); }
@@ -65,14 +78,14 @@ footer > * { max-width: 79rem; margin-inline: auto; }
 .places { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.8rem 2.4rem; padding-bottom: 2rem; }
 .places h2 { font-size: 1.06rem; font-stretch: 100%; font-weight: 700; letter-spacing: 0; margin-bottom: .5rem; }
 .places ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .32rem; } .places a { text-decoration-color: transparent; } .places a:hover { text-decoration-color: var(--note); }
-.fine { border-top: 1px solid var(--shore); padding-top: 1.1rem; display: grid; gap: .45rem; color: #4d5140; font-size: .93rem; } .fine p { max-width: 96ch; }
+.fine { border-top: 1px solid var(--shore); padding-top: 1.1rem; display: grid; gap: .45rem; color: var(--moss); font-size: .93rem; } .fine p { max-width: 96ch; }
 
 /* controls */
 button, a.button { font: inherit; font-size: 1rem; font-weight: 550; color: var(--ink); background: var(--water); border: 1.5px solid var(--ink); border-radius: 2px; padding: .55rem .95rem; cursor: pointer; }
 a.button { display: inline-block; text-decoration: none; }
 button:hover, a.button:hover { background: var(--t3); color: var(--ink); }
 button.main, a.button.main { background: var(--ink); color: var(--water); }
-button.main:hover, a.button.main:hover { background: #2c4451; color: var(--water); }
+button.main:hover, a.button.main:hover { background: var(--press); color: var(--water); }
 button.link { border: 0; background: none; padding: 0; text-decoration: underline; text-decoration-color: var(--note); text-underline-offset: .18em; }
 .land a.button:not(.main) { background: none; } .land a.button:not(.main):hover { background: var(--land); }
 .choice { display: inline-flex; flex-wrap: wrap; }
@@ -112,7 +125,7 @@ button.link { border: 0; background: none; padding: 0; text-decoration: underlin
 .seachart .degree { font-size: 11px; font-stretch: 88%; }
 .grid line { stroke: var(--line); stroke-width: .8; }
 .seachart .land { fill: var(--land); stroke: var(--shore); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
-.seachart .sea-name { font-style: italic; font-size: 19px; font-weight: 420; letter-spacing: .22em; fill: #557a90; }
+.seachart .sea-name { font-style: italic; font-size: 19px; font-weight: 420; letter-spacing: .22em; fill: var(--name); }
 .way path { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .way .old { stroke-width: 1.3; opacity: .55; } .way .hole { stroke-width: 1.2; stroke-dasharray: 2 5; }
 .way circle { fill: var(--paper); stroke: var(--ink); stroke-width: 1.6; }
@@ -123,7 +136,7 @@ button.link { border: 0; background: none; padding: 0; text-decoration: underlin
 @keyframes ping { from { transform: scale(1); opacity: .9; } to { transform: scale(11); opacity: 0; } }
 .found circle { fill: var(--paper); stroke: var(--note); stroke-width: 2.4; }
 .tint { stroke: none; } .t3 { fill: var(--t3); stroke: var(--t0); stroke-width: 1; } .t2 { fill: var(--t2); } .t1 { fill: var(--t1); } .t0 { fill: var(--t0); }
-.seachart .tints text { font-style: italic; fill: #2b6a98; }
+.seachart .tints text { font-style: italic; fill: var(--tide); }
 .likely { fill: none; stroke: var(--note); stroke-width: 1.8; stroke-dasharray: 2 6; stroke-linecap: round; }
 .guess path { stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; } .guess .apart { stroke-width: 1.2; stroke-dasharray: 5 5; } .guess .halo { stroke: var(--paper); stroke-width: 6; fill: none; }
 .seachart .guess text { font-weight: 600; font-size: 14px; }
@@ -149,12 +162,12 @@ button.link { border: 0; background: none; padding: 0; text-decoration: underlin
 .worldchart { display: block; width: 100%; height: auto; }
 .worldchart .sea { fill: var(--paper); } .worldchart .lines { fill: none; stroke: var(--line); stroke-width: .5; } .worldchart .land { fill: var(--land); stroke: var(--shore); stroke-width: .6; }
 .worldchart .edge { fill: none; stroke: var(--ink); stroke-width: 1.2; }
-.dots .wait { fill: none; stroke: var(--ink); stroke-width: 1; } .dots .in { fill: #2f76a9; } .dots .out { fill: var(--paper); stroke: var(--note); stroke-width: 1.5; } .dots .lost { fill: #9db0ba; }
+.dots .wait { fill: none; stroke: var(--ink); stroke-width: 1; } .dots .in { fill: var(--dot); } .dots .out { fill: var(--paper); stroke: var(--note); stroke-width: 1.5; } .dots .lost { fill: var(--gray); }
 .chosen { fill: none; stroke: var(--ink); stroke-width: 3; }
 .world { aspect-ratio: 960 / 470; }
 .legend { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.4rem; margin-top: .8rem; font-size: .96rem; }
 .key::before { content: ""; display: inline-block; width: .62em; height: .62em; border-radius: 50%; margin-right: .5em; vertical-align: .02em; }
-.key.in::before { background: #2f76a9; } .key.out::before { box-shadow: inset 0 0 0 2px var(--note); } .key.lost::before { background: #9db0ba; } .key.wait::before { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.key.in::before { background: var(--dot); } .key.out::before { box-shadow: inset 0 0 0 2px var(--note); } .key.lost { display: inline; } .key.lost::before { background: var(--gray); } .key.wait::before { box-shadow: inset 0 0 0 1.5px var(--ink); }
 .legend .choice { margin-left: auto; } .legend .choice button { padding: .25rem .7rem; }
 
 /* my tracker went silent */
@@ -170,7 +183,7 @@ button.link { border: 0; background: none; padding: 0; text-decoration: underlin
 #fleet { display: grid; gap: .3rem; font-weight: 600; } #tracker { font: inherit; font-weight: 400; color: var(--ink); background: var(--paper); border: 1.5px solid var(--rim); border-radius: 2px; padding: .5rem .7rem; width: 100%; }
 #elapsed, #less { width: 100%; accent-color: var(--note); height: 1.6rem; margin: 0; } #elapsed-label, #less-label { font-weight: 600; }
 dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: .25rem 1.2rem; } dt { color: var(--soft); } dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
-.bad { color: #8c1130; font-weight: 550; } .good { font-weight: 600; } .good::before { content: ""; display: inline-block; width: .42em; height: .8em; border: solid var(--t0); border-width: 0 .2em .2em 0; transform: rotate(42deg); margin: 0 .7em .05em .2em; }
+.bad { color: var(--wrong); font-weight: 550; } .good { font-weight: 600; } .good::before { content: ""; display: inline-block; width: .42em; height: .8em; border: solid var(--t0); border-width: 0 .2em .2em 0; transform: rotate(42deg); margin: 0 .7em .05em .2em; }
 .gone { display: grid; gap: .7rem; } .gone h2 { margin: 1rem 0 0; } .off { max-width: 62rem; } .off thead th:not(:first-child) { text-align: right; }
 #save, #test { justify-self: start; } #watch { margin-top: .8rem; }
 
@@ -199,10 +212,10 @@ dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: .25rem 1.2r
 /* the circles of the champions */
 .line figcaption, .sizes figcaption { font-size: .95rem; color: var(--soft); margin: .7rem 0; max-width: 52ch; }
 .sizes svg { display: block; width: 100%; max-width: 36rem; height: auto; } .sizes text { font-size: 15px; fill: var(--ink); } .sizes text.best { font-weight: 680; }
-.sizes .ring { fill: var(--t0); fill-opacity: .1; stroke: var(--t0); stroke-width: 1.2; } .sizes circle.best { fill: var(--t0); fill-opacity: .55; stroke: #1d557d; stroke-width: 1.8; } .sizes .leader { fill: none; stroke: var(--soft); stroke-width: .8; }
+.sizes .ring { fill: var(--t0); fill-opacity: .1; stroke: var(--t0); stroke-width: 1.2; } .sizes circle.best { fill: var(--t0); fill-opacity: .55; stroke: var(--deep); stroke-width: 1.8; } .sizes .leader { fill: none; stroke: var(--soft); stroke-width: .8; }
 summary { cursor: pointer; font-weight: 620; font-size: 1.2rem; margin-bottom: 1.4rem; }
 .pay .bar { display: flex; gap: 2px; height: 3rem; } .pay .bar i { flex: 1 1 0; min-width: 3px; }
-i.earned { background: var(--t2); } i.earned.n0 { background: #1d557d; } i.earned.n1 { background: var(--t0); } i.earned.n2 { background: var(--t1); }                                     /* the newest champion has the darkest blue, as in the circles */
+i.earned { background: var(--t2); } i.earned.n0 { background: var(--deep); } i.earned.n1 { background: var(--t0); } i.earned.n2 { background: var(--t1); }                                     /* the newest champion has the strongest blue, as in the circles */
 i.burned { background: repeating-linear-gradient(135deg, var(--line) 0 2px, transparent 2px 8px); box-shadow: inset 0 0 0 1px var(--line); }
 .pay ul { list-style: none; padding: 0; margin: .9rem 0 0; display: grid; gap: .3rem; } .pay li i { display: inline-block; width: .85em; height: .85em; margin-right: .6em; vertical-align: -.06em; }
 .scroll { overflow-x: auto; }
@@ -239,7 +252,7 @@ thead th { font-weight: 500; color: var(--soft); border-bottom: 1.5px solid var(
 .film-still:hover::after { background: var(--note); } .film-still + figcaption { margin-top: .8rem; }
 .film video { display: block; width: min(100%, max(46rem, (100vh - 23rem) * 16 / 9)); aspect-ratio: 16 / 9; background: var(--t3); border: 1.5px solid var(--ink); } .film details p + p { margin-top: .9rem; }
 code { white-space: nowrap; }
-pre { margin: 0; background: var(--ink); color: #e9f3f8; padding: 1.1rem 1.3rem; overflow-x: auto; font: 500 .98rem/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace; max-width: 62rem; } pre code { white-space: inherit; }
+pre { margin: 0; background: var(--slab); color: #e9f3f8; padding: 1.1rem 1.3rem; overflow-x: auto; font: 500 .98rem/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace; max-width: 62rem; } pre code { white-space: inherit; }
 
 @media (max-width: 56.25em) {
   .hero { height: auto; display: flex !important; flex-direction: column; margin: 0 !important; }
@@ -259,7 +272,7 @@ pre { margin: 0; background: var(--ink); color: #e9f3f8; padding: 1.1rem 1.3rem;
 @media (max-width: 61.1875em) {
   .head { flex-wrap: wrap; min-height: 4.6rem; padding-block: .5rem calc(.5rem + 6px); } .front .head { padding-bottom: .5rem; } #menu { flex-wrap: wrap; gap: .5rem 1.2rem; }
   @supports selector(:popover-open) {
-    .head { flex-wrap: nowrap; } .open { display: inline-block; font-size: min(1rem, 4.6vw); } .head:has(:popover-open) .open { background: var(--ink); color: var(--water); }
+    .head { flex-wrap: nowrap; column-gap: min(1rem, 2vw); } .open { display: inline-block; font-size: min(1rem, 4.6vw); } .head:has(:popover-open) .open { background: var(--ink); color: var(--water); }
     html:has(#menu:popover-open) { overflow: hidden; } html:has(#menu:popover-open) :is(main, footer) { pointer-events: none; }                    /* a tap beside the menu only closes it */
     #menu:not(:popover-open) { display: none; }
     #menu:popover-open { position: absolute; inset: 4.6rem 0 auto; display: grid; gap: 0; padding: .4rem var(--side) 1.4rem; background: var(--paper); border-bottom: 1.5px solid var(--ink); font-size: 1.2rem; max-height: calc(100svh - 4.6rem); overflow: auto; }
@@ -282,7 +295,7 @@ pre { margin: 0; background: var(--ink); color: #e9f3f8; padding: 1.1rem 1.3rem;
 .storm .chart { height: max(min(50svh, 112vw), min(56vw, 17rem)); }
 .storm .title { margin: 1.1rem var(--edge) 0; display: grid; gap: .85rem 3rem; }
 .whom { display: grid; gap: .85rem; } .storm h1 { font-size: min(clamp(2.6rem, 5vw, 5.4rem), 10.8vw); } .storm .what { font-size: clamp(1.12rem, 1.5vw, 1.3rem); }
-.storm .button.main { background: var(--note); border-color: var(--note); color: #fff; } .storm .button.main:hover { background: #d42a77; }
+.storm .button.main { background: var(--flag); border-color: var(--flag); color: #fff; } .storm .button.main:hover { background: #d42a77; }
 .credit { margin: 1.2rem var(--edge) 0; color: var(--soft); font-size: .88rem; line-height: 1.4; max-width: 100ch; }
 .over .grid line, .grid.over line { stroke: var(--ink); opacity: .14; } .seam { fill: none; stroke: var(--ink); stroke-width: 1.2; }
 .seachart .land-name { font-size: 16px; font-weight: 560; letter-spacing: .06em; }
@@ -291,7 +304,7 @@ pre { margin: 0; background: var(--ink); color: #e9f3f8; padding: 1.1rem 1.3rem;
 .over .way path { stroke: #ee1f86; stroke-width: 2.4; } .over .way .old { stroke-width: 1.8; opacity: 1; } .over .way .halo { stroke: #fff; stroke-opacity: .85; stroke-width: 5.4; } .over .way circle { stroke: #ee1f86; } .seachart.over .way text { fill: var(--ink); font-weight: 560; } .seachart.over text { stroke-width: 5.5px; }
 .over .tint { opacity: .8; } .over .t3 { stroke: #1d557d; stroke-width: 1.4; opacity: .62; }
 .slip rect { fill: var(--paper); } .seachart .slip text { fill: var(--ink); stroke: none; font-weight: 600; font-size: 14px; } .seachart .slip .when { font-weight: 420; font-size: 12.5px; fill: var(--soft); }
-.later g { animation: appear .9s calc(1.2s + var(--n) * .9s) both; } .area { fill: var(--t0); fill-opacity: .3; stroke: #1d557d; stroke-width: 1.4; } .seachart .later text { fill: #1d557d; font-style: italic; font-weight: 600; font-size: 13px; }
+.later g { animation: appear .9s calc(1.2s + var(--n) * .9s) both; } .area { fill: var(--t0); fill-opacity: .3; stroke: #1d557d; stroke-width: 1.4; } .seachart .later text { fill: var(--deep); font-style: italic; font-weight: 600; font-size: 13px; }
 @media (min-width: 43.75em) { .storm .chart { height: min(56vw, 38rem, max(23rem, 100svh - 19.2rem)); } .storm .title { grid-template: auto auto 1fr / 1fr 1fr; align-items: start; } .whom { grid-area: 1 / 2 / span 3; } }
 @media (min-width: 75em) {
   .storm { --high: min(max(100svh - 4.3rem, 52rem), 66vw); } .storm .chart { height: var(--high); } .seachart .land-name { font-size: 19px; letter-spacing: .2em; }
@@ -299,7 +312,7 @@ pre { margin: 0; background: var(--ink); color: #e9f3f8; padding: 1.1rem 1.3rem;
 }
 
 /* the contact sheet: the same piece of sea once a day, and a wax pencil marks the buoy for as long as it answers */
-.sheet.sheet { max-width: none; margin-top: clamp(1.6rem, 3vw, 2.4rem); padding: 0; background: #0d1b26; color: #e6eef3; --wax: #ff4aa2; }
+.sheet.sheet { max-width: none; margin-top: clamp(1.6rem, 3vw, 2.4rem); padding: 0; background: #0d1b26; color: #e6eef3; --wax: #ff4aa2; --land: #f2dfa6; }
 .sheet .film { max-width: 88rem; width: 100%; margin: 0 auto; padding: clamp(3rem, 6vw, 5rem) var(--side) clamp(2.6rem, 5vw, 4.4rem); display: grid; gap: 1.1rem; }
 .sheet h3 { font-size: 1.35rem; font-style: italic; font-stretch: 108%; font-weight: 600; line-height: 1.2; margin: 0 0 .5rem; }
 .sheet a:hover { color: #fff; } .sheet :focus-visible { outline-color: #fff; } .film .wax { fill: var(--wax); stroke: none; }
@@ -342,14 +355,14 @@ pre { margin: 0; background: var(--ink); color: #e9f3f8; padding: 1.1rem 1.3rem;
 .bay.bay { max-width: none; margin-top: clamp(3rem, 7vw, 5.6rem); padding: clamp(3rem, 6vw, 5rem) var(--edge) calc(550 * var(--unit)); display: grid; grid-template-columns: minmax(0, 33rem) minmax(0, 29rem); justify-content: space-between; gap: 1.4rem 3rem; isolation: isolate; overflow: hidden; }
 .bay::after { content: ""; position: absolute; inset: 0; z-index: -1; }
 .bay .told { align-content: start; } .bay figure { grid-area: 1 / 2 / span 2; align-self: end; margin-bottom: calc(-190 * var(--unit)); }
-.print { container-type: inline-size; background: #0d1b26; padding: 1rem 1rem .6rem; } .shot { position: relative; } .print img { display: block; width: 100%; height: auto; } .print svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .print figcaption { margin-top: .4rem; font-size: .9rem; color: var(--land); }
+.print { --land: #f2dfa6; container-type: inline-size; background: #0d1b26; padding: 1rem 1rem .6rem; } .shot { position: relative; } .print img { display: block; width: 100%; height: auto; } .print svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .print figcaption { margin-top: .4rem; font-size: .9rem; color: var(--land); }
 .print path { fill: none; stroke: #ff4aa2; stroke-width: 2; vector-effect: non-scaling-stroke; } .print .wax, .print .dot { fill: #ff4aa2; stroke: none; }
 .print .mark { position: absolute; background: var(--paper); padding: .15rem .5rem .25rem; font-size: min(.88rem, 4.1cqw); font-weight: 600; line-height: 1.3; white-space: nowrap; } .mark span { display: block; font-size: .89em; font-weight: 420; color: var(--soft); }
 .names p { position: absolute; left: calc(var(--from) + var(--x) * var(--unit)); bottom: calc(var(--y) * var(--unit)); font-size: .95rem; font-weight: 560; white-space: nowrap; line-height: 1; }
 .names .at { transform: translate(-50%, 2.1rem); color: var(--note); font-weight: 650; }
-.names .water { font-style: italic; font-weight: 420; letter-spacing: .2em; color: #557a90; } .names .county { font-size: 1.2rem; letter-spacing: .2em; }
+.names .water { font-style: italic; font-weight: 420; letter-spacing: .2em; color: var(--name); } .names .county { font-size: 1.2rem; letter-spacing: .2em; }
 .names .north { display: grid; justify-items: center; transform: rotate(-10deg); } .names .north::before { content: ""; width: 1rem; height: 3rem; margin-bottom: .35rem; background: var(--ink); clip-path: polygon(calc(50% - .75px) 0, calc(50% + .75px) 0, calc(50% + .75px) 65%, 100% 65%, 50% 100%, 0 65%, calc(50% - .75px) 65%); }
-.painted img { display: block; width: 100%; height: auto; } .painted figcaption { margin-top: .6rem; font-size: .95rem; color: #4d5140; max-width: 72ch; }
+.painted img { display: block; width: 100%; height: auto; } .painted figcaption { margin-top: .6rem; font-size: .95rem; color: var(--moss); max-width: 72ch; }
 @media (min-width: 62.5625em) { .bay { --from: calc(-900 * var(--unit)); } }                                        /* there the bay opens to the left, and the photograph lies on the land */
 @media (max-width: 80.9375em) { .names p:not(.at, .water) { display: none; } }
 @media (max-width: 62.5em) { .bay.bay { grid-template-columns: minmax(0, 1fr); } .bay::after { top: auto; height: calc(620 * var(--unit)); } .bay figure { grid-area: auto; margin-bottom: .6rem; max-width: 32rem; } .names .water { display: none; } }

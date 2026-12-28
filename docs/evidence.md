@@ -636,4 +636,13 @@ All files of the rehearsal are in its record. The last one, "Currents around", c
 - Buoy reports for the rehearsal were read weeks later. A live night misses the few that come in late, or are corrected afterwards. And a live night sees the first version of NOAA's satellite map, which is replaced five times
   in the days after. We gave eight nights of the rehearsal a map that was off by as much as the first one of 24 December. The search areas of our files changed by -0.2% to +0.7%, and with one and a half times that error by up to +1.2%.
   Against each other the files moved by [0.8% at most](design.md#what-a-cheat-would-try), measured on seven nights.
-- Only four miners from outside have handed in a file so far: `duygusergi`, `miner-udhkd`, `miner-hiznn` and `miner-uvewe`, all invited by the founder, on 28 December. All four are files that the button makes, without an idea of their own. All cheats are the ones that we could think of ourselves.
+- Only four miners from outside have handed in a file so far: `duygusergi`, `miner-udhkd`, `miner-hiznn` and `miner-uvewe`, all invited by the founder, on 28 December. All four are files that the button makes, without an idea of their own. [What they said](#what-the-first-miners-said) changed the pages the same day. All cheats are the ones that we could think of ourselves.
+
+## What the first miners said
+
+The first four miners from outside used the one-button page on 28 December 2026. The founder invited them and passed on what they said, so this is no survey.
+
+| What they said | Who | What we changed on 28 December |
+|---|---|---|
+| The bright pages hurt the eyes | one of four | Every page has dark colours. They follow the computer, and a button in the head of the page switches them |
+| It is not clear what the pictures mean, what a buoy is and what one has to set | two of four | The page now says that there is nothing to set, and explains every sign of its pictures. The two sentences below the chart are simpler |

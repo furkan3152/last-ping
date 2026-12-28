@@ -58,10 +58,10 @@ export const words = {
   seaNot: "So it is not paid: a file about as good or better was there first. You did nothing wrong, because this button makes similar files for everybody. Yours stays in the race by itself, and you have nothing more to do. Thank you for taking part.",
   see: "See it on the chain",
 
-  chart: (code, at, h) => `A real buoy, number ${code}. We act as if its last ping had come on ${day(at)}. ${h} hours later it really was here.`,
-  chartNew: "The networks that draw the blue area have never seen this night.",
-  chartYou: (yours, free) => `Blue is where your networks would search: they find it after ${num(yours, 0)}\u00a0km². The dashed line is our best free file, which needs ${num(free, 0)}\u00a0km².`,
-  chartNone: free => `The dashed line is where our best free file would search. It finds the buoy after ${num(free, 0)}\u00a0km².`,
+  chart: (code, at, h) => `A practice question with a real buoy, number ${code}. We hide everything that it sent after its ping of ${day(at)}, and ask where it is ${h} hours later. The pink ring is the true answer.`,
+  chartNew: "Your networks have never seen it.",
+  chartYou: (yours, free) => `Blue is where your networks would search. A ship would find the buoy there after ${num(yours, 0)}\u00a0km² of sea. With our best free file, the dashed line, it would take ${num(free, 0)}\u00a0km². Less is better.`,
+  chartNone: free => `The dashed line is where our best free file would search. A ship would find the buoy there after ${num(free, 0)}\u00a0km² of sea.`,
   chartSoon: "Your networks will draw their own area in blue.",
   hours: h => `${h} hours`,
 

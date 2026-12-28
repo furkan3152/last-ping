@@ -17,6 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/archivo-latin-standard-italic.woff2" as="font" type="font/woff2" crossorigin>
+<script src="js/theme.js"></script>
 <link rel="stylesheet" href="style.css">
 <meta name="referrer" content="no-referrer">
 <link rel="stylesheet" href="mine.css">
@@ -25,6 +26,7 @@
 <a class="skip" href="#main">Skip to the content</a>
 <header class="head">
   <p class="brand"><a href="./">Last Ping</a></p>
+  <button type="button" class="colours" id="colours" aria-label="Dark colours" title="Dark colours" aria-pressed="false" hidden></button>
   <button type="button" class="open" popovertarget="menu">Menu</button>
   <nav id="menu" popover aria-label="Pages"><a href="how">How it works</a><a href="nights">Nights</a><a href="find">Find a tracker</a><a href="champions">Champions</a><a href="check">Check us</a><a href="video">Film</a><a href="https://github.com/furkan3152/last-ping">GitHub</a><a class="button main" href="mine" aria-current="page">Take part</a></nav>
 </header>
@@ -35,7 +37,7 @@
   <section class="work" aria-labelledby="title">
     <div class="do">
       <h1 id="title">Mine with this computer</h1>
-      <p class="what">Mining here means that your computer learns where a buoy drifts after its last ping, and writes what it has learned into a file. When this file needs at least 5% less sea to search than our best free one, and you have got some free test coins, it enters the race of our Bittensor subnet. There is nothing to install.</p>
+      <p class="what">Mining here means that your computer learns where a buoy, a small floating instrument at sea, drifts after its last signal, and writes what it has learned into a file. When this file needs at least 5% less sea to search than our best free one, and you have got some free test coins, it enters the race of our Bittensor subnet. There is nothing to install.</p>
       <div class="go">
         <button type="button" class="main" id="go" disabled>Start mining</button>
         <div class="power" id="power" hidden><span id="power-name">Use of the processor</span><div class="choice" id="power-choice" role="group" aria-labelledby="power-name"></div></div>
@@ -54,7 +56,7 @@
     <div class="see">
       <figure>
         <div class="chart" id="chart"></div>
-        <figcaption><p id="chart-area"></p><p class="note" id="chart-text"></p>
+        <figcaption><p id="chart-area"></p><p class="note" id="chart-text"></p><p class="note"><a href="#guide">What do these pictures mean?</a></p>
           <div class="controls"><div class="choice" id="hours" role="group" aria-label="Hours after the last ping"></div><button type="button" id="another" hidden>Another buoy</button></div></figcaption>
       </figure>
       <figure>
@@ -63,6 +65,22 @@
         <figcaption class="note">Every dot is one network. The further right, the less sea has to be searched. The five that are best together learn once more from all nights and become your file.</figcaption>
       </figure>
     </div>
+  </section>
+
+  <section aria-labelledby="guide">
+    <h2 id="guide">What you see here</h2>
+    <p class="big">There is nothing to set. The page trains, tests and hands in by itself. You get the free test coins in step 2, choose a name if you like, and save your key.</p>
+    <dl class="ask signs">
+      <div><dt>A buoy</dt><dd>A floating ball, 35&nbsp;cm wide, that drifts with the sea. Mostly every hour it tells a satellite where it is. More than a thousand of them are asked about every night. <a href="how">See one from the side</a>.</dd></div>
+      <div><dt>The question</dt><dd>A buoy sends its last signal, the last ping, and then nothing more. Where is it one, two or three days later? For practice we take buoys that went on sending, and hide what came later. So the right answer is known.</dd></div>
+      <div><dt><i class="sign track"></i>The line with the dates</dt><dd>The way that the buoy came, up to its last ping. Your networks know this way, the wind and the currents.</dd></div>
+      <div><dt><i class="sign blue"></i>The blue area</dt><dd>Where your networks believe the buoy is now. The stronger the blue, the surer they are. It moves while they learn.</dd></div>
+      <div><dt><i class="sign dashed"></i>The dashed line</dt><dd>The search area of our best free file. This is the file that yours has to beat.</dd></div>
+      <div><dt><i class="sign ring"></i>The pink ring</dt><dd>Where the buoy really was. A good search area is small, and the ring still lies inside.</dd></div>
+      <div><dt>The number in km²</dt><dd>So much sea a ship would have to search until it finds the buoy, strongest blue first. Less is better. On one buoy luck plays a part, so what counts is the result over many buoys and nights.</dd></div>
+      <div><dt><i class="sign dot"></i>The dots</dt><dd>Every dot is one small network that your computer has trained. 10% means that it needs 10% less sea than our best free file. The larger pink dot is your best five together, and they become your file. From 5% on it is good enough to enter.</dd></div>
+      <div><dt>The buttons</dt><dd>24, 48 and 72 hours and “Another buoy” only change the picture, not your result. “Use of the processor” decides how fast your computer learns. Choose less when you want to work on it meanwhile.</dd></div>
+    </dl>
   </section>
 
   <section class="yours" id="yours" aria-labelledby="miner" hidden>

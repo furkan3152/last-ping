@@ -56,6 +56,7 @@ export async function sheet(canvas, night, picked, land) {
     const some = () => { if (mine !== turn) return; const end = performance.now() + 12; while (i < picked.length && performance.now() < end) frame(i++, w, h); if (i < picked.length) requestAnimationFrame(some); };
     some();
   }
+  addEventListener("colours", draw);                                         // js/theme.js
   let width = 0;
   new ResizeObserver(() => { if (canvas.clientWidth !== width) { width = canvas.clientWidth; draw(); } }).observe(canvas);
 }

@@ -96,7 +96,7 @@ for (const phone of [false, true]) {
     await page.waitForSelector("#hero-chart .found");
     assert.equal(await place(), before, "the chart stays where it is when the answer comes");
     assert.equal(await count(".tint"), 4);
-    assert.match(await told(page, "#hero-answer"), /^You were [\d.]+ km off\. The middle of our map was 19 km off, the place of its last ping 27 km\. Searching the darkest blue first, a ship would have found it after 1,140 km²\. The outer ring stands for 90%, and the buoy was inside\.$/);
+    assert.match(await told(page, "#hero-answer"), /^You were [\d.]+ km off\. The middle of our map was 19 km off, the place of its last ping 27 km\. Searching the strongest blue first, a ship would have found it after 1,140 km²\. The outer ring stands for 90%, and the buoy was inside\.$/);
     assert.match(await page.textContent("#hero-score"), /^A typical case for this buoy\. We drew this map in December 2026, two years later\./);
     await came();
     await page.getByRole("button", { name: "Now its last ping" }).click();
@@ -315,6 +315,40 @@ test("the pressures of the last fourteen messages never touch each other", async
     assert.deepEqual(close, [], `${width} px`);
   }
   await close();
+});
+
+test("at night every page is dark from the first moment, its words are readable, and the button in its head is remembered", async () => {
+  const context = await browser.newContext({ colorScheme: "dark", viewport: { width: 1280, height: 900 } }), page = await context.newPage(), theme = () => page.evaluate(() => document.documentElement.dataset.theme);
+  // The contrast of every text with what is painted behind it. What lies on a photograph has tests of its own.
+  const faint = () => page.evaluate(() => {
+    const parts = s => s.match(/[\d.]+/g).map(Number), light = c => c.slice(0, 3).map(v => v / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+    return [...document.querySelectorAll("body *")].filter(e => !e.closest("svg, canvas, :disabled") && e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim())).filter(e => {
+      let box = e;
+      while (box && (parts(getComputedStyle(box).backgroundColor)[3] ?? 1) < 0.9) box = box.parentElement;
+      const [a, b] = [light(parts(getComputedStyle(e).color)), box ? light(parts(getComputedStyle(box).backgroundColor)) : 1].sort((x, y) => y - x);
+      return (a + 0.05) / (b + 0.05) < 4.5;
+    }).map(e => e.textContent.trim().slice(0, 40));
+  });
+  for (const name of ["", "how", "nights", "find", "champions", "check", "video", "mine", "404"]) {
+    await page.goto(at(name), { waitUntil: "commit" });
+    await page.waitForSelector("body", { state: "attached" });
+    assert.equal(await theme(), "dark", name);
+    await page.waitForLoadState("load");
+    assert.deepEqual(await faint(), [], name);
+  }
+  await page.goto(at("how"));
+  const button = page.locator("#colours");
+  assert.equal(await button.getAttribute("aria-pressed"), "true");
+  await button.click();
+  assert.equal(await theme(), "light");
+  assert.deepEqual(await faint(), []);
+  await page.goto(at("nights"));                                                   // the choice goes on to the next page, against the system
+  assert.equal(await theme(), "light");
+  assert.equal(await page.locator("#colours").getAttribute("aria-pressed"), "false");
+  await page.emulateMedia({ media: "print" });
+  await page.locator("#colours").evaluate(b => b.click());
+  assert.equal(await page.evaluate(() => getComputedStyle(document.body).getPropertyValue("--ink").trim()), "#14242e", "on paper it is always day");
+  await context.close();
 });
 
 test("the words of every button stay readable under the pointer", async () => {

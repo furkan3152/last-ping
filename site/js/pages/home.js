@@ -93,10 +93,10 @@ function guess(s) {
 
   const found = (map, truth) => {
     const f = field(map), area = swept(f, map, ...truth), hit = density(map, ...truth) >= f.levels.at(-1), at = marks[h];
-    return `${at ? `You were ${dist(km(at, truth))} km off. ` : ""}The middle of our map was ${dist(km(middle(map), truth))} km off, the place of its last ping ${dist(Math.hypot(...truth))} km. Searching the darkest blue first, `
+    return `${at ? `You were ${dist(km(at, truth))} km off. ` : ""}The middle of our map was ${dist(km(middle(map), truth))} km off, the place of its last ping ${dist(Math.hypot(...truth))} km. Searching the strongest blue first, `
       + `a ship would have found it after ${km2(area)} km²${q.photo ? "" : `, ${hoursAtSea(area)}`}. The outer ring stands for 90%, and ${hit ? "the buoy was inside" : "this time the buoy was outside"}.`;
   };
-  const unknown = map => `The blue area is our map, and the darkest water is where we would look first. ${marks[h] ? `Your guess lies ${dist(km(marks[h], middle(map)))} km from its middle. ` : ""}Who was right? Nobody can say, `
+  const unknown = map => `The blue area is our map, and the strongest blue is where we would look first. ${marks[h] ? `Your guess lies ${dist(km(marks[h], middle(map)))} km from its middle. ` : ""}Who was right? Nobody can say, `
     + "this buoy never sent again. So the contest uses buoys that still send. It only pretends that they fell silent, and later they show who was right.";
 
   choice($("hero-hours"), HOURS.map((v, j) => [j, `${v} hours`]), 0, v => { h = v; draw(); see(); });
