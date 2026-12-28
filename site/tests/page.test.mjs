@@ -448,9 +448,9 @@ test("a buoy that really went silent is shown with its map and, if it came back,
   assert.equal(buttons.length, Math.min(rows.length, 24));
   assert.equal(await page.locator("#gone").isVisible(), rows.length > 0);
   for (const b of buttons.slice(0, 6)) {
-    const back = (await b.textContent()).includes("heard again after");
+    const back = (await b.textContent()).includes("heard again after"), code = (await b.locator("b").textContent()).replace("Buoy ", ""), before = await page.textContent("#tool-text");
     await b.click();
-    await page.waitForFunction(code => document.querySelector("#tool-text").textContent.includes(code), (await b.locator("b").textContent()).replace("Buoy ", ""));
+    await page.waitForFunction(([code, before]) => { const t = document.querySelector("#tool-text").textContent; return t.includes(code) && t !== before; }, [code, before]);      // one buoy can fall silent twice
     assert.match(await told(page), back ? /It was heard again \d+ hours later, [\d.]+ km from the middle/ : /nobody knows yet|not been heard again/);
     assert.equal(await page.locator("#tool-chart .found").count(), back ? 1 : 0);
     assert.equal(await page.locator("#tool-chart .tint").count(), 4);
