@@ -44,13 +44,13 @@
     <dl class="ask">
       <div><dt>One file, no code</dt><dd>Your idea goes into a model file of three megabytes at most, in the format ONNX. The subnet itself does not change, so you do not send us code. It is like a race: the track stays, and you bring your own car.</dd></div>
       <div><dt>The sea decides</dt><dd>The validators ask every file about the same buoys each night. If yours needs clearly less sea to search than the files before it, for five nights at least, it is paid. Nobody votes on whether the idea is good.</dd></div>
-      <div><dt>It stays your miner</dt><dd>The file runs under your own key and is paid to your own address. On the testnet the coins have no value. When the subnet moves to the main network, <a href="https://github.com/furkan3152/last-ping/blob/main/docs/miner.md#why-join">your step is to move along</a>.</dd></div>
+      <div><dt>It stays your miner</dt><dd>The file runs under your own key and is paid to your own address. On the testnet the coins have no value. If the subnet moves to the main network, <a href="https://github.com/furkan3152/last-ping/blob/main/docs/miner.md#why-join">we promise that you keep the step of your own idea</a>. There is no date for that yet, and nothing for it is built.</dd></div>
     </dl>
   </section>
 
   <section aria-labelledby="steps">
     <h2 id="steps">From an idea to a file in the race</h2>
-    <p class="big">You need some Python, and no graphics card. You do not have to start from nothing: the first command makes the same kind of file as our button.</p>
+    <p class="big">You need some Python, about 6&nbsp;GB of free memory and a download of 410&nbsp;MB, but no graphics card. You do not have to start from nothing: step 2 makes the same kind of file as our button.</p>
     <ol class="path">
       <li><h3>Get the tools</h3>
         <p>On Linux, a Mac with an Apple chip or Windows, with Python 3.11 or newer:</p>
@@ -59,10 +59,11 @@
 pip install "lastping[train] @ https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip"</code></pre>
         <p>On Windows the first two lines are <code>py -m venv lp</code> and <code>lp\Scripts\activate</code>. On Linux add <code>--extra-index-url https://download.pytorch.org/whl/cpu</code> to the last one, or it downloads gigabytes for graphics cards.</p></li>
       <li><h3>Make the file of the button</h3>
-        <p>This is the mark to beat. Five networks learn from past nights between September and March, more than 400 of them, and then the file is examined on 14 nights that it has not seen:</p>
+        <p>This is your starting point. Five networks learn from past nights between September and March, more than 400 of them, and then the file is examined on 14 nights that it has not seen:</p>
         <pre><code>lastping train first.onnx --kind button --until exam
-lastping exam first.onnx</code></pre>
-        <p>@QUICK@ Write your own number down.</p></li>
+lastping exam first.onnx --practice</code></pre>
+        <p>@QUICK@ Write your own number down.</p>
+        <p>To be paid, a file has to need at least 2% less sea than every better file before it, and files from the longer ways of the button may be there already. They need 2 to 3% less sea than this one. So look at <a href="champions">the table of champions</a> too.</p></li>
       <li><h3>Add your idea</h3>
         <p>Say in one small class what the networks should know as well. Here is a complete one. The networks see the wind, but twice the wind pushes four times as hard, so this idea tells them about the push too. Save it as <code>push.py</code>:</p>
         <pre><code>import torch
@@ -80,38 +81,45 @@ class Idea(torch.nn.Module):
         numbers = torch.cat([speed[:, d].amax(1) for d in days], 1)
         return arrows, numbers</code></pre>
         <pre><code>lastping train second.onnx --kind button --idea push.py --until exam
-lastping exam second.onnx</code></pre>
+lastping exam second.onnx --practice</code></pre>
         <p>@PUSH@</p>
-        <p>What each input holds, with its shape and unit, is in <a href="https://github.com/furkan3152/last-ping/blob/main/docs/miner.md#what-the-file-must-look-like">the miner guide</a>. The recipe itself is <a href="https://github.com/furkan3152/last-ping/blob/main/src/lastping/kit/button.py">one readable file</a>. Change anything in it.</p></li>
+        <p>The class only calculates. It does not learn, so a layer inside it would stay as it starts. It gives back arrows (east and north) and plain numbers, as many as you like. What each input holds, with its shape and unit, is in <a href="https://github.com/furkan3152/last-ping/blob/main/docs/miner.md#what-the-file-must-look-like">the miner guide</a>. One trap: there are forecasts of the currents too, but the past nights have none, so nothing can be learned from them yet.</p>
+        <p>The last lines of the exam say how long your file takes. Stay below 2 times our strong formula if you can. The rules end at 4 times.</p>
+        <p>Do you want to change the recipe itself? It is <a href="https://github.com/furkan3152/last-ping/blob/main/src/lastping/kit/button.py">one readable file</a>. Get the code, install it from its folder, and the same commands use your version:</p>
+        <pre><code>git clone https://github.com/furkan3152/last-ping
+cd last-ping
+pip install -e ".[train]"</code></pre></li>
       <li><h3>Do not fool yourself</h3>
-        <p>Every training begins with other random numbers, so the same recipe gives a slightly different mark each time. Run both commands again with <code>--seed 5</code>. If your idea wins every time, and by more than the marks jump on their own, it is real.</p>
-        <p>Keep <code>--until exam</code> while you compare. It holds back the nights of the test, and a file that has seen them gets a mark that means nothing.</p></li>
+        <p>The networks begin with random numbers, and <code>--seed</code> chooses them. Other numbers give a slightly different mark. So train both files again, with and without your idea, each with <code>--seed 5</code> and a new name. If your idea wins every time, and by more than the marks of one recipe differ, it is real.</p>
+        <p>Keep <code>--until exam</code> while you compare. It holds back the nights of the test, and a file that has seen them gets a mark that means nothing. <code>--practice</code> always takes the same 14 nights of December, those of the page of the miner, so you can compare marks from different days.</p></li>
       <li><h3>Make the file for the race</h3>
         <p>The same command without <code>--until exam</code>. It examines the recipe once more, then learns again from all nights, the newest ones included, and writes the honest mark into the file:</p>
         <pre><code>lastping train mine.onnx --kind button --idea push.py</code></pre>
-        <p>With <code>--older</code> it learns from the summers too and three times as long, as the longer ways of our button do. Without a graphics card that takes some hours.</p></li>
+        <p>With <code>--older</code> it learns from the summers too and three times as long, much like “The whole year” on the page of the miner. That is the better file for the race. Without a graphics card it takes some hours.</p></li>
       <li><h3>Hand it in</h3>
-        <p>Open <a href="mine#own">the page of the miner</a>, choose your file under “A file of your own”, and press the button. The page examines it, writes its fingerprint to the chain and puts it where the validators find it. You need free test coins once, and the page shows where to get them.</p>
+        <p>Open <a href="mine#own">the page of the miner</a>, choose your file under “A file of your own”, and press the button. The page examines it, writes its fingerprint to the chain and puts it where the validators find it. You need free test coins once, and the page shows where to get them. It takes files that need at least 5% less sea than our best free file.</p>
+        <p>Wait until the page says “Handed in”. Then press “Save the key as a file” further down on that page: without that key you cannot hand in a better file later.</p>
         <p>Do you have a miner there already? Then open the page in the same browser. Your new file goes in under the same name, if it needs 2% less sea than the last one, three days after it at the earliest. If you prefer the command line and your own wallet, use <a href="https://github.com/furkan3152/last-ping/blob/main/docs/miner.md#3-enter"><code>lastping lock</code></a>.</p></li>
       <li><h3>Wait for the sea</h3>
-        <p>The first night begins at the next midnight UTC. After five nights and the days that their buoys need, about a week in all, <a href="champions">the table of champions</a> shows whether you made a step. You can switch your computer off.</p></li>
+        <p>The first night begins at the next midnight UTC. After five nights and the three days that the last one needs, about eight days in all, <a href="champions">the table of champions</a> shows whether you made a step. If not yet, your file stays in the race for now, and every new night counts too. Once it is handed in, you can switch your computer off.</p></li>
     </ol>
   </section>
 
   <section class="beside" aria-labelledby="tried">
-    <div><h2 id="tried">Where a step may hide</h2><p>Every try with its number is in <a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md#and-after-that">our measurements</a>.</p></div>
+    <div><h2 id="tried">Where a step may hide</h2><p>Every try with its number is in our measurements: <a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md#and-after-that">the first ones</a> and <a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md#four-ways-to-learn">the newest</a>.</p></div>
     <dl class="ask">
       <div><dt>The networks see this already</dt><dd>The drift of the last hours and days, carried on in 16 ways. The wind before and after midnight, and what it does to the top layer of the sea. The currents at the buoy and around it. The place on the globe and the season.</dd></div>
       <div><dt>This helped us</dt><dd>More past nights, more training, and five networks instead of one. An idea of your own can sit on top of all three.</dd></div>
-      <div><dt>This did not</dt><dd>The coast, two areas out of one network, the whole map of the currents, and larger networks with few nights.</dd></div>
-      <div><dt>Nobody has tried this yet</dt><dd>A network that reads the whole track by itself instead of our numbers. A small network that learns from many large ones.</dd></div>
+      <div><dt>This did not</dt><dd>The coast, two areas out of one network, the whole map of the currents, and networks wider than 384.</dd></div>
+      <div><dt>We have not tried this yet</dt><dd>A network that reads the whole track by itself instead of our numbers. A small network that learns from many large ones.</dd></div>
     </dl>
   </section>
 
   <section aria-labelledby="else">
     <h2 id="else">Something completely different</h2>
-    <p class="big">You do not have to use our tools at all. Any program may make the file, and it may hold a formula, a tree or a network.</p>
-    <p>It gets the track of five days, the wind, the currents and the place, and gives back one to five ellipses for each of the three days. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/miner.md#what-the-file-must-look-like">The exact shapes and limits</a> are in the miner guide. <a href="https://github.com/furkan3152/last-ping/blob/main/src/lastping/kit/net.py">Our own writer</a> is a good pattern to copy from. Then go on with step 6.</p>
+    <p class="big">You do not have to use our tools at all. Any program may make the file, and it may hold a formula or a network.</p>
+    <p>It gets the track of five days, the wind, the currents and the place, and gives back one to five ellipses for each of the three days. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/miner.md#what-the-file-must-look-like">The exact shapes and limits</a> are in the miner guide. <a href="https://github.com/furkan3152/last-ping/blob/main/src/lastping/kit/net.py">Our own writer</a> is a good pattern to copy from. Only standard ONNX operators are allowed. The usual export of decision trees uses others, so it would be refused.</p>
+    <p>Test it on nights that it has not learned from. For the final file, write two notes into its metadata: <code>learned_until</code>, a date such as 2026-12-22, and <code>practice</code>, your honest mark from before, such as -0.2710 for 27.1% less sea. The page of the miner asks for them when the file has seen the nights of the test. Then go on with step 6.</p>
   </section>
 
   <section aria-labelledby="ai">
@@ -128,7 +136,7 @@ Then help me to beat the recipe of the button (lastping train my.onnx --kind but
 1. Explain in simple words what the networks see already and what has been tried.
 2. Suggest five things that they do not see yet, and say why each could help.
 3. Write the most promising one as a class Idea in mine.py, as in examples/push.py.
-4. Examine it with --until exam and lastping exam, and once more with another --seed. Compare with the same command without the idea, and the same seeds.
+4. Train it with --until exam and examine it with lastping exam --practice. Do the same without the idea, and then both again with --seed 5. Give every file its own name.
 5. Tell me honestly when the difference is too small to mean anything.
 
 Rules: do not hand in a copy of somebody else's file. Never test on nights that the file has learned from. Do not touch any wallet. I keep my keys to myself and hand the file in myself.</code></pre>

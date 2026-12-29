@@ -200,13 +200,17 @@ test("a page of which a part does not arrive says what to do", async () => {
 });
 
 test("a file of one's own is examined here and goes in with the same button and key", async () => {
+  const about = JSON.parse(await fromRecord("training/lessons/index.json"));
   const world = { chain: new Chain(), box: [] }, home = await computer(world), page = await home.page(), { write } = await import("../js/mine/file.js");
   const give = body => page.setInputFiles("#own-file", { name: "mine.onnx", mimeType: "application/octet-stream", buffer: Buffer.from(body) }), noted = notes => write(new Uint8Array(made["/made/body"]), { layers: [], members: 0, places: [] }, 0, [], notes);
   await give("no model at all");
-  await says(page, "own-text", "This file cannot enter. It does not run here.");
+  await says(page, "own-text", "This file cannot enter. It is not a model in the format ONNX.");
   await give(made["/made/body"]);                                                    // one of our free files
   await says(page, "own-text", en.ownWeak);
   assert.match(await text(page, "own-text"), /^On 1 night your file needed \d+\.\d% (less|more) sea than our best free file\. This counts only if/);
+  assert.equal(await page.isVisible("#own-give"), false);
+  await give(noted({ learned_until: "2026-12-22" }));                                 // has seen the nights of the exam, and does not say what it could do before
+  await says(page, "own-text", en.ownEasy("2026-12-22", about.practice_until));
   assert.equal(await page.isVisible("#own-give"), false);
   await give(noted({ learned_until: "2026-12-22", practice: "-0.3100" }));
   await says(page, "own-text", en.ownClaim(-0.31, "2026-12-22"));

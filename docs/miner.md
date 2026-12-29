@@ -23,7 +23,7 @@ curl -fsSL https://lastping.org/mine.sh | sh
 There the quick way is the usual one. For another add `-s -- --learn year` at the end, or `physics`, or `slow`.
 
 **Who wins?** The first file that is clearly better than every file before it gets in, and the next one has to need 2% less sea than that. Files that have learned the same way are much alike, so of those only the first is paid. In our tests a file from a longer way needed
-2 to 3% less sea than a quick one, so it is close, and the three longer ways ended almost level ([the numbers](evidence.md#four-ways-to-learn)). Whoever comes behind one of those needs an idea of their own, and that is what the rest of this page is about.
+2 to 3% less sea than a quick one, so it is close, and the three longer ways ended almost level ([the numbers](evidence.md#four-ways-to-learn)). Whoever comes behind one of those needs an idea of their own, and that is what the rest of this page is about. [The guide for developers](https://lastping.org/build) tells the same in seven steps.
 
 ## Why join
 
@@ -83,7 +83,14 @@ At home it needed 11.6% less sea than the file to beat, and 2.6% less than the b
 two of them it was 6.5%, and again 2.6%. With the two wind ideas and three networks from the [next chapter](#2-make-it-better) it was 12.4% on the same live nights. 
 
 **Until 28 December such a file could get in. Now it is practice.** Four files of the first button were handed in on that day, with about 15% less sea on the live nights, and the button of today makes files that need 23 to 26% less there ([the numbers](evidence.md#four-ways-to-learn)).
-The kit cannot do yet what the button does. So for a file that is to be paid, start from the button: [what its networks see](../tools/lessons.py), [its recipe](../site/js/mine/plan.js) and [its training step](../mine/learn.c) are open. Look at [the line](https://lastping.org/champions) before you begin.
+So for a file that is to be paid, start from the recipe of the button. It is one command, and [one file of code](../src/lastping/kit/button.py):
+
+```bash
+lastping train first.onnx --kind button --until exam                     # @TIME@
+lastping exam first.onnx --practice                                      # on the 14 nights that the page of the miner uses, always the same ones
+```
+
+It downloads 410 MB of past nights once, needs about 6 GB of memory, and trains five networks side by side. At home its file needed @BASE@ less sea than the file to beat. Look at [the line](https://lastping.org/champions) before you begin.
 
 ## 2. Make it better
 
@@ -97,7 +104,7 @@ The kit makes everything that stands on the line unpaid:
 | `--kind wind` | network that also sees how this very object followed the wind on the days before | 4% less than `strong` |
 | `--kind wind --networks 5`, with four times the examples | five of them, averaged | 5% less than `wind` |
 
-The last one is the file to beat. For it we made examples for four start hours a day instead of one, straight from the public sources:
+The last one is the file to beat. `--kind button` is not in this table, because what it makes can be paid. For it we made examples for four start hours a day instead of one, straight from the public sources:
 `lastping dataset FIRST LAST more.npz --hours 0,6,12,18`, with two dates. The sources go back to 14 August 2024. A night took us 100 seconds for one start hour, and it costs nothing. The command needs
 `pip install "lastping[train,data] @ https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip"`. Then `lastping train … --more more.npz` learns from your nights as well.
 
@@ -120,6 +127,8 @@ lastping train my.onnx --kind wind --idea where.py --until exam
 [examples/where.py](../examples/where.py) tells the network where on Earth it is. That saves half a percent of sea: too little to get in, but it
 shows how the thing works in six lines.
 
+The same class works with `--kind button`. Your idea then stands beside those of the button, which are the currents around the object, the push of the wind on the top layer, the place and the season. [examples/push.py](../examples/push.py) is made for it. @PUSH@
+
 `forward` gets many questions at once. Every input has [its shape and its unit](#what-the-file-must-look-like). The arrows that you return point east and north, `[questions, any number, 2]`, and the plain numbers are
 `[questions, any number]`. Units do not matter, the kit scales every number itself. Nothing inside `Idea` is trained: layers of its own would stay as they start.
 
@@ -138,15 +147,14 @@ You are free to do something entirely different. Only the file counts. If you wr
 We changed one thing at a time in the command with `around.py` above and examined the files at home. That command itself has -11.6%, and -10.9% from another random start. So do not trust a difference of less than one point:
 
 - **More networks.** `--networks 3` has -13.5%, and the file just fits into 3 MB. Together with an idea of your own add `--size 350`. With the weights stored in 16 bits instead of 32 the file scores the same and is almost half
-  as large. Then five networks fit: -13.9%. The kit cannot do that yet, you need your own code for it.
+  as large. Then five networks fit: -13.9%. `--kind button` stores them so.
 - **The wind in more detail:** -13.7%. We added the wind in steps of six hours, and what such a wind does to the top layer of the sea: it pushes, the turning of the earth bends the push into circles, and friction ends it. Each
   of the two alone brought half of that. **Together with three networks of `--size 350`: -15.6%**. This is [examples/button.py](../examples/button.py), and the first button learned from the same inputs. The button of today knows the place on the earth and the season as well.
 - **The training itself.** The first button had -17.5%, with five networks of 384 in 16 bits. What it did differently from the kit: it pulled the weights towards zero (0.3) and left out one number in twenty while it learned
-  ([its recipe](https://github.com/furkan3152/last-ping/blob/47598a5/site/js/mine/plan.js), [its file format](../site/js/mine/file.js)). Start from the button of today: the file that you have to beat may well come from it.
+  ([its recipe](https://github.com/furkan3152/last-ping/blob/47598a5/site/js/mine/plan.js), [its file format](../site/js/mine/file.js)). `--kind button` learns as the button of today does: the file that you have to beat may well come from it.
 - **More nights.** For the first button this was the largest step. With every second night only, the same command falls to -4.7%. The first button's five networks practised on 131 nights. With 264 older ones as well, from
-  October 2024 on and none from April to August, they went from -17.4% to -20.5%, and trained three times as long to **-21.8%**. Since 28 December the button learns from such nights too. You make them
-  yourself with `lastping dataset`, as [above](#2-make-it-better). For these 264 that took us two hours with three commands at a time. By our estimate the kit needs about 5 GB of memory for so many.
-- **The forecast of the currents.** Every live night has it, for 12, 36 and 60 hours ahead. The training set does not, because nobody keeps old forecasts. Do not expect too much of it alone: with a perfect forecast one network
+  October 2024 on and none from April to August, they went from -17.4% to -20.5%, and trained three times as long to **-21.8%**. Since 28 December the button learns from such nights too, and so does `--kind button`. With `--older` it takes all nights since 15 August 2024, another 260 MB, and learns three times as long. [All these nights](https://github.com/furkan3152/last-ping-record/tree/training) are there to download.
+- **The forecast of the currents.** Every live night has it, for 12, 36 and 60 hours ahead. The training set does not, because nobody keeps old forecasts. There they are all zero, so nothing can be learned from them yet, and `--kind button` leaves them out. Do not expect too much of it alone: with a perfect forecast one network
   needed 2.1% less sea.
 - **Not tried:** a network that reads the whole track instead of features made by hand, a small network that learns from many large ones, and four start hours a day for the large network with more than 39 nights.
 
@@ -155,10 +163,12 @@ What did not help us: the coast, two areas out of one network, the whole map of 
 Live nights become training material as soon as they are finished:
 `lastping dataset FIRST LAST new.npz --from-record https://furkan3152.github.io/last-ping-record`
 
-Happy with the exam? Then train once more **without `--until`**, on all nights that you have. The unpaid files of the live line have learned from
+Happy with the exam? Then train once more **without `--until`**, on all nights that you have. With `--kind button` this examines the recipe once more, trains again from all nights and writes the honest mark into the file. The unpaid files of the live line have learned from
 everything up to 22 December too.
 
 ## 3. Enter
+
+**The easy way:** choose your file under [“A file of your own”](https://lastping.org/mine#own) on the page of the miner. It examines the file and hands it in, without a wallet program and without a web address of your own. It works on Windows too. What follows is the way by hand.
 
 The subnet is number 775 on the Bittensor testnet, where coins are worth nothing. `lastping join` knows the number.
 

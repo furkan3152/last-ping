@@ -182,7 +182,7 @@ def look(paths, idea=None, log=None):
         x = torch.cat([full_view(f), globe(torch.from_numpy(d.inputs["place"]), f["u"], torch.from_numpy(season(d.night))[:, None])], 1)
         if not torch.isfinite(x).all():
             raise ValueError("an idea gives a number that is not finite (NaN or infinite)")
-        parts.append((x.half().clamp(-65000, 65000), aim(torch.from_numpy(np.asarray(d.xy, "f4")), f), f["days"], d.night))
+        parts.append((x, aim(torch.from_numpy(np.asarray(d.xy, "f4")), f), f["days"], d.night))
         if log:
             log(f"{d.night.min()} to {d.night.max()}: {len(d)} questions")
     x, y, days, night = zip(*parts)
@@ -225,7 +225,12 @@ def train(lessons, until=None, when=None, idea=None, seed=0, members=MEMBERS, si
     keep = slice(None) if until is None else torch.from_numpy(night <= np.datetime64(until))
     x, y, days, last = x[keep], y[keep], days[keep], night.max() if until is None else night[night <= np.datetime64(until)].max()
     some = x[:: max(1, len(x) // 100_000)].float()
-    team = Team(some.mean(0), some.std(0) + 1e-6, idea, members, (size or SIZES[0],) * 2)
+    mean, scale = some.mean(0), some.std(0) + 1e-6
+    still = scale <= 1e-5 * mean.abs() + 2e-6                                    # it never changed, so nobody can learn from it. If it does later, the networks must not see it
+    scale[still] = 1e30
+    if log and still[:-MORE].any():
+        log(f"{int(still[:-MORE].sum())} of the numbers are the same in every question. They are left out")
+    team = Team(mean, scale, idea, members, (size or SIZES[0],) * 2)
     if len(to_file(team)) > MAX_FILE_BYTES:                                      # known before the training: the weights are random, but as many as later
         raise ValueError(f"the file would be larger than {MAX_FILE_BYTES >> 20} MB. Take fewer or smaller networks, or fewer numbers in your idea")
     fit(team, *(v.to(device) for v in (x, y, days)), seed, looks, log)

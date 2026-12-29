@@ -497,7 +497,7 @@ def test_an_exam_on_rehearsal_nights_uses_the_file_that_has_to_be_beaten_today(p
     good = simple(folder / "mine.onnx", (1, 12, 0, 24, 24, 0))
     assert main(["exam", str(good), "--record", "https://example.org"]) == 0
     said = capsys.readouterr().out
-    assert "using the rehearsal nights" in said and "against the file to beat (plain): -" in said
+    assert "using the nights of the rehearsal, because" in said and "against the file to beat (plain): -" in said
 
 
 def test_an_exam_names_the_files_that_wait_in_front(published, tmp_path, capsys):
@@ -530,7 +530,23 @@ def test_a_downloaded_record_has_its_rehearsal_beside_it_too(published, tmp_path
     live.write("index.json", {"best": "plain", "line": [], "nights": []})
     (live.root / "rehearsal").symlink_to(record.root)
     assert main(["exam", str(simple(folder / "mine.onnx", (1, 12, 0, 24, 24, 0))), "--record", str(live.root)]) == 0
-    assert "using the rehearsal nights" in capsys.readouterr().out
+    assert "using the nights of the rehearsal, because" in capsys.readouterr().out
+
+
+def test_practice_takes_the_rehearsal_even_when_there_are_live_nights(published, tmp_path, monkeypatch, capsys):
+    record, folder = published
+    monkeypatch.setattr(cli, "EXAM_DAYS", 1)
+    live = Record(shutil.copytree(record.root, tmp_path / "live"))
+    (live.root / "rehearsal").symlink_to(record.root)
+    call = ["exam", str(simple(folder / "mine.onnx", (1, 12, 0, 24, 24, 0))), "--record", str(live.root)]
+    assert main(call) == 0 and "rehearsal" not in capsys.readouterr().out
+    assert main([*call, "--practice"]) == 0 and "using the nights of the rehearsal\n" in capsys.readouterr().out
+
+
+def test_networks_that_are_too_narrow_for_the_button_are_refused_before_the_download(tmp_path, capsys):
+    pytest.importorskip("torch")
+    assert main(["train", str(tmp_path / "x.onnx"), "--kind", "button", "--size", "128"]) == 1
+    assert "--size has to be 256 or more" in capsys.readouterr().err
 
 
 def test_a_home_exam_says_when_it_is_too_easy(published, tmp_path, monkeypatch, capsys):

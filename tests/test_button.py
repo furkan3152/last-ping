@@ -11,6 +11,7 @@ import torch
 
 from lastping.config import MAX_FILE_BYTES
 from lastping.kit import button
+from lastping.kit.dataset import Dataset
 from lastping.runner import predict
 from lastping.score import loss
 from test_kit import Downstream, small_set
@@ -52,6 +53,22 @@ def test_a_team_learns_and_its_file_says_the_same(nights, tmp_path, idea):
     assert np.allclose(run.maps[..., 1:3], want[..., 1:3], atol=0.5) and np.allclose(run.maps[..., 3:5], want[..., 3:5], rtol=0.02)
     assert {p.key: p.value for p in onnx.load(file).metadata_props} == {"learned_until": "2026-11-01"}
     assert np.isfinite(loss(run.maps[:, 0], small_set().xy[:12, 0])).all()
+
+
+def test_large_numbers_keep_their_details_and_still_ones_are_left_out(nights):
+    class Odd(torch.nn.Module):
+        def forward(self, f, wind, **x):
+            v = wind[:, 20, :1]
+            return f["vectors"][:, :0], torch.cat([1013 + v / 50, 1e7 * v, 0 * v + 0.1], 1)
+
+    said, lessons = [], button.look([nights], Odd())
+    team, _ = button.train(lessons, idea=Odd(), size=256, looks=96 * 4, log=said.append)
+    assert any("are left out" in s for s in said)
+    x = {k: torch.from_numpy(np.asarray(v[:12], "f4")) for k, v in Dataset.load(nights).inputs.items()}          # stored in 16 bits
+    f = team.features(**x)
+    seen = (button.full_view(f) - team.mean) / team.scale
+    learned = (lessons[0][:12, :-button.MORE] - team.mean) / team.scale
+    assert torch.allclose(seen.clamp(-6, 6), learned.clamp(-6, 6), atol=0.05)
 
 
 def test_only_the_nights_that_it_may_know(nights):

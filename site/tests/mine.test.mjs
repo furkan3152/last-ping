@@ -655,7 +655,8 @@ test("a file of one's own goes the same way, and a weaker one from the button do
   await miner.give(body("o"), -0.2, true);                                            // the training does not have to run for it
   await w.until(v => v.last?.sent);
   assert.deepEqual([w.view.on, w.view.file.own, w.view.last.ahead, w.view.trouble], [false, true, -0.2, null]);
-  assert.deepEqual([calls.length, calls[2]], [3, `put ${w.view.name} 5Habcde o`]);
+  assert.equal(calls.length, 3);
+  assert.ok(calls[2].startsWith(`put ${w.view.name} 5Habcde o`) && calls[2].includes("-0.2000"));    // its mark goes with it, for the other computers of this miner
   assert.equal(steps(w.view, w.time).learn.text, words.learnOwn(-0.2));
 
   await miner.start();
@@ -668,4 +669,8 @@ test("a file of one's own goes the same way, and a weaker one from the button do
   await miner.threads(3);                                                            // -25%: this one is better
   await w.until(v => v.file.ahead === -0.25);
   assert.equal(w.view.file.own, undefined);
+  await miner.give(body("p"), -0.3, true);
+  assert.deepEqual(await miner.give(body("q"), -0.28, true), { do: "keep", ahead: -0.3 });   // a better one waits already
+  await miner.give(body("q"), -0.31, true);
+  assert.equal(w.view.file.ahead, -0.31);
 });

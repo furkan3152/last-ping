@@ -5,7 +5,7 @@
 import { bytes } from "../bytes.js";
 import { NODE, spawn } from "./thread.js";
 import { sha256 } from "./hash.js";
-import { notes } from "./file.js";
+import { notes, write } from "./file.js";
 import { DAY, HOUR, deadline, firstNight } from "./nights.js";
 import { known, untried } from "./plan.js";
 
@@ -188,11 +188,14 @@ export async function openMiner({ store, settings, chain, box, wallet, test, hea
   }
 
   // A file from a program of the person's own. own.js has examined it, and `ahead` is its mark. What the page would do with it is said first, and with `go` it is done.
-  async function give(body, ahead, go = false) {
-    const file = { ahead, own: true, way: "own", sha: await sha256(new Uint8Array(body)), at: now() }, plan = wish(file, view.last ?? view.locks.findLast(l => l.block), chainNow());
+  // The mark goes into the notes of the file, if it is not there yet, so that another computer of the same miner knows it as well.
+  async function give(given, ahead, go = false) {
+    const plain = new Uint8Array(given), says = notes(plain), noted = says.practice === ahead.toFixed(4) && says.way ? plain : write(plain, { layers: [], members: 0, places: [] }, 0, [], { practice: ahead.toFixed(4), way: "own" }), body = noted.buffer;
+    if (go) await tending;
+    const file = { ahead, own: true, way: "own", sha: await sha256(noted), at: now() }, last = view.last ?? view.locks.findLast(l => l.block), plan = wish(file, last, chainNow()), here = view.file;
+    if (here && here.ahead < ahead && here.sha !== last?.sha && !plan.weak && plan.do !== "race") return { do: "keep", ahead: here.ahead };            // a better one waits for its turn already
     if (!go || plan.weak || plan.do === "race") return plan;
     if (!keys) await (making ??= own());
-    await tending;
     await keep("body", body);
     await keep("file", file);
     tell({ file });

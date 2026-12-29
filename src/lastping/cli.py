@@ -51,7 +51,8 @@ def main(argv=None):
         (["--file"], {"type": pathlib.Path, "help": "use this model file, not the best one of the record"}),
         (["--out"], {"type": pathlib.Path, "help": "write every single case to this JSON file"}))
     add("exam", exam, "examine a file on recorded nights, exactly as the subnet does", file, record,
-        (["--nights"], {"type": int, "default": EXAM_NIGHTS}))
+        (["--nights"], {"type": int, "default": EXAM_NIGHTS}),
+        (["--practice"], {"action": "store_true", "help": "examine on the 14 nights that the page of the miner uses. They never change, so marks of different days can be compared"}))
     add("train", train, "train one of our networks or formulas and write it as one ONNX file", (["out"], {"type": pathlib.Path}),
         (["--data"], {"nargs": "+", "default": TRAINING, "help": "training set files or addresses, by default the published set"}),
         (["--autumn"], {"action": "store_true", "help": "learn from October to December 2025 too, another 59 MB. The five unpaid files have not"}),
@@ -183,16 +184,16 @@ def trial(a):
 # --- for miners ----------------------------------------------------------------------------
 
 
-def _finished(record, count):
-    """Finished nights of a record. While the live one is young, the rehearsal beside it is used."""
+def _finished(record, count, practice=False):
+    """Finished nights of a record. While the live one is young, or for practice, the rehearsal beside it is used: always the same nights, those of the page of the miner."""
     from .record import open_record
 
     done = [n for n in record.nights() if record.has(f"nights/{n}/scores.json")]
-    if len(done) < EXAM_DAYS:
+    if practice or len(done) < EXAM_DAYS:
         old = open_record(f"{getattr(record, 'url', record.root)}/rehearsal")
         nights = [n for n in old.nights() if old.has(f"nights/{n}/scores.json")]
         if nights:
-            print("the live record has fewer than five finished nights, using the rehearsal nights")
+            print("using the nights of the rehearsal" + ("" if practice else ", because the live record has fewer than five finished ones"))
             return old, nights[-count:]
     return record, done[-count:]
 
@@ -225,12 +226,12 @@ def _may_know(record, nights):
     return max(published, str(nights[0] - dt.timedelta(days=HORIZONS[-1] // 24 + 1)))
 
 
-def _home_exam(where, count):
+def _home_exam(where, count, practice=False):
     """The record and the nights of an exam at home, the file to beat, and what it scored."""
     from .record import open_record
 
     live = open_record(where)
-    record, nights = _finished(live, count)
+    record, nights = _finished(live, count, practice)
     if not nights:
         raise ValueError("this record has no finished night yet")
     best = _to_beat(live, record)
@@ -274,16 +275,16 @@ def _in_front(where, nights, mine):
 
 
 def exam(a):
-    return 1 if _examine(a.file, a.record, a.nights) is None else 0
+    return 1 if _examine(a.file, a.record, a.nights, a.practice) is None else 0
 
 
-def _examine(file, where, count):
+def _examine(file, where, count, practice=False):
     """The exam at home in words. Gives how much less sea the file needs than the one to beat, -0.26 for 26% less, or None if it would fail."""
     from .runner import BadModel, predict
     from .validator import grade, yardstick
 
     _must_be_there(file, MODEL)
-    record, nights, best, bars = _home_exam(where, count)
+    record, nights, best, bars = _home_exam(where, count, practice)
     print(f"{'night':12}{'yours':>9}{'best':>9}{'area':>9}   km2 to search after 24 / 48 / 72 h, seconds")
     mine, bar, times = [], [], None
     for n in nights:
@@ -368,28 +369,30 @@ def _train_button(a, idea):
 
     from .kit import button
 
+    if a.size and a.size < 2 * button.PAIRS:                                     # before the downloads
+        raise ValueError(f"--size has to be {2 * button.PAIRS} or more for --kind button")
     older = _local(OLDER + "index.txt").read_text().split()
     if not a.older:                                      # the quick way of the page: the months from September to March
         older = [name for name in older if not 4 <= int(name[5:7]) <= 8]
     print(f"looking at every night once, this takes some minutes. The first time it downloads {670 if a.older else 410} MB")
     lessons = button.look([_local(x) for x in (*a.data, AUTUMN, *[OLDER + name for name in older], *a.more)], idea, print)
-    until = _may_know(*_home_exam(RECORD_URL, EXAM_NIGHTS)[:2]) if a.until in (None, "exam") else a.until
+    until = _may_know(*_home_exam(RECORD_URL, EXAM_NIGHTS, practice=True)[:2]) if a.until in (None, "exam") else a.until
     learn = lambda **k: button.train(lessons, idea=idea, seed=a.seed, members=a.networks or button.MEMBERS, size=a.size, device=a.device, log=print,
                                      looks=1e6 * a.looks if a.looks else (3 if a.older else 1) * button.LOOKS, **k)
     print(f"learning from the nights up to {until}")
     team, last = learn(until=until)
     if a.until:
         a.out.write_bytes(button.to_file(team, {"learned_until": last}))
-        print(f"written: {a.out}. Next: lastping exam {a.out}")
+        print(f"written: {a.out}. Next: lastping exam {a.out} --practice")
         return
     trial = a.out.with_name(f"{a.out.stem}-trial.onnx")
     trial.write_bytes(button.to_file(team, {"learned_until": last}))
-    ahead = _examine(trial, RECORD_URL, EXAM_NIGHTS)
+    ahead = _examine(trial, RECORD_URL, EXAM_NIGHTS, practice=True)
     if ahead is None:
         return 1
     print("\nlearning once more, now from all nights")
     team, last = learn(when=np.datetime64(dt.datetime.now(dt.timezone.utc).date() + dt.timedelta(days=14)))
-    a.out.write_bytes(button.to_file(team, {"learned_until": last, "practice": f"{ahead:.4f}"}))
+    a.out.write_bytes(button.to_file(team, {"learned_until": last, "practice": f"{ahead:.4f}", "way": "own"}))
     print(f"written: {a.out}, the file for the race. What it can do was measured with {trial}: {ahead:+.1%}. "
           "Hand it in with your miner at https://lastping.org/mine#own, or with lastping lock")
 

@@ -164,13 +164,15 @@ $("own-file").onchange = async () => {
   say(w.ownBusy(0));
   try {
     const body = await file.arrayBuffer(), { examine } = await import("./own.js"), { RECORD } = await import("../data.js");
-    const r = await examine(body, { lessons: new URL(lessons, location.href).href, record: RECORD }, p => say(w.ownBusy(p))), claim = !r.fair && r.practice !== null, mark = claim ? r.practice : r.ahead, plan = await miner.give(body, mark);
+    const r = await examine(body, { lessons: new URL(lessons, location.href).href, record: RECORD }, p => say(w.ownBusy(p))), claim = !r.fair && r.practice !== null, mark = claim ? r.practice : r.ahead, sound = r.fair || claim, plan = await miner.give(body, mark);
+    const refused = plan => plan.weak ? w.ownWeak : plan.do === "race" ? w.ownRace(miner.view.last?.ahead ?? mark) : plan.do === "keep" ? w.ownKeep(plan.ahead) : undefined;
     say(claim ? w.ownClaim(mark, r.until) : w.ownMark(mark, r.nights), !claim && (r.fair ? !r.until && w.ownTrust(r.last) : w.ownEasy(r.until, r.last)), r.pace > 8 && w.ownSlow(r.pace),
-      plan.weak ? w.ownWeak : plan.do === "race" ? w.ownRace(miner.view.last?.ahead ?? mark) : plan.do === "wait" ? w.ownWait(plan.until) : w.ownGood);
-    $("own-give").hidden = plan.weak || plan.do === "race";
+      sound && (refused(plan) ?? (plan.do === "wait" ? w.ownWait(plan.until) : w.ownGood)));
+    $("own-give").hidden = !sound || Boolean(refused(plan));
     $("own-give").onclick = async () => {
       $("own-give").hidden = true;
-      try { await miner.give(body, mark, true); say(w.ownGiven); } catch (e) { say(e.message); }
+      navigator.storage?.persist?.();                                    // as for the button: the key must not get lost
+      try { say(refused(await miner.give(body, mark, true)) ?? w.ownGiven); } catch (e) { say(e.message); }
     };
   } catch (e) { say(w.ownBad(e.message)); }
   $("own-file").disabled = false;

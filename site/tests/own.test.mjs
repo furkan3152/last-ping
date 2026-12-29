@@ -7,6 +7,7 @@ import { pathToFileURL } from "node:url";
 import { bytes } from "../js/bytes.js";
 import { write } from "../js/mine/file.js";
 import { examine } from "../js/mine/own.js";
+import { odd } from "../js/mine/plain.js";
 
 const place = process.env.RECORD ?? "https://furkan3152.github.io/last-ping-record/", record = (/^https?:/.test(place) ? place : pathToFileURL(place).href).replace(/\/*$/, "/"), NIGHTS = 2;
 const read = async name => JSON.parse(new TextDecoder().decode(await bytes(record + name))), about = await read("training/lessons/index.json"), { line } = await read(`${about.record}index.json`);
@@ -34,5 +35,20 @@ test("the notes of a file say what it has seen", async () => {
 
 test("a file that cannot take part is told why", async () => {
   await assert.rejects(examine(new ArrayBuffer(3 * 1024 * 1024 + 1), at), /larger than 3 MB/);
-  await assert.rejects(examine(new TextEncoder().encode("not a model").buffer, at), /does not run here/);
+  await assert.rejects(examine(new TextEncoder().encode("not a model").buffer, at), /not a model in the format ONNX/);
+});
+
+test("what the validators refuse at first sight is refused here too", async () => {
+  const text = s => [...new TextEncoder().encode(s)], size = n => n < 128 ? [n] : [n & 127 | 128, ...size(n >> 7)], put = (field, ...parts) => { const b = parts.flat(); return [field << 3 | 2, ...size(b.length), ...b]; };
+  const node = (kind, home = "", ...more) => put(1, put(2, text("out")), put(4, text(kind)), home ? put(7, text(home)) : [], ...more), out = name => put(12, put(1, text(name)));
+  const model = (graph, ...more) => odd(Uint8Array.from([8, 8, ...put(7, graph.flat()), ...more.flat()]));
+  assert.equal(model([node("Relu"), node("Relu", "ai.onnx"), out("maps")]), undefined);
+  for (const { sha256 } of line) assert.equal(odd(await bytes(`${record}${about.record}files/${sha256}.onnx`)), undefined);
+  assert.match(model([node("TreeEnsembleRegressor", "ai.onnx.ml"), out("maps")]), /ai\.onnx\.ml\.TreeEnsembleRegressor/);
+  assert.match(model([node("RandomUniform"), out("maps")]), /draws random numbers/);
+  assert.match(model([node("If", "", put(5, put(6, node("Gelu", "com.microsoft")))), out("maps")]), /com\.microsoft\.Gelu/);
+  assert.match(model([node("Dropout", "", put(1, text("x")), put(1, text("rate")), put(1, text("training"))), out("maps")]), /draws random numbers/);
+  assert.match(model([node("Relu"), out("maps"), out("more")]), /exactly one output/);
+  assert.match(model([node("Relu"), put(5, [14 << 3, 1]), out("maps")]), /outside the file/);
+  assert.match(model([node("Relu"), out("maps")], put(25, text("f"))), /functions of its own/);
 });
