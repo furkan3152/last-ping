@@ -93,7 +93,7 @@ button.link { border: 0; background: none; padding: 0; text-decoration: underlin
 .choice button:first-child { border-radius: 2px 0 0 2px; margin: 0; }
 .choice button:last-child { border-radius: 0 2px 2px 0; }
 .choice button[aria-pressed=true] { background: var(--t2); font-weight: 650; }
-.controls { display: flex; flex-wrap: wrap; gap: .7rem; }
+.controls { display: flex; flex-wrap: wrap; gap: .7rem; } .controls input[type="file"] { max-width: 100%; min-width: 0; }
 
 /* the opening chart of the home page. Its title lies on it like the title of a chart */
 .hero.hero { position: relative; display: flow-root; max-width: none; padding: 0; background: var(--paper); }
@@ -372,5 +372,5 @@ pre { margin: 0; background: var(--slab); color: #e9f3f8; padding: 1.1rem 1.3rem
 .path li { counter-increment: p; position: relative; padding-left: 3.4rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; justify-items: start; } .path pre { width: 100%; }
 .path li::before { content: counter(p); position: absolute; left: 0; top: -.1rem; width: 2.2rem; height: 2.2rem; border-radius: 50%; border: 1.5px solid var(--ink); display: grid; place-content: center; font-weight: 650; }
 .path li:not(:last-child)::after { content: ""; position: absolute; left: calc(1.1rem - .75px); top: 2.4rem; bottom: -2.2rem; border-left: 1.5px solid var(--line); }
-.path p { max-width: 68ch; } .path p code { white-space: normal; overflow-wrap: anywhere; } pre + button { justify-self: start; } pre.letter { white-space: pre-wrap; }
+.path p { max-width: 68ch; } .path p code { white-space: normal; overflow-wrap: anywhere; } @media (min-width: 40em) { .path p code:not(.long) { white-space: nowrap; } } pre + button { justify-self: start; } pre.letter { white-space: pre-wrap; }
 @media (max-width: 40em) { .path li { padding-left: 0; } .path li::before { position: static; } .path li::after { display: none; } }

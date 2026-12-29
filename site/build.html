@@ -57,7 +57,7 @@
         <pre><code>python3 -m venv lp
 . lp/bin/activate
 pip install "lastping[train] @ https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip"</code></pre>
-        <p>On Windows the first two lines are <code>py -m venv lp</code> and <code>lp\Scripts\activate</code>. On Linux add <code>--extra-index-url https://download.pytorch.org/whl/cpu</code> to the last one, or it downloads gigabytes for graphics cards.</p></li>
+        <p>On Windows the first two lines are <code>py -m venv lp</code> and <code>lp\Scripts\activate</code>. On Linux add <code class="long">--extra-index-url https://download.pytorch.org/whl/cpu</code> to the last one, or it downloads gigabytes for graphics cards.</p></li>
       <li><h3>Make the file of the button</h3>
         <p>This is your starting point. Five networks learn from past nights between September and March, more than 400 of them, and then the file is examined on 14 nights that it has not seen:</p>
         <pre><code>lastping train first.onnx --kind button --until exam
