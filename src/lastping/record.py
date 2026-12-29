@@ -183,7 +183,7 @@ class Mirror(Record):
     """A published record, copied file by file into a folder as it is needed. It changes every day, and it may belong to
     a stranger."""
 
-    CHANGES = ("index.json", "entries.json", "payments.jsonl", "line.json", "start.json", "status.svg")
+    CHANGES = ("index.json", "entries.json", "payments.jsonl", "line.json", "start.json", "status.svg", "index.txt")
     CHANGES_TILL_THE_END = ("night.json", "view.json")                 # of its night
     # a buoy adrift can mark an old map whenever it is heard again
     CHANGES_EVEN_LATER = ("adrift/*", "watch/*", "nights/*/adrift.json")

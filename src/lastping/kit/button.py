@@ -219,20 +219,33 @@ def fit(team, x, y, days, seed=0, looks=LOOKS, log=None):
     return team.cpu().eval()
 
 
+def _fits(team):
+    if len(to_file(team)) > MAX_FILE_BYTES:                                      # known before the training: the weights are random, but as many as later
+        raise ValueError(f"the file would be larger than {MAX_FILE_BYTES >> 20} MB. Take fewer or smaller networks (--size 350), or fewer numbers in your idea")
+
+
+def check(idea=None, members=MEMBERS, size=None):
+    """Lets an idea answer one made-up question, before the long downloads: does it run, and does the file stay small enough?"""
+    x = [torch.rand(1, *s) + 0.5 for s in SHAPES]
+    n = full_view(Features(True, with_ours(idea))(**dict(zip(INPUTS, x)))).shape[1] + MORE
+    _fits(Team(torch.zeros(n), torch.ones(n), idea, members, (size or SIZES[0],) * 2))
+
+
 def train(lessons, until=None, when=None, idea=None, seed=0, members=MEMBERS, size=None, looks=LOOKS, device="cpu", log=None):
     """From look() to a finished team. `until`: the last night to learn from. `when`: the night for which the file is meant, because a file is never told the date."""
     x, y, days, night = lessons
     keep = slice(None) if until is None else torch.from_numpy(night <= np.datetime64(until))
     x, y, days, last = x[keep], y[keep], days[keep], night.max() if until is None else night[night <= np.datetime64(until)].max()
     some = x[:: max(1, len(x) // 100_000)].float()
-    mean, scale = some.mean(0), some.std(0) + 1e-6
-    still = scale <= 1e-5 * mean.abs() + 2e-6                                    # it never changed, so nobody can learn from it. If it does later, the networks must not see it
+    low, high = some.aminmax(dim=0)
+    mean, scale = some.double().mean(0).float(), some.double().std(0).float() + 1e-6
+    # what never changed teaches nothing, and what changes by less than that is mostly rounding. If it does change later, the networks must not see it
+    still = (high - low <= 1e-6 * torch.maximum(low.abs(), high.abs())) | (scale < 2e-6)
     scale[still] = 1e30
     if log and still[:-MORE].any():
-        log(f"{int(still[:-MORE].sum())} of the numbers are the same in every question. They are left out")
+        log(f"{int(still[:-MORE].sum())} of the numbers are the same in every question, or differ by less than a millionth. They are left out")
     team = Team(mean, scale, idea, members, (size or SIZES[0],) * 2)
-    if len(to_file(team)) > MAX_FILE_BYTES:                                      # known before the training: the weights are random, but as many as later
-        raise ValueError(f"the file would be larger than {MAX_FILE_BYTES >> 20} MB. Take fewer or smaller networks, or fewer numbers in your idea")
+    _fits(team)
     fit(team, *(v.to(device) for v in (x, y, days)), seed, looks, log)
     with torch.no_grad():
         team.season.fill_(float(season(when or last + np.timedelta64(21, "D"))))

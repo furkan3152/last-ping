@@ -174,7 +174,7 @@ $("own-file").onchange = async () => {
       navigator.storage?.persist?.();                                    // as for the button: the key must not get lost
       try { say(refused(await miner.give(body, mark, true)) ?? w.ownGiven); } catch (e) { say(e.message); }
     };
-  } catch (e) { say(w.ownBad(e.message)); }
+  } catch (e) { say(e.wrong ? w.ownBad(e.message) : w.ownFailed(e.message)); }
   $("own-file").disabled = false;
   $("own-file").value = "";
 };

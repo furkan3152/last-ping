@@ -31,7 +31,7 @@ const all = (list, k) => list.filter(f => f[0] === k).map(f => f[1]);
 function fields(b) {
   const out = [];
   let at = 0;
-  const number = () => { let n = 0; for (let step = 1, v = 128; v & 128 && step < 2 ** 63; step *= 128) { v = b[at++]; n += (v & 127) * step; } return n; };
+  const number = () => { let n = 0; for (let step = 1, v = 128; v & 128 && step < 2 ** 70; step *= 128) { v = b[at++]; n += (v & 127) * step; } return n; };
   while (at < b.length) {
     const head = number(), field = Math.floor(head / 8);
     if (head % 8 === 0) out.push([field, number()]);

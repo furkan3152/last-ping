@@ -371,6 +371,8 @@ def _train_button(a, idea):
 
     if a.size and a.size < 2 * button.PAIRS:                                     # before the downloads
         raise ValueError(f"--size has to be {2 * button.PAIRS} or more for --kind button")
+    print("trying your idea on one question" if idea else "trying the recipe on one question")
+    button.check(idea, a.networks or button.MEMBERS, a.size)
     older = _local(OLDER + "index.txt").read_text().split()
     if not a.older:                                      # the quick way of the page: the months from September to March
         older = [name for name in older if not 4 <= int(name[5:7]) <= 8]

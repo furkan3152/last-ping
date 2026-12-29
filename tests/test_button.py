@@ -32,8 +32,8 @@ def test_the_loss_is_the_one_of_the_page():
     o, y, days = torch.randn(40, 15, generator=r) * 2, torch.randn(40, 3, 2, generator=r), torch.tensor([1.1, 2.2, 3.3]).expand(40, 3)
     y[3, 1] = math.nan
     v, known = button.surprise(o.reshape(40, 3, 5), y, days)
-    want = leaning(o, y, days)
-    assert torch.allclose(v.sum() / known.sum(), want.sum() / known.sum() if want.ndim else want, atol=1e-4)
+    want, there = leaning(o, y, days)
+    assert torch.equal(known, there) and torch.allclose(v, want, atol=1e-4)
 
 
 @pytest.mark.parametrize("idea", [None, Downstream(), runpy.run_path(str(EXAMPLES / "push.py"))["Idea"]()], ids=["ours", "one more", "push.py"])
@@ -42,7 +42,8 @@ def test_a_team_learns_and_its_file_says_the_same(nights, tmp_path, idea):
     said = []
     team, last = button.train(lessons, idea=idea, size=256, looks=96 * 60, log=said.append)
     assert str(last) == "2026-11-01" and len(said) >= 10
-    assert float(said[-1].split()[-1]) < float(said[0].split()[-1]) - 0.1                                    # it has learned something
+    losses = [float(s.split()[-1]) for s in said if "loss" in s]
+    assert losses[-1] < losses[0] - 0.1                                    # it has learned something
     file = tmp_path / "own.onnx"
     file.write_bytes(button.to_file(team, {"learned_until": last}))
     inputs = {k: v[:12] for k, v in small_set().inputs.items()}
@@ -52,14 +53,14 @@ def test_a_team_learns_and_its_file_says_the_same(nights, tmp_path, idea):
         want = team(*[torch.from_numpy(inputs[k]) for k in button.INPUTS]).numpy()
     assert np.allclose(run.maps[..., 1:3], want[..., 1:3], atol=0.5) and np.allclose(run.maps[..., 3:5], want[..., 3:5], rtol=0.02)
     assert {p.key: p.value for p in onnx.load(file).metadata_props} == {"learned_until": "2026-11-01"}
-    assert np.isfinite(loss(run.maps[:, 0], small_set().xy[:12, 0])).all()
+    assert np.isfinite(loss(run.maps, small_set().xy[:12])).all()
 
 
 def test_large_numbers_keep_their_details_and_still_ones_are_left_out(nights):
     class Odd(torch.nn.Module):
         def forward(self, f, wind, **x):
-            v = wind[:, 20, :1]
-            return f["vectors"][:, :0], torch.cat([1013 + v / 50, 1e7 * v, 0 * v + 0.1], 1)
+            v = f["vectors"][:, 0, :1] / 100
+            return f["vectors"][:, :0], torch.cat([1013 + v / 50, 1e7 * v, 1e-4 * v, 0 * v + 0.1], 1)
 
     said, lessons = [], button.look([nights], Odd())
     team, _ = button.train(lessons, idea=Odd(), size=256, looks=96 * 4, log=said.append)
@@ -68,6 +69,7 @@ def test_large_numbers_keep_their_details_and_still_ones_are_left_out(nights):
     f = team.features(**x)
     seen = (button.full_view(f) - team.mean) / team.scale
     learned = (lessons[0][:12, :-button.MORE] - team.mean) / team.scale
+    assert (seen[:, -1] == 0).all() and seen[:, -2].std() > 0.3                    # only the one that never changes is left out, not the small one
     assert torch.allclose(seen.clamp(-6, 6), learned.clamp(-6, 6), atol=0.05)
 
 
@@ -92,6 +94,8 @@ def test_a_team_that_would_be_too_large_is_refused_before_the_training(nights, m
     monkeypatch.setattr(button, "fit", lambda *a, **k: pytest.fail("it was trained first"))
     with pytest.raises(ValueError, match="3 MB"):
         button.train(button.look([nights]), size=512)
+    with pytest.raises(ValueError, match="3 MB"):
+        button.check(size=512)                                                     # and even before the download
 
 
 def test_the_season_turns_over_the_year():

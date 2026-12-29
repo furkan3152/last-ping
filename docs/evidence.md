@@ -572,6 +572,16 @@ we made them for all of 2025 and 2026 and back to August 2024, 854 nights in all
 All numbers are search area against the file to beat, "Five networks", and all networks here have practised only on nights up to 21 November. The last column holds the 5,848 places of 23 to 27 December that were known on 28 December, mostly one day after the last ping. We made these five teams by hand,
 while the newest nights were still coming in, so the longer ways had about five sixths of the nights that the button has now. While we worked we saw the marks in both columns, so they flatter us a little. The live race will tell.
 
+**The same recipe on the command line.** Since 29 December `lastping train my.onnx --kind button` makes the file of Quick too, for people who want to add an idea of their own. We trained it on the nights from September to March, up to 21 November, and examined it on the
+14 practice nights (`lastping exam my.onnx --practice`):
+
+| Five networks from the command line | Random start 0 | Random start 5 |
+|---|--:|--:|
+| the recipe of the button | -26.3% | -26.2% |
+| with [examples/push.py](../examples/push.py), the push of the wind | -26.6% | -26.8% |
+
+With only the 131 nights of the published training set, autumn 2025 included, the same recipe had -19.0%, so it downloads the other nights by itself. The push of the wind helped both times, by 0.4% and 0.8% less sea. That is too little to pass anybody.
+
 What this means for a miner: a longer way needs 2 to 3% less sea than Quick, and 2% are asked. That is close and not sure. Among the three longer ways the differences are smaller than that, so the first of them that comes is most likely the only one that is paid. We offer all three so that people can try, not because we know that it helps:
 the best five out of ten networks from two ways had -28.3%, so mixing brought almost nothing. And what we could not test: no exam has asked these networks about spring or summer.
 

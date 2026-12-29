@@ -86,11 +86,11 @@ two of them it was 6.5%, and again 2.6%. With the two wind ideas and three netwo
 So for a file that is to be paid, start from the recipe of the button. It is one command, and [one file of code](../src/lastping/kit/button.py):
 
 ```bash
-lastping train first.onnx --kind button --until exam                     # @TIME@
+lastping train first.onnx --kind button --until exam                     # a quarter of an hour on four cores
 lastping exam first.onnx --practice                                      # on the 14 nights that the page of the miner uses, always the same ones
 ```
 
-It downloads 410 MB of past nights once, needs about 6 GB of memory, and trains five networks side by side. At home its file needed @BASE@ less sea than the file to beat. Look at [the line](https://lastping.org/champions) before you begin.
+It downloads 410 MB of past nights once, needs about 6 GB of memory, and trains five networks side by side. At home its file needed 26.3% less sea than the file to beat. Look at [the line](https://lastping.org/champions) before you begin.
 
 ## 2. Make it better
 
@@ -127,10 +127,10 @@ lastping train my.onnx --kind wind --idea where.py --until exam
 [examples/where.py](../examples/where.py) tells the network where on Earth it is. That saves half a percent of sea: too little to get in, but it
 shows how the thing works in six lines.
 
-The same class works with `--kind button`. Your idea then stands beside those of the button, which are the currents around the object, the push of the wind on the top layer, the place and the season. [examples/push.py](../examples/push.py) is made for it. @PUSH@
+The same class works with `--kind button`. Your idea then stands beside those of the button, which are the currents around the object, the push of the wind on the top layer, the place and the season. [examples/push.py](../examples/push.py) is made for it: the networks see the wind, and this adds the push of the wind, which grows with the square of its speed. It helped from both random starts that we tried, but only a little: -26.6% and -26.8%, against -26.3% and -26.2% without it. That is less than 1% less sea, and 2% are asked.
 
 `forward` gets many questions at once. Every input has [its shape and its unit](#what-the-file-must-look-like). The arrows that you return point east and north, `[questions, any number, 2]`, and the plain numbers are
-`[questions, any number]`. Units do not matter, the kit scales every number itself. Nothing inside `Idea` is trained: layers of its own would stay as they start.
+`[questions, any number]`. Choose the units freely, the kit scales every number itself. Only what differs by less than a millionth is left out as noise. Nothing inside `Idea` is trained: layers of its own would stay as they start.
 
 These things the network sees already, so an idea has to add something else:
 
@@ -163,7 +163,7 @@ What did not help us: the coast, two areas out of one network, the whole map of 
 Live nights become training material as soon as they are finished:
 `lastping dataset FIRST LAST new.npz --from-record https://furkan3152.github.io/last-ping-record`
 
-Happy with the exam? Then train once more **without `--until`**, on all nights that you have. With `--kind button` this examines the recipe once more, trains again from all nights and writes the honest mark into the file. The unpaid files of the live line have learned from
+Happy with the exam? Then train once more **without `--until`**, on all nights that you have. With `--kind button` this examines the recipe once more, trains again from all published nights, those of `--more` too, and writes the honest mark into the file. The unpaid files of the live line have learned from
 everything up to 22 December too.
 
 ## 3. Enter

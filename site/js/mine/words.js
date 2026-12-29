@@ -70,6 +70,7 @@ export const words = {
   seaNot: way => way === "own" ? "So it is not paid: a file about as good or better was there first. Yours stays in the race by itself, and a better one of yours can follow it." : `So it is not paid: a file about as good or better was there first. You did nothing wrong, because files that learn the same way are much alike. Yours stays in the race by itself. ${way === "quick" ? "A longer way to learn may still get in, if nobody has handed in such a file before. After that" : "From here on"} it takes an idea of your own. Thank you for taking part.`,
   ownBusy: p => `Examining your file, ${Math.floor(p * 100)}%`,
   ownBad: why => `This file cannot enter. ${why}`,
+  ownFailed: why => `The test did not finish, and that says nothing about your file. Choose it again to repeat the test. The reason: ${why}`,
   ownMark: (p, n) => `On ${n} night${n > 1 ? "s" : ""} your file needed ${less(p)} than our best free file.`,
   ownClaim: (p, until) => `It has learned from nights up to ${until}, so this test would be too easy for it. Its notes say what the same training could do before it knew these nights: ${less(p)}. That number counts here.`,
   ownEasy: (until, last) => `But it has learned from nights up to ${until}, and this test asks about some of them. So the number says little, and this page does not hand the file in. Examine a file that has learned from no night after ${last}.`,

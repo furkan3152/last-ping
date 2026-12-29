@@ -33,6 +33,16 @@ test("the notes of a file say what it has seen", async () => {
   assert.deepEqual([late.fair, late.practice, late.until, late.last], [false, -0.2842, "2026-12-22", about.practice_until]);
 });
 
+test("a note that is no share is refused, before it can count", async () => {
+  const body = new Uint8Array(await bytes(`${record}${about.record}files/${line.find(e => e.key === about.best).sha256}.onnx`));
+  for (const practice of ["-27.1%", "-27.1", "good"]) await assert.rejects(examine(write(body, { layers: [], members: 0, places: [] }, 0, [], { learned_until: "2026-12-22", practice }).buffer, at), e => e.wrong && /plain number/.test(e.message));
+});
+
+test("a lost connection is not a fault of the file", async () => {
+  const body = await bytes(`${record}${about.record}files/${line.find(e => e.key === about.best).sha256}.onnx`);
+  await assert.rejects(examine(body, { ...at, record: `${record}nowhere/` }), e => !e.wrong);
+});
+
 test("a file that cannot take part is told why", async () => {
   await assert.rejects(examine(new ArrayBuffer(3 * 1024 * 1024 + 1), at), /larger than 3 MB/);
   await assert.rejects(examine(new TextEncoder().encode("not a model").buffer, at), /not a model in the format ONNX/);

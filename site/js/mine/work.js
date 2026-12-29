@@ -190,10 +190,11 @@ export async function openMiner({ store, settings, chain, box, wallet, test, hea
   // A file from a program of the person's own. own.js has examined it, and `ahead` is its mark. What the page would do with it is said first, and with `go` it is done.
   // The mark goes into the notes of the file, if it is not there yet, so that another computer of the same miner knows it as well.
   async function give(given, ahead, go = false) {
+    if (!(ahead > -1)) throw new Error("A mark lies above -1.");
     const plain = new Uint8Array(given), says = notes(plain), noted = says.practice === ahead.toFixed(4) && says.way ? plain : write(plain, { layers: [], members: 0, places: [] }, 0, [], { practice: ahead.toFixed(4), way: "own" }), body = noted.buffer;
     if (go) await tending;
     const file = { ahead, own: true, way: "own", sha: await sha256(noted), at: now() }, last = view.last ?? view.locks.findLast(l => l.block), plan = wish(file, last, chainNow()), here = view.file;
-    if (here && here.ahead < ahead && here.sha !== last?.sha && !plan.weak && plan.do !== "race") return { do: "keep", ahead: here.ahead };            // a better one waits for its turn already
+    if (here && here.ahead < ahead && (last?.void || here.sha !== last?.sha) && !plan.weak && plan.do !== "race") return { do: "keep", ahead: here.ahead };            // a better one waits for its turn already
     if (!go || plan.weak || plan.do === "race") return plan;
     if (!keys) await (making ??= own());
     await keep("body", body);
