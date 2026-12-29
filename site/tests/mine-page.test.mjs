@@ -51,13 +51,14 @@ before(async () => {
   const [body, { maps }, ...truth] = await Promise.all([fromRecord(`rehearsal/files/${line.find(e => e.key === KEY).sha256}.onnx`), ...[`maps/${KEY}`, "truth-24", "truth-48", "truth-72"].map(name => npz(`${record}${at}/${name}.npz`))]);
   const [count, , k] = maps.shape, map = (q, h) => Array.from({ length: k }, (_, j) => maps.values.subarray(((q * 3 + h) * k + j) * 6, ((q * 3 + h) * k + j + 1) * 6));
   const dense = Float32Array.from({ length: 30 }, (_, i) => density(map(Math.floor(i / 3), i % 3), ...truth[i % 3].xy.values.subarray(2 * Math.floor(i / 3), 2 * Math.floor(i / 3) + 2)));
+  const about = JSON.parse(await fromRecord("training/lessons/index.json"));
   const miner = await readFile(path.join(site, "js/mine/work.js"), "utf8"), quick = miner.replace("every = 12000", "every = 1500");
   assert.notEqual(quick, miner);
   Object.assign(made, {
     "/last-ping/js/mine/work.js": Buffer.from(quick),
     "/last-ping/mine.html": Buffer.from((await readFile(path.join(site, "mine.html"), "utf8")).replaceAll(`="${OURS}`, '="/last-ping-record/')),
     "/made/body": body, "/made/dense": Buffer.from(dense.buffer), "/last-ping/js/mine/engine.js": Buffer.from(ENGINE.replace("TURNS", count)),
-    "/last-ping-record/training/lessons/index.json": Buffer.from(JSON.stringify({ id: "test", exam: [NIGHT], best: "five-networks-6", record: "rehearsal/", turn: { name: "turn" } })),
+    "/last-ping-record/training/lessons/index.json": Buffer.from(JSON.stringify({ id: "test", exam: [NIGHT], best: "five-networks-6", record: "rehearsal/", turn: { name: "turn" }, bar: about.bar.slice(-1), yard: about.yard, practice_until: about.practice_until })),
     "/last-ping-record/training/lessons/turn": Buffer.from(Float32Array.from({ length: count * 3 }, (_, i) => i % 3 === 0 ? 1 : 0).buffer),
   });
   server = http.createServer(async (q, r) => {
@@ -196,6 +197,27 @@ test("a page of which a part does not arrive says what to do", async () => {
     assert.deepEqual([await page.isDisabled("#go"), await text(page, "go"), /Your computer trains small neural networks/.test(await text(page, "learn"))], [true, en.go, true]);
     await home.context.close();
   }
+});
+
+test("a file of one's own is examined here and goes in with the same button and key", async () => {
+  const world = { chain: new Chain(), box: [] }, home = await computer(world), page = await home.page(), { write } = await import("../js/mine/file.js");
+  const give = body => page.setInputFiles("#own-file", { name: "mine.onnx", mimeType: "application/octet-stream", buffer: Buffer.from(body) }), noted = notes => write(new Uint8Array(made["/made/body"]), { layers: [], members: 0, places: [] }, 0, [], notes);
+  await give("no model at all");
+  await says(page, "own-text", "This file cannot enter. It does not run here.");
+  await give(made["/made/body"]);                                                    // one of our free files
+  await says(page, "own-text", en.ownWeak);
+  assert.match(await text(page, "own-text"), /^On 1 night your file needed \d+\.\d% (less|more) sea than our best free file\. This counts only if/);
+  assert.equal(await page.isVisible("#own-give"), false);
+  await give(noted({ learned_until: "2026-12-22", practice: "-0.3100" }));
+  await says(page, "own-text", en.ownClaim(-0.31, "2026-12-22"));
+  assert.ok((await text(page, "own-text")).endsWith(en.ownGood));
+  await page.click("#own-give");
+  await says(page, "own-text", en.ownGiven);
+  await says(page, "learn", en.learnOwn(-0.31));                                     // the training was never started
+  await page.waitForSelector("#coins.now-on .address:not([hidden])");
+  assert.ok(await narrow(page));
+  assert.deepEqual(home.problems, []);
+  await home.context.close();
 });
 
 test("a link with another miner asks before it takes the place of the one that is here", async () => {

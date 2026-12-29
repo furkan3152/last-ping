@@ -178,12 +178,26 @@ export async function openMiner({ store, settings, chain, box, wallet, test, hea
         if (e.wrong && unchecked === one) unchecked = null;
         throw e;
       }
+      if (view.file?.own && file.ahead >= view.file.ahead) { if (unchecked === one) unchecked = null; continue; }          // the person's own file is better
       const done = { ...file, sha: await sha256(new Uint8Array(body)), at: now() };
       await keep("body", body);
       await keep("file", done);
       if (unchecked === one) unchecked = null;
       tell({ file: done, trouble: view.trouble?.where === "wrong" ? null : view.trouble });
     }
+  }
+
+  // A file from a program of the person's own. own.js has examined it, and `ahead` is its mark. What the page would do with it is said first, and with `go` it is done.
+  async function give(body, ahead, go = false) {
+    const file = { ahead, own: true, way: "own", sha: await sha256(new Uint8Array(body)), at: now() }, plan = wish(file, view.last ?? view.locks.findLast(l => l.block), chainNow());
+    if (!go || plan.weak || plan.do === "race") return plan;
+    if (!keys) await (making ??= own());
+    await tending;
+    await keep("body", body);
+    await keep("file", file);
+    tell({ file });
+    tend();
+    return plan;
   }
 
   // A miner that rests goes on by itself when there are new lessons, such as more nights. Asked once an hour, and after every opening of the page.
@@ -327,5 +341,5 @@ export async function openMiner({ store, settings, chain, box, wallet, test, hea
 
   const clock = setInterval(() => { if (keys && (view.step === "coins" || view.trouble && !QUIETLY.includes(view.trouble.where) || !(++tick % 5))) tend(); }, every);        // every minute is enough, but not for a person who waits
   if (NODE) clock.unref?.();
-  return { view, wasOn, start, stop, choose, threads, rename, tend, adopt, secret: () => keys?.secret, words: () => keys?.words, close: () => { clearInterval(clock); clearTimeout(again); foreman?.stop(); } };
+  return { view, wasOn, start, stop, choose, give, threads, rename, tend, adopt, secret: () => keys?.secret, words: () => keys?.words, close: () => { clearInterval(clock); clearTimeout(again); foreman?.stop(); } };
 }

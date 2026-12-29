@@ -12,7 +12,7 @@ export function steps(v, now = Date.now()) {
   return {
     learn: {
       state: good ? 2 : v.file || v.on ? 1 : 0, bar: v.on && !v.file && v.loading === null ? v.way.done : null,
-      text: v.file ? good ? w.learnDone(v.file.ahead, v.on) : w.learnWeak(v.file.ahead) : !v.on ? w.learn0 : v.loading !== null ? w.loading(v.loading) : v.way.minutes === null ? w.learnFirst : w.learnLeft(v.way.minutes),
+      text: v.file ? v.file.own ? w.learnOwn(v.file.ahead) : good ? w.learnDone(v.file.ahead, v.on) : w.learnWeak(v.file.ahead) : !v.on ? w.learn0 : v.loading !== null ? w.loading(v.loading) : v.way.minutes === null ? w.learnFirst : w.learnLeft(v.way.minutes),
     },
     coins: {
       state: there ? 2 : v.coldkey ? 1 : 0, ask: !there && !!v.coldkey && !enough && !dear,
@@ -33,7 +33,7 @@ const little = (v, last) => v.next?.do === "race" && v.file && v.file.sha !== la
 // While a file waits, the person wants to know until when, and after the five nights what a no means.
 function more({ status, days: { length: nights }, ratio, asks = 0.02 }, { at, way = "quick" }, now) {
   if (status !== "waiting") return "";
-  return nights < NIGHTS ? now < decided(at) ? ` ${w.seaDay(decided(at))}` : "" : ratio > 1 - asks ? ` ${w.seaNot(way === "quick")}` : "";
+  return nights < NIGHTS ? now < decided(at) ? ` ${w.seaDay(decided(at))}` : "" : ratio > 1 - asks ? ` ${w.seaNot(way)}` : "";
 }
 
 // What the public record says about a file. Before its first night has been counted there is nothing to say.

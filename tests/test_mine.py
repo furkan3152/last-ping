@@ -4,13 +4,13 @@ site/tests/mine.test.mjs are made here:   python tests/test_mine.py   writes sit
 import json
 import math
 import pathlib
-import sys
 
 import numpy as np
 import pytest
 import torch
 from torch import nn
 
+from lastping.kit.button import leaning_map
 from lastping.score import day_score, limited, loss
 
 FILE = pathlib.Path(__file__).parents[1] / "site/tests/mine.json"
@@ -69,10 +69,6 @@ def steps(n=9, a=16, b=8, pairs=5, batch=8, unit=6 / 127, rate=2e-3, decay=0.1):
         losses.append(float(cost.detach()))
     return {"layers": [n, a, b], "pairs": pairs, "batch": batch, "unit": unit, "rate": rate, "decay": decay, "x": x.ravel().tolist(), "y": numbers(y), "days": numbers(days),
             "start": numbers(start), "losses": numbers(losses), "end": numbers(flat())}
-
-
-sys.path.insert(0, str(FILE.parents[2] / "tools"))
-from lessons import leaning_map  # noqa: E402
 
 
 def exam(members=3, nights=4, each=9):

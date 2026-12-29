@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), SITE = "https://lastping.org/", DOCS = "https://github.com/furkan3152/last-ping/blob/main/";
-const PAGES = ["", "how", "nights", "find", "champions", "check", "mine", "video"], file = name => `${name || "index"}.html`, html = Object.fromEntries(PAGES.map(p => [p, readFileSync(path.join(site, file(p)), "utf8")]));
+const PAGES = ["", "how", "nights", "find", "champions", "check", "mine", "build", "video"], file = name => `${name || "index"}.html`, html = Object.fromEntries(PAGES.map(p => [p, readFileSync(path.join(site, file(p)), "utf8")]));
 const lost = readFileSync(path.join(site, "404.html"), "utf8"), between = (text, from, to) => text.slice(text.indexOf(from), text.indexOf(to) + to.length), ids = text => [...text.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
 
 test("the head and the foot are the same on every page, and the menu marks the page that is open", () => {
@@ -23,7 +23,7 @@ test("the head and the foot are the same on every page, and the menu marks the p
     assert.equal(plain(head(p)), plain(head("")), file(p));
     assert.equal(foot(p), foot(""), file(p));
     const marked = [...head(p).matchAll(/<a[^>]* href="([^"]+)" aria-current="page"/g)].map(m => m[1]);
-    assert.deepEqual(marked, html[p] && p ? [p] : [], file(p));
+    assert.deepEqual(marked, html[p] && !["", "build"].includes(p) ? [p] : [], file(p));                  // the guide for developers stands in the foot only
   }
 });
 

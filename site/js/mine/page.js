@@ -27,7 +27,7 @@ async function open() {
   if (key && key !== miner.secret()) await take(key, called, wallet);
   if (key && learn && key === miner.secret()) await miner.choose(learn);
   $("go").onclick = press;
-  $("go").disabled = false;
+  $("go").disabled = $("own-file").disabled = false;
   if (miner.wasOn && !story) press(); else miner.tend();
   draw();
   look(base).catch(e => {                                                // the chart shows the public record, and the training needs its lessons
@@ -153,6 +153,29 @@ $("naming").onsubmit = async e => {
   $("name-note").textContent = kept ? w.nameKept(!miner.view.locks.length && !miner.view.last) : w.nameBad;
 };
 $("rename").onclick = () => { $("name").focus(); $("name").select(); };
+
+// --- a file of one's own ---------------------------------------------------------------------------------------------------
+
+$("own-file").onchange = async () => {
+  const [file] = $("own-file").files, say = (...parts) => { $("own-text").textContent = parts.filter(Boolean).join(" "); };
+  $("own-give").hidden = true;
+  if (!file) return say();
+  $("own-file").disabled = true;
+  say(w.ownBusy(0));
+  try {
+    const body = await file.arrayBuffer(), { examine } = await import("./own.js"), { RECORD } = await import("../data.js");
+    const r = await examine(body, { lessons: new URL(lessons, location.href).href, record: RECORD }, p => say(w.ownBusy(p))), claim = !r.fair && r.practice !== null, mark = claim ? r.practice : r.ahead, plan = await miner.give(body, mark);
+    say(claim ? w.ownClaim(mark, r.until) : w.ownMark(mark, r.nights), !claim && (r.fair ? !r.until && w.ownTrust(r.last) : w.ownEasy(r.until, r.last)), r.pace > 8 && w.ownSlow(r.pace),
+      plan.weak ? w.ownWeak : plan.do === "race" ? w.ownRace(miner.view.last?.ahead ?? mark) : plan.do === "wait" ? w.ownWait(plan.until) : w.ownGood);
+    $("own-give").hidden = plan.weak || plan.do === "race";
+    $("own-give").onclick = async () => {
+      $("own-give").hidden = true;
+      try { await miner.give(body, mark, true); say(w.ownGiven); } catch (e) { say(e.message); }
+    };
+  } catch (e) { say(w.ownBad(e.message)); }
+  $("own-file").disabled = false;
+  $("own-file").value = "";
+};
 
 // --- the files, as the public record sees them ----------------------------------------------------------------------------
 

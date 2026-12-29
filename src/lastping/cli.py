@@ -11,7 +11,7 @@ import tempfile
 import time
 
 from . import __version__, config
-from .config import (AUTUMN, BUILD_DELAY_H, DOWNLOAD_SECONDS, EXAM_DAYS, HORIZONS, MARGIN, MAX_PACE, NETWORK, RACE_FILES, RECORD_URL, TRAINING,
+from .config import (AUTUMN, BUILD_DELAY_H, DOWNLOAD_SECONDS, EXAM_DAYS, HORIZONS, MARGIN, MAX_PACE, NETWORK, OLDER, RACE_FILES, RECORD_URL, TRAINING,
                      TRUTH_DELAY_H, TWIN)
 from .line import in_order
 from .sources import midnight
@@ -56,10 +56,13 @@ def main(argv=None):
         (["--data"], {"nargs": "+", "default": TRAINING, "help": "training set files or addresses, by default the published set"}),
         (["--autumn"], {"action": "store_true", "help": "learn from October to December 2025 too, another 59 MB. The five unpaid files have not"}),
         (["--more"], {"nargs": "+", "default": [], "metavar": "FILE", "help": "learn from these nights too, for example from `lastping dataset`"}),
-        (["--kind"], {"default": "starter", "choices": ["starter", "wind", "plain", "strong"]}),
-        (["--networks"], {"type": int, "default": 1, "choices": range(1, config.COMPONENTS + 1), "metavar": "N",
-                           "help": "average so many networks, each from another random start. A map has room for five"}),
-        (["--size"], {"type": int, "help": "how wide the two layers of a network are, 128 if you say nothing. A larger one needs more nights to learn from"}),
+        (["--kind"], {"default": "starter", "choices": ["starter", "wind", "button", "plain", "strong"],
+                       "help": "button is the recipe of https://lastping.org/mine, the best that we know: five networks, and your idea in them"}),
+        (["--networks"], {"type": int, "choices": range(1, config.COMPONENTS + 1), "metavar": "N",
+                           "help": "average so many networks, each from another random start. A map has room for five. button takes five, the others one"}),
+        (["--size"], {"type": int, "help": "how wide the two layers of a network are, 128 if you say nothing, 384 for button. A larger one needs more nights to learn from"}),
+        (["--older"], {"action": "store_true", "help": "for button: learn from the nights of April to August too, and three times as long, as the longer ways of the page do"}),
+        (["--looks"], {"type": float, "metavar": "MILLIONS", "help": "for button: so many questions each network sees, 4 if you say nothing, 12 with --older"}),
         (["--idea"], {"type": pathlib.Path, "help": "Python file with a class Idea: what your network should know as well (examples/where.py)"}),
         (["--device"], {"default": "cpu", "help": "cuda trains on a graphics card. You do not need one, but you can try more ideas in the same time"}),
         (["--seed"], {"type": int, "default": 0}), (["--until"], {"help": "last night to learn from, for example 2026-11-21, or the word exam: "
@@ -271,20 +274,25 @@ def _in_front(where, nights, mine):
 
 
 def exam(a):
+    return 1 if _examine(a.file, a.record, a.nights) is None else 0
+
+
+def _examine(file, where, count):
+    """The exam at home in words. Gives how much less sea the file needs than the one to beat, -0.26 for 26% less, or None if it would fail."""
     from .runner import BadModel, predict
     from .validator import grade, yardstick
 
-    _must_be_there(a.file, MODEL)
-    record, nights, best, bars = _home_exam(a.record, a.nights)
+    _must_be_there(file, MODEL)
+    record, nights, best, bars = _home_exam(where, count)
     print(f"{'night':12}{'yours':>9}{'best':>9}{'area':>9}   km2 to search after 24 / 48 / 72 h, seconds")
     mine, bar, times = [], [], None
     for n in nights:
         inputs = record.package(n).inputs
         try:
-            times, answer = (times, predict(a.file, inputs)) if times else _beside_ours(a.file, inputs)
+            times, answer = (times, predict(file, inputs)) if times else _beside_ours(file, inputs)
         except BadModel as why:
             print(f"{n}: this file would fail: {why}")
-            return 1
+            return None
         xy = record.truth(n)
         g = grade(answer.maps, xy, yardstick(record, n, xy))
         mine.append(g["score"])
@@ -300,15 +308,16 @@ def exam(a):
         print(f"to get in, a file needs {-MARGIN:+.0%} or better over all its nights, {EXAM_DAYS} at least: {EXAM_DAYS} were enough in {got} of {len(ratio)} tries")
     if ahead > 1 - MARGIN:
         print("do not lock this file: it would become public without earning anything, and somebody else could build on it")
-    for line in _in_front(a.record, nights, mine):
+    for line in _in_front(where, nights, mine):
         print(line)
     print(f"your file takes {times:.1f} times as long as our strong formula on this computer, {MAX_PACE:g} times are allowed"
           + (f". That is too close: below {MAX_PACE / 2:g} nobody can call it too slow without being noticed" if times > MAX_PACE / 2 else ""))
-    knows, fair = _learned_until(a.file), _may_know(record, nights)
+    knows, fair = _learned_until(file), _may_know(record, nights)
     if knows is None:
         print(f"this counts only if your file has learned from no night after {fair}")
     elif knows > fair:
         print(f"too easy: your file has learned from nights up to {knows}. Compare with --until exam ({fair}), and learn from all nights again before you lock")
+    return ahead - 1
 
 
 def _local(where):
@@ -337,16 +346,52 @@ def train(a):
     except (RuntimeError, AssertionError):
         raise ValueError(f"PyTorch cannot use {a.device} here. Take its version for your graphics card from https://pytorch.org/get-started/locally, "
                          "or leave out --device") from None
+    if a.kind != "button" and (a.older or a.looks):
+        raise ValueError("--older and --looks belong to --kind button")
     idea = runpy.run_path(str(a.idea))["Idea"]() if a.idea else None   # first, for a wrong name costs a long download otherwise
     if idea is not None and any(p.requires_grad for p in idea.parameters()):
         print("note: nothing inside Idea is trained. Its layers stay as they start")
+    if a.kind == "button":
+        return _train_button(a, idea)
     d = Dataset.load(*[_local(x) for x in (*a.data, *[AUTUMN] * a.autumn, *a.more)])
     if a.until:
         until = _may_know(*_home_exam(RECORD_URL, EXAM_NIGHTS)[:2]) if a.until == "exam" else a.until
         d = d.pick(d.night <= np.datetime64(until))
     print(f"{len(d)} questions from {len(np.unique(d.night))} nights, the last one {d.night.max()}")
-    export(learn(a.kind, d, range(a.seed, a.seed + a.networks), log=print, idea=idea, size=a.size, device=a.device), a.out, d.night.max())
+    export(learn(a.kind, d, range(a.seed, a.seed + (a.networks or 1)), log=print, idea=idea, size=a.size, device=a.device), a.out, d.night.max())
     print(f"written: {a.out}. Next: lastping exam {a.out}")
+
+
+def _train_button(a, idea):
+    """As the page does it: first a team that has not seen the nights of the exam at home, so that its mark is honest, and then the same from all nights for the race."""
+    import numpy as np
+
+    from .kit import button
+
+    older = _local(OLDER + "index.txt").read_text().split()
+    if not a.older:                                      # the quick way of the page: the months from September to March
+        older = [name for name in older if not 4 <= int(name[5:7]) <= 8]
+    print(f"looking at every night once, this takes some minutes. The first time it downloads {670 if a.older else 410} MB")
+    lessons = button.look([_local(x) for x in (*a.data, AUTUMN, *[OLDER + name for name in older], *a.more)], idea, print)
+    until = _may_know(*_home_exam(RECORD_URL, EXAM_NIGHTS)[:2]) if a.until in (None, "exam") else a.until
+    learn = lambda **k: button.train(lessons, idea=idea, seed=a.seed, members=a.networks or button.MEMBERS, size=a.size, device=a.device, log=print,
+                                     looks=1e6 * a.looks if a.looks else (3 if a.older else 1) * button.LOOKS, **k)
+    print(f"learning from the nights up to {until}")
+    team, last = learn(until=until)
+    if a.until:
+        a.out.write_bytes(button.to_file(team, {"learned_until": last}))
+        print(f"written: {a.out}. Next: lastping exam {a.out}")
+        return
+    trial = a.out.with_name(f"{a.out.stem}-trial.onnx")
+    trial.write_bytes(button.to_file(team, {"learned_until": last}))
+    ahead = _examine(trial, RECORD_URL, EXAM_NIGHTS)
+    if ahead is None:
+        return 1
+    print("\nlearning once more, now from all nights")
+    team, last = learn(when=np.datetime64(dt.datetime.now(dt.timezone.utc).date() + dt.timedelta(days=14)))
+    a.out.write_bytes(button.to_file(team, {"learned_until": last, "practice": f"{ahead:.4f}"}))
+    print(f"written: {a.out}, the file for the race. What it can do was measured with {trial}: {ahead:+.1%}. "
+          "Hand it in with your miner at https://lastping.org/mine#own, or with lastping lock")
 
 
 def dataset(a):

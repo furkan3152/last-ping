@@ -366,3 +366,11 @@ pre { margin: 0; background: var(--slab); color: #e9f3f8; padding: 1.1rem 1.3rem
 @media (min-width: 62.5625em) { .bay { --from: calc(-900 * var(--unit)); } }                                        /* there the bay opens to the left, and the photograph lies on the land */
 @media (max-width: 80.9375em) { .names p:not(.at, .water) { display: none; } }
 @media (max-width: 62.5em) { .bay.bay { grid-template-columns: minmax(0, 1fr); } .bay::after { top: auto; height: calc(620 * var(--unit)); } .bay figure { grid-area: auto; margin-bottom: .6rem; max-width: 32rem; } .names .water { display: none; } }
+
+/* the guide for developers: seven steps, one after the other */
+.path { list-style: none; counter-reset: p; margin: 0; padding: 0; display: grid; gap: 2.6rem; max-width: 62rem; }
+.path li { counter-increment: p; position: relative; padding-left: 3.4rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; justify-items: start; } .path pre { width: 100%; }
+.path li::before { content: counter(p); position: absolute; left: 0; top: -.1rem; width: 2.2rem; height: 2.2rem; border-radius: 50%; border: 1.5px solid var(--ink); display: grid; place-content: center; font-weight: 650; }
+.path li:not(:last-child)::after { content: ""; position: absolute; left: calc(1.1rem - .75px); top: 2.4rem; bottom: -2.2rem; border-left: 1.5px solid var(--line); }
+.path p { max-width: 68ch; } .path p code { white-space: normal; overflow-wrap: anywhere; } pre + button { justify-self: start; } pre.letter { white-space: pre-wrap; }
+@media (max-width: 40em) { .path li { padding-left: 0; } .path li::before { position: static; } .path li::after { display: none; } }

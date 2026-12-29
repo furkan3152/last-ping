@@ -644,3 +644,28 @@ test("when the lessons do not come or the training breaks, it begins again by it
   await w.until(v => v.on && v.open);
   assert.equal(w.view.trouble, null);
 });
+
+test("a file of one's own goes the same way, and a weaker one from the button does not take its place", async t => {
+  const w = world(t), { calls } = w, body = letter => new TextEncoder().encode(letter).buffer, miner = await w.open();
+  w.free = 2;
+  assert.equal((await miner.give(body("o"), -0.04, true)).weak, true);               // too weak: nothing happens, and nobody gets a miner for it
+  assert.deepEqual([w.view.file, w.view.coldkey], [null, undefined]);
+  assert.equal((await miner.give(body("o"), -0.2)).do, "lock");                       // only asked
+  assert.deepEqual([w.view.file, calls.length], [null, 0]);
+  await miner.give(body("o"), -0.2, true);                                            // the training does not have to run for it
+  await w.until(v => v.last?.sent);
+  assert.deepEqual([w.view.on, w.view.file.own, w.view.last.ahead, w.view.trouble], [false, true, -0.2, null]);
+  assert.deepEqual([calls.length, calls[2]], [3, `put ${w.view.name} 5Habcde o`]);
+  assert.equal(steps(w.view, w.time).learn.text, words.learnOwn(-0.2));
+
+  await miner.start();
+  await miner.threads(1);                                                            // -16% from the button
+  await new Promise(r => setTimeout(r, 200));
+  await miner.tend();
+  assert.deepEqual([w.view.file.own, w.view.file.ahead, calls.length], [true, -0.2, 3]);
+  assert.equal((await miner.give(body("p"), -0.21, true)).do, "race");                // not 2% better than the last one
+  assert.deepEqual(await miner.give(body("p"), -0.3), { do: "wait", until: w.lock.at + PAUSE });
+  await miner.threads(3);                                                            // -25%: this one is better
+  await w.until(v => v.file.ahead === -0.25);
+  assert.equal(w.view.file.own, undefined);
+});

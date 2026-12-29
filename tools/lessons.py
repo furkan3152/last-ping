@@ -3,7 +3,7 @@
     python tools/lessons.py OUT --record RECORD NIGHTS.npz … [--until 2026-11-21]
     python tools/lessons.py OUT --older NIGHTS.npz …         more nights for those who want them, beside lessons that are there already
 
-The features are the kit's own with examples/button.py, and eleven more: where on the globe the question is, and which season it has. A file is never
+The features are the kit's own with Slab of src/lastping/kit/sea.py, and eleven more: where on the globe the question is, and which season it has. A file is never
 told the date, so the season is written into it when it is finished. All this is worked out here once, so a browser only has to train. OUT gets
     index.json          what is in the parts, and the marks of the file to beat
     line.gz             the best straight line from the numbers to the true places, for networks that only learn what it leaves open
@@ -17,64 +17,36 @@ import argparse
 import gzip
 import hashlib
 import json
-import math
 import multiprocessing
 import os
 import pathlib
-import runpy
 import sys
 
 import numpy as np
 import torch
-from torch import nn
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from lastping.cli import EXAM_NIGHTS, _home_exam  # noqa: E402
 from lastping.kit.dataset import Dataset  # noqa: E402
-from lastping.kit.features import Features  # noqa: E402
-from lastping.kit.net import INPUTS, aim, full_view, to_map  # noqa: E402
+from lastping.kit.button import FAR, MEMBERS, MORE, PAIRS, SIZES, Team, globe, season, to_file, with_ours  # noqa: E402
+from lastping.kit.net import aim, full_view  # noqa: E402
 from lastping.kit.train import features  # noqa: E402
 from lastping.runner import predict  # noqa: E402
 from lastping.score import loss  # noqa: E402
 from lastping.validator import BASE_FILES, YARDSTICK, grade  # noqa: E402
 
 STEPS = 63                     # on each side of the middle
-FAR = 6.0                      # standard deviations: farther out every number counts the same, as in the kit
 CHOICE = 15                    # nights before the home exam, on which a miner chooses its team
-MEMBERS, SIZES = 5, (384, 384)
-LEAN = 0.95
-PAIRS = 128                    # cells of the first layer whose value is multiplied by that of another, as in mine/learn.c
 PULL = 0.03                    # keeps the straight line small, or the coarse steps of the numbers would shake it
-MORE, LOUD = 11, 2.0           # the numbers of globe(), and how loud they are beside the others
 PART = 11                      # nights in one part, about 4 MB
-SHAPES = (121, 2), (121,), (33, 2), (4, 5, 5, 2), (4, 5, 5), (5, 5, 2), (5, 5), (3,)
-
-
-def idea():
-    return runpy.run_path(str(ROOT / "examples" / "button.py"))["Idea"]()
-
-
-def season(night):
-    """1 in the middle of July, -1 in the middle of January."""
-    night = np.asarray(night, "M8[D]")
-    return np.cos(2 * np.pi * ((night - night.astype("M8[Y]")).astype(int) - 196) / 365).astype("f4")
-
-
-def globe(place, u, season):
-    """Eleven numbers. South of the equator the seasons are the other way round. The place is a point on a ball, so that no edge runs through an ocean,
-    and it is multiplied with the direction of the last day's drift, because the networks see every question turned into that direction."""
-    south = torch.where(place[:, :1] < 0, -1.0, 1.0)
-    lat, lon = place[:, :1] * (math.pi / 180), place[:, 1:2] * (math.pi / 180)
-    a, b = torch.cos(lat) * torch.cos(lon), torch.cos(lat) * torch.sin(lon)
-    return LOUD * torch.cat([south, south * season, a, b, torch.sin(lat), u, a * u, b * u], 1)
 
 
 def some_nights(job):
     torch.set_num_threads(1)
     inputs, xy, night = job
-    f = features(True, inputs, idea(), size=256)
+    f = features(True, inputs, with_ours(), size=256)
     more = globe(torch.from_numpy(np.asarray(inputs["place"], "f4")), f["u"], torch.from_numpy(season(night))[:, None])
     return {"x": torch.cat([full_view(f), more], 1).numpy(), "y": aim(torch.from_numpy(np.asarray(xy, "f4")), f).numpy().reshape(-1, 6), "age": inputs["place"][:, 2], "night": night}
 
@@ -88,70 +60,16 @@ def jobs(files):
             yield q.inputs, q.xy, q.night
 
 
-def leaning_map(out, f):
-    """One ellipse for every horizon, from five numbers: place, two sizes as logarithms, and how much the two go together. The file, site/js/mine/team.js and mine/learn.c agree on this."""
-    plain = to_map(out[..., :4], f)[..., 0, :]
-    a, b, lean = plain[..., 3] ** 2, plain[..., 4] ** 2, LEAN * torch.tanh(out[..., 4])
-    half, side = (a - b) / 2, lean * torch.sqrt(a * b)
-    middle = torch.sqrt(half * half + side * side)
-    long = (a + b) / 2 + middle
-    turn = torch.where(half >= 0, torch.atan(side / (middle + half + 1e-9)), math.pi / 2 - torch.atan(side / (middle - half + 1e-9)))
-    return torch.stack([plain[..., 0], plain[..., 1], plain[..., 2], torch.sqrt(long), torch.sqrt(a * b * (1 - lean * lean) / long), plain[..., 5] + turn * f["flip"][:, 1:]], -1)[:, :, None]
-
-
-class Team(nn.Module):
-    """Networks of one shape side by side: the first axis of every weight counts them. Each draws one ellipse."""
-
-    def __init__(self, mean, scale):
-        super().__init__()
-        self.features = Features(True, idea())
-        self.register_buffer("mean", mean[:-MORE])
-        self.register_buffer("scale", scale[:-MORE])
-        self.season = nn.Parameter(torch.rand(MEMBERS, 1, 1))      # the same number five times: every place in the file belongs to a network
-        n = [len(mean), *SIZES, 15]
-        self.lines = nn.Parameter(torch.rand(MEMBERS, n[0], n[-1]))
-        self.weights = nn.ParameterList([nn.Parameter(torch.rand(MEMBERS, a, b)) for a, b in zip(n, n[1:])])
-        self.shifts = nn.ParameterList([nn.Parameter(torch.rand(MEMBERS, 1, b)) for b in n[1:]])
-
-    def forward(self, *x):
-        f = self.features(**dict(zip(INPUTS, x)))
-        seen, where = ((full_view(f) - self.mean) / self.scale).clamp(-FAR, FAR), globe(x[INPUTS.index("place")], f["u"], 0)
-        each = lambda v: v.expand(MEMBERS, -1, -1)
-        x = torch.cat([each(seen), each(where[:, :1]), where[:, :1] * self.season, each(where[:, 2:])], -1)
-        h = x @ self.weights[0] + self.shifts[0]
-        a, b = SIZES[0] - 2 * PAIRS, SIZES[0] - PAIRS
-        h = torch.cat([torch.relu(h[..., :a]), h[..., a:b] * torch.tanh(h[..., b:]), torch.relu(h[..., b:])], -1)
-        h = torch.relu(h @ self.weights[1] + self.shifts[1]) @ self.weights[2] + self.shifts[2] + x @ self.lines
-        maps = torch.cat([leaning_map(h[k].reshape(-1, 3, 5), f) for k in range(MEMBERS)], 2)
-        return torch.cat([maps[..., :1] / MEMBERS, maps[..., 1:]], -1)
-
-
 def empty_file(mean, scale):
     """The file with zeros for weights, and where each of them starts. They stand there in 16 bits, a node makes 32 of them."""
     import onnx
-    from onnx import TensorProto, helper, numpy_helper
 
-    out = torch.onnx.export(Team(mean, scale).eval(), tuple(torch.rand(1, *s) + 0.5 for s in SHAPES), input_names=list(INPUTS), output_names=["maps"],
-                            opset_version=18, dynamo=True, verbose=False)
-    m = out.model_proto
-    del m.metadata_props[:], m.graph.value_info[:]
-    m.producer_name, m.doc_string = "lastping", ""
-    for node in m.graph.node:                    # names of files and lines on this computer
-        del node.metadata_props[:]
-        node.doc_string = ""
-    names, casts = [f"{kind}.{i}" for i in range(len(SIZES) + 1) for kind in ("weights", "shifts")] + ["lines", "season"], []
-    for t in [t for t in m.graph.initializer if t.name in names]:
-        zeros = numpy_helper.from_array(np.zeros(tuple(t.dims), "f2"), t.name + ".16")
-        m.graph.initializer.remove(t)
-        m.graph.initializer.append(zeros)
-        casts.append(helper.make_node("Cast", [t.name + ".16"], [t.name], to=TensorProto.FLOAT))
-    assert len(casts) == len(names)
-    nodes = casts + list(m.graph.node)
-    del m.graph.node[:]
-    m.graph.node.extend(nodes)
-    onnx.checker.check_model(m)
-    body = bytearray(m.SerializeToString())
-    places = []
+    m = onnx.load_from_string(to_file(Team(mean, scale, lines=True)))
+    names = [f"{kind}.{i}" for i in range(len(SIZES) + 1) for kind in ("weights", "shifts")] + ["lines", "season"]
+    for name in names:
+        t = next(t for t in m.graph.initializer if t.name == name + ".16")
+        t.raw_data = bytes(len(t.raw_data))
+    body, places = m.SerializeToString(), []
     for name in names:                           # find each piece by filling it with numbers that stand nowhere else
         t = next(t for t in m.graph.initializer if t.name == name + ".16")
         sign = hashlib.sha256(name.encode()).digest()
@@ -160,7 +78,7 @@ def empty_file(mean, scale):
         assert body[at:at + len(zero)] == zero
         places.append({"name": name, "at": at, "shape": list(t.dims)})
         t.raw_data = zero
-    return bytes(body), places
+    return body, places
 
 
 def write(out, name, body):

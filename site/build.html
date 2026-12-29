@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en" data-record="https://furkan3152.github.io/last-ping-record/">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src https://furkan3152.github.io; connect-src *; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bring your own idea to Last Ping</title>
+<meta name="description" content="For developers: how a better idea of yours becomes a file in the race. The tools, the recipe of our button to start from, an honest test at home, and how you hand the file in.">
+<meta name="theme-color" content="#fdfeff">
+<link rel="canonical" href="https://lastping.org/build">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://lastping.org/build">
+<meta property="og:title" content="Bring your own idea to Last Ping">
+<meta property="og:description" content="For developers: how a better idea of yours becomes a file in the race. The tools, the recipe of our button to start from, an honest test at home, and how you hand the file in.">
+<meta property="og:image" content="https://lastping.org/preview.jpg">
+<meta property="og:image:alt" content="The sea south-west of Ireland on a photograph from space. A pink line shows how a buoy drifted up to its last ping, three blue areas show where to look for it. Beside it: Where is it now?">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/archivo-latin-standard-italic.woff2" as="font" type="font/woff2" crossorigin>
+<script src="js/theme.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="head">
+  <p class="brand"><a href="./">Last Ping</a></p>
+  <button type="button" class="colours" id="colours" aria-label="Dark colours" title="Dark colours" aria-pressed="false" hidden></button>
+  <button type="button" class="open" popovertarget="menu">Menu</button>
+  <nav id="menu" popover aria-label="Pages"><a href="how">How it works</a><a href="nights">Nights</a><a href="find">Find a tracker</a><a href="champions">Champions</a><a href="check">Check us</a><a href="video">Film</a><a href="https://github.com/furkan3152/last-ping">GitHub</a><a class="button main" href="mine">Take part</a></nav>
+</header>
+<p class="foreign" id="notice" hidden></p>
+
+<main id="main">
+  <section class="opening" aria-labelledby="title">
+    <div>
+      <h1 id="title">Bring your own idea</h1>
+      <p class="big">You think you know a better way to say where a buoy will be? Then turn it into a file and hand it in. You need nobody’s permission, and what you do inside the file is up to you.</p>
+      <p class="controls"><a class="button main" href="#steps">Start with step 1</a><a class="button" href="mine">Use the button first</a></p>
+    </div>
+  </section>
+
+  <section class="beside" aria-labelledby="what">
+    <h2 id="what">What you add to the subnet</h2>
+    <dl class="ask">
+      <div><dt>One file, no code</dt><dd>Your idea goes into a model file of three megabytes at most, in the format ONNX. The subnet itself does not change, so you do not send us code. It is like a race: the track stays, and you bring your own car.</dd></div>
+      <div><dt>The sea decides</dt><dd>The validators ask every file about the same buoys each night. If yours needs clearly less sea to search than the files before it, for five nights at least, it is paid. Nobody votes on whether the idea is good.</dd></div>
+      <div><dt>It stays your miner</dt><dd>The file runs under your own key and is paid to your own address. On the testnet the coins have no value. When the subnet moves to the main network, <a href="https://github.com/furkan3152/last-ping/blob/main/docs/miner.md#why-join">your step is to move along</a>.</dd></div>
+    </dl>
+  </section>
+
+  <section aria-labelledby="steps">
+    <h2 id="steps">From an idea to a file in the race</h2>
+    <p class="big">You need some Python, and no graphics card. You do not have to start from nothing: the first command makes the same kind of file as our button.</p>
+    <ol class="path">
+      <li><h3>Get the tools</h3>
+        <p>On Linux, a Mac with an Apple chip or Windows, with Python 3.11 or newer:</p>
+        <pre><code>python3 -m venv lp
+. lp/bin/activate
+pip install "lastping[train] @ https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip"</code></pre>
+        <p>On Windows the first two lines are <code>py -m venv lp</code> and <code>lp\Scripts\activate</code>. On Linux add <code>--extra-index-url https://download.pytorch.org/whl/cpu</code> to the last one, or it downloads gigabytes for graphics cards.</p></li>
+      <li><h3>Make the file of the button</h3>
+        <p>This is the mark to beat. Five networks learn from past nights between September and March, more than 400 of them, and then the file is examined on 14 nights that it has not seen:</p>
+        <pre><code>lastping train first.onnx --kind button --until exam
+lastping exam first.onnx</code></pre>
+        <p>@QUICK@ Write your own number down.</p></li>
+      <li><h3>Add your idea</h3>
+        <p>Say in one small class what the networks should know as well. Here is a complete one. The networks see the wind, but twice the wind pushes four times as hard, so this idea tells them about the push too. Save it as <code>push.py</code>:</p>
+        <pre><code>import torch
+
+
+class Idea(torch.nn.Module):
+    def forward(self, f, wind, **x):
+        # wind: [questions, 33, 2] in m/s, every six hours. Number 20 is midnight
+        speed = torch.sqrt((wind * wind).sum(-1, keepdim=True) + 1e-6)
+        push = wind * speed
+        # three days before midnight and three after it
+        days = [slice(20 + 4 * d, 25 + 4 * d) for d in range(-3, 3)]
+        arrows = torch.stack([push[:, d].mean(1) for d in days], 1)
+        # the strongest wind of each day
+        numbers = torch.cat([speed[:, d].amax(1) for d in days], 1)
+        return arrows, numbers</code></pre>
+        <pre><code>lastping train second.onnx --kind button --idea push.py --until exam
+lastping exam second.onnx</code></pre>
+        <p>@PUSH@</p>
+        <p>What each input holds, with its shape and unit, is in <a href="https://github.com/furkan3152/last-ping/blob/main/docs/miner.md#what-the-file-must-look-like">the miner guide</a>. The recipe itself is <a href="https://github.com/furkan3152/last-ping/blob/main/src/lastping/kit/button.py">one readable file</a>. Change anything in it.</p></li>
+      <li><h3>Do not fool yourself</h3>
+        <p>Every training begins with other random numbers, so the same recipe gives a slightly different mark each time. Run both commands again with <code>--seed 5</code>. If your idea wins every time, and by more than the marks jump on their own, it is real.</p>
+        <p>Keep <code>--until exam</code> while you compare. It holds back the nights of the test, and a file that has seen them gets a mark that means nothing.</p></li>
+      <li><h3>Make the file for the race</h3>
+        <p>The same command without <code>--until exam</code>. It examines the recipe once more, then learns again from all nights, the newest ones included, and writes the honest mark into the file:</p>
+        <pre><code>lastping train mine.onnx --kind button --idea push.py</code></pre>
+        <p>With <code>--older</code> it learns from the summers too and three times as long, as the longer ways of our button do. Without a graphics card that takes some hours.</p></li>
+      <li><h3>Hand it in</h3>
+        <p>Open <a href="mine#own">the page of the miner</a>, choose your file under “A file of your own”, and press the button. The page examines it, writes its fingerprint to the chain and puts it where the validators find it. You need free test coins once, and the page shows where to get them.</p>
+        <p>Do you have a miner there already? Then open the page in the same browser. Your new file goes in under the same name, if it needs 2% less sea than the last one, three days after it at the earliest. If you prefer the command line and your own wallet, use <a href="https://github.com/furkan3152/last-ping/blob/main/docs/miner.md#3-enter"><code>lastping lock</code></a>.</p></li>
+      <li><h3>Wait for the sea</h3>
+        <p>The first night begins at the next midnight UTC. After five nights and the days that their buoys need, about a week in all, <a href="champions">the table of champions</a> shows whether you made a step. You can switch your computer off.</p></li>
+    </ol>
+  </section>
+
+  <section class="beside" aria-labelledby="tried">
+    <div><h2 id="tried">Where a step may hide</h2><p>Every try with its number is in <a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md#and-after-that">our measurements</a>.</p></div>
+    <dl class="ask">
+      <div><dt>The networks see this already</dt><dd>The drift of the last hours and days, carried on in 16 ways. The wind before and after midnight, and what it does to the top layer of the sea. The currents at the buoy and around it. The place on the globe and the season.</dd></div>
+      <div><dt>This helped us</dt><dd>More past nights, more training, and five networks instead of one. An idea of your own can sit on top of all three.</dd></div>
+      <div><dt>This did not</dt><dd>The coast, two areas out of one network, the whole map of the currents, and larger networks with few nights.</dd></div>
+      <div><dt>Nobody has tried this yet</dt><dd>A network that reads the whole track by itself instead of our numbers. A small network that learns from many large ones.</dd></div>
+    </dl>
+  </section>
+
+  <section aria-labelledby="else">
+    <h2 id="else">Something completely different</h2>
+    <p class="big">You do not have to use our tools at all. Any program may make the file, and it may hold a formula, a tree or a network.</p>
+    <p>It gets the track of five days, the wind, the currents and the place, and gives back one to five ellipses for each of the three days. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/miner.md#what-the-file-must-look-like">The exact shapes and limits</a> are in the miner guide. <a href="https://github.com/furkan3152/last-ping/blob/main/src/lastping/kit/net.py">Our own writer</a> is a good pattern to copy from. Then go on with step 6.</p>
+  </section>
+
+  <section aria-labelledby="ai">
+    <h2 id="ai">Working with an AI assistant</h2>
+    <p class="big">That is allowed. Give it this text to begin with, and check what it tells you with <code>lastping exam</code>.</p>
+    <pre class="letter"><code>I want to compete in Last Ping, a public contest on the Bittensor testnet. The task: a drifting buoy went silent at midnight. Where is it after 24, 48 and 72 hours? The best map of the probable place wins.
+
+Read these first:
+https://lastping.org/build
+https://github.com/furkan3152/last-ping/blob/main/docs/miner.md
+https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md
+
+Then help me to beat the recipe of the button (lastping train my.onnx --kind button) with an idea of our own:
+1. Explain in simple words what the networks see already and what has been tried.
+2. Suggest five things that they do not see yet, and say why each could help.
+3. Write the most promising one as a class Idea in mine.py, as in examples/push.py.
+4. Examine it with --until exam and lastping exam, and once more with another --seed. Compare with the same command without the idea, and the same seeds.
+5. Tell me honestly when the difference is too small to mean anything.
+
+Rules: do not hand in a copy of somebody else's file. Never test on nights that the file has learned from. Do not touch any wallet. I keep my keys to myself and hand the file in myself.</code></pre>
+  </section>
+
+  <section class="beside" aria-labelledby="fair">
+    <h2 id="fair">What is fair</h2>
+    <dl class="ask">
+      <div><dt>Building on others is fine, copying is not</dt><dd>Every file and every line of our code is public, and you may learn from all of it. But a copy earns nothing: only the step beyond the files before yours is paid.</dd></div>
+      <div><dt>One person, one miner</dt><dd>More accounts bring nothing. Ten files about as good as each other are one step, and the first of them gets it.</dd></div>
+      <div><dt>Your file becomes public</dt><dd>Everybody can download it and check its marks. Keep out of it whatever you do not want to show.</dd></div>
+      <div><dt>Keep your key to yourself</dt><dd>Never give the secret words or the key of your miner to anybody, not to us and not to an AI assistant. The training does not need them.</dd></div>
+    </dl>
+  </section>
+
+  <section aria-labelledby="stuck">
+    <h2 id="stuck">Stuck, or something is unclear?</h2>
+    <p class="big">Then the guide is not good enough yet. Tell us in <a href="https://github.com/furkan3152/last-ping/issues/new?template=feedback.yml">the short form on GitHub</a>, and we make it better. This page exists because a miner asked for it.</p>
+  </section>
+</main>
+
+<div class="coast" aria-hidden="true"></div>
+<footer>
+  <div class="places">
+    <div><h2>The contest</h2><ul>
+      <li><a href="how">How it works</a></li>
+      <li><a href="nights">Night by night</a></li>
+      <li><a href="champions">Champions and what they earn</a></li>
+      <li><a href="champions#cheat">Try to cheat</a></li>
+      <li><a href="check">Check us</a></li></ul></div>
+    <div><h2>Lost something at sea?</h2><ul>
+      <li><a href="find">My tracker went silent</a></li>
+      <li><a href="find#loose">Weather buoys adrift now</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/your-trackers.md">Test a whole fleet</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/business.md">What we want to sell later</a></li></ul></div>
+    <div><h2>Take part</h2><ul>
+      <li><a href="mine">Mine with one button</a></li>
+      <li><a href="build">Bring your own idea</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/miner.md">The miner guide in full</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/validator.md">Run a validator</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/issues">Ask or report something</a></li></ul></div>
+    <div><h2>Everything is open</h2><ul>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/JUDGES.md">For the judges</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping">Code</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping-record">Public record</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md">Every measurement</a></li>
+      <li><a href="video">Film, under three minutes</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/pitch.pdf">Slides</a></li></ul></div>
+  </div>
+  <div class="fine">
+    <p><b>If someone is missing at sea, call the coast guard first.</b> In most of Europe dial 112. Last Ping is a research tool and knows objects, not people. It has been tested on drifting buoys and one glider, not on boats, rafts or persons. Not to be used for navigation.</p>
+    <p>Buoys: NOAA OSMC. Winds: NOAA GFS. Currents: HYCOM ESPC-D-V02 and NOAA AOML. Photographs from space: NASA. Coastlines: Natural Earth, simplified. None of these institutions has a part in Last Ping or endorses it, and neither has the Met Office.</p>
+    <p>The coast at the foot of every page is Ballinskelligs Bay in Ireland, with the south at the top, from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. The ring marks the beach where <a href="./#found">the lost buoy of our story</a> was found.</p>
+    <p>Built by Furkan Akdoğan for the 2026 Bittensor Global Hackathon. Subnet 775 on the Bittensor testnet. <span id="updated"></span></p>
+  </div>
+</footer>
+<script type="module" src="js/pages/build.js"></script>
+</body>
+</html>

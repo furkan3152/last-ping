@@ -44,5 +44,8 @@ services:
         source: /mine
         destination: /mine.html
       - type: rewrite
+        source: /build
+        destination: /build.html
+      - type: rewrite
         source: /video
         destination: /video.html

@@ -329,7 +329,7 @@ test("at night every page is dark from the first moment, its words are readable,
       return (a + 0.05) / (b + 0.05) < 4.5;
     }).map(e => e.textContent.trim().slice(0, 40));
   });
-  for (const name of ["", "how", "nights", "find", "champions", "check", "video", "mine", "404"]) {
+  for (const name of ["", "how", "nights", "find", "champions", "check", "video", "mine", "build", "404"]) {
     await page.goto(at(name), { waitUntil: "commit" });
     await page.waitForSelector("body", { state: "attached" });
     assert.equal(await theme(), "dark", name);
@@ -371,7 +371,7 @@ test("the words of every button stay readable under the pointer", async () => {
 test("with letters twice as large no page is wider than its window", async () => {
   const large = await chromium.launch({ args: ["--blink-settings=defaultFontSize=32"] });
   const page = await large.newPage();
-  for (const name of ["", "how", "nights", "find", "champions", "check", "mine", "video"]) {
+  for (const name of ["", "how", "nights", "find", "champions", "check", "mine", "build", "video"]) {
     await page.goto(at(name));
     await page.waitForLoadState("load");
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize), "32px");

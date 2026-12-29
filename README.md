@@ -17,7 +17,7 @@ were as good as in the rehearsal: a day after its last ping the typical buoy was
 [Our first fingerprint](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732869) and
 [our first weights](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732872) are on the chain. Three validators ask, download and score, each for itself, and gave the first night the same scores.
 
-**Not there yet.** All three validators are ours, and so is every file in the race but four: [honest ones](docs/evidence.md#our-own-entries) and [cheats](examples/cheats) that should earn nothing. The first four miners from outside, invited by the founder, handed in their files on 28 December, and [what three of them asked for](docs/evidence.md#what-the-first-miners-said) was on the page the same day. There is no customer, and nobody has been paid.
+**Not there yet.** All three validators are ours, and so is every file in the race but five: [honest ones](docs/evidence.md#our-own-entries) and [cheats](examples/cheats) that should earn nothing. The first four miners from outside, invited by the founder, handed in their files on 28 December, and [what three of them asked for](docs/evidence.md#what-the-first-miners-said) was on the page the same day. The fifth came uninvited on 29 December, wrote to the founder and asked for a guide for own ideas. [Here it is](https://lastping.org/build). There is no customer, and nobody has been paid.
 The first pay can come on 2 January, most probably to a file of ours. [What has run where](JUDGES.md#what-has-run-where)
 
 ## Who needs this
@@ -89,7 +89,7 @@ A machine of GitHub does all of it once a day, for the live nights: [![The last 
 
 - **Press the button:** [this page](https://lastping.org/mine) trains five networks on your computer, examines them and hands them in as one file. You only add free test coins. You choose how they learn, quick or in one of three longer ways. In the exam at home such teams, made by hand, needed 26 to 29% less sea than the best free file
   that every miner starts from, and on the [first live nights](docs/evidence.md#four-ways-to-learn) 23 to 26% less. Files that have learned the same way are much alike, so of those only the first is paid, and behind the longer ways it takes a better idea.
-- **Beat it with an idea of your own:** [docs/miner.md](docs/miner.md). Three commands to a trained and examined file, on a laptop, and [what we have tried already](docs/evidence.md#can-a-newcomer-get-in).
+- **Beat it with an idea of your own:** [the guide for developers](https://lastping.org/build). One command makes the same kind of file as the button, your idea is one small class on top, and the page examines the file and hands it in. More in [docs/miner.md](docs/miner.md), and [what we have tried already](docs/evidence.md#can-a-newcomer-get-in).
 - **Check us, or validate beside us:** [docs/validator.md](docs/validator.md).
 - **Find something of yours:** open the [page](https://lastping.org/find) and drop a CSV or GPX file, or type `lastping find track.csv`. The model runs on your side, and the track stays with you.
   If your tracker still reports, [test us with it](docs/your-trackers.md): the last days of its track are hidden, and it says itself how far off the map was.

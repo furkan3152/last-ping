@@ -51,7 +51,9 @@ export async function turns(base) {
   return { about, turn: new Float32Array(await unzip(await fetchPart(base + about.turn.name))) };
 }
 
-const index = async base => JSON.parse(new TextDecoder().decode(await again(() => bytes(`${base}index.json?${Math.floor(Date.now() / 36e5)}`))));      // a new one is seen within the hour
+export const index = async base => JSON.parse(new TextDecoder().decode(await again(() => bytes(`${base}index.json?${Math.floor(Date.now() / 36e5)}`))));      // a new one is seen within the hour
+
+export const unpacked = async url => unzip(await fetchPart(url));
 
 // A part that has been here before is not downloaded again. Its name ends with the first letters of its checksum, so a damaged one is noticed and fetched once more.
 async function fetchPart(url) {
