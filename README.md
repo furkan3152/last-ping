@@ -18,7 +18,7 @@ were as good as in the rehearsal: a day after its last ping the typical buoy was
 [our first weights](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732872) are on the chain. Three validators ask, download and score, each for itself, and gave the first night the same scores.
 
 **Not there yet.** All three validators are ours, and so is every file in the race but five: [honest ones](docs/evidence.md#our-own-entries) and [cheats](examples/cheats) that should earn nothing. The first four miners from outside, invited by the founder, handed in their files on 28 December, and [what three of them asked for](docs/evidence.md#what-the-first-miners-said) was on the page the same day. The fifth came uninvited on 29 December, wrote to the founder and asked for a guide for own ideas. [Here it is](https://lastping.org/build). There is no customer, and nobody has been paid.
-The first pay can come on 2 January, most probably to a file of ours. [What has run where](JUDGES.md#what-has-run-where)
+The first pay can come on 3 January, most probably to a file of ours. [What has run where](JUDGES.md#what-has-run-where)
 
 ## Who needs this
 

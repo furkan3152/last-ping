@@ -235,8 +235,8 @@ export async function openMiner({ store, settings, chain, box, wallet, test, hea
   async function listing() {
     if (!record || view.uid === null || now() - read < 10 * MINUTE) return;
     read = now();
-    const mine = await bytes(`${record}index.json?${Math.floor(now() / MINUTE / 10)}`).then(b => JSON.parse(new TextDecoder().decode(b)).line.filter(e => e.hotkey === keys.hotkey)).catch(() => null);
-    if (mine) tell({ listed: mine });
+    const seen = await bytes(`${record}index.json?${Math.floor(now() / MINUTE / 10)}`).then(b => JSON.parse(new TextDecoder().decode(b))).then(({ line, nights }) => ({ listed: line.filter(e => e.hotkey === keys.hotkey), nights })).catch(() => null);
+    if (seen) tell(seen);
   }
 
   // When the chain has said no, the next try waits, because the reason seldom goes away within a minute.

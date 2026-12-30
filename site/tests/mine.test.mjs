@@ -206,6 +206,8 @@ test("when a file goes into the race", () => {
   assert.equal(new Date(firstNight(NOON)).toISOString(), "2026-12-27T00:00:00.000Z");
   assert.equal(new Date(deadline(NOON)).toISOString(), "2026-12-27T06:00:00.000Z");
   assert.equal(new Date(decided(NOON)).toISOString(), "2027-01-03T06:00:00.000Z");
+  const nights = [["2026-12-26", true], ["2026-12-27", false], ["2026-12-29", true]].map(([night, valid]) => ({ night, valid })), end = now => new Date(decided(NOON, nights, now)).toISOString().slice(0, 10);
+  assert.deepEqual([end(NOON + 2 * DAY), end(NOON + 3 * DAY)], ["2027-01-04", "2027-01-05"]);             // one night does not count, and from the evening of its day on the next one is missing too
 });
 
 test("every trouble has its sentence, and a share is said in per cent", () => {
@@ -258,6 +260,7 @@ test("the four steps say what is true at that moment", () => {
   const sea = entry => at({ ...there, last, listed: [{ block: 5, days: [], ...entry }] }).text.sea;
   assert.equal(sea({ status: "ok" }), words.seaWait(NIGHT, decided(NOON), false));
   assert.equal(sea({ status: "waiting", days: ["2026-12-27", "2026-12-28"], ratio: 0.93, asks: 0.02 }), "2 of 5 nights so far. It needs 7.0% less sea than the best file before it, and the rules ask for 2.0% less. On 3 January at the earliest you know whether it earns something.");
+  assert.match(at({ ...there, last, listed: [{ block: 5, status: "waiting", days: [], ratio: null }], nights: [{ night: "2026-12-27", valid: false }] }, NIGHT + HOUR).text.sea, /4 January at the earliest/);
   const five = { status: "waiting", days: Array(5), asks: 0.02 };
   assert.match(sea({ ...five, ratio: 1.004 }), /^5 nights so far\. It needs 0\.4% more sea .* You did nothing wrong, .* Thank you for taking part\.$/);
   assert.doesNotMatch(sea({ ...five, ratio: 0.93 }), /nothing wrong|at the earliest/);

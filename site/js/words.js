@@ -50,7 +50,7 @@ export function soFar({ nights, scores, line, validators, netuid, network, last_
 
 // The live race for as long as nobody has got in: why nobody is paid, and when that can change.
 export function noChampion({ nights, line, netuid }, now = Date.now()) {
-  const waiting = line.filter(e => !e.base && e.status === "waiting"), judged = waiting.filter(e => e.days.length >= NIGHTS).length, due = decided(Math.min(now, ...waiting.map(e => 1000 * e.locked_at)));
+  const waiting = line.filter(e => !e.base && e.status === "waiting"), judged = waiting.filter(e => e.days.length >= NIGHTS).length, due = decided(Math.min(now, ...waiting.map(e => 1000 * e.locked_at)), nights, now);
   return `${netuid === null ? "The subnet itself is not open yet, so the nightly exam runs without a chain and nobody is paid." : "There is no champion in the live race yet."} `
     + `The exam has run since ${date(nights[0].night)}, and ${inWords(line.filter(e => e.base).length)} free files of ours answer every night. They are never paid. `
     + "A new file needs five finished nights, and a night is finished when we know where its buoys were 72 hours later. "

@@ -599,7 +599,7 @@ Four honest files of our own team are in the live race, besides [the cheats](../
 Again search area against "Five networks", and in the last column the 6,990 places of 23 to 25 December that were known on 27 December (by hand). These nights do not count for the files, theirs begin on 26 December. The number at home is that of the exam on the last 14 nights of the rehearsal, for "Currents around" that of its last eleven nights. "More nights, no idea" was entered after
 it had learned from all nights, so at home we examined its twin that knows nothing after 21 November.
 
-**What we expect:** a file has to bring 2% over five nights. So the third one gets in on 2 January. The first two are close to the limit, and luck may decide. The fourth stays outside behind the third, because a step is paid once.
+**What we expect:** a file has to bring 2% over five nights. So the third one gets in on 3 January. (It would have been 2 January, but the night of 30 December could not be asked: the current of 28 December, 12:00 UTC, was [missing at its source](design.md#when-something-breaks) all day.) The first two are close to the limit, and luck may decide. The fourth stays outside behind the third, because a step is paid once.
 On the first two nights the command from [the guide](miner.md#1-train-and-examine) had -6.5%, from either random start, and both wind ideas with three networks had -12.4%. Until the first files from the button came on 28 December, each of them would have found a step.
 
 ## A tracker that reports rarely

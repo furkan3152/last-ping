@@ -23,7 +23,7 @@ export function steps(v, now = Date.now()) {
       text: v.busy === "lock" ? w.enterLock : v.busy === "box" ? w.enterBox : handed ? `${w.enterDone(last.at, last.ahead)}${wait ? ` ${w.enterWait(wait)}` : little(v, last) ? ` ${w.enterLittle(v.file.ahead)}` : ""}` : last?.void ? w.enterAgain
         : last ? w.enterFollow(deadline(last.at)) : wait ? w.enterSoon(wait) : w.enter0,
     },
-    sea: { state: handed ? 1 : 0, text: !handed ? w.sea0 : quiet(entry) ? w.seaWait(firstNight(last.at), decided(last.at), now >= firstNight(last.at)) : `${fate(entry, last.at)}${more(entry, last, now)}` },
+    sea: { state: handed ? 1 : 0, text: !handed ? w.sea0 : quiet(entry) ? w.seaWait(firstNight(last.at), decided(last.at, v.nights, now), now >= firstNight(last.at)) : `${fate(entry, last.at)}${more(entry, last, decided(last.at, v.nights, now), now)}` },
   };
 }
 
@@ -31,9 +31,9 @@ export function steps(v, now = Date.now()) {
 const little = (v, last) => v.next?.do === "race" && v.file && v.file.sha !== last.sha && v.file.ahead < last.ahead - 0.001;
 
 // While a file waits, the person wants to know until when, and after the five nights what a no means.
-function more({ status, days: { length: nights }, ratio, asks = 0.02 }, { at, way = "quick" }, now) {
+function more({ status, days: { length: nights }, ratio, asks = 0.02 }, { way = "quick" }, end, now) {
   if (status !== "waiting") return "";
-  return nights < NIGHTS ? now < decided(at) ? ` ${w.seaDay(decided(at))}` : "" : ratio > 1 - asks ? ` ${w.seaNot(way)}` : "";
+  return nights < NIGHTS ? now < end ? ` ${w.seaDay(end)}` : "" : ratio > 1 - asks ? ` ${w.seaNot(way)}` : "";
 }
 
 // What the public record says about a file. Before its first night has been counted there is nothing to say.

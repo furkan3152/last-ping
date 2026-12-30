@@ -49,6 +49,10 @@ test("until somebody gets in, the page says why nobody is paid, and what will ch
   assert.equal(say([waits(2, 5), waits(3, 4)], at(10)), run + "One file has had its five nights, and it does not save enough sea yet. " + burned);
   assert.equal(say([waits(2, 7), waits(3, 6), { ...waits(3, 6), status: "failed" }], at(13)), run + "Two files have had their five nights, and none of them saves enough sea yet. " + burned);
   assert.equal(say([waits(2, 4)], at(12)), run + burned);                                                                              // it missed a night, and nobody can say which day it will be
+  const hole = more => noChampion(record([...days(1, 3), ...more, ...days(5, 6)], { ...open, line: [...ours, waits(2, 1)] }), at(6)).split(". ").at(-1);
+  assert.equal(hole([night(4)]), "The first file can be paid on 10 January 2027 at the earliest.");
+  assert.equal(hole([night(4, { valid: false, cases: 0, files: 0 })]), "The first file can be paid on 11 January 2027 at the earliest.");       // a night that does not count costs a day
+  assert.equal(hole([]), "The first file can be paid on 11 January 2027 at the earliest.");
   assert.equal(noChampion(record(days(1, 2)), at(2)), "The subnet itself is not open yet, so the nightly exam runs without a chain and nobody is paid. " + all + burned + " The first file can be paid on 10 January 2027 at the earliest.");
 });
 

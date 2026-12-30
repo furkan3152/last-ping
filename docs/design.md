@@ -351,6 +351,8 @@ In the same pass the job makes `status.svg`, a small picture for the top of a RE
   took it. We noticed because [a second system ran the same night](evidence.md#a-second-validator-with-its-own-downloads). Now a night waits until the hour after midnight is nearly as full as the hour before.
 - **A public source has a hole that nobody ever fills.** On 15 January 2026 NOAA's list has reports of only 68 and 66 buoys in the last two hours before midnight, and of more than 1,100 in the hours around them.
   A night that waits for the rest would wait for ever. So from 18:00 UTC on it is asked with what is there, if one side of midnight has at least 500 buoys.
+- **The currents have a hole.** The night of 30 December 2026 needed the current of 28 December, 12:00 UTC, and HYCOM had it neither in that run nor in its archive. The night could not be asked, so it does not count,
+  and every file that was waiting lost one day. The archive of 2026 has one more hole like that, in March. We wrote no substitute in a hurry: a rule that decides about pay should not change on the day on which it is needed.
 - **A report is corrected later.** We built the same question twice, 34 minutes apart. NOAA had changed the positions of 2 of 1,173 buoys
   in between. So a question is frozen once, and the reports it was made from stay in the record.
 - **A file crashes or takes too long.** While it is in the race, that night does not count for it, and after five such nights in a row it is out. Once it is a champion, it adds nothing on that
