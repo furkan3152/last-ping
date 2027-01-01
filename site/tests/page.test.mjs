@@ -69,12 +69,12 @@ async function hold(page, pattern) {
 }
 
 // A track of 60 hourly places that ends at the newest midnight whose winds and currents are in the record.
-async function drifting(page, lat, lon, north, east) {
+async function drifting(page, lat, lon, north, east, hours = 60) {
   const end = await page.evaluate(async () => {
     const { RECORD, Source } = await import("./js/data.js"), source = (await Promise.all([RECORD, RECORD + "rehearsal/"].map(b => Source.open(b)))).find(s => s?.nights(n => n.world).length);
     return Date.parse(source.nights(n => n.world).at(-1).night);
   });
-  const lines = Array.from({ length: 61 }, (_, k) => `${new Date(end - (60 - k) * 36e5).toISOString()},${(lat - (60 - k) * north).toFixed(4)},${(lon - (60 - k) * east).toFixed(4)}`);
+  const lines = Array.from({ length: hours + 1 }, (_, k) => hours - k).map(ago => `${new Date(end - ago * 36e5).toISOString()},${(lat - ago * north).toFixed(4)},${(lon - ago * east).toFixed(4)}`);
   return { name: "track.csv", mimeType: "text/csv", buffer: Buffer.from(["time,lat,lon", ...lines].join("\n")) };
 }
 const told = async (page, where = "#tool-text") => (await page.textContent(where)).replaceAll("\u00a0", " ");           // a number and its unit stay on one line
@@ -1091,17 +1091,33 @@ test("a tracker that still reports can be tested: the end of its track is hidden
   await close();
 });
 
+test("a track with a gap a day ago: the button says that it hides two days, and hides two", async () => {
+  const { page, problems, close } = await open("find");
+  const lines = (await drifting(page, 40, -30, 0.01, 0.01, 120)).buffer.toString().split("\n");
+  await page.setInputFiles("#file", { name: "gap.csv", mimeType: "text/csv", buffer: Buffer.from(lines.filter((_, k) => k < 121 - 30 || k > 121 - 18).join("\n")) });
+  await answered(page);
+  assert.equal(await page.textContent("#test"), "Test it: hide the last two days of this track");
+  await page.locator("#test").click();
+  await page.waitForSelector("#tested-rows tr");
+  assert.match(await told(page), /^The last 48 hours of this track are hidden/);
+  assert.match(await page.textContent("#elapsed-label"), /: 48 hours after the last ping that the file saw, /);
+  assert.deepEqual(problems, []);
+  await close();
+});
+
 for (const phone of [false, true]) test(`${phone ? "phone" : "desktop"}: one button hides the last day, shows where the tracker was, and leads back`, async () => {
   const { page, problems, close } = await open("find", phone), press = id => page.locator(id)[phone ? "tap" : "click"]();
   await press("#example");
   await answered(page);
   const said = await told(page), place = await page.textContent("#facts dd");
-  assert.equal(await page.textContent("#test"), "Test it: hide the last day of this track");
+  const offer = await page.textContent("#test"), days = ["day", "two days", "three days"].findIndex(d => offer === `Test it: hide the last ${d} of this track`) + 1;       // a real buoy can have a gap a day ago
+  assert.ok(days, offer);
   await press("#test");
   await page.waitForFunction(() => /^The last \d+ hours of this track are hidden/.test(document.querySelector("#tool-text").textContent), null, { timeout: 60000 });
   assert.match(await told(page), / Really it was [\d.]+ km from the middle of the map, (in|out)side the 90% area\.$/);
   assert.equal(await page.locator("#tool-chart .found").count(), 1);
-  assert.match(await page.textContent("#elapsed-label"), /^Example, a real buoy: 2[1-7] hours after the last ping that the file saw, /);
+  const label = await page.textContent("#elapsed-label"), hours = +label.match(/^Example, a real buoy: (\d+) hours after the last ping that the file saw, /)?.[1];
+  assert.ok(Math.abs(hours - 24 * days) <= 3, `${offer}: ${label}`);
   const rows = await page.locator("#tested-rows tr").allTextContents();
   assert.ok(rows.length >= 1 && rows.every(r => /^\d+ hours hidden([\d.]+ km){3}(yes|no)$/.test(r)), rows.join("|"));
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "wider than the screen");

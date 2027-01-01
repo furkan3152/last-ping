@@ -122,11 +122,12 @@ async function silent() {
 
   // How good would the map have been for this very thing? The end of its track is hidden, and the same file draws the map from the rest.
   function offer(parts, file) {
+    const days = ["day", "two days", "three days"][Math.round(parts[0]?.hours / 24) - 1];          // a track with a gap a day ago is cut at the day before
     const button = $("test"), now = { c, answer, hour: $("elapsed").value, said: $("tool-text").textContent };
     const show = (what, hour, said) => { ({ c, answer } = what); coast(); $("elapsed").value = hour; say(said); draw(); look(); };
-    const ready = () => { $("tested").hidden = true; button.textContent = "Test it: hide the last day of this track"; button.onclick = test; };
+    const ready = () => { $("tested").hidden = true; button.textContent = `Test it: hide the last ${days} of this track`; button.onclick = test; };
     button.hidden = !parts.length;
-    ready();
+    if (parts.length) ready();
 
     async function test() {
       const mine = ++turn;
