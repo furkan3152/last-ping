@@ -483,6 +483,32 @@ Typical miss:
 
 This is one glider, one ocean, one winter and spring. A glider moves by diving, so this one could only drift. One that still moves is another case.
 
+## Ships that could not steer
+
+Last Ping is made for buoys. Would its map hold for something much larger, that stands in the wind? Ships tell it themselves: one that cannot steer reports "not under command", and goes on sending its place.
+The US publishes [these reports](https://coast.noaa.gov/htdata/CMSP/AISDataHandler/2024/index.html). We took all days from 10 August to 31 December 2024 and wrote down the rules before we compared any results: two days or more under that status,
+at most 4 knots, 15 m or longer, at least 5 km in the first day, and open water on all sides in the ocean model. Of 19 ships, **ten** were left with a place to compare, from 131 to 333 m long. The others were near the coast, most of them
+small harbour vessels, or left no place to compare. Each of the ten counts once.
+
+How far off, as the mean of the ships' own typical misses:
+
+| After | Ships | Questions | It stayed where it was | It kept its speed | Five networks, unchanged | With a rule for the wind | Five networks: inside its 90% area |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| 24 hours | 10 | 90 | 35 km | 22 km | **17 km** | 15 km | 59% |
+| 48 hours | 4 | 41 | 60 km | 53 km | 44 km | 45 km | 49% |
+| 72 hours | 3 | 22 | 51 km | 53 km | 50 km | 65 km | 68% |
+
+- **After one day the map for buoys was nearer than both simple guesses**, though our file had never seen a ship. It was nearer than the old speed for eight of the ten ships, and nearer than the last place for seven.
+- **Its area was much too small.** It should hold nine in ten and held six. For a ship it is a hint where to begin, and no promise.
+- **The rule for the wind did not settle it.** A hull is pushed by the wind, so we added four numbers, learned for each ship from the other nine. That helped six ships after a day, hurt four, and was worse after three days. Ten ships are
+  too few to learn from.
+- After two and three days there are only four and three ships. That proves nothing either way.
+- More than half of the questions after a day come from one tanker that drifted off Puerto Rico again and again. That is why every ship counts once.
+- We do not know why a ship reported this status. Some may have drifted on purpose while they waited, and some may have used an engine in between. Six of the 144 daily files were damaged and are missing wholly or in part.
+
+Nobody is paid for this, and the exam stays with buoys. It shows two things: what was learned from buoys carries over in part, and there is room that a better file could win. Repeat it with [the drifts we found](data/ships-2024.csv):
+`python tools/ships.py --tracks docs/data/ships-2024.csv --file src/lastping/files/five-networks.onnx`. `tools/ship_drifts.py` finds them again in the public reports, about 50 GB of downloads.
+
 ## Can a newcomer get in?
 
 The best of the five free files that every miner starts from stands on the line unpaid. Whoever wants to be paid has to need 2% less sea than that file. Is there room, and for
@@ -727,7 +753,7 @@ All files of the rehearsal are in its record. The last one, "Currents around", c
 
 ## What we could not show
 
-- Nothing about boats, rafts or people, and little about heavy buoys and robots: five buoys, and in two of them a simple guess was as good or better, and one glider.
+- Nothing about small boats, rafts or people, and little about ships, heavy buoys and robots: [ten ships](#ships-that-could-not-steer), for which our areas were much too small, five buoys, and in two of them a simple guess was as good or better, and one glider.
 - Little about spring and summer. All nights that our published files have learned from, and all nights of the exams, lie between 1 October and 27 December. The three longer ways of [the button](#four-ways-to-learn) have learned from every season, but no exam has asked them about a night in spring or summer yet. The glider drifted from January to May, and one of the weather buoys in July and August.
 - Little about closed seas. In the Mediterranean there are only about twenty buoys.
 - We chose our ideas while looking at some of the same nights. The real proof is the live exam, where files are locked before the

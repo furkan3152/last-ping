@@ -12,10 +12,12 @@ import json
 import pathlib
 
 import numpy as np
-from adrift import asked, last_day, where, yours
+from adrift import around, asked, last_day, where
 
+from lastping import tables
 from lastping.config import HORIZONS
-from lastping.watch import area, middle, searched
+from lastping.sources import Reports
+from lastping.watch import LAND, area, middle, searched
 
 MS = 3.6                                                            # 1 m/s in km per hour
 RULES = ("it stayed", "same speed as before", "our map", "ship rule")
@@ -27,12 +29,29 @@ def blown(world, c, a, b):
     return np.mean([world.wind_at(c["time"] + h * 3600, c["lat"], c["lon"]) for h in hours], 0) * MS
 
 
+def open_sea(world, c):
+    """Water at all four points of the ocean model around the place: 25 to 50 km from the coast. It keeps out harbour tugs with a wrong status."""
+    g = world.current
+    y, x = int((c["lat"] - g["lat0"]) // g["dlat"]), int(((c["lon"] - g["lon0"]) % 360) // g["dlon"])
+    v = g["values"].reshape(2, *g["shape"][-2:])
+    return bool((v[:, y:y + 2, [x, (x + 1) % v.shape[-1]]] != LAND).all())
+
+
+def every_drift(table, cache):
+    every, _ = tables.read(table)
+    for code in np.unique(every.code):
+        r = Reports(*(v[every.code == code] for v in (every.code, every.time, every.lat, every.lon)))
+        yield r, r.time[0], r.time[-1], around(r, cache / str(code))
+
+
 def rows_of(r, start, end, file, source, log=print):
     cases, worlds, maps = asked(r, start, end, {"ours": file}, source, log)
     nights = {w.midnight: w for w in worlds.values()}
     out = []
     for c, m in zip(cases, maps["ours"]):
         world, day = nights[c["time"] // 86400 * 86400], last_day(c)
+        if not open_sea(world, c):
+            continue
         for j, hours in enumerate(HORIZONS):
             xy = where(r, c, hours)
             if xy is not None and day is not None:
@@ -95,7 +114,7 @@ def main():
         rows = json.loads(a.rows.read_text())
     else:
         a.cache.mkdir(parents=True, exist_ok=True)
-        rows = [x for _, _, r, start, end, source in yours(a.tracks, a.cache) for x in rows_of(r, start, end, a.file, source)]
+        rows = [x for r, start, end, source in every_drift(a.tracks, a.cache) for x in rows_of(r, start, end, a.file, source)]
         if a.rows:
             a.rows.write_text(json.dumps(rows))
     print(table(answer(rows)))

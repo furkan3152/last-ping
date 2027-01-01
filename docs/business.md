@@ -4,7 +4,7 @@ A ship leaves today and arrives in two days. Where should it steer? Coastguards 
 dollars](https://www.usaspending.gov/award/CONT_IDV_70Z04421D21000200_7008) to the upkeep of its own in the five years from December 2020. The British
 coastguard gave a contract of [175,000 pounds](https://www.contractsfinder.service.gov.uk/Notice/0c87fcfc-f09b-442e-a63e-017f8c5fa488) for one year of support
 for its old program, and has replaced it with [another](https://www.gov.uk/algorithmic-transparency-records/maritime-and-coastguard-agency-themis), bought by
-competitive tender. These are rescue tools, and Last Ping is not tested on boats or people. We start with things: buoys and rafts.
+competitive tender. These are rescue tools, and Last Ping is not tested on small boats or people. We start with things: buoys and rafts.
 
 **The same coastguard also buys drifting buoys.** A search crew drops a small buoy with GPS into the water, and its track shows how the sea moves there. For such buoys the US Coast Guard placed 29 orders under [its contract of
 2020](https://www.usaspending.gov/award/CONT_IDV_70Z03820DE0000004_7008), 7.95 million dollars together. Under [the agreement of March 2026](https://www.usaspending.gov/award/CONT_IDV_70Z03826AE0000002_7008) it has placed four so far, 2.9 million, and up to 9.4 million are agreed until 2031
@@ -90,6 +90,9 @@ The question is paid for, in millions. What we can sell today is small. Between 
 | Australia | a system that predicts where drifting vessels go | [a tender of January 2025](https://www.australiantenders.com.au/tenders/576335/provision-of-vessel-drift-trajectory-and-prediction-modelling-system), no sum given |
 
 Most of this buys whole systems, upkeep and data from firms that have been there for years, not a forecast alone. We count none of it as ours. It shows that the answer is worth money to those who have to sail.
+**Does our map hold for more than buoys?** A first look says: in part. We asked it about [ten ships that could not steer](evidence.md#ships-that-could-not-steer), 131 to 333 m long. After one day it was 17 km off, the old speed 22 km and the last place 35 km.
+But its area was much too small, and ten ships are few. So this is no product. It is a reason to believe that the same exam, asked about ships, would give miners something to win.
+
 ### What we could sell today
 
 Small. The sums are ours, the prices are ideas.
@@ -103,7 +106,7 @@ Small. The sums are ours, the prices are ideas.
 | **Silent rafts:** the 8,136 lost signals of 2025, 50 dollars a case | 400,000 dollars a year | one in twenty: 20,000 |
 | **Weather and tsunami buoys:** at least seven US cases in 2025, 50 dollars each | 350 dollars a year | no business, so rather a price per agency and year, for example 5,000 dollars |
 | **The searchers' own buoy:** 7.95 million dollars in 29 orders from 2020 on, for the buoys | nobody pays for a forecast of these buoys yet, as far as we know | nothing before we have tested on them |
-| **People and boats:** the budgets above | they show that coastguards pay for the answer | nothing before boats and people are tested |
+| **People and boats:** the budgets above | they show that coastguards pay for the answer | nothing before more ships, boats and people are tested |
 
 So rafts, our nearest market, come to 2.1 to 2.6 million dollars a year if everybody paid, and to 210,000 to 260,000 if one in ten did. Nobody has paid us yet, and we have not tested on rafts.
 
@@ -116,7 +119,7 @@ later the ships themselves answer. Fishing vessels hid [up to 6% of their activi
 buyer agreed to pay [about 241 million dollars](https://maritime-executive.com/article/kpler-acquires-spire-maritime-to-enhance-maritime-data-and-analytics) for
 one company's ship tracking. [Finland](https://www.digitraffic.fi/en/marine-traffic/) and
 [Norway](https://www.kystverket.no/en/sea-transport-and-ports/ais/access-to-ais-data/) publish the places of ships for free. Nothing of this is built, and our
-files know nothing about ships.
+files have learned nothing from ships.
 
 ## Monetization
 

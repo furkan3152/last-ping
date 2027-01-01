@@ -17,23 +17,36 @@ import csv
 import datetime as dt
 import io
 import pathlib
+import re
 import shutil
 import tempfile
 import urllib.request
 import zipfile
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 
 from lastping.geo import offset_km
 
 URL = "https://coast.noaa.gov/htdata/CMSP/AISDataHandler/{0:%Y}/AIS_{0:%Y_%m_%d}.zip"
+WHOLE = {"MMSI": r"\d+", "BaseDateTime": r"20\d\d-\d\d-\d\dT\d\d:\d\d:\d\d", "LAT": r"-?\d+(\.\d+)?", "LON": r"-?\d+(\.\d+)?", "Length": r"(\d+(\.\d+)?)?"}
 NOT_UNDER_COMMAND, KNOT = "2", 1.852
 GAP_S, LONG_S, KNOTS, LENGTH_M, MOVED_KM = 3 * 3600 + 600, 48 * 3600, 4.0, 15.0, 5.0
+
+
+def readable(lines):
+    """Everything up to the place where a file is damaged. Six days of 2024 could not be unpacked whole on 1 January 2027."""
+    try:
+        yield from lines
+    except (zlib.error, zipfile.BadZipFile) as e:
+        print(f"a damaged file, read up to there: {e}")
 
 
 def hours(lines):
     """One row for each ship and hour: its first report with the status, and how many reports had it and had not."""
     first, yes, no = {}, collections.Counter(), collections.Counter()
-    for x in csv.DictReader(lines):
+    for x in csv.DictReader(readable(lines)):
+        if not all(re.fullmatch(form, x[name] or "") for name, form in WHOLE.items()):
+            continue                                                # a few lines a month are scrambled in the files themselves
         k = x["MMSI"], x["BaseDateTime"][:13]
         if x["Status"] == NOT_UNDER_COMMAND:
             yes[k] += 1
@@ -49,8 +62,12 @@ def day(date, folder):
         with tempfile.TemporaryFile(dir=folder) as f:
             with urllib.request.urlopen(urllib.request.Request(URL.format(date), headers={"User-Agent": "lastping"}), timeout=120) as r:
                 shutil.copyfileobj(r, f)
-            with zipfile.ZipFile(f) as z, z.open(z.namelist()[0]) as body:
-                rows = hours(io.TextIOWrapper(body, "utf-8", newline=""))
+            try:
+                with zipfile.ZipFile(f) as z, z.open(z.namelist()[0]) as body:
+                    rows = hours(io.TextIOWrapper(body, "utf-8", errors="replace", newline=""))
+            except zipfile.BadZipFile as e:
+                print(f"{date} cannot be read: {e}")
+                rows = []
         with path.with_suffix(".part").open("w", newline="") as out:
             csv.writer(out).writerows(rows)
         path.with_suffix(".part").rename(path)

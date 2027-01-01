@@ -409,7 +409,7 @@ paid for, and the price rises with every new one. If it happens, the files move 
 
 ## What we know to be weak
 
-- **Buoys are not boats.** Nothing here proves that the maps hold for a boat, a raft or a person. A network that had learned only from
+- **Buoys are not boats.** Nothing here proves that the maps hold for a boat, a raft or a person. For [ten drifting ships](evidence.md#ships-that-could-not-steer) the map was nearer than simple guesses after a day, but its area was much too small. A network that had learned only from
   buoys on a sea anchor still worked on free-floating ones, with [30% less sea than the plain formula](evidence.md#four-doubts). That is
   a hint, no more.
 - **Trackers that report rarely.** The buoys of the exam report every hour. For a tracker that reports every six or twelve hours the map is

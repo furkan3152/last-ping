@@ -41,8 +41,9 @@ just gone silent, and seal the answers on the chain. One to three days later NOA
 - In 2025 the tuna fleets of the eastern Pacific reported 8,136 lost signals of raft buoys. On 23 December seven US weather and tsunami buoys were adrift.
 - After a day our free file leaves [115 km² to search](docs/evidence.md#against-opendrift), and OpenDrift, the free drift program of the Norwegian weather service, 673, or 287 when its user corrects it with the track.
 - The US Coast Guard ordered drifting GPS buoys for its searches for [7.95 million dollars](docs/business.md) under one contract. That is money for buoys, not for forecasts, and it has not asked us. But where such a buoy goes is the question of our exam.
+- The same question is in the budgets of [the US, Britain, the EU and Australia](docs/business.md#who-pays-for-the-answer-today), mostly for rescue. We count none of it. A first look at [ten drifting ships](docs/evidence.md#ships-that-could-not-steer): after a day our map for buoys was 17 km off, the old speed 22 km. Its area was much too small.
 
-*Missing:* a customer. Our first ten would bring 50,000 dollars a year, and one raft in ten 140,000. Rescue itself needs tests with boats and people.
+*Missing:* a customer. What we can sell today is small: our first ten would bring 50,000 dollars a year, and one raft in ten, in three oceans, 210,000 to 260,000. Rescue itself needs tests with boats and people.
 
 ### Incentive mechanism design, 30%
 
@@ -134,7 +135,7 @@ On 24 December, before anybody was paid, twelve attacks of our own got through. 
 | **On subnet 775,** since 24 December | the exam with real buoys, files of seven miners from outside, [four honest files of ours](docs/evidence.md#our-own-entries) and [five cheats that we built](examples/cheats), which should earn nothing. Everything of ours carries our label |
 | **In a replay of 29 past nights,** without a chain | the comparison with OpenDrift, the five cheats, the second validator. All files are ours |
 | **On a private Bittensor chain,** on our computer | [four validators and eight miners](docs/evidence.md#four-validators-one-copies-one-lies). The one that lied had a trust of 0.00 and moved nothing |
-| **Nowhere yet** | customers, private exams, tests with rafts, boats or people, maps for more than three days |
+| **Nowhere yet** | customers, private exams, tests with rafts, small boats or people, maps for more than three days |
 
 ## Check it
 
