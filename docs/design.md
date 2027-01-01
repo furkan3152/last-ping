@@ -98,7 +98,7 @@ who came after it, and take a part of their pay (9). Over all nights, luck wears
 **Why not more than thirty?** A file could answer badly on purpose on its first nights. It would never get in, and for years it would stand in front of everybody who comes later and is no better (10). Now it can do that until its 35th night at
 most, and until its 55th if it answers only every other night.
 
-**Why does a file on the line ask only for what it brings itself?** So that no file is a wall. A copy that slipped in while its original was silent holds up nobody who brings more, and neither does a lucky file (7, 8). Whoever
+**Why does a file on the line ask only for what it brings itself?** So that no file is a wall. A copy that slipped in while its original was silent holds up nobody who brings more, and neither does a lucky file (8). A part of this is still open: a step that is too small gets in while the best file of the same miner is silent, and then it counts (7). Whoever
 was silent on most nights asks for nothing at all, or it would hold up others without working.
 
 **Why 0.2% less than the files that wait?** So that no copy gets in before its original. A copy that was locked a day later has a day less behind it, and if that day was a bad one, it has its 2% sooner (2). A better file is no copy, so it
@@ -137,8 +137,8 @@ From this follows a promise that can be checked with a pencil: **all miners toge
 free files. If that was a quarter less sea, all payments to everybody, for all time, add up to 44 days of the pool at most. (With one exception, for the time in which [no night gets
 finished](#when-something-breaks).)
 
-*Does the maker of a step lose it when somebody overtakes?* No. The next file is paid for what it adds, and the older step keeps its own pay
-until that has faded.
+*Does the maker of a step lose it when somebody overtakes?* No. The next file is paid for what it adds, and the older step goes on being paid
+until that has faded. Its pay gets smaller only while [the pool is full](#when-the-pool-is-full).
 
 *How much is left to win?* We do not know the limit, but we have measured the next steps at home. The networks of our first button needed 17.5% less sea than our best free file. With the nights of all seasons, longer training and a better shape of
 the answer it is 28% ([how we measured this](evidence.md#four-ways-to-learn)). Twice the training on top brought about half a point. So every further step costs more work than the one before, and somewhere the sea itself sets the limit, because nobody can foresee every eddy.
@@ -157,13 +157,26 @@ That is not built yet either. Until it is, nobody can do it quietly: `lastping v
 *What about a file that just misses the 2%?* It earns nothing, and it is public. Somebody else can add the missing bit and get in with the whole step. So the exam
 at home says it plainly: below 2%, do not lock.
 
+### When the pool is full
+
+A step of a quarter earns the whole pool on its first day. So several fresh steps can together be worth more than the pool has. Then every share is divided by the same number, until the steps have faded enough. Nobody is thrown out, but
+what is cut is not paid later.
+
+What does it cost? We played sixty days of our live race with the files that were in it on 1 January 2027 and their scores of six real nights (by hand). The pool was full for ten days. On the day when the last of the files gets in, all others
+fall by about a fifth. Over the first 30 days that costs them 3 to 6% of their pay, over all sixty 2 to 4%. Whoever brings a large step at once loses too: with 31% less sea a file would be worth 130% of the pool on its first day and gets 100%, which costs it 3% of all that it will ever earn.
+So it can pay a little to cut a step larger than a quarter in two.
+
+The two numbers, a quarter and 30 days, were chosen on 23 December, before anybody from outside had handed in a file. Much better files have come since. We leave the numbers as they are
+while the race runs, and look at them again for version 2 of [the rules](#how-a-rule-changes).
+
 ### What follows for an honest miner
 
 - **Everybody starts from the best file.** Files are public after the lock. Building on a champion is allowed and wanted: the step
   that is added belongs to whoever adds it, the steps below stay with their makers.
 - **No progress, no pay for miners.** Nobody is paid for being present. (Validators are: their part is set by the chain.)
 - **What nobody earns today stays open for tomorrow.** At the end of our [rehearsal](evidence.md#the-rehearsal) half of the pool had not been earned by
-  anybody. Whoever brings the next step is paid from the part that would otherwise be burned, not from the pay of the others.
+  anybody. As long as all steps together earn less than the whole pool, whoever brings the next one is paid from the part that would otherwise be burned. When they would earn more than the pool, all are
+  cut by the same factor, and then a newcomer does take something from the others ([how much](#when-the-pool-is-full)).
 
 ## What a cheat would try
 
@@ -258,13 +271,14 @@ day on which somebody else validates too.
 
 ### Gaps that we know
 
-All of them are small.
+Most of them are small. The first one is not, for the miner whom it hits.
 
+- Whoever owns the best file can let it miss three nights. Meanwhile a file of theirs gets in whose step is real but smaller than 2%, and it stays. They are paid for a step that is too small, and the next miner gets less, or has to bring more ([attack 7](evidence.md#attacks-that-got-through)).
 - A slightly improved copy can get in before its original, when that one misses two of its first nights or is only just good enough ([attack 12](evidence.md#attacks-that-got-through)).
 - A crowd of files, or a file that chooses its nights, can bring in a step that is real but smaller than 2% ([luck](evidence.md#luck)).
 - An earlier lock counts first, also when that file gets in later or gets better later. Then it takes over a part of a step for which somebody else was paid until then. A file that hides its strength loses by it as well, but less than whoever built on it (by hand).
 - The season can move the pay of a small step, up and down ([what you earn](miner.md#5-what-you-earn)).
-- A step larger than a quarter would gain by being cut in two, because no day pays more than the whole pool. We would be glad to have that problem.
+- When many steps are fresh at the same time, the pool is full and all are cut by the same factor. For the same reason a step larger than a quarter would gain a little by being cut in two ([measured](#when-the-pool-is-full)).
 
 The rules are pure arithmetic in one file without network or disk: [src/lastping/line.py](../src/lastping/line.py).
 
@@ -293,7 +307,7 @@ never a good result, so nobody can hide behind a version that does not exist.
   checking the scores.
 - **What is new about the pay rule?** Files that are locked on the chain, and a newer one that has to be better by a margin, are not our idea. [Subnet 9](https://github.com/macrocosm-os/pretraining/blob/main/docs/validator.md) compared
   language models in this way. In its public code [about 96% of the weight](https://github.com/macrocosm-os/pretraining/blob/main/constants/__init__.py) goes to the file that wins the most comparisons, so whoever is overtaken gets next to
-  nothing, and the winner is paid on while nothing moves. Here a file is paid for its own step only. The file before it keeps its pay until that has faded, the same step is never paid twice, and what nobody has earned is burned.
+  nothing, and the winner is paid on while nothing moves. Here a file is paid for its own step only. The file before it goes on being paid until that has faded, less only while [the pool is full](#when-the-pool-is-full). The same step is never paid twice, and what nobody has earned is burned.
   [Both rules over one year](evidence.md#which-rule-stops-what)
 - **What remains is useful.** The champion is a file of about one megabyte. Anybody can download it and run it on a phone,
   without asking us.
@@ -386,10 +400,10 @@ The data is free and public: buoys from NOAA OSMC, winds from NOAA GFS, satellit
 busy for a good hour a night. If all of them were too slow on purpose, the job would try each one three times and need about four hours. It has eighteen, until
 the first truth is known. Storage is the limit.
 
-**What grows is the record**, by 15 MB a night. Three quarters of it are copies of the maps of ocean currents, which their owners delete or replace after
-some days, and a map of the world's winds and currents for the page. After 16 days they leave the folder and stay in its history. What remains of a
-night is 3 MB, and 60 to 280 kB for the answers of each file. The free host of the page holds 1 GB. With ten files in the race that is enough for
-about five months, with forty for about three. Then old nights move to plain file storage, which costs cents a month, and the record keeps
+**What grows is the record**, by 15 to 20 MB a night. More than half of it are copies of the maps of ocean currents and winds, which their owners delete or replace after
+some days, and a map of the world's winds and currents for the page. After 16 days they leave the folder and stay in its history. With twenty files in the race 6 to 7 MB of a night remain, nearly half of it the answers of the files (measured on 1 January 2027).
+The free host of the page holds 1 GB, and the folder has 650 MB now: 373 MB of training nights for the miners, 98 MB of rehearsal, and the live race. So there is room for about six more weeks. Until 1 January this text said five months, and that was wrong.
+First the training nights move to plain file storage, which costs cents a month and brings about eight weeks more. We do that after the contest, so that no address changes while the judges look. Then old nights follow, and the record keeps
 their fingerprints. Somebody who wants to do harm could get there sooner: a useless file of 3 MB stays for 16 days as well, so 21 accounts that lock one every day fill the free host in that time. Each account has to be
 paid for, and the price rises with every new one. If it happens, the files move first.
 

@@ -1,0 +1,8 @@
+{
+  "nights": 120,
+  "files": [
+    {"name": "best", "by": "account 1", "cheat": true, "day": 0, "less": [0.10, 0.10, 0.10, 0.10, 0.10, 0.10, 0.10, 0.10, 0.10, 0.10, 0.10, 0.10, 0.10, 0.10, 0.10, null, null, null, 0.10]},
+    {"name": "small step", "by": "account 2", "cheat": true, "day": 15, "less": 0.1171},
+    {"name": "honest", "by": "somebody", "day": 25, "less": 0.1288}
+  ]
+}

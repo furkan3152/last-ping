@@ -12,13 +12,14 @@
 - **Public record:** https://github.com/furkan3152/last-ping-record (every question, answer, truth, score and payment)
 - **For the judges:** [JUDGES.md](JUDGES.md), your six criteria one by one, and how to check what we say
 
-**Where it stands on 28 December 2026.** Live on testnet subnet 775. The exam has run every night since 23 December, with more than 1,100 real buoys a night. [The first two nights are finished](docs/evidence.md#the-first-live-night). On the first one our maps
-were as good as in the rehearsal: a day after its last ping the typical buoy was 5.9 km from the middle of its map.
-[Our first fingerprint](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732869) and
-[our first weights](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732872) are on the chain. Three validators ask, download and score, each for itself, and gave the first night the same scores.
+**Where it stands on 1 January 2027.** Live on testnet subnet 775 since 23 December, with more than 1,100 real buoys a night, and [six nights are finished](docs/evidence.md#the-first-live-night). On the first one the typical buoy was 5.9 km from the middle of its map, a day after its last ping.
+Seven miners from outside have locked a file, and [two of them brought files of their own](docs/evidence.md#the-first-file-of-somebody-elses-own), the best so far. What miners think they [sign and write to the chain](https://lastping.org/feedback).
 
-**Not there yet.** All three validators are ours, and so is every file in the race but seven: [honest ones](docs/evidence.md#our-own-entries) and [cheats](examples/cheats) that should earn nothing. The first four miners from outside, invited by the founder, handed in their files on 28 December, and [what three of them asked for](docs/evidence.md#what-the-first-miners-said) was on the page the same day. The fifth came uninvited on 29 December, wrote to the founder and asked for a guide for own ideas. [Here it is](https://lastping.org/build). The sixth, from a group of developers that the founder is in, came on 1 January with a file of their own. On six past live nights it needed [31.3% less sea](docs/evidence.md#the-first-file-of-somebody-elses-own) than our best free file, and less than every other file so far. The seventh came the same day with a file of their own too, and the founder does not know them. What miners think they can [sign and write to the chain](https://lastping.org/feedback) since that day, where we can neither change nor hide it. There is no customer, and nobody has been paid.
-The first pay can come on 3 January, most probably to a file of ours. [What has run where](JUDGES.md#what-has-run-where)
+**Not there yet.** There is no customer. All three validators are ours. Nobody has been paid: the first pay can come on 3 January, most probably to two files of our own team, and on 6 January to a miner from outside. [Our forecast, written down before](docs/evidence.md#who-should-be-paid-and-when), and [what has run where](JUDGES.md#what-has-run-where)
+
+![The page of the miner after two minutes. On the map a real buoy that the networks have never seen: in blue where they would search, dashed the area of our best free file, and a ring where the buoy really was](docs/media/miner.png)
+
+*The miner in a browser tab, two minutes after the button was pressed. One buoy, and one on which it went well.*
 
 ## Who needs this
 
@@ -29,7 +30,7 @@ A storm tears a weather buoy off its anchor. A fishing raft drifts on with a sat
   the newest map of one buoy in your own map software: each one that still moves has [an address](https://furkan3152.github.io/last-ping-record/watch/42057.geojson) that never changes.
 - **Tuna fleets.** In 2025 the fleets of the eastern Pacific reported
   [8,136 lost signals](https://www.iattc.org/GetAttachment/32c3df36-e15e-4378-9ace-73f0e6f799e4/FAD-10-01_Floating-object-fishery-indicators-a-2025-report-EN.pdf) of buoys on their rafts, and 1,984 that came back.
-- **Rescue** is where the money is proven: the US Coast Guard committed [17.5 million dollars](https://www.usaspending.gov/award/CONT_IDV_70Z04421D21000200_7008) in five years to its own drift program. We are not there. Last Ping has been
+- **Rescue** is where the money is proven: the US Coast Guard committed [17.5 million dollars](https://www.usaspending.gov/award/CONT_IDV_70Z04421D21000200_7008) in five years to its own drift program, and ordered [7.95 million dollars](docs/business.md) of drifting GPS buoys for its searches. We are not there, and it has not asked us. Last Ping has been
   tested on drifting buoys, on [five large weather buoys](docs/evidence.md#weather-buoys-that-tore-loose) and on [one underwater glider](docs/evidence.md#a-glider-that-could-not-dive), not on boats or people. It is a research tool, not a rescue order.
 
 Our price ideas are 5 dollars a month for each connected tracker and 5,000 dollars a year for an agency. Nobody has agreed to one yet, and the near market is small. [Who would pay, and how much](docs/business.md)
@@ -54,7 +55,7 @@ The sea did not. Last Ping asks a question like it every night, about more than 
 A map is scored by the probability that it gave to the place where the buoy turned up (a logarithmic score). Whoever is too sure loses, and so does whoever is too vague.
 
 **Only progress is paid.** Say the best file so far needs 100 km² of sea and yours needs 90, over all nights since your lock, five at least. On your first day you then get 37% of everything that miners can earn on that
-day, after 30 days of pay half of that, after 60 a quarter, and so on. The five nights are an entry exam, no pay day: once a file is in, the chain pays it about every 72 minutes, day after day. An exact copy adds nothing and gets nothing. Below 2% a file does not get in, except by rare luck ([how rare](docs/evidence.md#luck)). What nobody has
+day, after 30 days of pay half of that, after 60 a quarter, and so on. The five nights are an entry exam, no pay day: once a file is in, the chain pays it about every 72 minutes, day after day. When all steps together would earn more than there is, all are cut by the same factor. An exact copy adds nothing and gets nothing. Below 2% a file does not get in, except by rare luck ([how rare](docs/evidence.md#luck)) or through [a gap that is still open](docs/design.md#gaps-that-we-know). What nobody has
 earned is burned. [The exact rule](docs/design.md#the-line-of-champions)
 
 ## What we have measured
@@ -66,7 +67,7 @@ Before the start we ran the nightly job over 29 past nights as if each one were 
 - **Less sea to search.** On 1,221 buoys [OpenDrift](https://opendrift.github.io/), the free drift program of the Norwegian weather service, left 673 km² to search after a day, and 287 km² when its user corrects it with the last day of the track. The best of the five free files that every miner starts from: 115 km².
   [How we compared](docs/evidence.md#against-opendrift)
 - **Copies earn nothing.** Three honest files brought a step each and together got 50.5% of what miners could earn on the last day. The rest was burned. Five cheats got 0, and sixty more accounts changed nothing. [Try it yourself](https://lastping.org/champions#cheat), or read [which rule stops what](docs/evidence.md#which-rule-stops-what)
-- **We attacked our own rules.** Twelve attacks got through on 24 December, before anybody was paid. Ten are closed, one is closed only in part, one small one is still open, and [all twelve are written down](docs/evidence.md#attacks-that-got-through).
+- **We attacked our own rules.** Twelve attacks got through on 24 December, before anybody was paid. Nine are closed, two only in part, one is still open, and [all twelve are written down](docs/evidence.md#attacks-that-got-through). Now it is your turn: [try to break the rule](docs/break-it.md).
 - **A validator that lies is noticed.** We told our check all 66 lies that we could think of. It calls 58 of them wrong, and names the other eight as what nobody can prove afterwards. [The lies](docs/evidence.md#a-validator-that-lies)
 
 ## Check it yourself

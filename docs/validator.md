@@ -72,7 +72,19 @@ would be paid by one and by the other. [We tried it](evidence.md#a-second-valida
 
 ## Run it beside us
 
-A small Linux machine is enough: one processor core, 2 GB of memory, 10 GB of disk.
+A small Linux machine is enough: one processor core, 2 GB of memory, 10 GB of disk. All three validators that vote today are ours, so the first one from outside is worth a lot to us. We don't pay for it, and nobody gives us a key.
+
+**First a wallet, on your own computer.** It prints secret words. Write them down and show them to nobody, us included.
+
+```bash
+pip install "lastping[data,chain] @ https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip"      # brings btcli along
+btcli wallet create -w validator -H default
+btcli wallet balance -w validator -n test                                          # shows the address of the coldkey, it begins with 5
+```
+
+**Then test coins.** Paste that address into [the faucet](https://taoswap.org/testnet-faucet). It is free, and the coins are worth nothing. The place in the subnet and the stake below need less than one test TAO.
+
+**Then the validator:**
 
 ```bash
 pip install "lastping[data,chain] @ https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip"
@@ -81,6 +93,12 @@ btcli stake add --netuid 775 --amount-tao 0.02 -w validator -n test             
 git clone --depth 1 https://github.com/furkan3152/last-ping-record record          # right before the first run
 lastping run --record ./record --wallet validator --every 6
 ```
+
+**When does your vote count?** The place comes at once, the permit with the next epoch, at most 72 minutes later, and the chain takes the first weights about 20 minutes after you have joined. So the first vote goes out with one of the next passes, on the same day. `python tools/private_chain.py --show 775 --network test` lists who votes, and [our page](https://lastping.org/champions) shows your row
+after our next pass.
+
+**How much does it weigh?** Little. The chain counts votes by stake. Ours stood at 96.5%, 1.7% and 1.7% on 1 January 2027, so the first one decides alone, and a small stake beside it moves no payment. What a validator from outside changes is something else: the first record of the nights that is not ours, made with its own downloads.
+`lastping compare` then shows everybody whether we have told the truth.
 
 Do not leave out the line with `git clone`. A new validator needs the locks and the nights of the past, so it takes the public record along and goes on from there. From then on your job downloads everything for itself.
 

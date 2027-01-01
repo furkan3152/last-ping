@@ -28,15 +28,15 @@ There the quick way is the usual one. For another add `-s -- --learn year` at th
 ## Why join
 
 - **It costs almost nothing.** No server, no graphics card, nothing to keep online. A laptop trains a file in a minute.
-- **The pool is open.** You are not paid from what others earn. What nobody has earned is burned, on the first live night all of it. Your
-  step is paid from there.
+- **The pool is open.** As long as [the pool is not full](design.md#when-the-pool-is-full), you are not paid from what others earn. What nobody has earned is burned, on the first live night all of it. Your
+  step is paid from there, as long as something is left. We expect the pool to be [full for some days from 7 January on](evidence.md#who-should-be-paid-and-when).
 - **Good work pays from the first day, for months.** At the middle price of today's subnets a step of 10% would come to about 175 TAO in the end. That is a measure
   and not a promise: [what is it worth?](#what-is-it-worth)
 - **You know where you stand before you enter.** The exam runs on your own computer, with the same code and the same nights.
 - **There is room, and it is hard.** We played the newcomer ourselves. Small changes were not enough. One good idea was, after 48 seconds of
   training on four ordinary cores. That idea is public now, and [the step behind it](#1-train-and-examine) is one command. We leave it to you: [the numbers](evidence.md#can-a-newcomer-get-in).
-- **Your step stays yours.** When somebody overtakes you, that miner is paid for what comes on top, and you keep the pay for your own part until
-  it has faded. One exception: a file that was locked before yours counts first, also when it gets in or gets better later.
+- **Your step stays yours.** When somebody overtakes you, that miner is paid for what comes on top, and you go on being paid for your own part until
+  it has faded. While all steps together would earn more than the pool has, all are [cut by the same factor](design.md#when-the-pool-is-full). One exception: a file that was locked before yours counts first, also when it gets in or gets better later.
 - **No jury.** The sea says who was right, and everybody can compute your payment again. If a validator calls your file too slow, anybody can time it.
   Some things stay the validator's word, above all that your file was not at its address in time ([the whole list](design.md#what-a-cheat-would-try)). So look into the [public record](https://github.com/furkan3152/last-ping-record) on the first morning.
 

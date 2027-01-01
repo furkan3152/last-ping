@@ -135,10 +135,10 @@ test("the numbers of the story are those of the buoy's own messages and of docs/
 test("the page counts the attacks that got through as docs/evidence.md does", () => {
   const [, through, changed] = read("docs/evidence.md").match(/(\w+) attacks got through, [^.]+\. Against (\w+) of them we changed the rules\. The last one is small and still open/);
   const [, tries, of] = read("docs/evidence.md").match(/\| (\d+) tries of (\d+), and [\d.]+ \|/);
-  assert.equal(`${through} ${changed}`, "Twelve eleven");                                  // and of the eleven one, the ninth, is closed only in part
-  const open = "Ten are closed, one is closed only in part, and one is still open. So two small holes remain: a slightly improved copy can sometimes get in before its original, and a file that is a little too weak can get in by luck.";
+  assert.equal(`${through} ${changed}`, "Twelve eleven");                                  // and of the eleven two, the seventh and the ninth, are closed only in part
+  const open = "Nine are closed, two are closed only in part, and one is still open. What remains of them: the owner of the best file can let it be silent for three nights and bring in a step that is too small, a slightly improved copy can sometimes get in before its original, and a file that is a little too weak can get in by luck.";
   assert.ok(plain(read("site/check.html")).includes(`${through} attacks of our own got through on 24 December, before anybody was paid. ${open} With 1.4% less sea instead of 2% it did so in ${tries} tries of ${of}.`));
-  assert.ok(read("site/champions.html").includes("two small holes are still open"));
+  assert.ok(read("site/champions.html").includes("three of our own attacks are not fully closed"));
 });
 
 test("a buoy without a map is told why, also when the reason has gone in the meantime", () => {

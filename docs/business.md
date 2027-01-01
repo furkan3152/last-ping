@@ -6,10 +6,24 @@ coastguard gave a contract of [175,000 pounds](https://www.contractsfinder.servi
 for its old program, and has replaced it with [another](https://www.gov.uk/algorithmic-transparency-records/maritime-and-coastguard-agency-themis), bought by
 competitive tender. These are rescue tools, and Last Ping is not tested on boats or people. We start with things: buoys and rafts.
 
+**The same coastguard also buys drifting buoys.** A search crew drops a small buoy with GPS into the water, and its track shows how the sea moves there. For such buoys the US Coast Guard placed 29 orders under [its contract of
+2020](https://www.usaspending.gov/award/CONT_IDV_70Z03820DE0000004_7008), 7.95 million dollars together. Under [the agreement of March 2026](https://www.usaspending.gov/award/CONT_IDV_70Z03826AE0000002_7008) it has placed four so far, 2.9 million, and up to 9.4 million are agreed until 2031
+(read on 1 January 2027). The agreement calls them "used during USCG search and rescue operations". According to [a review paper](https://arxiv.org/abs/1211.0805) their use became routine in most searches after January 2002, when aircraft were allowed to drop them. Where such a buoy will be tomorrow is the very kind of question that our exam asks every night.
+But this money buys buoys, not forecasts. Nobody there has asked us for anything, we have not tested our files on these buoys, and a map of the buoy says nothing yet about a person or a boat.
+
 This is a plan. We have not spoken to a customer yet, and nobody has confirmed a price of ours. A number with a link comes from the source behind the link. The
 others are our own estimates and sums, or what we read from the chain on 24 December 2026.
 
 ## Customers, and what they have to decide
+
+| In this order | The decision | Who decides | What they use today | Our first offer | What we would count as a yes |
+|---|---|---|---|---|---|
+| **Makers of trackers** | does a "where will it be" button go into our software? | head of product | the last place, its speed and heading. Some have a forecast of their own | test the map on your own old tracks, without us | they test it on tracks that we do not know and name a price |
+| **Recovery teams,** rafts and robots | does the boat leave today, and for where? | whoever leads the mission | the last place, experience, now and then a drift program | the map of one old case of yours | they ask for a map on the day when something is lost |
+| **Weather services** | when does the ship go for the buoy, and where does it steer? | the team that looks after the buoys | the track, as long as the buoy reports | a map of your own buoy every night, for free | they open it before a trip and say whether it helped |
+| **Tuna fleets** | which raft next, and is the silent one worth a detour? | captain and fleet manager | the software of the buoy maker | through the maker, not alone | a maker passes on the wish of a fleet |
+
+Who decides is our reading from outside. Nobody there has told us.
 
 **Weather services: where should the ship steer?** At least seven US buoys tore off their anchors in 2025 and five more in 2026, says [the public
 list](https://www.ndbc.noaa.gov/data/stations/station_table.txt). In April 2010 NOAA put the damage of a vandalised one at [100,000
@@ -62,12 +76,15 @@ wind, temperature and sunlight on a fixed grid. None mentions the sea. Last Ping
 
 Small. The sums are ours, the prices are ideas.
 
+**The first ten customers, counted one by one:** two makers with 250 connected trackers each bring 30,000 dollars a year, three agencies 15,000, and five recovery teams with 20 cases each 5,000. Together **50,000 dollars a year**. That is a goal and no forecast: today we have none of the ten.
+
 | | If everybody paid | Our guess |
 |---|---|---|
 | **Live rafts:** 23,000 active buoys in [two](https://iotc.org/sites/default/files/documents/2025/06/IOTC-2025-WGFAD07-05_-_Data_overview_0.pdf) [oceans](https://www.iattc.org/GetAttachment/32c3df36-e15e-4378-9ace-73f0e6f799e4/FAD-10-01_Floating-object-fishery-indicators-a-2025-report-EN.pdf), 5 dollars a month each | 1.4 million dollars a year | one in ten: 140,000 |
 | **Silent rafts:** the 8,136 lost signals of 2025, 50 dollars a case | 400,000 dollars a year | one in twenty: 20,000 |
 | **Weather and tsunami buoys:** at least seven US cases in 2025, 50 dollars each | 350 dollars a year | no business, so rather a price per agency and year, for example 5,000 dollars |
-| **Rescue:** the contracts above, and a [British call](https://ted.europa.eu/en/notice/-/detail/549450-2020) of 2020 that reckoned with 950,000 pounds for five years | the contracts are the only money here that is proven | nothing before boats and people are tested |
+| **The searchers' own buoy:** 7.95 million dollars in 29 orders from 2020 on, for the buoys | nobody pays for a forecast of these buoys yet, as far as we know | nothing before we have tested on them |
+| **People and boats:** the contracts for drift programs above, and a [British call](https://ted.europa.eu/en/notice/-/detail/549450-2020) of 2020 that reckoned with 950,000 pounds for five years | the contracts show that coastguards pay for the answer | nothing before boats and people are tested |
 
 **It can live on little.** The server costs about a dollar a month, because questions and answers are free.
 
@@ -96,8 +113,8 @@ the watch, but not yet an exam of its own.
 
 ## Channels
 
-1. **Their own buoy.** The public list says whose buoy is adrift, and since when. The plan is to write to the owner with the map of that very buoy, and three
-   days later with the distance by which the map was off. It earns next to nothing, but it can bring a first user who tells us whether a map helped. No letter has been sent yet.
+1. **Owners of buoys.** The public list says whose buoy is adrift, and since when. The plan is to write to the owner with the map of that very buoy, and three
+   days later with the distance by which the map was off. It earns next to nothing, but it can bring a first user who tells us whether a map helped. No letter has been sent yet. What comes of it will stand in [the log](#who-we-have-written-to).
    The letter can name one address that always holds the newest map of that buoy, for the map software on the owner's own desk ([an example](https://furkan3152.github.io/last-ping-record/watch/42057.geojson)). And a
    [feed](https://furkan3152.github.io/last-ping-record/watch/feed.xml) tells of every new map, and a day later how far off it was. Both are free and need no account. We know of nobody who uses them yet.
 2. **Recovery teams.** [FAD Watch](https://iotc.org/sites/default/files/documents/2025/08/IOTC-2025-WPEB21AS-32_-_FADWatch_project_paper_rev2.pdf) in the
@@ -107,6 +124,14 @@ the watch, but not yet an exam of its own.
    trackers](your-trackers.md) before it talks to us.
 4. **To the miners:** [one button](https://lastping.org/mine) that trains, examines and hands in a file, and [a notebook](first-file.ipynb) for a first idea of one's own. Both run in a browser. They are for
    everybody who liked the DARPA challenge of 2021 and for groups that work on ocean drift.
+
+### Who we have written to
+
+| Date | To what kind of organisation | What we asked | Answer |
+|---|---|---|---|
+| | Nobody yet | | |
+
+A letter that was sent is a contact and no interest. We write down a refusal and silence as well, and a name or a quotation only when the other side agrees.
 
 ## If the file is free, why would the token be worth anything?
 
@@ -122,7 +147,24 @@ paid:
 - One raft in ten, 140,000 dollars a year, would hold 0.0002 TAO. The cheapest subnet stood at 0.0006.
 - A file that needs 10% less sea than the best one would then earn about 9 TAO all in all, around 1,500 dollars, and not the 175 TAO of that table.
 
-Pay that no miner has earned is burned instead of sold, which lowers the first sum by half at most. The network does not help out: it [gives cheap subnets next
+So there are three different questions, and they have three different answers.
+
+**1. What does it take to keep the exam running?** About a dollar a month for each validator. That does not depend on any customer, and it is the same with ten miners or with a hundred.
+
+**2. What would a miner earn?** For a file that needs 10% less sea than the best one, all in all, at the prices that our customers alone could hold:
+
+| Income a year | buys tokens for | holds a price of | a step of 10% earns |
+|---|--:|--:|--:|
+| the first ten customers, 50,000 dollars | 25,000 | 0.00007 TAO | 3 TAO, about 500 dollars |
+| one raft in ten, 140,000 | 70,000 | 0.0002 | 9 TAO, 1,500 dollars |
+| 450,000 | 225,000 | 0.0006, the cheapest subnet of that day | 28 TAO, 4,800 dollars |
+| 1 million | 500,000 | 0.0013 | 62 TAO, 10,600 dollars |
+| 2.7 million | 1.4 million | 0.0037, the middle price | 175 TAO, 30,000 dollars |
+
+**3. When would we open on the main network?** A place there cost about 35,000 dollars. And whoever is the cheapest may have to leave once it is full. So with customers alone it takes about 450,000 dollars a year, nine times what our first ten would bring.
+Below that we open there only if others buy the token because they expect more, and we would say so openly. Until then the exam can stay on the testnet: it costs next to nothing, but it cannot pay its miners in money.
+
+Pay that no miner has earned is burned instead of sold, which lowers these sums by half at most. The network does not help out: it [gives cheap subnets next
 to nothing](https://taostats.io/docs/concepts/protocol-changes/emission-gate). So our first customers cannot carry the token. A bigger question could, or buyers
 who expect one.
 
