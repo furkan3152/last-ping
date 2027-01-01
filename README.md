@@ -31,7 +31,7 @@ A storm tears a weather buoy off its anchor. A fishing raft drifts on with a sat
 - **Tuna fleets.** In 2025 the fleets of the eastern Pacific reported
   [8,136 lost signals](https://www.iattc.org/GetAttachment/32c3df36-e15e-4378-9ace-73f0e6f799e4/FAD-10-01_Floating-object-fishery-indicators-a-2025-report-EN.pdf) of buoys on their rafts, and 1,984 that came back.
 - **Rescue** is where the money is proven: the US Coast Guard committed [17.5 million dollars](https://www.usaspending.gov/award/CONT_IDV_70Z04421D21000200_7008) in five years to its own drift program, and ordered [7.95 million dollars](docs/business.md) of drifting GPS buoys for its searches. We are not there, and it has not asked us. Last Ping has been
-  tested on drifting buoys, on [five large weather buoys](docs/evidence.md#weather-buoys-that-tore-loose) and on [one underwater glider](docs/evidence.md#a-glider-that-could-not-dive), with a first look at [ten ships that could not steer](docs/evidence.md#ships-that-could-not-steer), not on small boats or people. It is a research tool, not a rescue order.
+  tested on drifting buoys, on [five large weather buoys](docs/evidence.md#weather-buoys-that-tore-loose) and on [one underwater glider](docs/evidence.md#a-glider-that-could-not-dive), and in an experiment on [ten ships that could not steer](docs/evidence.md#ships-that-could-not-steer), not on small boats or people. It is a research tool, not a rescue order.
 
 Our price ideas are 5 dollars a month for each connected tracker and 5,000 dollars a year for an agency. Nobody has agreed to one yet, and the near market is small. [Who would pay, and how much](docs/business.md)
 

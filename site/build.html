@@ -122,6 +122,16 @@ pip install -e ".[train]"</code></pre></li>
     <p>Test it on nights that it has not learned from. For the final file, write two notes into its metadata: <code>learned_until</code>, a date such as 2026-12-22, and <code>practice</code>, your honest mark from before, such as -0.2710 for 27.1% less sea. When a file has seen the nights of the test, the page of the miner asks it about the newest live nights instead, and compares that with your mark. Then go on with step 6.</p>
   </section>
 
+  <section class="beside" aria-labelledby="ships">
+    <div><h2 id="ships">The same question for a ship</h2><p>A side experiment. The race asks about buoys, and only buoys are paid.</p></div>
+    <dl class="ask">
+      <div><dt>Why ships?</dt><dd>A ship without power drifts as a buoy does, and somebody has to know where it will be. It only stands higher in the wind. So a file for buoys is a good start, and you can find out how much is missing. The inputs, the kind of map and the measure are those of the race.</dd></div>
+      <div><dt>Try your file in seconds</dt><dd>Get the code as in step 3 and type <code class="long">python tools/ships.py --file mine.onnx</code> in its folder. It asks your file about ten ships of autumn 2024 that could not steer, and downloads nothing. To learn from, there are 555 questions about 96 other ships in <a href="https://github.com/furkan3152/last-ping/blob/main/docs/data/ship-questions.npz">the file with all questions</a>.</dd></div>
+      <div><dt>The numbers to beat</dt><dd><a href="https://github.com/furkan3152/last-ping/blob/main/examples/ship.onnx">Our ship file</a> was typically 15.3&nbsp;km off after a day, the file for buoys 16.5&nbsp;km, and the old speed 22.1&nbsp;km. Nine in ten ships should be inside its area, and after a day 96% were. After three days it was no better than a guess, so there is room. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md#ships-that-could-not-steer">Everything we measured</a>.</dd></div>
+      <div><dt>Found something better?</dt><dd>Choose it on the 96 ships and ask the ten only once, at the end, or the number means little. Then <a href="https://github.com/furkan3152/last-ping/issues">show us the file</a>. We check it and write it into our measurements, with your name if you like.</dd></div>
+    </dl>
+  </section>
+
   <section aria-labelledby="ai">
     <h2 id="ai">Working with an AI assistant</h2>
     <p class="big">That is allowed. Give it this text to begin with, and check what it tells you with <code>lastping exam</code>.</p>

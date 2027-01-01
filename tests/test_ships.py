@@ -1,51 +1,77 @@
-"""The ship rule of tools/ships.py: four numbers, learned from the other ships alone."""
+"""The experiment with ships: what the layer for ships learns, that no ship is in lessons and exam, and that our texts say what the published file does."""
 import importlib
 import pathlib
+import re
 import sys
 
 import numpy as np
 import pytest
 
-TRUE = np.array([0.5, 0.4, 0.03, -0.01])
+ROOT = pathlib.Path(__file__).parents[1]
 
 
 @pytest.fixture
 def ships(monkeypatch):
-    monkeypatch.syspath_prepend(str(pathlib.Path(__file__).parents[1] / "tools"))
+    monkeypatch.syspath_prepend(str(ROOT / "tools"))
     yield importlib.import_module("ships")
     sys.modules.pop("ships", None)
     sys.modules.pop("adrift", None)
 
 
-def drift(ships, ship, n, seed, k=TRUE):
-    rng, out = np.random.default_rng(seed), []
-    for i in range(n):
-        x = {"ship": ship, "time": i, "hours": 24, "speed": (rng.normal(size=2) * 20).tolist(), "ours": (rng.normal(size=2) * 20).tolist(),
-             "change": (rng.normal(size=2) * 400).tolist(), "map": [[1.0, 0.0, 0.0, 10.0, 10.0, 0.0]] + [[0.0, 0.0, 0.0, 10.0, 10.0, 0.0]] * 4}
-        out.append({**x, "at": (ships.terms(x) @ k * 24).tolist()})
-    return out
+def some(n, names, north=True, seed=0):
+    """Questions whose answer is the map for buoys plus 3% of the coming wind, a little to the left of it. Nothing else is filled in."""
+    rng = np.random.default_rng(seed)
+    wind = np.repeat(rng.normal(size=(n, 1, 2)) * 8, 33, 1)                     # the same wind all week
+    maps = np.tile([1.0, 0, 0, 2.0, 2.0, 0], (n, 3, 1, 1))
+    hours, side = np.array([24, 48, 72])[:, None], 1 if north else -1
+    push = (wind[:, :1] + side * 0.2 * np.stack([-wind[:, :1, 1], wind[:, :1, 0]], -1)) * 0.03 * 3.6 * hours
+    return {"wind": wind, "place": np.tile([40.0 * side, 0, 0], (n, 1)), "truth": push + rng.normal(size=push.shape), "ship": np.array([names[i % len(names)] for i in range(n)])}, maps
 
 
-def test_the_four_numbers_are_found_again(ships):
-    assert ships.learn(drift(ships, "a", 5, 1) + drift(ships, "b", 9, 2)) == pytest.approx(TRUE)
+def test_the_push_of_the_wind_is_found_again_on_both_sides_of_the_equator(ships):
+    pytest.importorskip("torch")
+    q, maps = some(80, "abcd")
+    layer = ships.learn(q, maps, ridge=1e-6)
+    there, flat = some(20, "e", north=False, seed=1)
+    for asked, m in ((q, maps), (there, flat)):
+        assert np.abs(ships.middle(ships.put_on(layer, m, asked)) - asked["truth"]).mean() < 1.2       # the noise alone is 0.8
 
 
-def test_a_wind_that_turns_left_pushes_left(ships):
-    x = {"speed": [0, 0], "ours": [0, 0], "change": [240.0, 0.0], "hours": 24}       # more wind towards the east
-    assert ships.terms(x) @ [0, 0, 0.03, 0.01] * 24 == pytest.approx([7.2, 2.4])
-
-
-def test_no_ship_helps_to_answer_its_own_questions(ships):
-    """Ship c drifts by another law. Its own rows would teach the rule that law, so its miss must be large, and the others lose by it."""
-    odd = np.array([-1.0, 2.0, 0.1, 0.1])
-    rows = ships.answer(drift(ships, "a", 6, 1) + drift(ships, "b", 6, 2) + drift(ships, "c", 6, 3, odd))
-    c = [x for x in rows if x["ship"] == "c"]
-    k = ships.learn([x for x in rows if x["ship"] != "c"])
-    assert k == pytest.approx(TRUE)
-    for x in c:
-        assert x["miss"]["ship rule"] == pytest.approx(float(np.hypot(*(ships.terms(x) @ (TRUE - odd) * 24))))
+def test_an_area_that_is_too_small_grows(ships):
+    pytest.importorskip("torch")
+    q, maps = some(80, "abcd")
+    maps[..., 3:5] = 0.2 * 10
+    q["truth"] = q["truth"] * 0 + np.random.default_rng(2).normal(size=q["truth"].shape) * 10
+    assert ships.put_on(ships.learn(q, maps), maps, q)[..., 3].mean() > 6
 
 
 def test_every_ship_counts_once(ships):
-    rows = [{"ship": s, "hours": 24, "inside": True, "miss": dict.fromkeys(ships.RULES, m)} for s, m in [("a", 10.0)] * 9 + [("b", 30.0)]]
-    assert "| 24 h | 2 | 10 | 20.0 km |" in ships.table(rows)
+    q = {"truth": np.zeros((10, 3, 2)), "ship": np.array(["a"] * 9 + ["b"])}
+    maps = np.tile([1.0, 0, 0, 5.0, 5.0, 0], (10, 3, 1, 1))
+    maps[:9, :, :, 1], maps[9, :, :, 1] = 10.0, 30.0
+    a = ships.each_ship(q, maps)
+    assert "| 24 h | 2 | 10 | x | 20.0 km |" in ships.table({"x": a}, a)
+
+
+def test_no_ship_is_in_the_lessons_and_in_the_exam(ships):
+    lessons, exam = ships.read(exam=False), ships.read()
+    autumn = {line.split("-")[0] for line in (ROOT / "docs/data/ships-2024.csv").read_text().splitlines()[1:]}
+    assert set(exam["ship"]) <= autumn and not set(lessons["ship"]) & autumn
+    assert (len(set(lessons["ship"])), len(lessons["ship"]), len(set(exam["ship"])), len(exam["ship"])) == (96, 555, 10, 90)
+
+
+def test_the_published_file_does_what_our_texts_say(ships):
+    q = ships.read()
+    of = {n: ships.each_ship(q, ships.maps_of(f, q)) for n, f in (("buoys", ships.BUOYS), ("ship", ROOT / "examples/ship.onnx"))}
+    mean = lambda n, j, k: np.mean([v[k] for v in of[n][j].values()])
+    text = (ROOT / "docs/evidence.md").read_text(encoding="utf-8").split("## Ships that could not steer")[1].split("\n## ")[0].replace("**", "")
+    guess = re.findall(r"was ([\d.]+) km off, the speed of its last day ([\d.]+) km", ships.simple(q))
+    for j, hours in enumerate((24, 48, 72)):
+        known = np.isfinite(q["truth"][:, j, 0])
+        assert (f"| {hours} hours | {len(of['ship'][j])} | {known.sum()} | {guess[j][0]} km | {guess[j][1]} km | {mean('buoys', j, 0):.1f} km | {mean('ship', j, 0):.1f} km "
+                f"| {mean('buoys', j, 2):.0%} | {mean('ship', j, 2):.0%} |") in text
+    off, buoys, speed = mean("ship", 0, 0), mean("buoys", 0, 0), float(guess[0][1])
+    page = lambda name: (ROOT / "site" / f"{name}.html").read_text(encoding="utf-8").replace("&nbsp;", " ")
+    assert f"typically {off:.1f} km off after a day, the file for buoys {buoys:.1f} km, and the old speed {speed:.1f} km" in page("build") and f"after a day {mean('ship', 0, 2):.0%} were" in page("build")
+    for name in ("index", "mine"):
+        assert re.search(rf"typically {off:.0f} km off(?: after a day)?, and a guess from (?:the|their) old speed {speed:.0f} km", page(name)), name

@@ -485,29 +485,51 @@ This is one glider, one ocean, one winter and spring. A glider moves by diving, 
 
 ## Ships that could not steer
 
-Last Ping is made for buoys. Would its map hold for something much larger, that stands in the wind? Ships tell it themselves: one that cannot steer reports "not under command", and goes on sending its place.
-The US publishes [these reports](https://coast.noaa.gov/htdata/CMSP/AISDataHandler/2024/index.html). We took all days from 10 August to 31 December 2024 and wrote down the rules before we compared any results: two days or more under that status,
-at most 4 knots, 15 m or longer, at least 5 km in the first day, and open water on all sides in the ocean model. Of 19 ships, **ten** were left with a place to compare, from 131 to 333 m long. The others were near the coast, most of them
-small harbour vessels, or left no place to compare. Each of the ten counts once.
+A buoy is a small thing that floats low. Does what our files learned from it hold for something much larger, that stands in the wind? Ships tell it themselves: one that cannot steer reports "not under command", and goes on sending its place.
+The US publishes [these reports](https://coast.noaa.gov/htdata/CMSP/AISDataHandler/2024/index.html). The rules were fixed before we compared any results: two days or more under that status, at most 4 knots, 15 m or longer, at least 5 km in the
+first day, and open water on all sides in the ocean model. Each ship counts once.
 
-How far off, as the mean of the ships' own typical misses:
+**The exam** is the autumn of 2024, from 10 August to 31 December: ten ships, 131 to 333 m long. We asked them twice. First the file for buoys as it is. Its middle was good, its area much too small, and ten ships were too few to learn from. So we
+went through the days from April 2021 to December 2023 and from 1 July to 9 August 2024 as well, and found **96 other ships**. They teach what a ship adds: how far the wind pushes a hull, and how wide the area must be. That is 15 numbers on top of a file for buoys.
+Which file and which numbers, we chose on the 96 ships alone, and wrote it down before the new file, [examples/ship.onnx](../examples/ship.onnx), was asked about the ten ships. It was asked once.
 
-| After | Ships | Questions | It stayed where it was | It kept its speed | Five networks, unchanged | With a rule for the wind | Five networks: inside its 90% area |
-|---|--:|--:|--:|--:|--:|--:|--:|
-| 24 hours | 10 | 90 | 34 km | 22 km | **17 km** | 15 km | 59% |
-| 48 hours | 4 | 41 | 60 km | 53 km | 44 km | 45 km | 49% |
-| 72 hours | 3 | 22 | 51 km | 53 km | 50 km | 65 km | 68% |
+How far off, as the mean of the ships' own typical misses, and how often the ship was inside the 90% area:
 
-- **After one day the map for buoys was nearer than both simple guesses**, though our file had never seen a ship. It was nearer than the old speed for eight of the ten ships, and nearer than the last place for seven.
-- **Its area was much too small.** It should hold nine in ten and held six. For a ship it is a hint where to begin, and no promise.
-- **The rule for the wind did not settle it.** A hull is pushed by the wind, so we added four numbers, learned for each ship from the other nine. That helped six ships after a day, hurt four, and was worse after three days. Ten ships are
-  too few to learn from.
-- After two and three days there are only four and three ships. That proves nothing either way.
-- More than half of the questions after a day come from one tanker that drifted off Puerto Rico again and again. That is why every ship counts once.
-- We do not know why a ship reported this status. Some may have drifted on purpose while they waited, and some may have used an engine in between. Six of the 144 daily files were damaged and are missing wholly or in part.
+| After | Ships | Questions | It stayed where it was | It kept its speed | File for buoys | Ship file | In the area, file for buoys | In the area, ship file |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| 24 hours | 10 | 90 | 34.5 km | 22.1 km | 16.5 km | **15.3 km** | 59% | **96%** |
+| 48 hours | 4 | 41 | 60.1 km | 53.1 km | 44.2 km | 42.6 km | 49% | 79% |
+| 72 hours | 3 | 22 | 50.7 km | 53.4 km | 49.9 km | 54.2 km | 68% | 81% |
 
-Nobody is paid for this, and the exam stays with buoys. It shows two things: what was learned from buoys carries over in part, and there is room that a better file could win. Repeat it with [the drifts we found](data/ships-2024.csv):
-`python tools/ships.py --tracks docs/data/ships-2024.csv --file src/lastping/files/five-networks.onnx`. `tools/ship_drifts.py` finds them again in the public reports, about 50 GB of downloads.
+The same for the 96 ships. Each was answered by a version that had learned from other ships only:
+
+| After | Ships | Questions | It stayed where it was | It kept its speed | File for buoys | Ship file | In the area, file for buoys | In the area, ship file |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| 24 hours | 96 | 555 | 44.1 km | 27.9 km | 23.7 km | **21.8 km** | 58% | **90%** |
+| 48 hours | 38 | 220 | 72.6 km | 48.1 km | 42.5 km | 39.7 km | 72% | 90% |
+| 72 hours | 17 | 101 | 90.4 km | 55.6 km | 50.9 km | 51.2 km | 76% | 91% |
+
+- **What was learned from buoys carries over.** The file for buoys had never seen a ship, and after a day it was nearer than both simple guesses, for the ten and for the 96.
+- **The area can now be trusted after one day.** It should hold nine in ten, and the file for buoys held six. It had to grow by 1.8 times in each direction.
+- **The wind helps a little.** The ship file moves the map by 2.7% of the coming wind, less 1.0% of the wind of the last day, whose push is in the old track already. Its middle was nearer for 65 of the 96 ships after a day, on average by
+  1.9 km (95% range 0.5 to 3.2). Of the ten ships it was nearer for six, and that alone proves nothing.
+- **It does not make the search much shorter.** Until the ship was found, a search had to cover about as much sea as before: 5% less for the 96 ships after a day, and that may be luck. By the measure of our race the ship file is 37% better
+  than the file for buoys on the ten ships after a day, because that measure punishes an area that is too sure of itself.
+- **After three days it is no better**, and for the ten ships it was 4 km worse. There are only three of them, and 17 of the others.
+- We tried more than 50 combinations of a file and a rule on the 96 ships and took the best, so the second table flatters it a little. The first one does not.
+- More than half of the questions in the exam come from one tanker that drifted off Puerto Rico again and again. That is why every ship counts once. Two ships of the autumn were adrift in the years before too, and they are not among the 96.
+- We do not know why a ship reported this status. Some may have drifted on purpose while they waited, and some may have used an engine in between. All of them are near the coasts of the US. Six of the 144 daily files of the autumn were
+  damaged and are missing wholly or in part, and those of January to June 2024 could not be downloaded.
+
+Nobody is paid for this. The race stays with buoys, because every night a thousand of them show who was right, and drifting ships are rare. But the task, the form of the file and the measure are the same. So whoever has a better idea can try it in seconds, without
+a download, because [all questions with their winds, currents and answers](data/ship-questions.npz) are in this repository:
+
+```bash
+python tools/ships.py --file examples/ship.onnx                                     # the ten ships of the exam
+python tools/ships.py --learn mine.onnx --file examples/more-nights.onnx            # learn from the 96 others, and then the exam
+```
+
+Found in the public reports with `tools/ship_drifts.py`, about 350 GB of downloads. The tracks are in [ships-2021-2024.csv](data/ships-2021-2024.csv) and [ships-2024.csv](data/ships-2024.csv).
 
 ## Can a newcomer get in?
 
@@ -753,7 +775,7 @@ All files of the rehearsal are in its record. The last one, "Currents around", c
 
 ## What we could not show
 
-- Nothing about small boats, rafts or people, and little about ships, heavy buoys and robots: [ten ships](#ships-that-could-not-steer), for which our areas were much too small, five buoys, and in two of them a simple guess was as good or better, and one glider.
+- Nothing about small boats, rafts or people, and little about ships, heavy buoys and robots: [ten ships](#ships-that-could-not-steer), for which the areas of our files for buoys were much too small, five buoys, and in two of them a simple guess was as good or better, and one glider.
 - Little about spring and summer. All nights that our published files have learned from, and all nights of the exams, lie between 1 October and 27 December. The three longer ways of [the button](#four-ways-to-learn) have learned from every season, but no exam has asked them about a night in spring or summer yet. The glider drifted from January to May, and one of the weather buoys in July and August.
 - Little about closed seas. In the Mediterranean there are only about twenty buoys.
 - We chose our ideas while looking at some of the same nights. The real proof is the live exam, where files are locked before the
