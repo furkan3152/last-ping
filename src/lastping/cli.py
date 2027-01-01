@@ -314,7 +314,7 @@ def _examine(file, where, count, practice=False):
     for line in _in_front(where, nights, mine):
         print(line)
     print(f"your file takes {times:.1f} times as long as our strong formula on this computer, {MAX_PACE:g} times are allowed"
-          + (f". That is too close: below {MAX_PACE / 2:g} nobody can call it too slow without being noticed" if times > MAX_PACE / 2 else ""))
+          + (f". It may enter, because {MAX_PACE:g} is the only limit. Below {MAX_PACE / 2:g} is advice, no rule: up to there nobody can call it too slow without being noticed" if times > MAX_PACE / 2 else ""))
     knows, fair = _learned_until(file), _may_know(record, nights)
     if knows is None:
         print(f"this counts only if your file has learned from no night after {fair}")

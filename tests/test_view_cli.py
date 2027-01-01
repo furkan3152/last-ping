@@ -182,10 +182,10 @@ def test_exam_and_lock_say_how_long_a_file_takes_beside_ours(published, monkeypa
     here = [str(good), "--record", str(record.root)]
     assert main(["exam", *here]) == 0
     said = capsys.readouterr().out
-    assert "takes 1.3 times as long as our strong formula" in said and "4 times are allowed" in said and "close" not in said
+    assert "takes 1.3 times as long as our strong formula" in said and "4 times are allowed" in said and "advice" not in said
     slow[0] = 2.5
     assert main(["exam", *here]) == 0
-    assert "That is too close" in capsys.readouterr().out
+    assert "It may enter" in capsys.readouterr().out
     slow[0] = 4.5
     assert main(["exam", *here]) == 1 and "it takes 4.5 times as long as our strong formula" in capsys.readouterr().out
     assert main(["lock", *here, "--url", "https://example.org/mine.onnx"]) == 1
