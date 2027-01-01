@@ -303,6 +303,7 @@ never a good result, so nobody can hide behind a version that does not exist.
 | What | How |
 |---|---|
 | Lock of a file | `SetChannelCommitment`, channel 1: `lastping1:<seal>:<https address of the file>` |
+| Words of a miner to everybody | `SetChannelCommitment`, channel 2: `lastping1:say:<text>`, signed by the miner's coldkey. No validator reads it, and no lock is touched. [The page](https://lastping.org/feedback) reads it from a public node |
 | Fingerprint of a night | `Commitments.set_commitment`: `lastping1:<night>:<seal>`, signed by the validator's hotkey before the first truth |
 | Payment | `SetWeights`, five times a day |
 | Entry | `BurnedRegister` |

@@ -27,8 +27,11 @@ main() {
   if ! { [ -d "$home/program" ] && [ -f "$home/pid" ] && kill -0 "$(cat "$home/pid")" 2> /dev/null; }; then
     curl -fsSL "$site/mine.tgz" -o "$home/program.tgz" || stop "The program could not be fetched from $site. Is this computer online?"
     unpack "$home/program.tgz" "$home/program" 0
-  elif ! grep -q 'learn: {' "$home/program/mine/cli.mjs"; then
-    case " $* " in *" --learn"*) stop "This miner is already at work with an older program that does not know --learn. Stop it first with --stop, then start it again." ;; esac
+  else
+    for new in learn say; do
+      grep -q "$new: {" "$home/program/mine/cli.mjs" && continue
+      case " $* " in *" --$new"*) stop "This miner is already at work with an older program that does not know --$new. Stop it first with --stop, then start it again." ;; esac
+    done
   fi
   exec "$node" "$home/program/mine/cli.mjs" --home "$home" "$@" < /dev/null
 }

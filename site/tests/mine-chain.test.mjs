@@ -6,7 +6,8 @@ import { readFile } from "node:fs/promises";
 import { createBase58check, fromHex, sha256, toHex, wordlist } from "../vendor/substrate.min.mjs";
 import { addressOk, coldkeyOf, newWallet, openWallet } from "../js/mine/wallet.js";
 import { Runtime } from "../js/mine/runtime.js";
-import { lock, lockCall, look, needs, NODES, register, registerCall } from "../js/mine/send.js";
+import { lock, lockCall, look, needs, NODES, register, registerCall, say } from "../js/mine/send.js";
+import { plain, readSaid, room, tidy } from "../js/said.js";
 import { Chain, fixture, metadata } from "./mine-node.mjs";
 
 const { version, genesis, wallets, live } = fixture, NETUID = 775, TEXT = `lastping1:${"5e".repeat(32)}:https://box.example.org/f/my-name/5e5e5e5e5e5e5e5e.onnx`;
@@ -111,6 +112,39 @@ test("a text that the chain cannot keep", async () => {
     const r = await go(lock, { text });
     assert.deepEqual([r.ok, why.test(r.note)], [false, true], r.note);
   }
+});
+
+// --- a word to everybody ------------------------------------------------------------------------------------------------
+
+test("what a miner says stands beside its lock, and everybody can read it", async () => {
+  const chain = await registered(new Chain({ free: rich }).serve()), words = "Clear guide.\n\nThe \u201eslow\u201c way took all night \ud83c\udf0a";
+  assert.equal((await go(lock, { text: TEXT })).ok, true);
+  const first = await go(say, { text: `  ${words}\u202e\r\n` }), { lock: stands } = await see();
+  assert.deepEqual([first.ok, stands.text], [true, TEXT]);
+  const read = async () => { const { said, times } = await fast(readSaid({ network: "test", netuid: NETUID })); await fast(times()); return said; }, [mine, ...others] = await read();
+  assert.deepEqual([others, mine.text, mine.block, mine.name, mine.hotkey], [[], words, first.block, "my-name", miner.hotkey]);
+  assert.equal(mine.at, chain.blocks.find(b => b.number === first.block).time);
+  const second = await go(say, { text: "Better now." });
+  assert.ok(second.block > first.block);
+  assert.deepEqual((await read()).map(v => v.text), ["Better now."]);
+});
+
+test("nobody without a place can say anything, and neither can somebody who has no words or too many", async () => {
+  new Chain({ free: rich }).serve();
+  for (const [text, why] of [["Hello", /no place in the subnet/], [" \u200b\n", /nothing to send/], ["x".repeat(499), /1 bytes too long/], [undefined, /nothing to send/],
+    [`My miner is ${miner.secret}, help`, /secret key/], [miner.secret.slice(0, 20) + "\n" + miner.secret.slice(20), /secret key/], [`The words: ${miner.words.coldkey.toUpperCase().replaceAll(" ", "\n")}`, /secret key/],
+    [miner.words.hotkey.split(" ").map((v, i) => `${i + 1}. ${v},\t`).join(""), /secret key/]]) {
+    const r = await go(say, { text });
+    assert.deepEqual([r.ok, why.test(r.note)], [false, true], r.note);
+  }
+  assert.deepEqual([room("x".repeat(498)), room("\u00e7".repeat(249)), tidy("a\n\n\n\nb\u202ec\u0000\td"), tidy("\u3164 \u200d"), tidy("x" + "\u0301".repeat(99)).length], [0, 0, "a\n\nbc d", "", 5]);
+});
+
+test("other things that strangers write there are no messages and stop nothing", () => {
+  const head = "0x" + "00".repeat(8) + "01000000", text = t => [...new TextEncoder().encode(t)].map(v => v.toString(16).padStart(2, "0")).join("");
+  assert.deepEqual(plain(`${head}0104${text("abc")}`), { block: 1, text: "abc" });
+  assert.deepEqual(["abc", "x".repeat(63), "y".repeat(64), "z".repeat(499)].map(t => plain(`${head}0188${t.length < 64 ? (t.length << 2).toString(16).padStart(2, "0") : [(t.length << 2 | 1) & 255, t.length >> 6].map(v => v.toString(16).padStart(2, "0")).join("")}${text(t)}`)?.text.length), [3, 63, 64, 499]);
+  for (const bad of ["0x", head, head + "00", `${head}0188`, `${head}0104${text("ab")}`, `${head}0103ff00`, `${head}0182${"00".repeat(32)}`, `${head}01880110`]) assert.equal(plain(bad), null, bad);
 });
 
 // --- reading -----------------------------------------------------------------------------------------------------------

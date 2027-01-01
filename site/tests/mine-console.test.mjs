@@ -53,6 +53,12 @@ test("a miner that is stopped and started again is the same one", { skip: proces
   await until(() => /Get test coins/.test(p.said) && view("a").on, p);
   assert.deepEqual([view("a").coldkey, view("a").name, key("a")], [coldkey, "deniz-feneri", secret]);
 
+  for (const [home, text, answer] of [["a", "Hello", /no place in the subnet|too little|needs/i], ["a", secret, /Your secret key stands in this text/], ["nobody", "Hello", /There is no miner in this folder/]]) {
+    const no = start(home, "--say", text);                                           // also while the miner is at work
+    assert.equal(await no.end, 1);
+    assert.match(no.said, answer);
+    assert.ok(!no.said.includes(secret));
+  }
   const other = start("b", secret, "--name", "deniz-feneri");                        // a second computer with the same key
   await until(() => written("b"), other);
   assert.equal(view("b").coldkey, coldkey);

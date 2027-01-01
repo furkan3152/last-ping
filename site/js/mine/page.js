@@ -4,6 +4,7 @@ import { DAY } from "./nights.js";
 import { fate, steps } from "./steps.js";
 import { WAYS } from "./plan.js";
 import { way } from "./way.js";
+import { room } from "../said.js";
 import { complaint, less, words as w } from "./words.js";
 
 const $ = id => document.getElementById(id), { lessons, network, netuid, ...data } = document.documentElement.dataset, BOX = data.box.split(" ");       // the first address of the box stands in the locks
@@ -80,6 +81,7 @@ function draw() {
   if (!v) return;
   if (drawn.on !== v.on) { drawn.on = v.on; if (v.on) awake(); else screen?.release(); }          // also when it wakes or rests by itself
   power(v); ways(v); way4(v); yours(v); files(v); area(v);
+  if (drawn.say !== (v.uid !== null)) { drawn.say = v.uid !== null; $("say-box").disabled = !drawn.say; $("say-send").disabled = !$("say-text").value.trim() || left() < 0; $("say-note").textContent = drawn.say ? "" : w.sayLater; }
   strip(v);
 }
 
@@ -177,6 +179,24 @@ $("own-file").onchange = async () => {
   } catch (e) { say(e.wrong ? w.ownBad(e.message) : w.ownFailed(e.message)); }
   $("own-file").disabled = false;
   $("own-file").value = "";
+};
+
+// --- a word to everybody --------------------------------------------------------------------------------------------------------
+
+const left = () => room($("say-text").value);
+$("say-text").oninput = () => { $("say-note").textContent = $("say-text").value ? w.sayRoom(left()) : ""; $("say-send").disabled = !$("say-text").value.trim() || left() < 0; };
+$("say-form").onsubmit = async e => {
+  e.preventDefault();
+  const note = $("say-note"), box = $("say-box");
+  box.disabled = true;
+  note.textContent = w.sayBusy;
+  try {
+    const block = await miner.say($("say-text").value);
+    $("say-text").value = "";
+    note.replaceChildren(w.sayDone(block), " ", node("a", { href: "feedback" }, w.sayRead));
+  } catch (e) { note.textContent = e.message; }
+  box.disabled = false;
+  $("say-send").disabled = !$("say-text").value.trim();
 };
 
 // --- the files, as the public record sees them ----------------------------------------------------------------------------

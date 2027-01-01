@@ -301,5 +301,5 @@ and so on, and the truth as `d.xy`: kilometres east and north after 24, 48 and 7
 - The file becomes public. The record keeps a copy, and anybody may build on it. That includes you, on the files of all others.
 - The owner's own entries carry a label and follow the same rules. They run on the testnet only, where the coins are worth nothing, to show the way from a lock to a
   payment. On the main network the owner enters nothing.
-- Something does not work, or you have an idea? Say it in [the short public form](https://github.com/furkan3152/last-ping/issues/new?template=feedback.yml) or ask in the
-  [Bittensor Discord](https://discord.gg/bittensor).
+- Something does not work, or you have an idea? Say it with your miner: [on the page](https://lastping.org/mine#say), or `lastping say "YOUR WORDS"` with the command line. The words are signed, stand on the chain and
+  [on our page](https://lastping.org/feedback), and nobody can take them back. Before you have a place in the subnet, ask in the [Bittensor Discord](https://discord.gg/bittensor).

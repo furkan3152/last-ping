@@ -7,7 +7,7 @@ const NUMBERS = {
   2: "NotEnoughBalanceToStake", 3: "SubnetNotExists", 6: "RateLimitExceeded", 10: "HotKeyNotRegisteredInNetwork", 19: "HotKeyNotRegisteredInSubNet",
   25: "NonAssociatedColdKey",
 };
-const HOME = "This miner has no place in the subnet, so it cannot lock a file. Register it first.", OTHER = "This place belongs to another wallet.";
+const HOME = "This miner has no place in the subnet, so it cannot write to the chain. Register it first.", OTHER = "This place belongs to another wallet.";
 const SAY = {
   SubNetRegistrationDisabled: "This subnet takes no new miners at the moment.",
   TooManyRegistrationsThisBlock: "Many miners are coming in right now.",

@@ -47,5 +47,8 @@ services:
         source: /build
         destination: /build.html
       - type: rewrite
+        source: /feedback
+        destination: /feedback.html
+      - type: rewrite
         source: /video
         destination: /video.html

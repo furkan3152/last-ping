@@ -4,6 +4,7 @@ import { moving, pause, Refusal, withNode } from "./nodes.js";
 import { because, last, PASSING, poor } from "./reasons.js";
 import { ERA, runtimeOf } from "./runtime.js";
 import { addressOk, coldkeyOf } from "./wallet.js";
+import { room, SAY, tidy } from "../said.js";
 
 export { NODES } from "../chain.js";
 
@@ -21,9 +22,9 @@ function textOf(record) {
 }
 
 // Everything that matters to one miner, as it stood at the end of a block.
-async function stateAt(ask, runtime, at, { netuid, coldkey, hotkey }) {
+async function stateAt(ask, runtime, at, { netuid, coldkey, hotkey, channel = CHANNEL }) {
   const [account, burn, uid, record, block, now] = await runtime.read(ask, at, [["System", "Account", coldkey], ["SubtensorModule", "Burn", netuid],
-    ["SubtensorModule", "Uids", netuid, hotkey], ["Commitments", "ChannelCommitmentOf", netuid, hotkey, CHANNEL], ["System", "Number"], ["Timestamp", "Now"]]);
+    ["SubtensorModule", "Uids", netuid, hotkey], ["Commitments", "ChannelCommitmentOf", netuid, hotkey, channel], ["System", "Number"], ["Timestamp", "Now"]]);
   const text = textOf(record), lock = text === null ? null : { text, block: record.block };
   return { hash: at, free: Number(account.data.free) / TAO, nonce: account.nonce, price: Number(burn) / TAO, uid: uid ?? null, lock, block, now: Number(now) };
 }
@@ -60,10 +61,10 @@ export async function look({ network, netuid, coldkey, hotkey }) {
 
 export const registerCall = (runtime, { netuid, hotkey }) => runtime.call("SubtensorModule", "burned_register", { netuid, hotkey });
 
-export function lockCall(runtime, { netuid, hotkey, text }) {
+export function lockCall(runtime, { netuid, hotkey, text, channel = CHANNEL }) {
   const bytes = new TextEncoder().encode(text), n = bytes.length;
   const field = n > SHORT ? { type: "BigRaw", value: bytes } : { type: `Raw${n}`, value: n === 1 ? bytes[0] : toHex(bytes) };
-  return runtime.call("Commitments", "set_commitment_to", { netuid, mecid: MECHANISM, channel: CHANNEL, hotkey, info: [field], max_burn: 0 });
+  return runtime.call("Commitments", "set_commitment_to", { netuid, mecid: MECHANISM, channel, hotkey, info: [field], max_burn: 0 });
 }
 
 // What has to lie in a wallet, in TAO, at the moment when it sends one of the two. A lock costs little in the end, but the chain takes thirty times as much first.
@@ -202,4 +203,15 @@ export async function lock({ network, netuid, wallet, text, after = 0, onState }
     network, netuid, wallet, onState, call: runtime => lockCall(runtime, { netuid, hotkey: wallet.hotkey, text }), done: seen => seen.lock?.text === text && seen.lock.block > after,
     since: (ask, runtime, seen) => seen.lock.block,
   });
+}
+
+// What the miner wants to tell everybody. It is signed like a lock and stands beside it, in a channel of its own, so no lock is touched. A newer message takes the place of the older one.
+export async function say({ network, netuid, wallet, text, onState }) {
+  const words = tidy(text ?? "");
+  if (!words) return { ok: false, note: "There is nothing to send yet." };
+  const letters = text.toLowerCase().replace(/[^a-z]/g, ""), signs = text.replace(/[^A-Za-z0-9]/g, "");                   // however somebody has divided them
+  if (signs.includes(wallet.secret) || Object.values(wallet.words).some(s => letters.includes(s.replaceAll(" ", "")))) return { ok: false, note: "Your secret key stands in this text, so it was not sent. Take it out, and never show it to anybody." };
+  if (room(words) < 0) return { ok: false, note: `This is ${-room(words)} bytes too long for the chain. Make it a little shorter.` };
+  const whole = SAY.prefix + words, { channel } = SAY, place = { netuid, hotkey: wallet.hotkey, text: whole, channel };
+  return bring({ network, netuid, wallet, onState, channel, call: runtime => lockCall(runtime, place), done: seen => seen.lock?.text === whole, since: (ask, runtime, seen) => seen.lock.block });
 }

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en" data-subnet="775" data-record="https://furkan3152.github.io/last-ping-record/">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src https://furkan3152.github.io; connect-src *; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Last Ping: what the miners say</title>
+<meta name="description" content="Praise and complaints of the people who mine on Last Ping. They sign every word with the key of their miner, and your browser reads it from the Bittensor chain.">
+<meta name="theme-color" content="#fdfeff">
+<link rel="canonical" href="https://lastping.org/feedback">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://lastping.org/feedback">
+<meta property="og:title" content="Last Ping: what the miners say">
+<meta property="og:description" content="Praise and complaints of the people who mine on Last Ping. They sign every word with the key of their miner, and your browser reads it from the Bittensor chain.">
+<meta property="og:image" content="https://lastping.org/preview.jpg">
+<meta property="og:image:alt" content="The sea south-west of Ireland on a photograph from space. A pink line shows how a buoy drifted up to its last ping, three blue areas show where to look for it. Beside it: Where is it now?">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/archivo-latin-standard-italic.woff2" as="font" type="font/woff2" crossorigin>
+<script src="js/theme.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="head">
+  <p class="brand"><a href="./">Last Ping</a></p>
+  <button type="button" class="colours" id="colours" aria-label="Dark colours" title="Dark colours" aria-pressed="false" hidden></button>
+  <button type="button" class="open" popovertarget="menu">Menu</button>
+  <nav id="menu" popover aria-label="Pages"><a href="how">How it works</a><a href="nights">Nights</a><a href="find">Find a tracker</a><a href="champions">Champions</a><a href="check">Check us</a><a href="video">Film</a><a href="https://github.com/furkan3152/last-ping">GitHub</a><a class="button main" href="mine">Take part</a></nav>
+</header>
+<p class="foreign" id="notice" hidden></p>
+
+<main id="main">
+  <section aria-labelledby="title">
+    <h1 id="title">What the miners say</h1>
+    <p class="big">Every word here was signed by a member of our subnet and stands on the Bittensor chain. Your browser reads it there, and not from a server of ours.</p>
+    <p class="note" id="said-state" role="status">Asking a public node…</p>
+    <ul class="said" id="said"></ul>
+  </section>
+
+  <section aria-labelledby="proof-title">
+    <h2 id="proof-title">What the signature proves, and what not</h2>
+    <dl class="ask">
+      <div><dt>It comes from a member of the subnet</dt><dd>The chain takes such a message only from somebody with a place in our subnet, signed by the wallet that owns it. Open the block behind a message to see it in an explorer that is not ours.</dd></div>
+      <div><dt>We cannot choose what stands here</dt><dd>We cannot change a message, and we cannot delete one. The newest one of every member is shown, whether we like it or not. Older ones stay in their blocks.</dd></div>
+      <div><dt>It does not prove who somebody is</dt><dd>A key has no face. Behind "calls itself" stands a name that nobody has checked. Messages of our own team carry that label as soon as their file stands in our record. How we met the other miners, and what the first ones told us before this page existed, <a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md#what-the-first-miners-said">stands in our measurements</a>.</dd></div>
+    </dl>
+  </section>
+
+  <section aria-labelledby="write-title">
+    <h2 id="write-title">You mine too?</h2>
+    <p class="big">Then tell everybody how it went. What did not work helps us most.</p>
+    <p><a class="button main" href="mine#say">Write with your miner</a></p>
+    <p class="wide">With our command line: <code>lastping say "YOUR WORDS"</code>. Without any words the same command prints everything that stands here.</p>
+  </section>
+</main>
+
+<div class="coast" aria-hidden="true"></div>
+<footer>
+  <div class="places">
+    <div><h2>The contest</h2><ul>
+      <li><a href="how">How it works</a></li>
+      <li><a href="nights">Night by night</a></li>
+      <li><a href="champions">Champions and what they earn</a></li>
+      <li><a href="champions#cheat">Try to cheat</a></li>
+      <li><a href="check">Check us</a></li></ul></div>
+    <div><h2>Lost something at sea?</h2><ul>
+      <li><a href="find">My tracker went silent</a></li>
+      <li><a href="find#loose">Weather buoys adrift now</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/your-trackers.md">Test a whole fleet</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/business.md">What we want to sell later</a></li></ul></div>
+    <div><h2>Take part</h2><ul>
+      <li><a href="mine">Mine with one button</a></li>
+      <li><a href="build">Bring your own idea</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/miner.md">The miner guide in full</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/validator.md">Run a validator</a></li>
+      <li><a href="feedback">What the miners say</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/issues">Ask or report something</a></li></ul></div>
+    <div><h2>Everything is open</h2><ul>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/JUDGES.md">For the judges</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping">Code</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping-record">Public record</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md">Every measurement</a></li>
+      <li><a href="video">Film, under three minutes</a></li>
+      <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/pitch.pdf">Slides</a></li></ul></div>
+  </div>
+  <div class="fine">
+    <p><b>If someone is missing at sea, call the coast guard first.</b> In most of Europe dial 112. Last Ping is a research tool and knows objects, not people. It has been tested on drifting buoys and one glider, not on boats, rafts or persons. Not to be used for navigation.</p>
+    <p>Buoys: NOAA OSMC. Winds: NOAA GFS. Currents: HYCOM ESPC-D-V02 and NOAA AOML. Photographs from space: NASA. Coastlines: Natural Earth, simplified. None of these institutions has a part in Last Ping or endorses it, and neither has the Met Office.</p>
+    <p>The coast at the foot of every page is Ballinskelligs Bay in Ireland, with the south at the top, from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. The ring marks the beach where <a href="./#found">the lost buoy of our story</a> was found.</p>
+    <p>Built by Furkan Akdoğan for the 2026 Bittensor Global Hackathon. Subnet 775 on the Bittensor testnet. <span id="updated"></span></p>
+  </div>
+</footer>
+<script type="module" src="js/pages/feedback.js"></script>
+</body>
+</html>

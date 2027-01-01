@@ -67,6 +67,8 @@ HALF_LIFE_DAYS = 30            # the pay for a step halves in so many days
 LOCK_PREFIX = "lastping1"
 LOCK_CHANNEL = 1
 MAX_LOCK_BYTES = 512
+SAY_PREFIX = "lastping1:say:"   # what a miner tells everybody stands beside its lock, in a channel of its own (site/js/said.js)
+SAY_CHANNEL = 2
 
 # --- the record -----------------------------------------------------------------------------
 KEEP_DAYS = 16                  # so long source data and world maps stay in the folder, later only in its history

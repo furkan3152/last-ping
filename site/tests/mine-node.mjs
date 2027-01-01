@@ -120,6 +120,9 @@ export class Chain {
   chain_getFinalizedHead() { return name(this.sure.number); }
   chain_getBlock(hash) { return { block: { header: {}, extrinsics: this.at(hash).body } }; }
   state_getRuntimeVersion(hash) { return this.at(hash) && { ...fixture.version, specVersion: this.spec }; }
+  chain_getHeader() { return { number: "0x" + this.best.number.toString(16) }; }
+  state_getKeysPaged(prefix, count, start) { return Object.keys(this.storage(this.best)).filter(k => k.startsWith(prefix) && (!start || k > start)).sort().slice(0, count); }
+  state_queryStorageAt(keys) { const all = this.storage(this.best); return [{ block: name(this.best.number), changes: keys.map(k => [k, all[k] ?? null]) }]; }
   state_getStorage(key, hash) { return this.storage(this.at(hash))[key] ?? null; }
   state_call(what, data, hash) {
     const { state, number } = this.at(hash);

@@ -4,7 +4,6 @@ import { NIGHTS } from "./nights.js";
 const clock = t => new Date(t).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
 const day = t => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
 const num = (v, d) => v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
-const FORM = "https://github.com/furkan3152/last-ping/issues/new?template=feedback.yml";
 const some = (n, one, many = one + "s") => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 
 export const words = {
@@ -113,7 +112,12 @@ export const words = {
   closeConsole: "You may close this window, the miner goes on. The same line shows it again. Ctrl+C stops it.",
   keyConsole: (file, page) => `The key of this miner stands in ${file}. To see it on the page, open ${page}#key=KEY.`,
   leaveConsole: "Your file stays in the race without this machine. If you delete the machine, save the key first.",
-  tellConsole: `How did it go? Tell us in a short public form: ${FORM}`,
+  tellConsole: "How did it go? Start this program once more with --say \"YOUR WORDS\". It signs them with the key of this miner and writes them to the chain, where everybody can read them: https://lastping.org/feedback",
+  sayRoom: n => n < 0 ? `${some(-n, "byte")} too long.` : `Room for ${n} more letters, fewer with special ones.`,
+  sayBusy: "Your computer signs it and hands it to the chain. That takes about half a minute.",
+  sayDone: block => `It stands on the chain, in block ${block.toLocaleString("en-US")}.`, sayRead: "Read it on the page",
+  sayNobody: "There is no miner in this folder yet, and only a miner can sign.",
+  sayLater: "As soon as your miner has its place in the subnet, step 3 above, you can write here.",
   atWork: "This miner is already at work, so what you have added to the line does not count. Stop it first with --stop, then start it again.",
   stopped: "The miner has stopped.", notRunning: "There is no miner at work here.", otherKey: home => `This computer already has another miner in ${home}. Choose another folder for this one with --home FOLDER.`,
 

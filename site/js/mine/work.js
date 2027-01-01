@@ -217,6 +217,17 @@ export async function openMiner({ store, settings, chain, box, wallet, test, hea
     await start();
   }
 
+  // Something that the person wants to tell everybody, signed with the key of this miner. It waits until nothing else is being sent, because the chain takes the transactions of a wallet in their order.
+  async function say(text) {
+    while (tending) await tending;
+    const sent = chain.say({ network, netuid, wallet: keys, text });
+    tending = sent.then(() => {}, () => {}).finally(() => { tending = null; });
+    const r = await sent;
+    Promise.resolve(tending).then(tend);                                              // a file may have become ready meanwhile
+    if (!r.ok) throw new Error(r.note);
+    return r.block;
+  }
+
   // --- the chain and the box ------------------------------------------------------------------------------------
 
   // Looks at the chain and does what is possible, one thing after the other. Only one of these runs at a time.
@@ -345,5 +356,5 @@ export async function openMiner({ store, settings, chain, box, wallet, test, hea
 
   const clock = setInterval(() => { if (keys && (view.step === "coins" || view.trouble && !QUIETLY.includes(view.trouble.where) || !(++tick % 5))) tend(); }, every);        // every minute is enough, but not for a person who waits
   if (NODE) clock.unref?.();
-  return { view, wasOn, start, stop, choose, give, threads, rename, tend, adopt, secret: () => keys?.secret, words: () => keys?.words, close: () => { clearInterval(clock); clearTimeout(again); foreman?.stop(); } };
+  return { view, wasOn, start, stop, choose, give, say, threads, rename, tend, adopt, secret: () => keys?.secret, words: () => keys?.words, close: () => { clearInterval(clock); clearTimeout(again); foreman?.stop(); } };
 }

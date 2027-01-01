@@ -83,6 +83,21 @@ def test_a_miner_sees_the_lock_that_the_chain_holds_for_him_now():
     assert c.newest_lock("me") == (40, NOW + dt.timedelta(seconds=480)) and c.newest_lock("wordy") is None and c.newest_lock("nobody") is None
 
 
+def test_what_a_miner_says_stands_beside_its_lock_and_is_no_lock():
+    lock, word = "lastping1:" + "a" * 64 + ":https://example.org/x.onnx", lambda text: {"BigRaw": "0x" + text.encode().hex()}
+    rows = [row("me", word(lock), block=40), row("me", word("lastping1:say:Too slow."), block=60, channel=2), row("you", word("lastping1:say:Good\nçok iyi"), block=70, channel=2),
+            row("odd", {"Raw3": "abc"}, block=80, channel=2), row("hash", {"Sha256": "0x" + "00" * 32}, block=81, channel=2)]
+    c = chain_with(rows, {40: types.SimpleNamespace(extrinsics=[], hash="0x", timestamp=NOW)})
+    assert c.said() == [("you", "Good\nçok iyi", 70), ("me", "Too slow.", 60)]
+    assert [x["text"] for x in c.locks(NOW + dt.timedelta(minutes=19))] == [lock] and c.newest_lock("me")[0] == 40
+    c.bt.SetChannelCommitment = lambda **k: sent.append(k)
+    sent = []
+    assert c.say(None, " x" * 249 + "\n")["ok"] and sent[0]["channel"] == 2 and sent[0]["data"] == "lastping1:say:" + (" x" * 249).strip()
+    for bad, why in ("  ", "nothing"), ("ç" * 250, "2 bytes too long"):
+        with pytest.raises(ValueError, match=why):
+            c.say(None, bad)
+
+
 def test_weights_and_members_are_read_as_they_were_after_a_block():
     keys = {10: [(0, "val"), (1, "old")], 20: [(0, "val"), (1, "new")]}
     c = chain_with(lambda item, at: keys[at] if item == "keys" else [(0, [(0, 65535), (1, 21845)])])

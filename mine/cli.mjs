@@ -21,13 +21,14 @@ const PAGE = "https://lastping.org/mine", RECORD = "https://furkan3152.github.io
 const { values: o, positionals: [key] } = parseArgs({ allowPositionals: true, options: {
   threads: { type: "string" }, name: { type: "string" }, learn: { type: "string" }, home: { type: "string", default: join(homedir(), ".last-ping") },
   record: { type: "string", default: RECORD }, lessons: { type: "string" }, box: { type: "string", default: "box.lastping.org lastping.pages.dev" }, network: { type: "string", default: "test" }, netuid: { type: "string", default: "775" },
-  stop: { type: "boolean" }, help: { type: "boolean", short: "h" } } });
+  say: { type: "string" }, stop: { type: "boolean" }, help: { type: "boolean", short: "h" } } });
 
 if (o.help) {
   console.log(`Last Ping miner. The same as ${PAGE}, for a console.
 
   curl -fsSL ${PAGE}.sh | sh -s -- [KEY] [--learn WAY] [--threads N] [--name NAME] [--home FOLDER]
   curl -fsSL ${PAGE}.sh | sh -s -- --stop
+  curl -fsSL ${PAGE}.sh | sh -s -- --say "YOUR WORDS"     signs them with your miner and writes them to the chain, where everybody can read them for ever
 
 Without a key it makes a new miner. The key of this one then stands in FOLDER/key.txt, and FOLDER is ~/.last-ping if you do not choose another.
 
@@ -50,6 +51,15 @@ if (o.stop) { if (alive) process.kill(running); console.log(alive ? w.stopped : 
 
 const mine = await store.get("secret");
 if (key && mine && key !== mine) give(w.otherKey(o.home));
+
+if (o.say !== undefined) {                                               // also while the miner is at work: the chain takes one after the other
+  if (!mine) give(w.sayNobody);
+  console.log(w.sayBusy);
+  const r = await chain.say({ network: o.network, netuid: Number(o.netuid), wallet: await wallet.openWallet(mine), text: o.say }).catch(e => ({ note: e.message }));
+  if (!r.ok) give(r.note);
+  console.log(w.sayDone(r.block));
+  process.exit();
+}
 
 const screen = picture(process.stdout, { key: at("key.txt"), page: PAGE });
 if (alive) {

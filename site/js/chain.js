@@ -11,7 +11,7 @@ const SUBTENSOR = "658faa385070e074c85bf6b568cf0555", PLACES = {
   Keys: SUBTENSOR + "9f99a2ce711f3a31b2fc05604c93f179", Weights: SUBTENSOR + "a1e7036061f484bc3048a64b64e35ec4", LastUpdate: SUBTENSOR + "696e262a16e52255a69d8acd79354146",
   CommitmentOf: "ca407206ec1ab726b2636c4b145ac287419a60ae8b01e6dcaebd7317e43c69bf", Now: "f0c365c3cf59d671eb72da0e7a4113c49f1f0515f462cdcf84e0f1d6045dfcbb",
 };
-const two = n => [n & 255, n >> 8].map(v => v.toString(16).padStart(2, "0")).join("");
+export const two = n => [n & 255, n >> 8].map(v => v.toString(16).padStart(2, "0")).join("");
 export const key = (name, ...numbers) => "0x" + PLACES[name] + numbers.map(two).join("");
 
 const bytes = hex => Uint8Array.from((hex ?? "0x").slice(2).match(/../g) ?? [], v => parseInt(v, 16));
@@ -37,7 +37,7 @@ export function account(address) {
 const sha256 = async words => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(words)))].map(v => v.toString(16).padStart(2, "0")).join("");
 
 // Puts several questions to the first public node that answers.
-async function reach(network, questions) {
+export async function reach(network, questions) {
   for (const node of NODES[network] ?? []) {
     const ask = async (...calls) => {
       const body = JSON.stringify(calls.map(([method, ...params], id) => ({ jsonrpc: "2.0", id, method, params })));

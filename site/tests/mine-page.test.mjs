@@ -56,6 +56,7 @@ before(async () => {
   assert.notEqual(quick, miner);
   Object.assign(made, {
     "/last-ping/js/mine/work.js": Buffer.from(quick),
+    "/last-ping/feedback.html": Buffer.from((await readFile(path.join(site, "feedback.html"), "utf8")).replaceAll(`="${OURS}`, '="/last-ping-record/')),
     "/last-ping/mine.html": Buffer.from((await readFile(path.join(site, "mine.html"), "utf8")).replaceAll(`="${OURS}`, '="/last-ping-record/')),
     "/made/body": body, "/made/dense": Buffer.from(dense.buffer), "/last-ping/js/mine/engine.js": Buffer.from(ENGINE.replace("TURNS", count)),
     "/last-ping-record/training/lessons/index.json": Buffer.from(JSON.stringify({ id: "test", exam: [NIGHT], best: "five-networks-6", record: "rehearsal/", turn: { name: "turn" }, bar: about.bar.slice(-1), yard: about.yard, practice_until: about.practice_until })),
@@ -158,6 +159,22 @@ test("one button, some test coins, and the file is in the race", async () => {
   const [saved] = await Promise.all([page.waitForEvent("download"), page.click("#backup-now")]);          // now the key is worth something
   assert.match(await readFile(await saved.path(), "utf8"), new RegExp(`Link with the key: .*#key=.*\nAddress \\(coldkey\\):  ${address}`));
   await page.waitForSelector("#backup-now", { state: "hidden" });
+  await page.click("#tell");                                                         // and a word to everybody, beside the lock and not in its place
+  assert.equal(await page.isDisabled("#say-send"), true);
+  await page.fill("#say-text", "x".repeat(499));
+  assert.deepEqual([await text(page, "say-note"), await page.isDisabled("#say-send")], [en.sayRoom(-1), true]);
+  await page.fill("#say-text", "Clear guide.\n<b>Slow</b> at night.");
+  await page.click("#say-send");
+  await says(page, "say-note", "It stands on the chain, in block");
+  const spoken = Object.entries(world.chain.best.state.locks).map(([at, { info: [{ value }] }]) => [at.split(" ")[2], (value.value ? Buffer.from(value.value) : Buffer.from(value)).length > 0]);
+  assert.deepEqual([world.chain.came.length, world.box.length, spoken.map(v => v[0]).sort(), await page.inputValue("#say-text")], [3, 1, ["1", "2"], ""]);
+  const reader = await home.context.newPage();
+  await reader.goto(`${origin}/last-ping/feedback.html`);
+  await reader.waitForSelector("#said li");
+  assert.deepEqual([await reader.textContent("#said blockquote"), await reader.textContent("#said strong"), await reader.locator("#said b").count()], ["Clear guide.\n<b>Slow</b> at night.", `${world.chain.best.state.places && Object.keys(world.chain.best.state.places)[0].split(" ")[1].replace(/^(.{5}).*(.{4})$/, "$1…$2")}`, 0]);
+  await reader.waitForFunction(() => document.querySelector("#said p").textContent.endsWith("UTC"));
+  assert.match(await reader.textContent("#said p"), /, calls itself deniz-feneri\. Signed in block 8,737,\d+ on .* UTC$/);
+  await reader.close();
   assert.match(await text(page, "files-body"), /16\.0% less sea.*Its first night begins on/s);
   assert.ok(await narrow(page));
 
@@ -173,7 +190,7 @@ test("one button, some test coins, and the file is in the race", async () => {
   await says(page, "now", en.busy(1));
   await page.click("#go");
   await says(page, "now", en.paused);
-  assert.deepEqual([world.chain.came.length, world.box.length], [2, 1]);
+  assert.deepEqual([world.chain.came.length, world.box.length], [3, 1]);
 
   // A phone opens the link of the same miner.
   await page.click("#copy-link");

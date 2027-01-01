@@ -53,3 +53,5 @@ dialog { border: 2px solid var(--ink); border-radius: 2px; background: var(--pap
   #go { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .nets circle, progress::-webkit-progress-value { transition: none; } }
+#say-box { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: .6rem; justify-items: start; max-width: 42rem; }
+#say-text { box-sizing: border-box; width: 100%; font: inherit; color: var(--ink); background: var(--paper); border: 1.5px solid var(--ink); border-radius: 2px; padding: .6rem .7rem; resize: vertical; } #say-text:disabled { opacity: .5; }

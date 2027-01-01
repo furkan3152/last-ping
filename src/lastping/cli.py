@@ -77,6 +77,8 @@ def main(argv=None):
         (["--url"], {"required": True, "help": "https address where you will put this very file afterwards"}),
         (["--check"], {"action": "store_true", "help": "send nothing, only check that the address serves the file"}),
         (["--force"], {"action": "store_true", "help": "lock even if that takes the place of an earlier file of yours"}), record, *net, *keys)
+    add("say", say, "tell everybody how it went: your miner signs your words and writes them to the chain. Without words: read what all have said",
+        (["words"], {"nargs": "?", "help": "up to 498 letters, and nothing private: nobody can take it back"}), record, *net, *keys)
     add("status", status, "show the line of champions", record)
     add("verify", verify, "recompute nights from the record", (["night"], {"help": "2027-01-02, or all, or a number: so many of the newest nights"}), record,
         (["--rebuild"], {"action": "store_true", "help": "also rebuild the question from the public sources and compare every buoy with NOAA's list"}),
@@ -489,6 +491,19 @@ def lock(a):
           f"`lastping status` lists it. Look with: lastping lock {a.file} --url {a.url} --check\n\n"
           f"Its first night is {night}. It can get in from {result:%Y-%m-%d %H:%M} UTC on, and stays in the race until it does, or until you have locked "
           "three newer files. That takes eight days: whoever locks more often than every third day throws out their own files before they can get in.")
+
+
+def say(a):
+    if a.words is None:
+        for hotkey, words, block in _chain(a, sign=False).said():
+            print(f"{hotkey}, block {block}:\n  " + "".join(c if c.isprintable() or c == "\n" else " " for c in words).replace("\n", "\n  ") + "\n")
+        return 0
+    chain = _chain(a)
+    if chain.wallet.hotkey.ss58_address not in chain.uids():
+        raise ValueError("this hotkey is not in the subnet yet. First: lastping join")
+    done = chain.say(chain.wallet, a.words)
+    print("It stands on the chain. Everybody can read it: https://lastping.org/feedback" if done["ok"] else f"failed: {done['note']}")
+    return 0 if done["ok"] else 1
 
 
 def status(a):

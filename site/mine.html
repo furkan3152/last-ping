@@ -50,7 +50,7 @@
         <li id="coins"><h2>Get test coins</h2><p>The one step that needs you. A website called a faucet gives away free test coins, 2 at a time. Your computer needs about 0.02 of them to enter, and up to 0.1 when many come in at the same time.</p>
           <div class="address" hidden><code id="address"></code><button type="button" id="copy-address">Copy the address</button><a class="button" id="faucet" href="https://taoswap.org/testnet-faucet" target="_blank" rel="noopener">Open the faucet</a><p class="note" id="coins-now"></p></div></li>
         <li id="enter"><h2>Enter the race</h2><p>Your computer signs the file and hands it in. You do nothing.</p><p class="note" id="called" hidden><span id="called-name"></span> <button type="button" class="link" id="rename">Choose another name</button></p><button type="button" id="backup-now" hidden>Save the key as a file</button></li>
-        <li id="sea"><h2>The sea decides</h2><p>Once your file is handed in, you can switch the computer off. Every day the file answers new questions, and three days later real buoys have shown who was right.</p><a class="button" id="tell" href="https://github.com/furkan3152/last-ping/issues/new?template=feedback.yml" target="_blank" rel="noopener" hidden>Tell us how it went</a></li>
+        <li id="sea"><h2>The sea decides</h2><p>Once your file is handed in, you can switch the computer off. Every day the file answers new questions, and three days later real buoys have shown who was right.</p><a class="button" id="tell" href="#say" hidden>Tell us how it went</a></li>
       </ol>
     </div>
 
@@ -110,6 +110,14 @@
     <button type="button" class="main" id="own-give" hidden>Hand in this file</button>
   </section>
 
+  <section class="own" aria-labelledby="say">
+    <h2 id="say">Tell everybody how it went</h2>
+    <p class="big">What was good, what was unclear, what would you change? Your miner signs your words and writes them to the Bittensor chain. <a href="feedback">What others have said</a>.</p>
+    <p>Everybody can read it, and nobody can take it back, neither you nor we. So write nothing private, and never your key. A newer message takes the place of the older one on our page. It costs less than 0.001 test coins, but about 0.015 have to be there.</p>
+    <form id="say-form"><fieldset id="say-box" disabled><label for="say-text">Your words, in English if you can</label><textarea id="say-text" rows="4"></textarea><button class="main" id="say-send" disabled>Sign and send</button></fieldset></form>
+    <p id="say-note" aria-live="polite"></p>
+  </section>
+
   <section aria-labelledby="good">
     <h2 id="good">Good to know</h2>
     <dl class="ask">
@@ -119,7 +127,7 @@
       <div><dt>What do others see?</dt><dd>When you start, this page makes a miner for you. It has a name, two public addresses, which work like account numbers, and a secret key, which works like a password. Others see the name, the addresses and the file that you have handed in. A copy of the file earns nothing. The key stays in this browser, unless you copy the link or the line for a rented machine that the page offers after the start: both hold it.</dd></div>
       <div><dt>Where does my file go?</dt><dd>Into a store on the web that we run, and from there to the validators. Your computer sends it only after its fingerprint stands on the chain, so nobody can hand it in before you, not even we.</dd></div>
       <div><dt>Do I need a graphics card?</dt><dd>No. The rules allow only small files, and an ordinary processor can train them. The quick way is the shortest, and the slow one can take a night.</dd></div>
-      <div><dt>Something is unclear or did not work?</dt><dd>Then please say so, a few honest lines are enough. The form is on GitHub and needs an account there. Everybody can read what you write. <a href="https://github.com/furkan3152/last-ping/issues/new?template=feedback.yml">Open the short form</a>.</dd></div>
+      <div><dt>Something is unclear or did not work?</dt><dd>Then please say so, a few honest lines are enough. Once your miner is in the subnet, it can <a href="#say">sign your words and write them to the chain</a>. If you do not get that far, <a href="https://github.com/furkan3152/last-ping/issues">ask us on GitHub</a>.</dd></div>
     </dl>
   </section>
 </main>
@@ -145,6 +153,7 @@
       <li><a href="build">Bring your own idea</a></li>
       <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/miner.md">The miner guide in full</a></li>
       <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/validator.md">Run a validator</a></li>
+      <li><a href="feedback">What the miners say</a></li>
       <li><a href="https://github.com/furkan3152/last-ping/issues">Ask or report something</a></li></ul></div>
     <div><h2>Everything is open</h2><ul>
       <li><a href="https://github.com/furkan3152/last-ping/blob/main/JUDGES.md">For the judges</a></li>

@@ -6,7 +6,7 @@ Reads need no key. Everything that signs takes a wallet and returns what the cha
 import json
 import time
 
-from .config import LOCK_CHANNEL, LOCK_PREFIX
+from .config import LOCK_CHANNEL, LOCK_PREFIX, MAX_LOCK_BYTES, SAY_CHANNEL, SAY_PREFIX
 from .locks import fetch, lock_text, mark
 
 
@@ -175,6 +175,19 @@ class Chain:
     def lock(self, wallet, file_sha256, url):
         text = lock_text(wallet.hotkey.ss58_address, file_sha256, url)
         return self.send("lock", self.bt.SetChannelCommitment(netuid=self.netuid, mechid=0, channel=LOCK_CHANNEL, data=text), wallet)
+
+    def say(self, wallet, words):
+        """What a miner tells everybody, signed like a lock. It touches no lock, and a newer message takes the place of the older one."""
+        text = SAY_PREFIX + words.strip()
+        long = len(text.encode()) - MAX_LOCK_BYTES
+        if text == SAY_PREFIX or long > 0:
+            raise ValueError("there is nothing to say" if long <= 0 else f"this is {long} bytes too long for the chain")
+        return self.send("message", self.bt.SetChannelCommitment(netuid=self.netuid, mechid=0, channel=SAY_CHANNEL, data=text), wallet)
+
+    def said(self):
+        """(hotkey, words, block) of everybody who has told something, the newest first."""
+        found = [(h, text[len(SAY_PREFIX):], b) for h, text, b in self._channel(SAY_CHANNEL, None) if text.startswith(SAY_PREFIX)]
+        return sorted(found, key=lambda x: -x[2])
 
     def publish_fingerprint(self, night, value):
         """Signed by the hotkey and free, so the validator's machine never needs the coldkey. The answer says when the block came that holds it."""
