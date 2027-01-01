@@ -54,7 +54,7 @@ The sea did not. Last Ping asks a question like it every night, about more than 
 A map is scored by the probability that it gave to the place where the buoy turned up (a logarithmic score). Whoever is too sure loses, and so does whoever is too vague.
 
 **Only progress is paid.** Say the best file so far needs 100 km² of sea and yours needs 90, over all nights since your lock, five at least. On your first day you then get 37% of everything that miners can earn on that
-day, after 30 days of pay half of that, after 60 a quarter, and so on. An exact copy adds nothing and gets nothing. Below 2% a file does not get in, except by rare luck ([how rare](docs/evidence.md#luck)). What nobody has
+day, after 30 days of pay half of that, after 60 a quarter, and so on. The five nights are an entry exam, no pay day: once a file is in, the chain pays it about every 72 minutes, day after day. An exact copy adds nothing and gets nothing. Below 2% a file does not get in, except by rare luck ([how rare](docs/evidence.md#luck)). What nobody has
 earned is burned. [The exact rule](docs/design.md#the-line-of-champions)
 
 ## What we have measured
