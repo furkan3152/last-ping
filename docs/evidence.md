@@ -685,7 +685,22 @@ All files of the rehearsal are in its record. The last one, "Currents around", c
 - Buoy reports for the rehearsal were read weeks later. A live night misses the few that come in late, or are corrected afterwards. And a live night sees the first version of NOAA's satellite map, which is replaced five times
   in the days after. We gave eight nights of the rehearsal a map that was off by as much as the first one of 24 December. The search areas of our files changed by -0.2% to +0.7%, and with one and a half times that error by up to +1.2%.
   Against each other the files moved by [0.8% at most](design.md#what-a-cheat-would-try), measured on seven nights.
-- Only five miners from outside have handed in a file so far: `duygusergi`, `miner-udhkd`, `miner-hiznn` and `miner-uvewe`, all invited by the founder, on 28 December, and `miner-zqlur`, who came uninvited on 29 December. All five are files that the button makes, without an idea of their own. [What they said](#what-the-first-miners-said) changed the pages. All cheats are the ones that we could think of ourselves.
+- Only six miners from outside have handed in a file so far: `duygusergi`, `miner-udhkd`, `miner-hiznn` and `miner-uvewe`, all invited by the founder, on 28 December, and `miner-zqlur`, who came uninvited on 29 December. These five are files that the button makes, without an idea of their own. The sixth, `saatci-1`, came on 1 January out of a group of developers that the founder is in, with [a file of their own](#the-first-file-of-somebody-elses-own). [What they said](#what-the-first-miners-said) changed the pages. All cheats are the ones that we could think of ourselves.
+
+## The first file of somebody else's own
+
+On 1 January 2027 at 08:56 UTC `saatci-1` locked a file that our button did not make. We ran all files of the miners from outside on the six live nights that were finished by then, 23 to 28 December (by hand, search area against "Five networks"):
+
+| File | All six nights | Best and worst night |
+|---|--:|--:|
+| `saatci-1`, a file of their own | **-31.3%** | -32.3% and -30.1% |
+| `miner-zqlur`, the button, slow way | -26.2% | -26.9% and -25.5% |
+| `duygusergi`, `miner-udhkd`, `miner-hiznn`, `miner-uvewe`, the first button | -15.2% each | -17.1% and -13.7% |
+| "Currents around", our best entry | -5.6% | -6.9% and -4.7% |
+
+Against `miner-zqlur` it needed 6.9% less sea, and it was ahead on each of the six nights. The rules ask for 2%.
+
+**This is no result yet.** These nights were public before the file was locked. Its notes say that it has learned from nights up to 22 December only, and nobody can check that. The race can: its first night is 2 January, and it can get in from 9 January on.
 
 ## What the first miners said
 
