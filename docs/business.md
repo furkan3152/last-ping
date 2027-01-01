@@ -74,7 +74,7 @@ wind, temperature and sunlight on a fixed grid. None mentions the sea. Last Ping
 
 ## How big is it, honestly
 
-The question is paid for, in millions. What we can sell today is small. Between the two stand tests that we have not done, so we keep them apart.
+The question is paid for, in millions. What we could sell first is small. Between the two stand tests that we have not done, so we keep them apart.
 
 ### Who pays for the answer today
 
@@ -91,9 +91,9 @@ The question is paid for, in millions. What we can sell today is small. Between 
 
 Most of this buys whole systems, upkeep and data from firms that have been there for years, not a forecast alone. We count none of it as ours. It shows that the answer is worth money to those who have to sail.
 **Does our map hold for more than buoys?** A first look at [ten ships that could not steer](evidence.md#ships-that-could-not-steer), 131 to 333 m long, says: in part. After one day the middle was 17 km off, the old speed 22 km and the last place 34 km, but the area was much too small.
-A file that had also learned from 96 other ships was 15 km off, and its area held. After three days it was no better. So this is no product. It shows that one exam on buoys gives a start for other things that drift, and how much of their own tracks it takes to go on from there.
+A file that had also learned from 96 other ships was 15 km off, and its area held. After three days it was no better. So this is no product. It shows that for large ships a file for buoys was a useful start for one day, and that the tracks of 96 others made its area fit.
 
-### What we could sell today
+### What we could sell first
 
 Small. The sums are ours, the prices are ideas.
 
@@ -110,7 +110,7 @@ Small. The sums are ours, the prices are ideas.
 
 So rafts, our nearest market, come to 2.1 to 2.6 million dollars a year if everybody paid, and to 210,000 to 260,000 if one in ten did. Nobody has paid us yet, and we have not tested on rafts.
 
-**What a wrong guess costs.** In November 2024 the US government paid a fishing company [9,900 dollars](https://www.usaspending.gov/award/CONT_AWD_1333MJ25P0001_1330_-NONE-_-NONE-) to fetch two drifting buoys off Oregon, and in January 2025 [9,000 dollars](https://www.usaspending.gov/award/CONT_AWD_1333MJ25P0005_1330_-NONE-_-NONE-) for one more. That paid for the boat. A map that saves one such boat a day of looking is worth more than the 50 dollars we would ask.
+**What one trip costs.** In November 2024 the US government paid a fishing company [9,900 dollars](https://www.usaspending.gov/award/CONT_AWD_1333MJ25P0001_1330_-NONE-_-NONE-) to fetch two drifting buoys off Oregon, and in January 2025 [9,000 dollars](https://www.usaspending.gov/award/CONT_AWD_1333MJ25P0005_1330_-NONE-_-NONE-) for one more. That paid for the boat. A map that saves one such boat a day of looking is worth more than the 50 dollars we would ask.
 
 **It can live on little.** The server costs about a dollar a month, because questions and answers are free.
 
@@ -118,8 +118,8 @@ So rafts, our nearest market, come to 2.1 to 2.6 million dollars a year if every
 later the ships themselves answer. Fishing vessels hid [up to 6% of their activity](https://repository.library.noaa.gov/view/noaa/63172) in this way. In 2024 a
 buyer agreed to pay [about 241 million dollars](https://maritime-executive.com/article/kpler-acquires-spire-maritime-to-enhance-maritime-data-and-analytics) for
 one company's ship tracking. [Finland](https://www.digitraffic.fi/en/marine-traffic/) and
-[Norway](https://www.kystverket.no/en/sea-transport-and-ports/ais/access-to-ais-data/) publish the places of ships for free. Nothing of this is built, and our
-files have learned nothing from ships.
+[Norway](https://www.kystverket.no/en/sea-transport-and-ports/ais/access-to-ais-data/) publish the places of ships for free. Nothing of this is built. Our
+[experiment with ships](evidence.md#ships-that-could-not-steer) was about ships that drift, not about ships that sail on.
 
 ## Monetization
 
@@ -170,7 +170,7 @@ paid:
 
 - To hold 0.0037 TAO, the middle price in [our table for miners](miner.md#what-is-it-worth), somebody has to buy tokens for 1.4 million dollars a year. That
   takes payments of 2.7 million.
-- One raft in ten, 140,000 dollars a year, would hold 0.0002 TAO. The cheapest subnet stood at 0.0006.
+- One raft in ten in two oceans, 140,000 dollars a year, would hold 0.0002 TAO. The cheapest subnet stood at 0.0006.
 - A file that needs 10% less sea than the best one would then earn about 9 TAO all in all, around 1,500 dollars, and not the 175 TAO of that table.
 
 So there are three different questions, and they have three different answers.
@@ -182,7 +182,7 @@ So there are three different questions, and they have three different answers.
 | Income a year | buys tokens for | holds a price of | a step of 10% earns |
 |---|--:|--:|--:|
 | the first ten customers, 50,000 dollars | 25,000 | 0.00007 TAO | 3 TAO, about 500 dollars |
-| one raft in ten, 140,000 | 70,000 | 0.0002 | 9 TAO, 1,500 dollars |
+| one raft in ten in two oceans, 140,000 | 70,000 | 0.0002 | 9 TAO, 1,500 dollars |
 | 450,000 | 225,000 | 0.0006, the cheapest subnet of that day | 28 TAO, 4,800 dollars |
 | 1 million | 500,000 | 0.0013 | 62 TAO, 10,600 dollars |
 | 2.7 million | 1.4 million | 0.0037, the middle price | 175 TAO, 30,000 dollars |

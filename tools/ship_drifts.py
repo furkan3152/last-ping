@@ -62,6 +62,8 @@ def day(date, folder):
         with tempfile.TemporaryFile(dir=folder) as f:
             with urllib.request.urlopen(urllib.request.Request(URL.format(date), headers={"User-Agent": "lastping"}), timeout=120) as r:
                 shutil.copyfileobj(r, f)
+                if f.tell() != int(r.headers["Content-Length"]):
+                    raise OSError(f"{date}: the download was cut off, start again")
             try:
                 with zipfile.ZipFile(f) as z, z.open(z.namelist()[0]) as body:
                     rows = hours(io.TextIOWrapper(body, "utf-8", errors="replace", newline=""))

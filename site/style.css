@@ -242,6 +242,7 @@ thead th { font-weight: 500; color: var(--soft); border-bottom: 1.5px solid var(
 /* lists of terms: who goes looking, the rules, the short questions */
 .three { grid-template-columns: repeat(3, 1fr); gap: 1.6rem 2.6rem; margin-top: .6rem; } .three dt, .ask dt { color: var(--ink); font-weight: 650; font-size: 1.2rem; margin-bottom: .3rem; } .three dd, .ask dd { font-weight: 400; }
 .ask { grid-template-columns: repeat(auto-fit, minmax(min(21rem, 100%), 1fr)); gap: 1.8rem 3rem; } .ask dt { font-size: 1.12rem; } .ask dd { max-width: 58ch; } .press { margin-top: .9rem; } .ask > div:has(.press) { display: grid; grid-template-rows: auto 1fr; align-content: start; } .ask .note { margin-top: .5rem; }
+.ask code.long { white-space: normal; overflow-wrap: anywhere; }
 /* a day by the clock. The hours stand on the line, as on the frame of a chart */
 .day { list-style: none; margin: .4rem 0 0; padding: 0; max-width: 62rem; } .day li { display: grid; grid-template-columns: 11rem 1fr; gap: 0 1.6rem; } .day time, .day b { font-weight: 650; }
 .day li > :first-child { border-right: 5px solid var(--ink); padding: .1rem 1.2rem 1.5rem 0; text-align: right; } .day li:nth-child(even) > :first-child { border-right-color: var(--paper); box-shadow: 1px 0 var(--ink), inset -6px 0 0 -5px var(--ink); } .day p { padding: .1rem 0 1.5rem; max-width: 62ch; }

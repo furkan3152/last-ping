@@ -72,6 +72,28 @@ def test_the_published_file_does_what_our_texts_say(ships):
                 f"| {mean('buoys', j, 2):.0%} | {mean('ship', j, 2):.0%} |") in text
     off, buoys, speed = mean("ship", 0, 0), mean("buoys", 0, 0), float(guess[0][1])
     page = lambda name: (ROOT / "site" / f"{name}.html").read_text(encoding="utf-8").replace("&nbsp;", " ")
-    assert f"typically {off:.1f} km off after a day, the file for buoys {buoys:.1f} km, and the old speed {speed:.1f} km" in page("build") and f"after a day {mean('ship', 0, 2):.0%} were" in page("build")
+    assert f"typically {off:.1f} km off after a day, the file for buoys {buoys:.1f} km, and the old speed {speed:.1f} km" in page("build") and f"after a day it did so in {mean('ship', 0, 2):.0%}" in page("build")
     for name in ("index", "mine"):
         assert re.search(rf"typically {off:.0f} km off(?: after a day)?, and a guess from (?:the|their) old speed {speed:.0f} km", page(name)), name
+
+
+@pytest.mark.parametrize("track_only", [False, True])
+def test_a_layer_goes_on_any_file_that_the_race_takes(ships, tmp_path, track_only):
+    """Also on a file that has a layer already, and on one that reads nothing but the track."""
+    torch, onnx = pytest.importorskip("torch"), pytest.importorskip("onnx")
+    base, q = ROOT / "examples/ship.onnx", {k: v[:6] for k, v in ships.read().items()}
+    if track_only:
+        h, base = onnx.helper, tmp_path / "base.onnx"
+        one = np.tile(np.array([1, 0, 0, 9, 9, 0], "f4"), (1, 3, 1, 1))
+        nodes = [h.make_node("ReduceSum", ["track"], ["sum"], keepdims=0), h.make_node("Mul", ["sum", "zero"], ["nothing"]), h.make_node("Add", ["one", "nothing"], ["maps"])]
+        graph = h.make_graph(nodes, "g", [h.make_tensor_value_info("track", 1, [1, 121, 2])], [h.make_tensor_value_info("maps", 1, [1, 3, 1, 6])],
+                             [onnx.numpy_helper.from_array(one, "one"), onnx.numpy_helper.from_array(np.array(0, "f4"), "zero")])
+        onnx.save(h.make_model(graph, opset_imports=[h.make_opsetid("", 18)], ir_version=8), str(base))
+    layer = ships.layer()
+    with torch.no_grad():
+        layer.coming += 0.5
+        layer.wider += 0.2
+    ships.to_file(layer, base, tmp_path / "out.onnx")
+    want, got = ships.put_on(layer, ships.maps_of(base, q), q), ships.maps_of(tmp_path / "out.onnx", q)
+    used = want[..., 0] > 0
+    assert got[used] == pytest.approx(want[used], abs=0.02)

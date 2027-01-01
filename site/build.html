@@ -122,16 +122,6 @@ pip install -e ".[train]"</code></pre></li>
     <p>Test it on nights that it has not learned from. For the final file, write two notes into its metadata: <code>learned_until</code>, a date such as 2026-12-22, and <code>practice</code>, your honest mark from before, such as -0.2710 for 27.1% less sea. When a file has seen the nights of the test, the page of the miner asks it about the newest live nights instead, and compares that with your mark. Then go on with step 6.</p>
   </section>
 
-  <section class="beside" aria-labelledby="ships">
-    <div><h2 id="ships">The same question for a ship</h2><p>A side experiment. The race asks about buoys, and only buoys are paid.</p></div>
-    <dl class="ask">
-      <div><dt>Why ships?</dt><dd>A ship without power drifts as a buoy does, and somebody has to know where it will be. It only stands higher in the wind. So a file for buoys is a good start, and you can find out how much is missing. The inputs, the kind of map and the measure are those of the race.</dd></div>
-      <div><dt>Try your file in seconds</dt><dd>Get the code as in step 3 and type <code class="long">python tools/ships.py --file mine.onnx</code> in its folder. It asks your file about ten ships of autumn 2024 that could not steer, and downloads nothing. To learn from, there are 555 questions about 96 other ships in <a href="https://github.com/furkan3152/last-ping/blob/main/docs/data/ship-questions.npz">the file with all questions</a>.</dd></div>
-      <div><dt>The numbers to beat</dt><dd><a href="https://github.com/furkan3152/last-ping/blob/main/examples/ship.onnx">Our ship file</a> was typically 15.3&nbsp;km off after a day, the file for buoys 16.5&nbsp;km, and the old speed 22.1&nbsp;km. Nine in ten ships should be inside its area, and after a day 96% were. After three days it was no better than a guess, so there is room. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md#ships-that-could-not-steer">Everything we measured</a>.</dd></div>
-      <div><dt>Found something better?</dt><dd>Choose it on the 96 ships and ask the ten only once, at the end, or the number means little. Then <a href="https://github.com/furkan3152/last-ping/issues">show us the file</a>. We check it and write it into our measurements, with your name if you like.</dd></div>
-    </dl>
-  </section>
-
   <section aria-labelledby="ai">
     <h2 id="ai">Working with an AI assistant</h2>
     <p class="big">That is allowed. Give it this text to begin with, and check what it tells you with <code>lastping exam</code>.</p>
@@ -159,6 +149,16 @@ Rules: do not hand in a copy of somebody else's file. Never test on nights that 
       <div><dt>One person, one miner</dt><dd>More accounts bring nothing. Ten files about as good as each other are one step, and the first of them gets it.</dd></div>
       <div><dt>Your file becomes public</dt><dd>Everybody can download it and check its marks. Keep out of it whatever you do not want to show.</dd></div>
       <div><dt>Keep your key to yourself</dt><dd>Never give the secret words or the key of your miner to anybody, not to us and not to an AI assistant. The training does not need them.</dd></div>
+    </dl>
+  </section>
+
+  <section class="beside" aria-labelledby="ships">
+    <div><h2 id="ships">The same question for a ship</h2><p>A side experiment. The race asks about buoys, and only buoys are paid.</p></div>
+    <dl class="ask">
+      <div><dt>Why ships?</dt><dd>A ship without power drifts as a buoy does, and somebody has to know where it will be. It only stands higher in the wind. So a file for buoys is a good start, and you can find out how much is missing. The inputs, the kind of map and the measure are those of the race.</dd></div>
+      <div><dt>Try your file in seconds</dt><dd>Get the code as in step 3 and type <code class="long">python tools/ships.py --practice --file mine.onnx</code> in its folder. It asks your file about 96 ships that reported that they could not steer, and downloads nothing. You can learn from them too: their 555 questions are in <a href="https://github.com/furkan3152/last-ping/blob/main/docs/data/ship-questions.npz">the file with all questions</a>.</dd></div>
+      <div><dt>What we measured</dt><dd><a href="https://github.com/furkan3152/last-ping/blob/main/examples/ship.onnx">Our ship file</a> was asked about ten other ships. It was typically 15.3&nbsp;km off after a day, the file for buoys 16.5&nbsp;km, and the old speed 22.1&nbsp;km. Its area should hold the ship nine times in ten, and after a day it did so in 96%. After three days it was no better than a guess, so there is room. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/evidence.md#ships-that-could-not-steer">Everything we measured</a>.</dd></div>
+      <div><dt>Found something better?</dt><dd>Choose it on the 96 ships. Then ask the ten once, with the same command without <code>--practice</code>, and <a href="https://github.com/furkan3152/last-ping/issues">show us the file</a>. We check it and write it into our measurements, with your name if you like.</dd></div>
     </dl>
   </section>
 
@@ -198,7 +198,7 @@ Rules: do not hand in a copy of somebody else's file. Never test on nights that 
       <li><a href="https://github.com/furkan3152/last-ping/blob/main/docs/pitch.pdf">Slides</a></li></ul></div>
   </div>
   <div class="fine">
-    <p><b>If someone is missing at sea, call the coast guard first.</b> In most of Europe dial 112. Last Ping is a research tool and knows objects, not people. It has been tested on drifting buoys and one glider, not on boats, rafts or persons. Not to be used for navigation.</p>
+    <p><b>If someone is missing at sea, call the coast guard first.</b> In most of Europe dial 112. Last Ping is a research tool and knows objects, not people. It has been tested on drifting buoys and one glider, and in an experiment on ten large ships, not on small boats, rafts or persons. Not to be used for navigation.</p>
     <p>Buoys: NOAA OSMC. Winds: NOAA GFS. Currents: HYCOM ESPC-D-V02 and NOAA AOML. Photographs from space: NASA. Coastlines: Natural Earth, simplified. None of these institutions has a part in Last Ping or endorses it, and neither has the Met Office.</p>
     <p>The coast at the foot of every page is Ballinskelligs Bay in Ireland, with the south at the top, from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. The ring marks the beach where <a href="./#found">the lost buoy of our story</a> was found.</p>
     <p>Built by Furkan Akdoğan for the 2026 Bittensor Global Hackathon. Subnet 775 on the Bittensor testnet. <span id="updated"></span></p>

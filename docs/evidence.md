@@ -489,9 +489,10 @@ A buoy is a small thing that floats low. Does what our files learned from it hol
 The US publishes [these reports](https://coast.noaa.gov/htdata/CMSP/AISDataHandler/2024/index.html). The rules were fixed before we compared any results: two days or more under that status, at most 4 knots, 15 m or longer, at least 5 km in the
 first day, and open water on all sides in the ocean model. Each ship counts once.
 
-**The exam** is the autumn of 2024, from 10 August to 31 December: ten ships, 131 to 333 m long. We asked them twice. First the file for buoys as it is. Its middle was good, its area much too small, and ten ships were too few to learn from. So we
+**The exam** is the autumn of 2024, from 10 August to 31 December: ten ships, 131 to 333 m long. We looked at them three times. First we asked the file for buoys as it is: its middle was good, its area much too small.
+Then we tried a rule for the wind, learned for each ship from the other nine: 15 km off after a day, but 65 km after three, worse than without it. Ten ships were too few to learn from. So we
 went through the days from April 2021 to December 2023 and from 1 July to 9 August 2024 as well, and found **96 other ships**. They teach what a ship adds: how far the wind pushes a hull, and how wide the area must be. That is 15 numbers on top of a file for buoys.
-Which file and which numbers, we chose on the 96 ships alone, and wrote it down before the new file, [examples/ship.onnx](../examples/ship.onnx), was asked about the ten ships. It was asked once.
+Which file and which numbers, we chose on the 96 ships alone, and wrote it down before the new file, [examples/ship.onnx](../examples/ship.onnx), was asked about the ten ships. It was asked once. That the wind and a wider area might help, we knew from the first two looks.
 
 How far off, as the mean of the ships' own typical misses, and how often the ship was inside the 90% area:
 
@@ -500,6 +501,8 @@ How far off, as the mean of the ships' own typical misses, and how often the shi
 | 24 hours | 10 | 90 | 34.5 km | 22.1 km | 16.5 km | **15.3 km** | 59% | **96%** |
 | 48 hours | 4 | 41 | 60.1 km | 53.1 km | 44.2 km | 42.6 km | 49% | 79% |
 | 72 hours | 3 | 22 | 50.7 km | 53.4 km | 49.9 km | 54.2 km | 68% | 81% |
+
+The file for buoys is `five-networks.onnx`. The ship file stands on another one, `more-nights.onnx`. Without the ship part that one was 16.2, 44.7 and 52.0 km off for the ten ships, with 58%, 45% and 59% inside.
 
 The same for the 96 ships. Each was answered by a version that had learned from other ships only:
 
@@ -510,13 +513,15 @@ The same for the 96 ships. Each was answered by a version that had learned from 
 | 72 hours | 17 | 101 | 90.4 km | 55.6 km | 50.9 km | 51.2 km | 76% | 91% |
 
 - **What was learned from buoys carries over.** The file for buoys had never seen a ship, and after a day it was nearer than both simple guesses, for the ten and for the 96.
-- **The area can now be trusted after one day.** It should hold nine in ten, and the file for buoys held six. It had to grow by 1.8 times in each direction.
-- **The wind helps a little.** The ship file moves the map by 2.7% of the coming wind, less 1.0% of the wind of the last day, whose push is in the old track already. Its middle was nearer for 65 of the 96 ships after a day, on average by
+- **After one day the area is now about as large as it should be.** It should hold the ship nine times in ten. It did so in 96% for the ten ships and in 90% for the 96, and the area of the file for buoys in six of ten. It had to grow by 1.8 times in each direction.
+- **The wind helps a little.** For the first day the ship file moves the map by 2.7% of the coming wind, less 1.0% of the wind of the last day, whose push is in the old track already. Its middle was nearer for 65 of the 96 ships after a day, on average by
   1.9 km (95% range 0.5 to 3.2). Of the ten ships it was nearer for six, and that alone proves nothing.
-- **It does not make the search much shorter.** Until the ship was found, a search had to cover about as much sea as before: 5% less for the 96 ships after a day, and that may be luck. By the measure of our race the ship file is 37% better
-  than the file for buoys on the ten ships after a day, because that measure punishes an area that is too sure of itself.
+- **It does not make the search much shorter.** Until the ship was found, a search had to cover about as much sea as before: 5% less for the 96 ships after a day, and that may be luck. By the measure of our race the ship file is 41% better
+  than the file for buoys on the 96 ships after a day (95% range 22 to 55%), because that measure punishes an area that is too sure of itself. On the ten it is 37%, and ten ships are too few to rule out luck.
 - **After three days it is no better**, and for the ten ships it was 4 km worse. There are only three of them, and 17 of the others.
-- We tried more than 50 combinations of a file and a rule on the 96 ships and took the best, so the second table flatters it a little. The first one does not.
+- We tried more than 50 combinations of a file and a rule on the 96 ships and took the best, so the second table flatters it a little. Nothing was chosen by the first one.
+- One input is better than it was on the night: of NOAA's satellite maps only the last version is kept, corrected in the days after. Without any satellite map the 96 ships lose nothing (21.4 km after a day, the file for buoys 23.8). For the ten
+  the ship file was then 17.1 km off and the file for buoys 16.4, so their gain of one kilometre may be luck. The area still held, in 99%.
 - More than half of the questions in the exam come from one tanker that drifted off Puerto Rico again and again. That is why every ship counts once. Two ships of the autumn were adrift in the years before too, and they are not among the 96.
 - We do not know why a ship reported this status. Some may have drifted on purpose while they waited, and some may have used an engine in between. All of them are near the coasts of the US. Six of the 144 daily files of the autumn were
   damaged and are missing wholly or in part, and those of January to June 2024 could not be downloaded.
@@ -525,7 +530,8 @@ Nobody is paid for this. The race stays with buoys, because every night a thousa
 a download, because [all questions with their winds, currents and answers](data/ship-questions.npz) are in this repository:
 
 ```bash
-python tools/ships.py --file examples/ship.onnx                                     # the ten ships of the exam
+python tools/ships.py --practice --file mine.onnx                                   # the 96 ships, as often as you like
+python tools/ships.py --file examples/ship.onnx                                     # the ten ships of the exam, once, at the end
 python tools/ships.py --learn mine.onnx --file examples/more-nights.onnx            # learn from the 96 others, and then the exam
 ```
 

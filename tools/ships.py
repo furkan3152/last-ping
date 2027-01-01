@@ -1,11 +1,13 @@
 """Ships that cannot steer: does a map made for small drifting buoys hold for them, and how much better is one that has seen ships?
 
-    python tools/ships.py --file examples/ship.onnx                                     # ask a file about the ten ships of the exam
+    python tools/ships.py --practice --file mine.onnx                                   # ask a file about 96 ships, as often as you like
+    python tools/ships.py --file examples/ship.onnx                                     # ask it about the ten ships of the exam, once, at the end
     python tools/ships.py --learn mine.onnx --file examples/more-nights.onnx            # learn from the 96 others, on top of a file for buoys
 
-Both take seconds and download nothing: the questions with their winds, currents and answers are in docs/data/ship-questions.npz. A file is the same as
+All three take seconds and download nothing: the questions with their winds, currents and answers are in docs/data/ship-questions.npz. A file is the same as
 in the race for buoys, with the same inputs and the same kind of map. The ships reported "not under command" to the US coast stations. Every six hours of
-such a drift is a question: this was its last ping, where will it be? No ship of the exam is among those to learn from.
+such a drift is a question: this was its last ping, where will it be? A file is told nothing
+that was not known then, with one exception: of NOAA's satellite maps only the last version is kept, corrected in the days after. No ship of the exam is among those to learn from.
 
     python tools/ships.py --collect docs/data/ships-2021-2024.csv docs/data/ships-2024.csv --cache ships      # the questions once more, from the public sources
 """
@@ -227,17 +229,23 @@ def to_file(ship, base, out):
     below = onnx.load(str(base))
     size = predict(str(base), {k: v[:1] for k, v in read().items() if k in INPUTS}).maps.shape[2]
     sample = (torch.rand(1, 3, size, 6), torch.rand(1, len(WIND_HOURS), 2), torch.rand(1, 3))
-    top = torch.onnx.export(ship, sample, input_names=["buoy_maps", "its_wind", "its_place"], output_names=["maps"], opset_version=18, dynamo=True, verbose=False).model_proto
-    top, graph = onnx.compose.add_prefix(top, "ship/"), below.graph
+    top = torch.onnx.export(ship.eval(), sample, input_names=["buoy_maps", "its_wind", "its_place"], output_names=["maps"], opset_version=18, dynamo=True, verbose=False).model_proto
+    graph, prefix = below.graph, "ship/"
+    used = [*(i.name for i in graph.initializer), *(o for node in graph.node for o in node.output)]
+    while any(n.startswith(prefix) for n in used):                              # a layer on top of a layer
+        prefix = "again/" + prefix
+    top = onnx.compose.add_prefix(top, prefix)
+    given = {i.name for i in graph.input}                                       # a file need not use every input
+    graph.input.extend(onnx.helper.make_tensor_value_info(n, onnx.TensorProto.FLOAT, shape) for n, shape in (("wind", [1, len(WIND_HOURS), 2]), ("place", [1, 3])) if n not in given)
     for node in graph.node:
-        node.output[:] = ["ship/buoy_maps" if o == "maps" else o for o in node.output]
-    graph.node.extend([onnx.helper.make_node("Identity", [n], [f"ship/its_{n}"]) for n in ("wind", "place")])
+        node.output[:] = [prefix + "buoy_maps" if o == "maps" else o for o in node.output]
+    graph.node.extend([onnx.helper.make_node("Identity", [n], [f"{prefix}its_{n}"]) for n in ("wind", "place")])
     graph.node.extend(top.graph.node)
     graph.initializer.extend(top.graph.initializer)
     for node in graph.node:
         del node.metadata_props[:]
         node.doc_string = ""
-        node.output[:] = ["maps" if o == "ship/maps" else o for o in node.output]
+        node.output[:] = ["maps" if o == prefix + "maps" else o for o in node.output]
     del below.metadata_props[:], graph.value_info[:]
     onnx.helper.set_model_props(below, {"note": "for ships that cannot steer, not for the race of buoys"})
     onnx.checker.check_model(below)
@@ -256,18 +264,21 @@ def cut(q, pick):
 
 
 def main():
-    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("--file", type=pathlib.Path, help="the file to ask, or the one for buoys to learn on top of")
-    a.add_argument("--learn", type=pathlib.Path, metavar="OUT.onnx", help="learn what a ship adds, and write the new file here")
-    a.add_argument("--collect", type=pathlib.Path, nargs=2, metavar=("LESSONS.csv", "EXAM.csv"), help="build the questions again from two tables of tracks")
-    a.add_argument("--cache", type=pathlib.Path, default="cache", help="folder for the downloads of --collect")
-    a.add_argument("--questions", type=pathlib.Path, default=QUESTIONS)
-    a = a.parse_args()
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--file", type=pathlib.Path, help="the file to ask, or the one for buoys to learn on top of")
+    p.add_argument("--learn", type=pathlib.Path, metavar="OUT.onnx", help="learn what a ship adds, and write the new file here")
+    p.add_argument("--collect", type=pathlib.Path, nargs=2, metavar=("LESSONS.csv", "EXAM.csv"), help="build the questions again from two tables of tracks")
+    p.add_argument("--cache", type=pathlib.Path, default="cache", help="folder for the downloads of --collect")
+    p.add_argument("--questions", type=pathlib.Path, default=QUESTIONS)
+    p.add_argument("--practice", action="store_true", help="ask about the 96 ships to learn from, and leave the exam alone. It flatters a file that has learned from them")
+    a = p.parse_args()
+    if not a.file and (a.learn or not a.collect):
+        p.error("give --file: the file to ask, or the one for buoys to learn on top of")
     if a.collect:
         np.savez_compressed(a.questions, **collect(*a.collect, a.cache))
     if not a.file:
         return
-    exam, file = read(a.questions), a.file
+    file = a.file
     if a.learn:
         q = read(a.questions, exam=False)
         buoys, m = each_ship(q, maps_of(BUOYS, q)), maps_of(a.file, q)
@@ -283,8 +294,11 @@ def main():
             print(f"{h} h: {c:.1f}% of the coming wind along it and {c2:.1f}% to its left, {b:.1f}% and {b2:.1f}% of the last day's wind, area wider by {ship.wider[j].exp():.2f} in each direction")
         print()
         file = a.learn
+    if a.practice and a.learn:
+        return
+    exam = read(a.questions, exam=not a.practice)
     buoys = each_ship(exam, maps_of(BUOYS, exam))
-    print(f"The {len(np.unique(exam['ship']))} ships of the exam:\n\n" + table({BUOYS.name: buoys} | {file.name: each_ship(exam, maps_of(file, exam))}, buoys) + f"\n\n{simple(exam)}")
+    print(f"The {len(np.unique(exam['ship']))} ships {'to learn from' if a.practice else 'of the exam'}:\n\n" + table({BUOYS.name: buoys} | {file.name: each_ship(exam, maps_of(file, exam))}, buoys) + f"\n\n{simple(exam)}")
 
 
 if __name__ == "__main__":
