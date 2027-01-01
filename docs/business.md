@@ -90,7 +90,7 @@ The question is paid for, in millions. What we can sell today is small. Between 
 | Australia | a system that predicts where drifting vessels go | [a tender of January 2025](https://www.australiantenders.com.au/tenders/576335/provision-of-vessel-drift-trajectory-and-prediction-modelling-system), no sum given |
 
 Most of this buys whole systems, upkeep and data from firms that have been there for years, not a forecast alone. We count none of it as ours. It shows that the answer is worth money to those who have to sail.
-**Does our map hold for more than buoys?** A first look says: in part. We asked it about [ten ships that could not steer](evidence.md#ships-that-could-not-steer), 131 to 333 m long. After one day it was 17 km off, the old speed 22 km and the last place 35 km.
+**Does our map hold for more than buoys?** A first look says: in part. We asked it about [ten ships that could not steer](evidence.md#ships-that-could-not-steer), 131 to 333 m long. After one day it was 17 km off, the old speed 22 km and the last place 34 km.
 But its area was much too small, and ten ships are few. So this is no product. It is a reason to believe that the same exam, asked about ships, would give miners something to win.
 
 ### What we could sell today

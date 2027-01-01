@@ -494,7 +494,7 @@ How far off, as the mean of the ships' own typical misses:
 
 | After | Ships | Questions | It stayed where it was | It kept its speed | Five networks, unchanged | With a rule for the wind | Five networks: inside its 90% area |
 |---|--:|--:|--:|--:|--:|--:|--:|
-| 24 hours | 10 | 90 | 35 km | 22 km | **17 km** | 15 km | 59% |
+| 24 hours | 10 | 90 | 34 km | 22 km | **17 km** | 15 km | 59% |
 | 48 hours | 4 | 41 | 60 km | 53 km | 44 km | 45 km | 49% |
 | 72 hours | 3 | 22 | 51 km | 53 km | 50 km | 65 km | 68% |
 
