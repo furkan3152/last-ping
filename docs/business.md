@@ -74,6 +74,24 @@ wind, temperature and sunlight on a fixed grid. None mentions the sea. Last Ping
 
 ## How big is it, honestly
 
+The question is paid for, in millions. What we can sell today is small. Between the two stand tests that we have not done, so we keep them apart.
+
+### Who pays for the answer today
+
+"Where will it drift?" is a line in public budgets, mostly for rescue:
+
+| Who | For what | How much |
+|---|---|---|
+| US Coast Guard | upkeep of its drift program | [17.5 million dollars](https://www.usaspending.gov/award/CONT_IDV_70Z04421D21000200_7008) committed in the five years from December 2020 |
+| US Coast Guard | the sea and weather data for that program | [641,000 dollars](https://www.usaspending.gov/award/CONT_AWD_70Z0G326FOIPL0016_7008_70Z0G326DOIPL0001_7008) for the year from February 2026 |
+| US Navy | software called "on-demand object drift" | 423,000 dollars in three orders, of [2015](https://www.usaspending.gov/award/CONT_AWD_0096_9700_N0010412DQ178_9700), [2019](https://www.usaspending.gov/award/CONT_AWD_N0018919FQ234_9700_N0018917D0008_9700) and [2023](https://www.usaspending.gov/award/CONT_AWD_N0018923FR044_9700_N0018917D0008_9700) |
+| European Union | advice on drift in rescue and on oil spills, together | [600,000 euros](https://ted.europa.eu/en/notice/-/detail/274370-2024), notice of 2024 |
+| Britain | a call of 2020 for a drift program | [950,000 pounds](https://ted.europa.eu/en/notice/-/detail/549450-2020) reckoned for five years |
+| Australia | a system that predicts where drifting vessels go | [a tender of January 2025](https://www.australiantenders.com.au/tenders/576335/provision-of-vessel-drift-trajectory-and-prediction-modelling-system), no sum given |
+
+Most of this buys whole systems, upkeep and data from firms that have been there for years, not a forecast alone. We count none of it as ours. It shows that the answer is worth money to those who have to sail.
+### What we could sell today
+
 Small. The sums are ours, the prices are ideas.
 
 **The first ten customers, counted one by one:** two makers with 250 connected trackers each bring 30,000 dollars a year, three agencies 15,000, and five recovery teams with 20 cases each 5,000. Together **50,000 dollars a year**. That is a goal and no forecast: today we have none of the ten.
@@ -81,10 +99,15 @@ Small. The sums are ours, the prices are ideas.
 | | If everybody paid | Our guess |
 |---|---|---|
 | **Live rafts:** 23,000 active buoys in [two](https://iotc.org/sites/default/files/documents/2025/06/IOTC-2025-WGFAD07-05_-_Data_overview_0.pdf) [oceans](https://www.iattc.org/GetAttachment/32c3df36-e15e-4378-9ace-73f0e6f799e4/FAD-10-01_Floating-object-fishery-indicators-a-2025-report-EN.pdf), 5 dollars a month each | 1.4 million dollars a year | one in ten: 140,000 |
+| **A third ocean:** in the western and central Pacific [23,000 to 40,000 raft buoys](https://meetings.wcpfc.int/file/17876/download) are put out a year, some of them more than once. 5 dollars a month, if each is paid for half a year | 0.7 to 1.2 million dollars a year | one in ten: 70,000 to 120,000 |
 | **Silent rafts:** the 8,136 lost signals of 2025, 50 dollars a case | 400,000 dollars a year | one in twenty: 20,000 |
 | **Weather and tsunami buoys:** at least seven US cases in 2025, 50 dollars each | 350 dollars a year | no business, so rather a price per agency and year, for example 5,000 dollars |
 | **The searchers' own buoy:** 7.95 million dollars in 29 orders from 2020 on, for the buoys | nobody pays for a forecast of these buoys yet, as far as we know | nothing before we have tested on them |
-| **People and boats:** the contracts for drift programs above, and a [British call](https://ted.europa.eu/en/notice/-/detail/549450-2020) of 2020 that reckoned with 950,000 pounds for five years | the contracts show that coastguards pay for the answer | nothing before boats and people are tested |
+| **People and boats:** the budgets above | they show that coastguards pay for the answer | nothing before boats and people are tested |
+
+So rafts, our nearest market, come to 2.1 to 2.6 million dollars a year if everybody paid, and to 210,000 to 260,000 if one in ten did. Nobody has paid us yet, and we have not tested on rafts.
+
+**What a wrong guess costs.** In November 2024 the US government paid a fishing company [9,900 dollars](https://www.usaspending.gov/award/CONT_AWD_1333MJ25P0001_1330_-NONE-_-NONE-) to fetch two drifting buoys off Oregon, and in January 2025 [9,000 dollars](https://www.usaspending.gov/award/CONT_AWD_1333MJ25P0005_1330_-NONE-_-NONE-) for one more. That paid for the boat. A map that saves one such boat a day of looking is worth more than the 50 dollars we would ask.
 
 **It can live on little.** The server costs about a dollar a month, because questions and answers are free.
 

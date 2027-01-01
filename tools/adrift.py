@@ -144,7 +144,8 @@ def yours(table, cache):
         yield str(code), str(code), r, r.time[0], r.time[-1], source
 
 
-def ask(r, start, end, files, source, log=print):
+def asked(r, start, end, files, source, log=print):
+    """Every question about one drift, the winds and currents of its night, and the map of each file."""
     code, cases, seen = r.code[0], [], set()
     for x in np.arange(start, end + 1, STEP_H * 3600):
         i = int(np.argmin(np.abs(r.time - x)))
@@ -173,16 +174,32 @@ def ask(r, start, end, files, source, log=print):
         worlds = dict(w for w in pool.map(of, nights) if w)
     cases = [c for c in cases if dt.datetime.fromtimestamp(c["time"], UTC).date() in worlds]
     maps = {n: watch.draw(f, cases, lambda t: [worlds[dt.datetime.fromtimestamp(t, UTC).date()]]) for n, f in files.items()}
+    return cases, worlds, maps
+
+
+def last_day(c):
+    """How far back it was a day before, per hour. The last day's drift with its sign turned round."""
+    return next((c["track"][h] / h for h in (24, 23, 25, 22, 26, 21, 27) if c["ok"][h]), None)
+
+
+def where(r, c, hours):
+    """Where it really was, in km east and north of its last ping."""
+    i = int(np.argmin(np.abs(r.time - c["time"] - hours * 3600)))
+    if abs(r.time[i] - c["time"] - hours * 3600) > 3600:
+        return None
+    xy = np.array(offset_km(c["lat"], c["lon"], r.lat[i], r.lon[i]), float)
+    return xy if np.hypot(*xy) <= MAX_KM_PER_DAY * hours / 24 else None          # nothing drifts so fast: a wrong place
+
+
+def ask(r, start, end, files, source, log=print):
+    cases, _, maps = asked(r, start, end, files, source, log)
     out = []
     for k, c in enumerate(cases):
-        day = next((c["track"][h] / h for h in (24, 23, 25, 22, 26, 21, 27) if c["ok"][h]), None)
+        day = last_day(c)
         for j, hours in enumerate(HORIZONS):
-            i = int(np.argmin(np.abs(r.time - c["time"] - hours * 3600)))
-            if abs(r.time[i] - c["time"] - hours * 3600) > 3600 or day is None:
+            xy = where(r, c, hours)
+            if xy is None or day is None:
                 continue
-            xy = np.array(offset_km(c["lat"], c["lon"], r.lat[i], r.lon[i]), float)
-            if np.hypot(*xy) > MAX_KM_PER_DAY * hours / 24:
-                continue                                                         # nothing drifts so fast: a wrong place
             row = {"time": c["time"], "hours": hours, "stayed": float(np.hypot(*xy)), "same speed": float(np.hypot(*(xy + day * hours)))}
             for n, m in maps.items():
                 one = np.asarray(m[k][j], float)
