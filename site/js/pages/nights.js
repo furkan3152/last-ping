@@ -88,7 +88,7 @@ async function tonight() {
 
 // One row for each live night, also for one that does not count. The newest week, and the older ones folded away.
 function log({ index }) {
-  const count = v => v === null ? "not yet" : number(v);
+  const count = v => v === undefined ? "none" : v === null ? "not yet" : number(v);                  // a night that was never asked has no such numbers at all
   const rows = [...index.nights].reverse().map(n => node("tr", {}, node("th", { scope: "row" }, date(n.night), ...n.valid ? [] : [node("small", {}, `Does not count${n.note ? `: ${n.note}` : ""}`)]),
       cell("Buoys asked about", number(n.cases)), ...HOURS.map((h, k) => cell(`Heard again after ${h} h`, count(n.known[k]))), cell("Answers sealed", ...n.on_chain?.ok ? sealed(n, index.network) : ["no"])));
   $("log").replaceChildren(...rows.slice(0, 7));

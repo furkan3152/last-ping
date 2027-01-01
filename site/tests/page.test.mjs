@@ -634,7 +634,7 @@ test("what has happened so far is worked out from the record, the same on every 
   assert.deepEqual(await said(), [right, right]);
   const rows = await page.locator("#log tr, #older tr").allTextContents(), nights = await page.evaluate(async () => { const { RECORD, Source } = await import("./js/data.js"); return (await Source.open(RECORD)).index.nights.length; });
   assert.equal(rows.length, nights);
-  for (const row of rows) assert.match(row, /^\d+ \w+(Does not count(: .+)?)?[\d,]+(not yet|[\d,]+){3}(no|(\d+ \w+, )?\d\d:\d\d UTC, block [\d,]+)$/);
+  for (const row of rows) assert.match(row, /^\d+ \w+(Does not count(: .+)?)?[\d,]+(not yet|none|[\d,]+){3}(no|(\d+ \w+, )?\d\d:\d\d UTC, block [\d,]+)$/);
   await page.goto(at("find"));
   await page.waitForFunction(READY.find);
   assert.match(await page.textContent("#gone-text"), /Since \d+ \w+ this has happened (once|twice|\d+ times)\.|In our rehearsal on past nights this happened/);
@@ -646,10 +646,11 @@ test("what has happened so far is worked out from the record, the same on every 
 test("the log shows a week, and the older nights are folded away", async () => {
   const { page, problems, close } = await open("nights", true, page => page.route(/record\/index\.json/, async route => {
     const response = await route.fetch(), json = await response.json(), first = Date.parse(json.nights[0].night), days = Array.from({ length: 9 }, (_, k) => new Date(first - (9 - k) * 864e5).toISOString().slice(0, 10));
-    await route.fulfill({ response, json: { ...json, nights: [...days.map(night => ({ ...json.nights[0], night })), ...json.nights] } });           // made up: the record has no files of these nights
+    await route.fulfill({ response, json: { ...json, nights: [...days.map(night => ({ ...json.nights[0], night })), ...json.nights, { night: new Date(Date.parse(json.nights.at(-1).night) + 864e5).toISOString().slice(0, 10), valid: false, note: "it could not be asked in time", cases: 0, files: 0, known: [], built_at: null, on_chain: null, fingerprint: null }] } });           // made up: the record has no files of these nights
   }));
   const all = await page.evaluate(async () => { const { RECORD, Source } = await import("./js/data.js"); return (await Source.open(RECORD)).index.nights.length; });
   assert.deepEqual([await page.locator("#log tr").count(), await page.locator("#older tr").count(), await page.locator("#older tr").first().isVisible()], [7, all - 7, false]);
+  assert.match(await page.locator("#log tr").first().textContent(), /Does not count: it could not be asked in time0nonenonenoneno$/);
   await page.getByText("Older nights").tap();
   assert.equal(await page.locator("#older tr").last().isVisible(), true);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -659,7 +660,7 @@ test("the log shows a week, and the older nights are folded away", async () => {
 
 test("a tap on a buoy of the world map brings its chart into view, on a phone held sideways too", async () => {
   const { page, problems, close } = await open("nights", true), log = await page.evaluate(() => document.querySelector("#log-older").hidden);
-  assert.equal(log, await page.locator("#log tr").count() <= 7, "nothing is folded away as long as there is nothing older");
+  assert.equal(log, await page.locator("#older tr").count() === 0, "nothing is folded away as long as there is nothing older");
   for (const [width, height] of [[360, 740], [844, 390]]) {
     await page.setViewportSize({ width, height });
     const at = await page.evaluate(() => { document.querySelector("#world").scrollIntoView({ block: "start", behavior: "instant" }); const b = [...document.querySelectorAll("#world .dots circle")].map(c => c.getBoundingClientRect()).find(b => b.top > 40 && b.bottom < innerHeight - 40); return [b.left + b.width / 2, b.top + b.height / 2]; });
