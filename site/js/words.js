@@ -108,7 +108,7 @@ export function foundSilent({ asked, returned, inside, since }, replay) {
 
 // Why a file or a lock went wrong. The record holds the whole text. Names inside a file and the address of a lock are the words of a stranger, so the page says only what our program says, and the rest in words of its own.
 const SAID = /^(the |takes |needs |did not |crashed |weights |maps has |a map |operator functions |longer than |only plain |too many |not of the form )/;
-const MEANT = [[/ is not a standard operator$/, "it uses an operator that is not a standard one"], [/^operator \w+ draws /, "it draws random numbers, but a file must always give the same answer"], [/^unknown input /, "it asks for an input that no file gets"],
+const MEANT = [[/ is not a standard operator$/, "it uses an operator that is not a standard one"], [/^operator \w+ draws /, "it draws random numbers, but a file must always give the same answer"], [/^onnxruntime \S+ cannot open it: /, "the program that runs the files cannot open it"], [/^unknown input /, "it asks for an input that no file gets"],
   [/^(cannot find|bad address)\b| is not a public address$/, "its address leads nowhere"], [/^download failed/, "the download failed"]];
 export const plainly = why => MEANT.find(([known]) => known.test(why))?.[1] ?? (SAID.test(why) ? why.replace(/more than (\d) times as long as strong$/, (_, n) => `more than ${inWords(+n)} times as long as our strong formula`) : "it stopped with an error");
 export function reason(text) {

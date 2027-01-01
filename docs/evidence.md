@@ -712,4 +712,11 @@ The first four miners from outside used the one-button page on 28 December 2026,
 | It is not clear what the pictures mean, what a buoy is and what one has to set | two of four | The page now says what there is to choose, and explains every sign of its pictures. The two sentences below the chart are simpler |
 | A guide would help, to try ways of one's own | the fifth | [A guide for developers](https://lastping.org/build), the recipe of the button as one command, and a place on the page to hand in a file of one's own |
 
-Since 1 January 2027 nobody has to take our word for such things. A miner signs its words itself and writes them to the chain, and [the page reads them from there](https://lastping.org/feedback), in the browser of the visitor and from a public node. We cannot change them or leave one out. The chain takes such words only from the wallet that owns a place in the subnet: on the test network we tried it, without sending, with a key without a place and with the place of somebody else, and it refused both. The first message there is our own test and says so. What the signature does not prove is who somebody is.
+Since 1 January 2027 nobody has to take our word for such things. A miner signs its words itself and writes them to the chain, and [the page reads them from there](https://lastping.org/feedback), in the browser of the visitor and from a public node. We cannot change them or leave one out. The chain takes such words only from the wallet that owns a place in the subnet: on the test network we tried it, without sending, with a key without a place and with the place of somebody else, and it refused both. The first message there is our own test and says so. The second came from a miner from outside on the same day and named a fault:
+
+| What it said | What we changed |
+|---|---|
+| A sound file failed in `lastping exam`, because ONNX Runtime spoils it while it opens it. The version is not named, and neither are the notes in a file | We made such files ourselves and saw the same. They now open at the validators, in `lastping exam` and on the page, and [the guide](miner.md#what-the-file-must-look-like) names the versions, the fault and the notes. [A test](../tests/test_runner.py) keeps it so |
+| Keep the same 14 practice nights for all | They stay |
+
+ What the signature does not prove is who somebody is.

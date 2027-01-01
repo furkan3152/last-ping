@@ -272,10 +272,22 @@ One ONNX file. `lastping exam` checks all of this.
 | Rule | Limit |
 |---|---|
 | size | 3 MB, everything inside the file |
-| operators | standard ONNX only |
+| operators | standard ONNX only. The validators run the file with `onnxruntime` 1.32.0 ([all versions](../deploy/versions.txt)), the page of the miner with `onnxruntime-web` 1.31.1 |
 | time | four times as long as our strong formula needs for the same questions on the same machine, about 5 seconds on a small server. `lastping exam` measures both. Stay below twice: up to there nobody can call your file too slow without being noticed |
 | memory | 1 GB |
 | output | one, called `maps`, shape `[1, 3, k, 6]` with `k` up to 5 |
+
+**If it does not open.** ONNX Runtime rewrites a file before it runs it, and one of these rewrites, `MatMulScaleFusion`, breaks some sound files: `Node input 'mul_11' is not a graph input`. It can happen where a product with a single number goes into several `MatMul`.
+[A miner reported it on the chain](https://lastping.org/feedback) on 1 January 2027, and we found it in all five versions that we tried, from 1.20.1 to 1.32.0. Since then such a file gets a second try without that rewrite, in `lastping exam`, at the validators and on the page. If it does not open then either, the message names the version.
+
+**Two notes in the file.** They stand in the metadata of the ONNX file, as text. No validator reads them and they change no pay.
+
+| Note | Meaning |
+|---|---|
+| `learned_until` | the last night that the file has learned from, such as `2026-12-22`. `lastping exam` compares it with the nights of the exam and says when the exam was too easy |
+| `practice` | your mark on the 14 practice nights, measured before the file learned from them too. `-0.2710` means 27.1% less sea. The page of the miner asks for it when the file has seen these nights |
+
+`onnx.helper.set_model_props(model, {"learned_until": "2026-12-22", "practice": "-0.2710"})` writes them. The practice nights are the same 14 for everybody, on the page and with `lastping exam my.onnx --practice`, and they stay the same, so marks can be compared.
 
 It is asked one question at a time and may use any of these inputs, all `float32`:
 

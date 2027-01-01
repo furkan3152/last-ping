@@ -7,6 +7,8 @@ import { pathToFileURL } from "node:url";
 import { bytes } from "../js/bytes.js";
 import { write } from "../js/mine/file.js";
 import { examine } from "../js/mine/own.js";
+import { ask } from "../js/model.js";
+import { sha256 } from "../js/mine/hash.js";
 import { odd } from "../js/mine/plain.js";
 
 const place = process.env.RECORD ?? "https://furkan3152.github.io/last-ping-record/", record = (/^https?:/.test(place) ? place : pathToFileURL(place).href).replace(/\/*$/, "/"), NIGHTS = 2;
@@ -61,4 +63,15 @@ test("what the validators refuse at first sight is refused here too", async () =
   assert.match(model([node("Relu"), out("maps"), out("more")]), /exactly one output/);
   assert.match(model([node("Relu"), put(5, [14 << 3, 1]), out("maps")]), /outside the file/);
   assert.match(model([node("Relu"), out("maps")], put(25, text("f"))), /functions of its own/);
+});
+
+// The file of the same test in tests/test_runner.py. ONNX Runtime spoils it with one of its own rewrites.
+test("a sound file that the runtime spoils by itself still answers", async () => {
+  const body = new Uint8Array(Buffer.from("CAg6pAQKIQoMc2F0ZWxsaXRlX29rCgRoYWxmEgZzY2FsZWQiA011bAoaCgZzY2FsZWQKBGhhbGYSBWFnYWluIgNNdWwKHQoGc2NhbGVkCgZzY2FsZWQSA29uZSIGTWF0TXVsChwKBnNjYWxlZAoFYWdhaW4SA3R3byIGTWF0TXVsChUKA29uZQoDdHdvEgRib3RoIgNTdW0KGQoEbGVmdAoEYm90aBIDcm93IgZNYXRNdWwKGwoDcm93CgRvbmVzEgZudW1iZXIiBk1hdE11bAoaCgZudW1iZXIKBGVhc3QSBXNoaWZ0IgNNdWwKGAoEYmFzZQoFc2hpZnQSBG1hcHMiA0FkZBIBZyoOEAFCBGhhbGZKBAAAAD8qIggBCAUQAUIEbGVmdEoUCtcjPArXIzwK1yM8CtcjPArXIzwqIggFCAEQAUIEb25lc0oUAACAPwAAgD8AAIA/AACAPwAAgD8qJggBCAYQAUIEZWFzdEoYAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAKloIAQgDCAEIBhABQgRiYXNlSkgAAIA/AAAAAAAAAAAAAKBAAACgQAAAAAAAAIA/AAAAAAAAAAAAAKBAAACgQAAAAAAAAIA/AAAAAAAAAAAAAKBAAACgQAAAAABaIgoMc2F0ZWxsaXRlX29rEhIKEAgBEgwKAggBCgIIBQoCCAViHgoEbWFwcxIWChQIARIQCgIIAQoCCAMKAggBCgIIBkIECgAQEQ==", "base64"));
+  const { maps } = await ask({ file: async () => body }, await sha256(body), { satellite_ok: [new Float32Array(25).fill(1), [1, 5, 5]] });
+  assert.ok(Math.abs(maps[1][0][1] - 0.01 * 0.375 * 125) < 1e-5, maps[1][0].join(" "));
+});
+
+test("a file that is none says why", async () => {
+  await assert.rejects(ask({ file: async () => new Uint8Array(9) }, await sha256(new Uint8Array(9)), {}));
 });

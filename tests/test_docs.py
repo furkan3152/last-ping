@@ -92,3 +92,12 @@ def test_the_front_texts_say_the_numbers_of_the_evidence():
         "docs/business.md": [f"left {plain} to search", f"9.5 km and {corrected}", f"km and {ours}"],
         "site/index.html": [f"subnet {subnet} on the testnet", *(f"<dt>{name}</dt><dd>{area}</dd>" for name, area in (("OpenDrift", plain), ("OpenDrift corrected", corrected), ("Our free file", ours)))]}
     assert [(name, words) for name, all_words in said.items() for words in all_words if words not in read(name)] == []
+
+
+def test_the_guide_names_the_runtime_that_the_validators_use():
+    """A miner asked for it: with another version the same file may not even open."""
+    guide, pinned = (ROOT / "docs/miner.md").read_text(encoding="utf-8"), (ROOT / "deploy/versions.txt").read_text(encoding="utf-8")
+    page = (ROOT / "site/vendor/LICENSES.txt").read_text(encoding="utf-8")
+    for name, where, mark in (("onnxruntime", pinned, "=="), ("onnxruntime-web", page, " ")):
+        version = re.search(rf"^{name}{mark}(\S+)", where, re.M)[1]
+        assert f"`{name}` {version} " in guide

@@ -213,10 +213,10 @@ def _to_beat(live, record):
 
 
 def _learned_until(path):
-    """The last night a file has learned from. Only files of this kit tell it."""
-    import onnxruntime
+    """The last night a file has learned from, if its notes tell it."""
+    import onnx
 
-    return onnxruntime.InferenceSession(str(path), providers=["CPUExecutionProvider"]).get_modelmeta().custom_metadata_map.get("learned_until")
+    return {p.key: p.value for p in onnx.load(str(path), load_external_data=False).metadata_props}.get("learned_until")
 
 
 def _may_know(record, nights):

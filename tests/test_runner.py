@@ -192,6 +192,31 @@ def test_one_strange_question_does_not_sink_a_file(tmp_path):
         predict(f, x)
 
 
+def test_a_sound_file_that_the_runtime_spoils_by_itself_still_answers(tmp_path):
+    """A miner from outside reported this on the chain. ONNX Runtime joins a product with a number into the matrix products behind it, and then misses the product elsewhere."""
+    import onnxruntime as ort
+
+    left, east = np.full((1, 5), 0.01, "f4"), np.array([[0, 1, 0, 0, 0, 0]], "f4")
+    base = np.tile(np.array((1, 0, 0, 5, 5, 0), "f4"), (1, 3, 1, 1))
+    f = model(tmp_path / "m.onnx", [
+        helper.make_node("Mul", ["satellite_ok", "half"], ["scaled"]), helper.make_node("Mul", ["scaled", "half"], ["again"]),
+        helper.make_node("MatMul", ["scaled", "scaled"], ["one"]), helper.make_node("MatMul", ["scaled", "again"], ["two"]),
+        helper.make_node("Sum", ["one", "two"], ["both"]), helper.make_node("MatMul", ["left", "both"], ["row"]),
+        helper.make_node("MatMul", ["row", "ones"], ["number"]), helper.make_node("Mul", ["number", "east"], ["shift"]),
+        helper.make_node("Add", ["base", "shift"], ["maps"])],
+        [("half", np.array(0.5, "f4")), ("left", left), ("ones", np.ones((5, 1), "f4")), ("east", east), ("base", base)], inputs=("satellite_ok",))
+    with pytest.raises(Exception, match="scaled"):                            # if this line fails one day, the fault is repaired and the second try can go
+        ort.InferenceSession(str(f), providers=["CPUExecutionProvider"])
+    x = package()
+    want = 0.01 * 0.375 * np.einsum("nij,njk->n", x["satellite_ok"], x["satellite_ok"])
+    assert np.allclose(predict(f, x).maps[:, 1, 0, 1], want, atol=1e-5)
+
+
+def test_a_file_that_cannot_be_opened_is_told_by_what(tmp_path):
+    with pytest.raises(BadModel, match=r"onnxruntime \d+\.\d+\.\d+ cannot open it: "):
+        predict(simple(tmp_path / "m.onnx", extra=[helper.make_node("MatMul", ["nothing", "pick"], ["x"])]), package())
+
+
 def test_a_too_new_file_is_told_what_would_work(tmp_path):
     with pytest.raises(BadModel, match="opset"):
         predict(simple(tmp_path / "m.onnx", opset=99), package())

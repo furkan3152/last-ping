@@ -81,13 +81,26 @@ def check(model, known):
     return names
 
 
+def ready(blob, options):
+    """ONNX Runtime rewrites a file before it runs it, and one of these rewrites spoils some sound files. So one that does not open gets a second try with the simple rewrites only."""
+    try:
+        return ort.InferenceSession(blob, options, providers=["CPUExecutionProvider"])
+    except Exception as e:
+        first = e
+    options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_BASIC
+    try:
+        return ort.InferenceSession(blob, options, providers=["CPUExecutionProvider"])
+    except Exception:
+        raise Refused(f"onnxruntime {ort.__version__} cannot open it: {first}") from None
+
+
 def answer_all(blob, inputs, limits):
     start = time.process_time()
     names = check(onnx.load_model_from_string(blob), inputs)
     options = ort.SessionOptions()
     options.intra_op_num_threads = options.inter_op_num_threads = 1
     options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
-    session = ort.InferenceSession(blob, options, providers=["CPUExecutionProvider"])
+    session = ready(blob, options)
     n = len(inputs["place"])
     maps = np.zeros((n, 3, limits["ellipses"], 6), "f4")
     for i in range(n):                                  # one question at a time, like in real life

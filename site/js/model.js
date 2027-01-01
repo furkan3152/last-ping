@@ -30,9 +30,15 @@ export async function session(source, sha) {
     const body = await source.file(sha);
     const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", body))].map(b => b.toString(16).padStart(2, "0")).join("");
     if (hash !== sha) throw new Error("The downloaded file does not match its fingerprint.");
-    sessions.set(sha, await ort.InferenceSession.create(body, { executionProviders: ["wasm"] }));
+    sessions.set(sha, await ready(ort, body));
   }
   return { ort, model: sessions.get(sha) };
+}
+
+// As in sandbox.py: one of the rewrites of ONNX Runtime spoils some sound files, so one that does not open gets a second try with the simple ones only.
+async function ready(ort, body) {
+  const open = more => ort.InferenceSession.create(body, { executionProviders: ["wasm"], ...more });
+  try { return await open(); } catch (first) { return open({ graphOptimizationLevel: "basic" }).catch(() => { throw first; }); }
 }
 
 export async function ask(source, sha, inputs) {
