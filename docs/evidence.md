@@ -6,8 +6,9 @@ Every number here comes from public data, and most of them from a script in this
 |---|---|
 | [The rehearsal](#the-rehearsal) | 29 past nights with honest files and cheats, scored and paid by the rules |
 | [The first live night](#the-first-live-night) | is it as good on the real subnet? |
+| [Who should be paid, and when](#who-should-be-paid-and-when) | our forecast, written down before the first payment |
 | [Against OpenDrift](#against-opendrift) | the free program that sea rescuers and scientists use, on the same questions |
-| [Which rule stops what](#which-rule-stops-what) | the same scores paid under other rules, and twelve attacks of our own that got through. Two small holes are still open |
+| [Which rule stops what](#which-rule-stops-what) | the same scores paid under other rules, and twelve attacks of our own that got through. Three are not fully closed |
 | [A validator that lies](#a-validator-that-lies) | 66 lies against our own check |
 | [Luck](#luck) | 24 equal files try to get in by chance |
 | [A second validator with its own downloads](#a-second-validator-with-its-own-downloads) | do two of them pay the same? |
@@ -118,6 +119,34 @@ The buoys had drifted 17, 33 and 46 km by then. All three validators gave this n
 **Where the three differ.** The third validator asked the night of 26 December five hours before the other two. Meanwhile one more old report of one buoy had reached NOAA's list, one of 142,175 hours that the files are shown.
 So its fingerprint of that night is another one, and the questions are the same.
 
+## Who should be paid, and when
+
+**Written on 1 January 2027, before anybody was paid.** Once it is public, [the history of this file](https://github.com/furkan3152/last-ping/commits/main/docs/evidence.md) shows whether we changed it. After each payment we write below what came, also when we were wrong.
+
+The first payment goes to our own team. Our files were locked first, so they have their five nights first. They carry our label, they are there to show the whole way once, and on the main network we enter nothing.
+
+| From this morning on, 06:00 UTC | 3 January | 6 January | 7 January | 9 January |
+|---|--:|--:|--:|--:|
+| "Currents around, one network", ours | 7 to 11% | 6 to 11% | 5 to 11% | 4 to 9% |
+| "Currents around", ours | 8 to 13% | 6 to 14% | 6 to 13% | 4 to 10% |
+| `duygusergi`, from outside, the first button | | 33 to 41% | 32 to 39% | 26 to 31% |
+| `miner-zqlur`, from outside, the button, slow way | | | 45 to 49% | 35 to 39% |
+| `saatci-1`, from outside, a file of their own | | | | 19 to 21% |
+| **Burned** | 78 to 81% | 41 to 47% | 0% | 0% |
+
+**Nothing for all others.** Our five cheats: 0. Our "Button test" and "More nights, no idea": 0. `miner-udhkd`, `miner-hiznn` and `miner-uvewe`: 0, because their files come from the same button as the one of `duygusergi` and are almost as good, and that one was locked first. `miner-xhpsq`: 0, because `saatci-1` was first and better.
+
+**How we got there.** We ran every file on the six live nights that were finished, 23 to 28 December, and let [the real pay rule](../src/lastping/line.py) go on to 12 January, 300 times, each time with the scores of one of these six nights, drawn at random, for every night to come (by hand). The table shows the middle 90% of the tries.
+"Currents around, one network" got in in 96 of 100 tries on 3 January, every other file in the table in all of them, on its day.
+
+**Where it can go wrong.** Six nights of one week are few, and other weather can move a share further than these ranges say. If a night is lost, as 30 December was, every later date moves by a day. A file can be too slow or not at its address. And the last two files have been seen only by us, on nights that were public before they were locked.
+
+From 7 January on the pool would be full, and then [all are cut by the same factor](design.md#when-the-pool-is-full).
+
+### What came
+
+Nothing yet.
+
 ## Against OpenDrift
 
 [OpenDrift](https://opendrift.github.io/) is the free drift program of the Norwegian Meteorological Institute, which also runs a [service](https://opendrift.github.io/services.html) for
@@ -185,8 +214,8 @@ The small step gets five times as much as the large one, only because it came la
 
 ### Attacks that got through
 
-On 24 December, before anybody was paid, we attacked our own rules again and again. Twelve attacks got through, and some of them went through a repair of ours that was only hours old. Against eleven of them we changed the rules. The last one is small and still open, and so is a
-part of the ninth. `tools/cheats.py` plays them, under the old rule and under the one of today, and `tests/test_honest.py` plays the eleventh. The numbers are days of the pool, everything that all miners together get on one day.
+On 24 December, before anybody was paid, we attacked our own rules again and again. Twelve attacks got through, and some of them went through a repair of ours that was only hours old. Against eleven of them we changed the rules. The last one is small and still open, and so are
+parts of the seventh and the ninth. `tools/cheats.py` plays them, under the old rule and under the one of today, and `tests/test_honest.py` plays the eleventh. The numbers are days of the pool, everything that all miners together get on one day.
 
 | | The trick | Before | Now | What closed it |
 |--:|---|---|---|---|
@@ -196,7 +225,7 @@ part of the ninth. `tools/cheats.py` plays them, under the old rule and under th
 | 4 | Sixteen accounts take turns with one step of 9%. Each throws its own file out after it has been paid once, so that the payment is forgotten | 112.9 together in a year | 13.7 | A lock counts from the next midnight on, and what is decided stays decided |
 | 5 | A weak file waits and is silent now and then, so that a better one of somebody else does not get past it. Then the cheat locks the better one again as its own | The cheat gets 5.74, the honest file 0 | The cheat 0, the honest file 4.95 | A file that waits stops only those who are no better |
 | 6 | The same, with a file that is nearly good enough itself | The cheat gets 3.77, the honest file 0 | The cheat 0, the honest file 3.54 | It takes 0.2% to be no copy, not half a percent |
-| 7 | The best file stays silent for five nights, and a small one of the same cheat gets in meanwhile. From then on it stands in the way of all others | The cheat gets 3.74, the honest file 0 | The cheat 0, the honest file 2.96 | A file on the line asks for no more than it brings itself |
+| 7 | The best file stays silent for five nights, and a small one of the same cheat gets in meanwhile. From then on it stands in the way of all others | The cheat gets 3.74, the honest file 0 | The copy of the cheat 0, the honest file 2.96. Without the trick it would get 4.95 | A file on the line asks for no more than it brings itself. **Closed only in part** |
 | 8 | Twenty copies are on the line, and each one answers on one night of five. A newcomer has to beat all their lucky nights | An honest file with 3% gets in after 11 nights, 40 at the longest | 5 nights, 7 at the longest | The same, and who is silent on most nights asks for nothing |
 | 9 | A file that is a little too small is locked early and waits until five lucky nights come. Then it stands in front of everybody who came after it | It gets in in 40 tries of 40. The honest file behind it earns 3.35 | 4 tries of 40, and 4.58 | All nights since the lock decide, not the latest five |
 | 10 | A file that is as good as our public recipe spoils its first five nights on purpose. So it cannot get in, and from then on it stands in front of all who come after it and are no better | Nobody gets in for 200 nights, in 20 tries of 20. The cheat earns nothing either | It gets in itself on its 35th night, and has to stay good from then on | At most the newest thirty nights decide |
@@ -211,6 +240,18 @@ the honest sum. Now it pays no more than honesty, for 122 locks instead of one. 
 *The copy that is lucky on one night (2).* Suppose that the validator's machine is busy on one or two nights of "Past winds", and no valid answer comes. Until 24 December the row of "Past winds" started again then, while the row of an exact
 copy, locked two days later, went on. So the copy got in first and was paid for the work of the original. Our first repair filled in the missed nights, and that opened the way for attacks 5 and 6. Now a missed night simply does not count, and whoever comes later
 has to be better than the file that waits before it. The table shows the worst out of all pairs of missed nights.
+
+*The file that steps aside (7), closed only in part.* On 24 December we closed the worse half: the small file of the cheat no longer stops everybody who comes later. On 1 January we looked at it again while we built [the tool for attackers](break-it.md), and found that we had called it closed too early. The trick still
+pays. The best file misses three nights or more, a file of the same miner with a step of less than 2% gets in, and it stays when the best one is back. Played over 120 nights, with a best file that is 10% better than the free one:
+
+| The small file of the same miner | The cheat earns | Played honestly | An honest file that is 3.2% better than the best one earns | If nobody cheats |
+|---|--:|--:|--:|--:|
+| 0.5% better than the best one | 15.61 | 14.94 | 3.68 | 4.35 |
+| 1.3% better than the best one | 16.72 | 14.94 | 2.60 | 4.35 |
+| 1.9% better than the best one | 17.56 | 14.94 | 0.00 | 4.35 |
+
+The small step is real, so nothing is paid twice. But on its own it would be too small, and the next miner loses what it takes. Everybody can see it, because the nights without an answer are in the public record. Nobody has done it in the live race. We do not change the rule while the race runs, so this is work for
+[version 2](design.md#how-a-rule-changes). Play it yourself: `python tools/attack.py examples/aside.json`
 
 *The patient file (9).* We found this one in the evening. The race had no end, and every night the latest five decided. A file that is only 1.4% better than ours is not good enough. But with 90 nights to wait, five lucky ones
 came in every single try. Now all nights since its lock decide, and with every further night luck matters less. This rule is simpler than the one before, and it closes attacks 2, 5 and 6 as well: there is no row any more that could start again, and nothing is filled in.
@@ -304,6 +345,15 @@ one, and worked out all questions, answers, truths and scores alone. Then `lastp
 | Largest change of one file on one night | 0.13% of the search area |
 | Files on the line | the same |
 | Largest difference in a payment | 0.03% of the pool |
+
+**And live.** Since 25 December three validators of ours ask the live nights, each with its own downloads and its own record. On 1 January 2027 we compared all six finished nights, 23 to 28 December, with `lastping compare`:
+
+| Against our first record | Questions | Places known | Largest change of one file | Largest difference in a payment |
+|---|---|---|--:|--:|
+| [the second validator](https://github.com/furkan3152/last-ping-record/tree/second) | the same on all six nights | the same, 20,928 | less than 0.01% | 0.00% of the pool |
+| [the third validator](https://github.com/furkan3152/last-ping-record/tree/third) | the same on three nights. On the other three the same buoys, with slightly other maps or reports | the same | 0.10%, on 27 December | 0.00% of the pool |
+
+Two things make this weaker than it looks. The questions of the first two nights come from one job, the other validators took them over with the record, so four nights are independent. And the payments say little so far, because nobody has earned anything yet.
 
 So two honest validators need the same rules and the same locks, and nothing else from each other. The newest nights, which were not finished yet, had small differences too: other satellite maps
 on two of them, and on the last one another last report of one buoy among 1,176. Both were ours, on one computer. A validator that belongs to somebody else is still missing.
@@ -599,7 +649,7 @@ Four honest files of our own team are in the live race, besides [the cheats](../
 Again search area against "Five networks", and in the last column the 6,990 places of 23 to 25 December that were known on 27 December (by hand). These nights do not count for the files, theirs begin on 26 December. The number at home is that of the exam on the last 14 nights of the rehearsal, for "Currents around" that of its last eleven nights. "More nights, no idea" was entered after
 it had learned from all nights, so at home we examined its twin that knows nothing after 21 November.
 
-**What we expect:** a file has to bring 2% over five nights. So the third one gets in on 3 January. (It would have been 2 January, but the night of 30 December could not be asked: the current of 28 December, 12:00 UTC, was [missing at its source](design.md#when-something-breaks) all day.) The first two are close to the limit, and luck may decide. The fourth stays outside behind the third, because a step is paid once.
+**What we expected when we entered them:** a file has to bring 2% over five nights. So the third one gets in on 3 January. (It would have been 2 January, but the night of 30 December could not be asked: the current of 28 December, 12:00 UTC, was [missing at its source](design.md#when-something-breaks) all day.) The first two are close to the limit, and luck may decide. The fourth stays outside behind the third, because a step is paid once. With six nights instead of three we [expect the first one to get in too](#who-should-be-paid-and-when).
 On the first two nights the command from [the guide](miner.md#1-train-and-examine) had -6.5%, from either random start, and both wind ideas with three networks had -12.4%. Until the first files from the button came on 28 December, each of them would have found a step.
 
 ## A tracker that reports rarely
