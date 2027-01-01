@@ -30,6 +30,9 @@ export function ellipse(answers, i, k, days, [u, v, flip]) {
   return [1, x * u - y * v, x * v + y * u, s, t, Math.atan2(v, u) + turn * flip];
 }
 
+// What an answer costs that gave the true place the density p, k = 0, 1, 2 for the three times.
+export const loss = (p, k) => -Math.log((1 - SPREAD) * p + FLOOR[k]);
+
 // Mean loss of a team on each night. `exam` has { night: which night every row belongs to, nights: how many, yard: the loss of the strong formula }.
 export function marks(team, { night, nights, yard }) {
   const sum = new Float64Array(nights), n = new Float64Array(nights);
@@ -37,7 +40,7 @@ export function marks(team, { night, nights, yard }) {
     let p = 0;
     for (const d of team) p += d[i];
     if (p !== p) continue;
-    const v = -Math.log((1 - SPREAD) * p / team.length + FLOOR[i % 3]), z = yard[i], k = night[i / 3 | 0];
+    const v = loss(p / team.length, i % 3), z = yard[i], k = night[i / 3 | 0];
     sum[k] += z + Math.max(-ONE_QUESTION, Math.min(ONE_QUESTION, v - z)); n[k]++;
   }
   return sum.map((s, k) => s / n[k]);

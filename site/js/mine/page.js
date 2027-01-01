@@ -158,6 +158,11 @@ $("rename").onclick = () => { $("name").focus(); $("name").select(); };
 
 // --- a file of one's own ---------------------------------------------------------------------------------------------------
 
+const APART = 0.05;                                                        // a mark in the notes that lies so far from the live nights does not count
+let chosen;                                                                // stays in the picker when the next choice is called off
+$("own-file").onclick = () => { chosen = new DataTransfer(); for (const f of $("own-file").files) chosen.items.add(f); $("own-file").value = ""; };            // so the same file can be chosen again
+$("own-file").oncancel = () => { if (chosen) $("own-file").files = chosen.files; };
+
 $("own-file").onchange = async () => {
   const [file] = $("own-file").files, say = (...parts) => { $("own-text").textContent = parts.filter(Boolean).join(" "); };
   $("own-give").hidden = true;
@@ -165,10 +170,10 @@ $("own-file").onchange = async () => {
   $("own-file").disabled = true;
   say(w.ownBusy(0));
   try {
-    const body = await file.arrayBuffer(), { examine } = await import("./own.js"), { RECORD } = await import("../data.js");
-    const r = await examine(body, { lessons: new URL(lessons, location.href).href, record: RECORD }, p => say(w.ownBusy(p))), claim = !r.fair && r.practice !== null, mark = claim ? r.practice : r.ahead, sound = r.fair || claim, plan = await miner.give(body, mark);
-    const refused = plan => plan.weak ? w.ownWeak : plan.do === "race" ? w.ownRace(miner.view.last?.ahead ?? mark) : plan.do === "keep" ? w.ownKeep(plan.ahead) : undefined;
-    say(claim ? w.ownClaim(mark, r.until) : w.ownMark(mark, r.nights), !claim && (r.fair ? !r.until && w.ownTrust(r.last) : w.ownEasy(r.until, r.last)), r.pace > 8 && w.ownSlow(r.pace),
+    const body = await file.arrayBuffer(), { examine } = await import("./own.js"), { DOOR } = await import("./work.js"), { RECORD } = await import("../data.js");
+    const r = await examine(body, { lessons: new URL(lessons, location.href).href, record: RECORD }, p => say(w.ownBusy(p))), claim = !r.fair && r.practice !== null && !(r.live && Math.abs(r.practice - r.ahead) > APART), mark = claim ? r.practice : r.ahead, sound = r.fair || r.live || claim, plan = await miner.give(body, mark);
+    const refused = plan => plan.weak || r.live && r.ahead > -DOOR ? w.ownWeak : plan.do === "race" ? w.ownRace(miner.view.last?.ahead ?? mark) : plan.do === "keep" ? w.ownKeep(plan.ahead) : undefined;
+    say(r.live ? w.ownLive(r.ahead, r.nights, r.until) : claim ? w.ownClaim(mark, r.until) : w.ownMark(mark, r.nights), r.live && r.practice !== null && w.ownNote(r.practice, claim), !r.live && !claim && (r.fair ? !r.until && w.ownTrust(r.last) : w.ownEasy(r.until, r.last)), r.pace > 8 && w.ownSlow(r.pace),
       sound && (refused(plan) ?? (plan.do === "wait" ? w.ownWait(plan.until) : w.ownGood)));
     $("own-give").hidden = !sound || Boolean(refused(plan));
     $("own-give").onclick = async () => {
@@ -178,7 +183,6 @@ $("own-file").onchange = async () => {
     };
   } catch (e) { say(e.wrong ? w.ownBad(e.message) : w.ownFailed(e.message)); }
   $("own-file").disabled = false;
-  $("own-file").value = "";
 };
 
 // --- a word to everybody --------------------------------------------------------------------------------------------------------

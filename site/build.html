@@ -84,7 +84,7 @@ class Idea(torch.nn.Module):
 lastping exam second.onnx --practice</code></pre>
         <p>With us this one needed 26.6% less, and from another random start 26.8% against 26.2%. So the push helped twice, but only a little. To pass a file you have to need 2% less sea than it does, and this is less than 1%. The example shows how it works. The step is still yours to find.</p>
         <p>The class only calculates. It does not learn, so a layer inside it would stay as it starts. It gives back arrows (east and north) and plain numbers. There is room for about 60 numbers, and an arrow counts as two. For more add <code>--size 350</code>. What each input holds, with its shape and unit, is in <a href="https://github.com/furkan3152/last-ping/blob/main/docs/miner.md#what-the-file-must-look-like">the miner guide</a>. One trap: there are forecasts of the currents too, but the past nights have none, so nothing can be learned from them yet.</p>
-        <p>The last lines of the exam say how long your file takes. Stay below 2 times our strong formula if you can. The rules end at 4 times.</p>
+        <p>The last lines of the exam say how long your file takes. The only limit is 4 times our strong formula. Below 2 times is our advice, no rule: up to there nobody can call your file too slow without being noticed.</p>
         <p>Do you want to change the recipe itself? It is <a href="https://github.com/furkan3152/last-ping/blob/main/src/lastping/kit/button.py">one readable file</a>. Get the code, install it from its folder, and the same commands use your version:</p>
         <pre><code>git clone https://github.com/furkan3152/last-ping
 cd last-ping
@@ -119,7 +119,7 @@ pip install -e ".[train]"</code></pre></li>
     <h2 id="else">Something completely different</h2>
     <p class="big">You do not have to use our tools at all. Any program may make the file, and it may hold a formula or a network.</p>
     <p>It gets the track of five days, the wind, the currents and the place, and gives back one to five ellipses for each of the three days. <a href="https://github.com/furkan3152/last-ping/blob/main/docs/miner.md#what-the-file-must-look-like">The exact shapes and limits</a> are in the miner guide. <a href="https://github.com/furkan3152/last-ping/blob/main/src/lastping/kit/net.py">Our own writer</a> is a good pattern to copy from. Only standard ONNX operators are allowed. The usual export of decision trees uses others, so it would be refused.</p>
-    <p>Test it on nights that it has not learned from. For the final file, write two notes into its metadata: <code>learned_until</code>, a date such as 2026-12-22, and <code>practice</code>, your honest mark from before, such as -0.2710 for 27.1% less sea. The page of the miner asks for them when the file has seen the nights of the test. Then go on with step 6.</p>
+    <p>Test it on nights that it has not learned from. For the final file, write two notes into its metadata: <code>learned_until</code>, a date such as 2026-12-22, and <code>practice</code>, your honest mark from before, such as -0.2710 for 27.1% less sea. When a file has seen the nights of the test, the page of the miner asks it about the newest live nights instead, and compares that with your mark. Then go on with step 6.</p>
   </section>
 
   <section aria-labelledby="ai">

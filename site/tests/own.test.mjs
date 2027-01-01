@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 import { bytes } from "../js/bytes.js";
 import { write } from "../js/mine/file.js";
-import { examine } from "../js/mine/own.js";
+import { examine, fresh } from "../js/mine/own.js";
 import { ask } from "../js/model.js";
 import { sha256 } from "../js/mine/hash.js";
 import { odd } from "../js/mine/plain.js";
@@ -31,8 +31,29 @@ test("the mark is the one of the validators", async () => {
 
 test("the notes of a file say what it has seen", async () => {
   const body = new Uint8Array(await bytes(`${record}${about.record}files/${line.find(e => e.key === about.best).sha256}.onnx`)), noted = async notes => examine(write(body, { layers: [], members: 0, places: [] }, 0, [], notes).buffer, at);
-  const late = await noted({ learned_until: "2026-12-22", practice: "-0.2842" });
-  assert.deepEqual([late.fair, late.practice, late.until, late.last], [false, -0.2842, "2026-12-22", about.practice_until]);
+  const late = await noted({ learned_until: "2099-01-01", practice: "-0.2842" });               // no live night is newer than that
+  assert.deepEqual([late.fair, late.live, late.practice, late.until, late.last, late.nights], [false, false, -0.2842, "2099-01-01", about.practice_until, NIGHTS]);
+});
+
+test("a file that has seen the practice nights is asked about the live ones, and gets the mark of the validators", async () => {
+  const live = await read("index.json"), newest = fresh(live, about.nights.at(-1), about.nights.at(-1)).slice(0, 5), until = about.nights.at(-1);
+  const few = { ...live, scores: Object.fromEntries(newest.map(n => [n, live.scores[n]])) }, had = globalThis.fetch;
+  const plain = new Uint8Array(await bytes(`${record}files/${live.line.find(e => e.key === "past-winds").sha256}.onnx`)), body = write(plain, { layers: [], members: 0, places: [] }, 0, [], { learned_until: until }).buffer;
+  const there = "https://live.test/";
+  globalThis.fetch = (url, ...more) => !String(url).startsWith(there) ? had(url, ...more) : String(url).startsWith(`${there}index.json`) ? Promise.resolve(new Response(JSON.stringify(few)))
+    : bytes(String(url).replace(there, record)).then(b => new Response(b));
+  try {
+    const got = await examine(body, { lessons, record: there }), want = Math.exp(newest.reduce((s, n) => s + live.scores[n]["past-winds"][0] - live.scores[n][live.best][0], 0) / newest.length) - 1;
+    assert.deepEqual([got.fair, got.live, got.nights, got.practice], [false, true, 5, null]);
+    assert.ok(Math.abs(got.ahead - want) < 0.004, `${got.ahead} and not ${want}`);
+  } finally { globalThis.fetch = had; }
+});
+
+test("only nights count whose end the file cannot know", () => {
+  const scores = Object.fromEntries(["2026-12-22", "2026-12-23", "2026-12-26", "2026-12-27", "2026-12-28"].map(n => [n, { best: [7] }])), nights = until => fresh({ scores: { ...scores, "2026-12-29": {} }, best: "best" }, until, "2026-12-22");
+  assert.deepEqual(nights("2026-12-22"), ["2026-12-23", "2026-12-26", "2026-12-27", "2026-12-28"]);        // the nights that everybody has
+  assert.deepEqual(nights("2026-12-23"), ["2026-12-27", "2026-12-28"]);                                    // its buoys were known until 26 December
+  assert.deepEqual(nights("2026-12-28"), []);
 });
 
 test("a note that is no share is refused, before it can count", async () => {

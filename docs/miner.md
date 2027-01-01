@@ -273,7 +273,7 @@ One ONNX file. `lastping exam` checks all of this.
 |---|---|
 | size | 3 MB, everything inside the file |
 | operators | standard ONNX only. The validators run the file with `onnxruntime` 1.32.0 ([all versions](../deploy/versions.txt)), the page of the miner with `onnxruntime-web` 1.31.1 |
-| time | four times as long as our strong formula needs for the same questions on the same machine, about 5 seconds on a small server. `lastping exam` measures both. Stay below twice: up to there nobody can call your file too slow without being noticed |
+| time | four times as long as our strong formula needs for the same questions on the same machine, about 5 seconds on a small server. `lastping exam` measures both. This is the only limit. Below twice is advice, no rule: up to there nobody can call your file too slow without being noticed |
 | memory | 1 GB |
 | output | one, called `maps`, shape `[1, 3, k, 6]` with `k` up to 5 |
 
@@ -285,7 +285,7 @@ One ONNX file. `lastping exam` checks all of this.
 | Note | Meaning |
 |---|---|
 | `learned_until` | the last night that the file has learned from, such as `2026-12-22`. `lastping exam` compares it with the nights of the exam and says when the exam was too easy |
-| `practice` | your mark on the 14 practice nights, measured before the file learned from them too. `-0.2710` means 27.1% less sea. The page of the miner asks for it when the file has seen these nights |
+| `practice` | your mark on the 14 practice nights, measured before the file learned from them too. `-0.2710` means 27.1% less sea. When the file has seen these nights, the page of the miner asks it about the newest finished nights of the live race, and goes by those if the two are more than five points apart |
 
 `onnx.helper.set_model_props(model, {"learned_until": "2026-12-22", "practice": "-0.2710"})` writes them. The practice nights are the same 14 for everybody, on the page and with `lastping exam my.onnx --practice`, and they stay the same, so marks can be compared.
 

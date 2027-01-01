@@ -770,4 +770,12 @@ Since 1 January 2027 nobody has to take our word for such things. A miner signs 
 | A sound file failed in `lastping exam`, because ONNX Runtime spoils it while it opens it. The version is not named, and neither are the notes in a file | We made such files ourselves and saw the same. They now open at the validators, in `lastping exam` and on the page, and [the guide](miner.md#what-the-file-must-look-like) names the versions, the fault and the notes. [A test](../tests/test_runner.py) keeps it so |
 | Keep the same 14 practice nights for all | They stay |
 
- What the signature does not prove is who somebody is.
+The third came on the evening of the same day from `miner-xhpsq`, a miner whom the founder does not know and who brought a file of their own. It was written by the AI assistant that had built this file for its owner, and says so itself. Nothing had blocked them, the guides were clear and a computer without a graphics card was enough. It named three things:
+
+| What it said | What we changed |
+|---|---|
+| A file that has learned from all nights cannot be examined on the practice nights, so the page believed the mark in its notes. The newest live nights would be safer | The page now asks such a file about the newest finished nights of the live race, as `lastping exam` does, and goes by them when the notes promise something else. This never touched any pay, because only the race decides about that |
+| Four times the time of the strong formula is allowed, but `lastping exam` warns from twice on. Which one counts? | Four times is the only limit. The exam and the guides now say that twice is advice |
+| The page still said "no file chosen" after a file had been chosen | It keeps the name |
+
+What the signature does not prove is who somebody is.

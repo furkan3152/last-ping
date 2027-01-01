@@ -59,7 +59,7 @@ before(async () => {
     "/last-ping/feedback.html": Buffer.from((await readFile(path.join(site, "feedback.html"), "utf8")).replaceAll(`="${OURS}`, '="/last-ping-record/')),
     "/last-ping/mine.html": Buffer.from((await readFile(path.join(site, "mine.html"), "utf8")).replaceAll(`="${OURS}`, '="/last-ping-record/')),
     "/made/body": body, "/made/dense": Buffer.from(dense.buffer), "/last-ping/js/mine/engine.js": Buffer.from(ENGINE.replace("TURNS", count)),
-    "/last-ping-record/training/lessons/index.json": Buffer.from(JSON.stringify({ id: "test", exam: [NIGHT], best: "five-networks-6", record: "rehearsal/", turn: { name: "turn" }, bar: about.bar.slice(-1), yard: about.yard, practice_until: about.practice_until })),
+    "/last-ping-record/training/lessons/index.json": Buffer.from(JSON.stringify({ id: "test", exam: [NIGHT], best: "five-networks-6", record: "rehearsal/", turn: { name: "turn" }, bar: about.bar.slice(-1), yard: about.yard, practice_until: about.practice_until, nights: about.nights })),
     "/last-ping-record/training/lessons/turn": Buffer.from(Float32Array.from({ length: count * 3 }, (_, i) => i % 3 === 0 ? 1 : 0).buffer),
   });
   server = http.createServer(async (q, r) => {
@@ -226,11 +226,27 @@ test("a file of one's own is examined here and goes in with the same button and 
   await says(page, "own-text", en.ownWeak);
   assert.match(await text(page, "own-text"), /^On 1 night your file needed \d+\.\d% (less|more) sea than our best free file\. This counts only if/);
   assert.equal(await page.isVisible("#own-give"), false);
-  await give(noted({ learned_until: "2026-12-22" }));                                 // has seen the nights of the exam, and does not say what it could do before
-  await says(page, "own-text", en.ownEasy("2026-12-22", about.practice_until));
+  assert.equal(await page.evaluate(() => document.getElementById("own-file").files[0]?.name), "mine.onnx");         // the picker goes on saying what was chosen
+  const [picker] = await Promise.all([page.waitForEvent("filechooser"), page.click("#own-file")]);
+  assert.equal(await page.evaluate(() => document.getElementById("own-file").files.length), 0);                     // so the same file can be chosen once more
+  await picker.element().evaluate(box => box.dispatchEvent(new Event("cancel")));
+  assert.equal(await page.evaluate(() => document.getElementById("own-file").files[0]?.name), "mine.onnx");
+  const live = JSON.parse(await fromRecord("index.json")), nights = Object.keys(live.scores).sort().slice(0, 5), bar = by => JSON.stringify({ ...live, scores: Object.fromEntries(nights.map(n => [n, { ...live.scores[n], [live.best]: [live.scores[n][live.best][0] + by] }])) });
+  let now = bar(0);
+  await page.route("**/last-ping-record/index.json*", route => route.fulfill({ body: now, contentType: "application/json" }));
+  await give(noted({ learned_until: "2026-12-22", practice: "-0.3100" }));             // the notes promise much, and the live nights do not show it
+  await says(page, "own-text", en.ownWeak);
+  assert.match(await text(page, "own-text"), /newest 5 finished nights of the live race .* so we go by the live nights/);
   assert.equal(await page.isVisible("#own-give"), false);
-  await give(noted({ learned_until: "2026-12-22", practice: "-0.3100" }));
-  await says(page, "own-text", en.ownClaim(-0.31, "2026-12-22"));
+  now = bar(0.5);                                                                      // as if our free file had been worse, and no note says more
+  await give(noted({ learned_until: "2026-12-22" }));
+  await says(page, "own-text", en.ownGood);
+  assert.ok(await page.isVisible("#own-give"));
+  await give(noted({ learned_until: "2099-01-01" }));                                 // has seen all there is, and does not say what it could do before
+  await says(page, "own-text", en.ownEasy("2099-01-01", about.practice_until));
+  assert.equal(await page.isVisible("#own-give"), false);
+  await give(noted({ learned_until: "2099-01-01", practice: "-0.3100" }));
+  await says(page, "own-text", en.ownClaim(-0.31, "2099-01-01"));
   assert.ok((await text(page, "own-text")).endsWith(en.ownGood));
   await page.click("#own-give");
   await says(page, "own-text", en.ownGiven);

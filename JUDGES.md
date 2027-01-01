@@ -29,7 +29,7 @@ just gone silent, and seal the answers on the chain. One to three days later NOA
 | Miners from outside | seven have locked a file. Five are being asked already, the two of 1 January from the next night on. The founder invited four of them. Two brought files of their own |
 | Validators | three, all ours. On the six finished nights [they agree](docs/evidence.md#a-second-validator-with-its-own-downloads) |
 | Payments | none yet. A file needs five finished nights first. [Our forecast](docs/evidence.md#who-should-be-paid-and-when), written before the first one: 3 January two files of our own team, 6 January the first miner from outside |
-| Words of miners, signed on the chain | [two](https://lastping.org/feedback), one of them our own test. The other one reported a fault, and we repaired it the same day |
+| Words of miners, signed on the chain | [three](https://lastping.org/feedback), one of them our own test. The other two, from miners outside, named faults, and we [repaired them](docs/evidence.md#what-the-first-miners-said) |
 | Customers | none |
 
 ## Your six criteria
@@ -95,7 +95,7 @@ What the files of miners from outside need so far, beside our own best entry. Me
 **First somebody who lost something, then those who sell trackers.**
 
 - The first letter to an owner is a map of their own lost buoy, for free. Then come makers of trackers and recovery teams, who can [test the map on their own tracks](docs/your-trackers.md) before talking to us. [Who decides, and what we count as a yes](docs/business.md#customers-and-what-they-have-to-decide)
-- For miners, one button and no installation. Four of the first five asked for changes: dark colours, explanations, [a guide for own ideas](https://lastping.org/build). [All are live](docs/evidence.md#what-the-first-miners-said).
+- For miners, one button and no installation. Miners have asked for dark colours, explanations, [a guide for own ideas](https://lastping.org/build) and a fairer test of their own files. [All are live](docs/evidence.md#what-the-first-miners-said).
 - [Prices](docs/business.md#monetization), [channels](docs/business.md#channels), and [what has to be true before the main network](docs/business.md#roadmap).
 
 *Missing:* no letter has been sent, and nobody has confirmed a price.
