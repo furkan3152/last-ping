@@ -21,7 +21,7 @@ def printed(start):
     found = {}
     for text in TEXTS:
         body = text.read_text(encoding="utf-8").replace("\\n", "\n")
-        for words in re.findall(rf"{start}([^`\n#|\"]*)", body):
+        for words in re.findall(rf"{start}([^`\n#|\">]*)", body):
             words = [PLACES.get(w, w) for w in shlex.split(words)]
             if words:
                 found.setdefault(" ".join(words), (text.name, words))

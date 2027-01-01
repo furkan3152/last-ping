@@ -74,24 +74,37 @@ would be paid by one and by the other. [We tried it](evidence.md#a-second-valida
 
 A small Linux machine is enough: one processor core, 2 GB of memory, 10 GB of disk. All three validators that vote today are ours, so the first one from outside is worth a lot to us. We don't pay for it, and nobody gives us a key.
 
-**First a wallet, on your own computer.** It prints secret words. Write them down and show them to nobody, us included.
+It needs Python 3.11 or newer and git. Nobody has to be root.
+
+**First a wallet, on your own computer.** It prints secret words. Write them down and show them to nobody, us included. Do you mine here already? Then take a new wallet all the same, so that the two stay apart.
 
 ```bash
+python3 -m venv lp && . lp/bin/activate            # Debian and Ubuntu may ask for: sudo apt install python3-venv
 pip install "lastping[data,chain] @ https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip"      # brings btcli along
 btcli wallet create -w validator -H default
 btcli wallet balance -w validator -n test                                          # shows the address of the coldkey, it begins with 5
 ```
 
-**Then test coins.** Paste that address into [the faucet](https://taoswap.org/testnet-faucet). It is free, and the coins are worth nothing. The place in the subnet and the stake below need less than one test TAO.
-
-**Then the validator:**
+**Then test coins.** Paste that address into [the faucet](https://taoswap.org/testnet-faucet). It is free, and the coins are worth nothing. The place in the subnet and the stake below need less than one test TAO. Then, still on your own computer:
 
 ```bash
-pip install "lastping[data,chain] @ https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip"
 lastping join --wallet validator
 btcli stake add --netuid 775 --amount-tao 0.02 -w validator -n test                # without stake there is no permit, and without a permit no vote
-git clone --depth 1 https://github.com/furkan3152/last-ping-record record          # right before the first run
-lastping run --record ./record --wallet validator --every 6
+```
+
+**Then the server.** Copy one file there and nothing else, `~/.bittensor/wallets/validator/hotkeys/default`, to the same place. The coldkey and the secret words stay at home.
+
+```bash
+python3 -m venv lp && . lp/bin/activate
+pip install "lastping[data,chain] @ https://github.com/furkan3152/last-ping/archive/refs/heads/main.zip"
+git clone --depth 1 https://github.com/furkan3152/last-ping-record record          # right before the first run, about 1.2 GB
+lastping run --record ./record --wallet validator                                  # one pass, to see that it works
+```
+
+**Then let it run by itself.** `crontab -e`, and add this line. It goes on when you log out and when the machine restarts. The hours are UTC, so look with `date` whether your server's clock is too.
+
+```
+35 1,7,9,13,19 * * * cd $HOME && lp/bin/lastping run --record record --wallet validator >> lastping.log 2>&1
 ```
 
 **When does your vote count?** The place comes at once, the permit with the next epoch, at most 72 minutes later, and the chain takes the first weights about 20 minutes after you have joined. So the first vote goes out with one of the next passes, on the same day. `python tools/private_chain.py --show 775 --network test` lists who votes, and [our page](https://lastping.org/champions) shows your row
@@ -102,9 +115,18 @@ after our next pass.
 
 Do not leave out the line with `git clone`. A new validator needs the locks and the nights of the past, so it takes the public record along and goes on from there. From then on your job downloads everything for itself.
 
-`join` and `stake add` are signed by your coldkey. Do these two steps on your own computer and copy only the hotkey to the server. Leave out the wallet and add `--no-chain` to watch without paying anybody.
+`join` and `stake add` are signed by your coldkey, the passes by the hotkey. Leave out the wallet and add `--no-chain` to watch without paying anybody.
 
-Do you publish your record? Then let the job run twice: first with `--unsigned`, which asks, answers and scores but signs nothing, and once more without it after you have published. So nothing stands on the chain that nobody can look
+**Show it to others.** Put the results into a public repository of your own. These files are enough to compare, and there is no key among them:
+
+```bash
+mkdir -p mine && cp -r record/*.json record/nights mine/                           # then push the folder "mine" to your GitHub
+lastping compare https://furkan3152.github.io/last-ping-record ./record
+```
+
+A night is finished three days after it was asked, so the first one of your own shows up in the comparison then. If yours differs from ours, we publish that as well.
+
+Do you want to publish every pass before it is signed? Then let the job run twice: first with `--unsigned`, which asks, answers and scores but signs nothing, and once more without it after you have published. So nothing stands on the chain that nobody can look
 up, even if your machine dies in between. Our [server job](../deploy) does it this way.
 
 For a server there is a ready image in [deploy](../deploy). It makes its own keys and costs about a dollar a month.
@@ -127,7 +149,7 @@ It can be stopped at any moment and started again at any time. Nothing is done t
 
 ### What you should know
 
-- Start it every six hours, and once more at about nine in the morning UTC. Weights lapse after 5,000 blocks, about 16 hours. And NOAA's list grows in steps: on 26 December it did not cover the night at 07:21 UTC and did at 07:51. When it does not, the job waits for its next start. The start before that, at 06:50, is there to copy the miners' files.
+- Start it at least every six hours, and once more at about nine in the morning UTC. The line for `crontab` above does that. Weights lapse after 5,000 blocks, about 16 hours. And NOAA's list grows in steps: on 26 December it did not cover the night at 07:21 UTC and did at 07:51. When it does not, the job waits for its next start. The start before that, at 06:50, is there to copy the miners' files.
 - The chain takes no weights from a new validator at first. It has to be registered for 100 blocks, about 20 minutes, and it needs a permit. The chain gives one only to a key with stake, once in 360 blocks, 72 minutes. If your first pass comes earlier, the chain calls it a bad request. The job writes that into the record and ends with 1. The next pass pays.
 - HYCOM deletes its forecasts after about nine days, and NOAA replaces its satellite maps. The job keeps a small copy of what it used in `raw/`, for 16 days, so that others can check it. Leave it there.
 - A night has to be asked within 24 hours of its midnight, or its fingerprint comes after the first truth and the night does not count.
