@@ -55,6 +55,14 @@ def test_harm_to_somebody_else_is_noticed(monkeypatch):
     assert any("honest gets" in x for x in attack.judge(60, files)[-1])
 
 
+def test_one_weak_night_does_what_silence_does():
+    """Found by saatci-1, a miner from outside. docs/evidence.md says what the cheat and the honest file get."""
+    nights, files = attack.read(ROOT / "examples/weak-night.json")
+    paid, _, fair, (got, worth), won = attack.judge(nights, files)
+    assert won and paid["honest"] == 0
+    assert (round(got, 2), round(worth, 2), round(fair["honest"], 2)) == (17.57, 14.94, 4.35)
+
+
 def test_what_is_open_of_attack_seven_is_as_large_as_we_say():
     """The owner of the best file lets it miss three nights. docs/evidence.md says what the cheat and the honest file get."""
     nights, files = attack.read(ROOT / "examples/aside.json")

@@ -198,7 +198,7 @@ who expect one.
 
 1. **Contest.** The nightly exam, in public. *First night: 23 December 2026.*
 2. **First letters** to the owners of buoys that are adrift.
-3. **Three months of record**, a validator that is not ours ([the guide](validator.md#run-it-beside-us) is ready), and maps for five, seven and ten days.
+3. **Three months of record**, more validators that are not ours ([the guide](validator.md#run-it-beside-us) is ready, and the first one votes since 2 January), and maps for five, seven and ten days.
 4. **The first private exam**, with a fleet or a maker that has many old tracks. One recovery team tries the map on its own old cases.
 5. **Watch**, with the first owner of buoys or the first maker of trackers. It needs no main network, only the nightly job that runs already.
 6. **Mainnet**, when three things are true: somebody else validates, somebody else has become champion, and one team outside uses the map. A place there cost

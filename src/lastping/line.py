@@ -150,8 +150,8 @@ def _on_the_line(key: str, before: Earlier, scores: Scores, nights: Nights) -> I
     """The files on the line, the best one first. One by one, because mostly the first of them decides already.
 
     Our own files ask for 2%. A miner's file asks for as much as it brings itself on the same nights, and for 2% at
-    most. So neither copies, nor a lucky file, nor one that came in while the best one was silent hold up anybody who
-    brings more."""
+    most. So neither copies nor files that are silent hold up anybody who brings more. A step that got in
+    although it is just below 2% does hold up the next one: docs/evidence.md, "What somebody else found"."""
     ours = [k for k, status in before if status == "base" and any(k in scores[d] for d in nights)]
     on = ours + [k for k, status in before if status == "champion" and _present(k, scores, nights)]
     gaps = {k: _gap(key, k, scores, nights) for k in on}

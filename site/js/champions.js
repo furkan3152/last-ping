@@ -35,13 +35,13 @@ export function voters(box, live) {
   // A record of its own lies on GitHub. Its address there is made from the one that programs read.
   const own = r => r.label.record?.match(/^https:\/\/raw\.githubusercontent\.com\/([^/]+\/[^/]+)\/(.+)$/), its = r => own(r) ? [", ", node("a", { href: `https://github.com/${own(r)[1]}/tree/${own(r)[2]}` }, "its own record")] : [];
   const body = rows.map(r => node("tr", {}, node("th", { scope: "row" }, nameOf(r), node("small", {}, `${r.label.ours ? "Last Ping, " : ""}validator ${r.uid}`, ...its(r))),
-    cell("Share of the vote", percent(r.stake)), cell("Agrees with the others", percent(r.trust, 0)), cell("Newest fingerprint:", whoseAnswers(r))));
+    cell("Share of the vote", percent(r.stake)), cell("Trust that the chain gives it", percent(r.trust, 0)), cell("Newest fingerprint:", whoseAnswers(r))));
   box.replaceChildren(node("h2", {}, "Who votes"),
     node("p", { className: "wide" }, "Validators are the referees. They score the files and vote on who is paid, and the more coins stand behind a validator, the more its vote counts. Every night each of them writes a fingerprint of its answers to the public Bittensor chain, "
       + `hours before anybody can know where the buoys went. So nobody can change an answer afterwards. This is what the chain showed after `, blockNamed(network, x.block), "."),
     node("p", { className: "wide" }, `${rows.every(r => r.label.ours) ? "So far all of them are ours. " : ""}${alone ? `“${nameOf(alone)}” holds more than half of the votes, so ${rows.length > 1 ? "it decides alone until others validate with more coins" : "it decides alone"}. ` : ""}`
-      + (burned === 1 && rows.every(r => r.trust > 0.99) ? "Nobody has earned anything yet, so all of them vote for the same thing: burn the miners' pay. That they agree proves little so far." : "")),
-    node("div", { className: "scroll" }, node("table", {}, node("thead", {}, node("tr", {}, ...["Validator", "Share of the vote", "Agrees with the others", "Newest fingerprint"].map(t => node("th", { scope: "col" }, t)))), node("tbody", {}, ...body))),
+      + (burned === 1 ? "Nobody has earned anything yet, so the miners' pay is burned. That validators agree on this proves little so far. " : "") + (rows.some(r => !r.trust) ? "A validator that has just joined has no trust yet, and one that votes against the others can lose it." : "")),
+    node("div", { className: "scroll" }, node("table", {}, node("thead", {}, node("tr", {}, ...["Validator", "Share of the vote", "Trust that the chain gives it", "Newest fingerprint"].map(t => node("th", { scope: "col" }, t)))), node("tbody", {}, ...body))),
     node("p", { className: "note" }, "A fingerprint proves that a validator had answers in time. It does not prove that it worked them out itself, because our answers are public on the same morning and anybody can copy them."));
 }
 

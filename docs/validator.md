@@ -72,7 +72,7 @@ would be paid by one and by the other. [We tried it](evidence.md#a-second-valida
 
 ## Run it beside us
 
-A small Linux machine is enough: one processor core, 2 GB of memory, 10 GB of disk. All three validators that vote today are ours, so the first one from outside is worth a lot to us. We don't pay for it, and nobody gives us a key.
+A small Linux machine is enough: one processor core, 2 GB of memory, 10 GB of disk. Three of the four validators that vote today are ours, so every one from outside is worth a lot to us. We don't pay for it, and nobody gives us a key.
 
 It needs Python 3.11 or newer and git. Nobody has to be root.
 

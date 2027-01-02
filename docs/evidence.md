@@ -8,7 +8,7 @@ Every number here comes from public data, and most of them from a script in this
 | [The first live night](#the-first-live-night) | is it as good on the real subnet? |
 | [Who should be paid, and when](#who-should-be-paid-and-when) | our forecast, written down before the first payment |
 | [Against OpenDrift](#against-opendrift) | the free program that sea rescuers and scientists use, on the same questions |
-| [Which rule stops what](#which-rule-stops-what) | the same scores paid under other rules, and twelve attacks of our own that got through. Three are not fully closed |
+| [Which rule stops what](#which-rule-stops-what) | the same scores paid under other rules, twelve attacks of our own that got through, and [two that somebody else found](#what-somebody-else-found). Three of ours and both of theirs are not fully closed |
 | [A validator that lies](#a-validator-that-lies) | 66 lies against our own check |
 | [Luck](#luck) | 24 equal files try to get in by chance |
 | [A second validator with its own downloads](#a-second-validator-with-its-own-downloads) | do two of them pay the same? |
@@ -250,12 +250,12 @@ pays. The best file misses three nights or more, a file of the same miner with a
 | 1.3% better than the best one | 16.72 | 14.94 | 2.60 | 4.35 |
 | 1.9% better than the best one | 17.56 | 14.94 | 0.00 | 4.35 |
 
-The small step is real, so nothing is paid twice. But on its own it would be too small, and the next miner loses what it takes. Everybody can see it, because the nights without an answer are in the public record. Nobody has done it in the live race. We do not change the rule while the race runs, so this is work for
+The small step is real, so nothing is paid twice. But on its own it would be too small, and the next miner loses what it takes. With silent nights everybody can see it, because the nights without an answer are in the public record. But [one weak night can do the same](#what-somebody-else-found), and that looks like any other. Nobody has done it in the live race. We do not change the rule while the race runs, so this is work for
 [version 2](design.md#how-a-rule-changes). Play it yourself: `python tools/attack.py examples/aside.json`
 
 *The patient file (9).* We found this one in the evening. The race had no end, and every night the latest five decided. A file that is only 1.4% better than ours is not good enough. But with 90 nights to wait, five lucky ones
-came in every single try. Now all nights since its lock decide, and with every further night luck matters less. This rule is simpler than the one before, and it closes attacks 2, 5 and 6 as well: there is no row any more that could start again, and nothing is filled in.
-It has a price, too: in four tries of forty such a file still gets in, because its first nights were its lucky ones. Then it takes a part of the pay of the next one, never more than it brings itself.
+came in every single try. Now all nights since its lock decide, and with every further night luck matters less, up to thirty. This rule is simpler than the one before, and it closes attacks 2, 5 and 6 as well: there is no row any more that could start again, and nothing is filled in.
+It has a price, too: in four tries of forty such a file still gets in, because its first nights were its lucky ones. Then it takes a part of the pay of the next one. Much closer to 2% this is [no exception any more](#what-somebody-else-found).
 
 *The file that spoils its own start (10).* This one came through the repair of attack 9, and we found it a few hours later. When all nights since the lock decide, five nights of bad answers weigh for years. Such a file never gets in. But on the nights that count for a newcomer it
 is as good as our public recipe, so whoever is no better has to wait behind it. The cheat gains nothing by it, but it costs almost nothing either. Now at most the newest thirty nights decide. After thirty good nights the file gets in itself, and then it is measured like every file on the line.
@@ -275,7 +275,27 @@ and no better, over 80 nights, four times. None of them got in.
 
 The rules that attacks 5 and 6 went through are no longer in the code. Their two numbers come from the [version of that afternoon](https://github.com/furkan3152/last-ping/tree/fdb312b), where `tools/cheats.py` still prints them.
 
-We do not claim that these were all. Nobody from outside has looked yet.
+We do not claim that these were all, and somebody else has already found more.
+
+### What somebody else found
+
+On 2 January 2027 `saatci-1`, who mines here, sent [two attacks](break-it.md#what-came). Both work. In the live race nobody can have gained by them yet, because no miner's file is in.
+
+*One weak night is enough (a wider attack 7).* The best file needs no silence. If it is half a percent weaker on a single night, 9.5% instead of 10%, a file of the same owner with a step of 1.9% gets in on its first five nights. The owner earns 17.57 days instead of 14.94, and an honest file that is 3.2% better than the best one earns 0 instead of 4.35. For a step of 1.9% that is the same damage as with three silent nights, and a weak night looks like any other. A smaller step needs a much weaker night: with 1.3% and the same 9.5% the file stays out. `python tools/attack.py examples/weak-night.json`
+
+*A file just below the limit gets in by waiting (a wider attack 9).* For attack 9 we had tried a file with 1.4%. At 1.9% it looks different: only a tenth of a percent is missing, and the average of thirty nights swings by more than that. Since the newest thirty nights decide, there is a new chance every night. We simulated it twice, independently, with the real rule, 90 nights, and nights that swing by about 1%, as in our rehearsal (by hand, 200 races or more for each line):
+
+| A file that is really better by | It gets in | An honest 3% file, locked 4 to 10 days later, earns | Without the small file |
+|---|--:|--:|--:|
+| 1.9% | in 92 to 95 of 100 races | 1.5 to 1.6 days | 4.0 to 4.1 |
+| 1.5% | in 14 to 22 of 100 | 3.6 to 3.8 | 4.0 to 4.1 |
+| 1.0% | in 1 to 2 of 100 | the same | 4.0 to 4.1 |
+
+The few live nights so far swing less, by 0.5 to 0.8%. With 0.6% the 1.9% file still gets in in 84 of 100 races, and the honest one earns 1.8 days instead of 4.0.
+
+In 32 to 44 of 100 races the honest file never gets in behind the 1.9%. The small file asks it for as much as it brings itself, so a 3% file has to be lucky too. From 4% on it always got in, but it still lost about a third of its pay (with 4%: 3.4 days instead of 5.3). Whoever owns the small file earns about 2 days for a step that should earn nothing. It is a real step and nothing is paid twice: on average both together earn less than the honest file alone. So this is harm more than profit, and it can happen without any bad will, because nobody knows before the lock whether a file brings 1.9% or 2.1%.
+The numbers of `saatci-1`, 39 of 40 races and 1.21 days instead of 3.96, fit a race of about 100 nights in which the honest file comes three to four weeks later.
+
 
 ## A validator that lies
 
@@ -325,7 +345,7 @@ We also let each of the 24 challenge each other one in every window of five nigh
 sea, 2% is asked for. So the margin is not wide, and many more accounts than ours could push one through in its first nights. Later it gets harder with every night, up to thirty. A lucky file
 would earn 7% of the pool on its first day at most, and only for as long as its luck holds, because its step is measured again every night.
 
-**Luck can be helped in two ways, and we have closed neither.** Both bring in a step that is real, but smaller than our 2%. It is never paid higher than its size, and it asks the next file for no more than it brings itself. All numbers here are simulated, by hand.
+**Luck can be helped in two ways, and we have closed neither.** A file just below 2% [needs no help](#what-somebody-else-found). Both bring in a step that is real, but smaller than our 2%. It is never paid higher than its size, and it asks the next file for no more than it brings itself. All numbers here are simulated, by hand.
 
 - *Many files of one idea.* One file that is 1.2% better gets in in 5 tries of 100. Sixty such files, trained again and again and locked by twenty accounts: in 52 of 100, and together they earn 0.9 days of the pool in sixty nights.
 - *A file that chooses its nights.* A night without an answer does not count, so a file could be too slow on purpose when a night looks bad. If it foresees a third of its luck, a file that is 1.6% better gets in in 56 tries of 100 instead of 37, and earns 1.1
@@ -356,7 +376,9 @@ one, and worked out all questions, answers, truths and scores alone. Then `lastp
 Two things make this weaker than it looks. The questions of the first two nights come from one job, the other validators took them over with the record, so four nights are independent. And the payments say little so far, because nobody has earned anything yet.
 
 So two honest validators need the same rules and the same locks, and nothing else from each other. The newest nights, which were not finished yet, had small differences too: other satellite maps
-on two of them, and on the last one another last report of one buoy among 1,176. Both were ours, on one computer. A validator that belongs to somebody else is still missing.
+on two of them, and on the last one another last report of one buoy among 1,176. Both were ours, on one computer.
+
+**The first one that is not ours** votes since 2 January 2027. By their own word, which the founder passed on, it belongs to `saatci-1`, who also mines here and comes out of a group of developers that the founder is in. What the chain shows is that the wallet of this miner sent the validator its first test coins. At 08:40 UTC it wrote its fingerprint of that night to the chain. We compared it with all three records of ours: it fits none of them, and only our third one had published the night by then. So it most probably asked for itself, and did not copy. To say more we need its record, and that is not public yet.
 
 **The same on a live night, on two systems.** On 24 December the nightly job ran in its server image (Debian) and on our own computer (Ubuntu), each with its own downloads. The first try went wrong. At 06:01 UTC
 NOAA's list still ended an hour before midnight, and at 06:42 it was complete. Nothing failed, but in the early run 496 of 1,131 places were an hour old and wrong by more than a kilometre, and the lead of one
@@ -392,7 +414,7 @@ Block 368, one epoch every 10 blocks. UID 0 is the owner: the miners' part it re
   under its key, and whoever wants to stake can read that in this table. But a copier that knows better leaves the fingerprint out, or recomputes the night from the public record and then has done the work after
   all. Copying votes is free on our subnet. [Why we don't hide them](design.md#on-the-chain).
 
-This was one of our machines, with keys made for the test. The live subnet has three validators since 25 December, all ours. `tools/private_chain.py` repeats the test, and with `--show` prints the same table for a live subnet.
+This was one of our machines, with keys made for the test. The live subnet has three validators of ours since 25 December, and one from outside since 2 January. `tools/private_chain.py` repeats the test, and with `--show` prints the same table for a live subnet.
 
 ## Buoys that really went silent
 
@@ -789,7 +811,7 @@ All files of the rehearsal are in its record. The last one, "Currents around", c
 - Buoy reports for the rehearsal were read weeks later. A live night misses the few that come in late, or are corrected afterwards. And a live night sees the first version of NOAA's satellite map, which is replaced five times
   in the days after. We gave eight nights of the rehearsal a map that was off by as much as the first one of 24 December. The search areas of our files changed by -0.2% to +0.7%, and with one and a half times that error by up to +1.2%.
   Against each other the files moved by [0.8% at most](design.md#what-a-cheat-would-try), measured on seven nights.
-- Only seven miners from outside have handed in a file so far: `duygusergi`, `miner-udhkd`, `miner-hiznn` and `miner-uvewe`, all invited by the founder, on 28 December, and `miner-zqlur`, who came uninvited on 29 December. These five are files that the button makes, without an idea of their own. The sixth, `saatci-1`, came on 1 January out of a group of developers that the founder is in, with [a file of their own](#the-first-file-of-somebody-elses-own). The seventh, `miner-xhpsq`, came the same day, minutes after the founder's first post about Last Ping on X, and the founder does not know them. Whether the post brought them we cannot say: half an hour is short for a file of one's own, so they may have started before. Their file is their own as well. [What they said](#what-the-first-miners-said) changed the pages. All cheats are the ones that we could think of ourselves.
+- Only seven miners from outside have handed in a file so far: `duygusergi`, `miner-udhkd`, `miner-hiznn` and `miner-uvewe`, all invited by the founder, on 28 December, and `miner-zqlur`, who came uninvited on 29 December. These five are files that the button makes, without an idea of their own. The sixth, `saatci-1`, came on 1 January out of a group of developers that the founder is in, with [a file of their own](#the-first-file-of-somebody-elses-own). The seventh, `miner-xhpsq`, came the same day, minutes after the founder's first post about Last Ping on X, and the founder does not know them. Whether the post brought them we cannot say: half an hour is short for a file of one's own, so they may have started before. Their file is their own as well. [What they said](#what-the-first-miners-said) changed the pages. All cheats in the live race are our own. Of the attacks on the pay rule twelve are ours, and [two came from `saatci-1`](#what-somebody-else-found).
 
 ## The first file of somebody else's own
 
@@ -817,14 +839,16 @@ The first four miners from outside used the one-button page on 28 December 2026,
 | It is not clear what the pictures mean, what a buoy is and what one has to set | two of four | The page now says what there is to choose, and explains every sign of its pictures. The two sentences below the chart are simpler |
 | A guide would help, to try ways of one's own | the fifth | [A guide for developers](https://lastping.org/build), the recipe of the button as one command, and a place on the page to hand in a file of one's own |
 
-Since 1 January 2027 nobody has to take our word for such things. A miner signs its words itself and writes them to the chain, and [the page reads them from there](https://lastping.org/feedback), in the browser of the visitor and from a public node. We cannot change them or leave one out. The chain takes such words only from the wallet that owns a place in the subnet: on the test network we tried it, without sending, with a key without a place and with the place of somebody else, and it refused both. The first message there is our own test and says so. The second came from a miner from outside on the same day and named a fault:
+Since 1 January 2027 nobody has to take our word for such things. A miner signs its words itself and writes them to the chain, and [the page reads them from there](https://lastping.org/feedback), in the browser of the visitor and from a public node. We cannot change them or leave one out. The chain takes such words only from the wallet that owns a place in the subnet: on the test network we tried it, without sending, with a key without a place and with the place of somebody else, and it refused both. The first message there is our own test and says so. The second came from `saatci-1` on the same day and named a fault:
 
 | What it said | What we changed |
 |---|---|
 | A sound file failed in `lastping exam`, because ONNX Runtime spoils it while it opens it. The version is not named, and neither are the notes in a file | We made such files ourselves and saw the same. They now open at the validators, in `lastping exam` and on the page, and [the guide](miner.md#what-the-file-must-look-like) names the versions, the fault and the notes. [A test](../tests/test_runner.py) keeps it so |
 | Keep the same 14 practice nights for all | They stay |
 
-The third came on the evening of the same day from `miner-xhpsq`, a miner whom the founder does not know and who brought a file of their own. It was written by the AI assistant that had built this file for its owner, and says so itself. Nothing had blocked them, the guides were clear and a computer without a graphics card was enough. It named three things:
+On 2 January `saatci-1` wrote again, about [two holes in the pay rule](#what-somebody-else-found). The page shows the newest words of each member, so their first message now stands in its block only.
+
+The third came on the evening of 1 January from `miner-xhpsq`, a miner whom the founder does not know and who brought a file of their own. It was written by the AI assistant that had built this file for its owner, and says so itself. Nothing had blocked them, the guides were clear and a computer without a graphics card was enough. It named three things:
 
 | What it said | What we changed |
 |---|---|

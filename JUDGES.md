@@ -2,7 +2,7 @@
 
 **When something drifting at sea goes silent, Last Ping draws where to look. Miners compete for the best map, and every night the sea itself says who was right.**
 
-Track 1, Build a Subnet, of the kind that the contest page calls "Real-world intelligence and predictions". All numbers as of 1 January 2027.
+Track 1, Build a Subnet, of the kind that the contest page calls "Real-world intelligence and predictions". All numbers as of 2 January 2027.
 
 | The five deliverables | Where |
 |---|---|
@@ -10,7 +10,7 @@ Track 1, Build a Subnet, of the kind that the contest page calls "Real-world int
 | Repository and working prototype | [README](README.md), the [live page](https://lastping.org/) ([the same pages at GitHub](https://furkan3152.github.io/last-ping/), if your network does not open new addresses), and the [miner](https://lastping.org/mine) that starts with one button |
 | Demo video | [film](https://lastping.org/video), 2 minutes 58 |
 | Testnet deployment | subnet **775**, with [our first weights](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732872) and the [fingerprint of all answers of a night](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Ftest.finney.opentensor.ai%3A443#/explorer/query/8732869) in a public explorer |
-| Short pitch | [eleven slides](docs/pitch.pdf), and [who needs it and who would pay](docs/business.md) |
+| Short pitch | [eleven slides](docs/pitch.pdf), made in December, before anybody from outside had joined, and [who needs it and who would pay](docs/business.md) |
 
 Please do not take our word for it. If something does not match what you find, that is a mistake of ours: open an issue, and we correct it.
 
@@ -23,13 +23,13 @@ just gone silent, and seal the answers on the chain. One to three days later NOA
 
 ## What has happened live
 
-| On subnet 775 | Until 1 January 2027 |
+| On subnet 775 | Until 2 January 2027 |
 |---|---|
-| Nights | asked every night since 23 December, but for 30 December, when an ocean map was missing at its source. Six are finished and scored |
-| Miners from outside | seven have locked a file. Five are being asked already, the two of 1 January from the next night on. The founder invited four of them. Two brought files of their own |
-| Validators | three, all ours. On the six finished nights [they agree](docs/evidence.md#a-second-validator-with-its-own-downloads) |
+| Nights | asked every night since 23 December, but for 30 December, when an ocean map was missing at its source. Seven are finished and scored |
+| Miners from outside | seven have locked a file. All seven are being asked. The founder invited four of them. Two brought files of their own |
+| Validators | four. Three are ours, and on the first six nights [they agree](docs/evidence.md#a-second-validator-with-its-own-downloads). The fourth votes since 2 January. By their own word it belongs to `saatci-1`, who also mines here and found the two holes below: one person in three roles, out of a group of developers that the founder is in |
 | Payments | none yet. A file needs five finished nights first. [Our forecast](docs/evidence.md#who-should-be-paid-and-when), written before the first one: 3 January two files of our own team, 6 January the first miner from outside |
-| Words of miners, signed on the chain | [three](https://lastping.org/feedback), one of them our own test. The other two, from miners outside, named faults, and we [repaired them](docs/evidence.md#what-the-first-miners-said) |
+| Words of miners, signed on the chain | [four, and the page shows the newest of each member](https://lastping.org/feedback). One is our own test. The others, from two miners outside, named faults, and we [repaired most of them](docs/evidence.md#what-the-first-miners-said). The newest one shows [two holes in the pay rule](docs/break-it.md#what-came), still open |
 | Customers | none |
 
 ## Your six criteria
@@ -50,10 +50,10 @@ just gone silent, and seal the answers on the chain. One to three days later NOA
 **A file is paid only for sea that no file before it has saved.**
 
 - Say the best file so far needs 100 km² and yours needs 90, over five nights or more. On your first day you get 37% of everything that miners can earn, after 30 days of pay half of that, and so on. Once a file is in, the chain pays it about every 72 minutes. [The rule](docs/design.md#the-line-of-champions), and [its code](src/lastping/line.py), about 260 lines with comments.
-- Whoever is overtaken goes on being paid for their own step. A copy saves nothing and gets nothing, and below 2% a file gets in only by rare luck or through the gap below. [What is new about it](docs/design.md#why-a-subnet)
+- Whoever is overtaken goes on being paid for their own step. A copy saves nothing and gets nothing, and a file well below 2% gets in only by luck or through the gaps below: with 1% in one or two races of 100, with 1.5% in about one of five. [What is new about it](docs/design.md#why-a-subnet)
 - We attacked it ourselves, and twelve attacks got through before anybody was paid. [What became of them](#how-it-could-be-cheated)
 
-*Missing:* six gaps are open, and [all are listed](docs/design.md#gaps-that-we-know). The largest: whoever owns the best file can [let it be silent for three nights](docs/evidence.md#attacks-that-got-through) and bring in a step that is too small. We found on 1 January that we had closed this only in part. When many steps are fresh at once [the pool is full and all are cut](docs/design.md#when-the-pool-is-full). Nobody from outside has attacked the rule yet, so [we ask everybody to try](docs/break-it.md).
+*Missing:* seven gaps are open, and [all are listed](docs/design.md#gaps-that-we-know). The largest: whoever owns the best file can [let it be silent for three nights](docs/evidence.md#attacks-that-got-through) and bring in a step that is too small. Nobody from outside had attacked the rule until 2 January. Then `saatci-1`, one of our miners, [found two holes](docs/break-it.md#what-came): for a step just below 2% one slightly weak night does the same as the silence, and a file just below 2% gets in by waiting and can cost an honest one more than half of its pay. Both are right, both are open, and we do not change the rule during the race. When many steps are fresh at once [the pool is full and all are cut](docs/design.md#when-the-pool-is-full). [We ask everybody to try](docs/break-it.md).
 
 ### Suitability for Bittensor, 10%
 
@@ -79,7 +79,7 @@ What the files of miners from outside need so far, beside our own best entry. Me
 - A miner needs only a browser: [the tab](https://lastping.org/mine) trains the networks, examines them as the validators do and signs for the chain.
 - We told our check 66 lies of a validator, and it [notices every one](docs/evidence.md#a-validator-that-lies): 58 it calls wrong, eight it names as what nobody can prove.
 
-*Missing:* a paid file, until 3 January at the earliest. A validator that is not ours: the first one holds more than nine of ten votes, so it decides alone. [The guide](docs/validator.md#run-it-beside-us) is ready.
+*Missing:* a paid file, until 3 January at the earliest. And a validator from outside that weighs something. The first one that is not ours [votes since 2 January](docs/evidence.md#a-second-validator-with-its-own-downloads), but our first one holds more than nine of ten votes and decides alone. [The guide](docs/validator.md#run-it-beside-us)
 
 ### Scalability and economic sustainability, 10%
 
@@ -116,15 +116,15 @@ only to hand the file in.
 
 ## How it could be cheated
 
-On 24 December, before anybody was paid, twelve attacks of our own got through. Nine are closed, two are closed only in part, and one is still open. [All twelve](docs/evidence.md#attacks-that-got-through)
+On 24 December, before anybody was paid, twelve attacks of our own got through. Nine are closed, two are closed only in part, and one is still open. [All twelve](docs/evidence.md#attacks-that-got-through), and [two more that somebody else found](docs/evidence.md#what-somebody-else-found) on 2 January. Both are open.
 
 | Somebody could | What stops it | How we know |
 |---|---|---|
 | copy the best file, once or for sixty accounts (a Sybil attack) | a copy adds no step | in a replay of 29 past nights, 26 of them finished, five cheats got 0, and sixty more accounts with a copy got 0 too. If every good file were paid, the five would have got 28.8%, and all together 97.3% |
 | sell the same step again and again | every bit of the way has a meter that is never set back | one 9% step, locked again every three days as a slightly different file, earns 13.5 days of the miners' whole pay in a year. One honest file with that step earns 13.7. Under our first rule the trick earned 91.5 |
-| wait for five lucky nights | all nights since the lock count | a file whose step is too small (1.4%) gets in in 4 tries of 40. Before, it was 40 of 40 |
+| wait for five lucky nights | all nights since the lock count | a file whose step is too small (1.4%) gets in in 4 tries of 40. Before, it was 40 of 40. **With 1.9% it still gets in** in more than nine of ten |
 | improve somebody's file a little, and get in first when that one misses two nights | **nothing yet** | the original still gets in, and loses a tenth of its pay |
-| let the best file miss three nights, and bring in a step below 2% meanwhile | **only in part:** the small file no longer stops those who come later | the cheat earns 17.6 instead of 14.9 days of the pool, and an honest file after it 0.0 instead of 4.3 |
+| let the best file miss three nights, or be half a percent weaker on one, and bring in a step below 2% meanwhile | **only in part:** the small file no longer stops those who come later | the cheat earns 17.6 instead of 14.9 days of the pool, and an honest file after it 0.0 instead of 4.3 |
 | validate and lie, for example to pay a friend (collusion) | whatever the validator writes can be compared with public data | [66 lies](docs/evidence.md#a-validator-that-lies): 58 are called wrong, eight are named as what nobody can prove afterwards |
 | validate and copy the votes of others (weight copying) | nothing, and it saves about a dollar a month | the page shows [whose sealed answers stand behind each vote](docs/design.md#on-the-chain) |
 

@@ -92,7 +92,7 @@ def test_a_file_that_is_too_small_does_not_get_in_by_waiting_for_five_lucky_nigh
     assert v["honest"].status == "champion" and v["small"].status == "waiting" and p == {"honest": pytest.approx(0.04 / FULL)}
 
 
-def test_waiting_brings_no_luck():
+def test_waiting_brings_no_luck_well_below_the_limit():
     """1.4% better, and that changes by 1% from night to night. Sixty nights help it no more than ten."""
     r, long, inside = np.random.default_rng(4), [DAYS[0] + dt.timedelta(days=k) for k in range(60)], {10: 0, 60: 0}
     for _ in range(300):

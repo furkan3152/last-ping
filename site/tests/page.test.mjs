@@ -597,8 +597,9 @@ test("who votes, and whose answers stand behind each vote, is shown as soon as t
       const cells = await page.locator("#voters tbody tr").evaluateAll(r => r.map(x => [...x.children].map(c => c.textContent)));
       assert.deepEqual(cells, [["Our nightly jobLast Ping, validator 0", "50.0%", "100%", "5 January, the answers of this record"], ["5Vali…xxxxvalidator 4", "30.0%", "98%", "5 January, copied from validator 0 and worth nothing under this key"],
         ["<b>odd</b>Last Ping, validator 3", "20.0%", "0%", "none yet, so nobody can see what this vote rests on"]]);
-      assert.deepEqual(await page.locator("#voters tbody tr").first().locator("td.n").evaluateAll(c => c.map(x => getComputedStyle(x, "::before").content)), ['"Share of the vote "', '"Agrees with the others "', '"Newest fingerprint: "']);
-      assert.doesNotMatch(await page.locator("#voters").textContent(), /all of them are ours|vote for the same thing/);
+      assert.deepEqual(await page.locator("#voters tbody tr").first().locator("td.n").evaluateAll(c => c.map(x => getComputedStyle(x, "::before").content)), ['"Share of the vote "', '"Trust that the chain gives it "', '"Newest fingerprint: "']);
+      assert.doesNotMatch(await page.locator("#voters").textContent(), /all of them are ours/);
+      assert.match(await page.locator("#voters").textContent(), /just joined has no trust yet/);
       assert.match(await page.locator("#voters").textContent(), /after block 8,733,000/);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }

@@ -5,7 +5,7 @@
 - **You found a hole in the rules, or a number that is wrong.** Please open an [issue](https://github.com/furkan3152/last-ping/issues). The command that shows it is the best
   report. Until 16 January 2027 we ask everybody to [try to break the pay rule](docs/break-it.md): you write your attack into a small file, and one command says what it would earn. [Our own attacks](docs/evidence.md#attacks-that-got-through) are written as small functions in [tools/cheats.py](tools/cheats.py), and yours may be the next one.
 - **You have a better model.** That is no pull request. Hand the file in and let the sea decide: [the guide for developers](https://lastping.org/build), and [docs/miner.md](docs/miner.md) with every detail.
-- **You want to run a validator.** [docs/validator.md](docs/validator.md). All three that vote today are ours, so the first one from outside is worth a lot.
+- **You want to run a validator.** [docs/validator.md](docs/validator.md). Three of the four that vote today are ours, so every one from outside is worth a lot.
 - **You want to change the code.** Every change comes with a test that fails without it:
 
   ```bash

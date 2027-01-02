@@ -200,7 +200,7 @@ lastping lock my.onnx --url https://example.org/my.onnx --check              # d
 The address must be https. The "raw" address of a file in a public GitHub repository will do: `https://raw.githubusercontent.com/YOU/REPOSITORY/main/my.onnx`. You know it before the file is there. GitHub can show a new file
 five minutes late. The file has to be there before 06:00 UTC of the next day, otherwise the lock is void and you need a new one. It may go as soon as `lastping status` lists it: the public record keeps a copy.
 
-**Below 2%, do not lock.** The file becomes public and earns nothing, and somebody else can add the missing bit to it and take the whole step. `lastping exam` says so too.
+**Below 2%, do not lock.** The file becomes public and should earn nothing (just below 2% it can still get in by waiting, [a gap that we know](design.md#gaps-that-we-know)), and somebody else can add the missing bit to it and take the whole step. `lastping exam` says so too.
 And `lastping lock` refuses a file that breaks a rule or takes too long.
 
 ## 4. The race

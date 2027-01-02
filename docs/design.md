@@ -93,12 +93,12 @@ What a step is worth in TAO: [miner guide](miner.md#5-what-you-earn). All of it 
 **Why the next midnight?** Everybody can compute the same order from the chain, whenever they look. And nobody can lock something at three in the morning that changes the payment of six o'clock (4).
 
 **Why all nights since the lock, and not the latest five?** Those are new ones every night. A file that is a little too small would only have to be locked early and to wait for five lucky nights. Then it would stand in front of everybody
-who came after it, and take a part of their pay (9). Over all nights, luck wears off.
+who came after it, and take a part of their pay (9). Over all nights, luck wears off. But a file that is only just too small [gets in all the same](evidence.md#what-somebody-else-found), sooner or later.
 
 **Why not more than thirty?** A file could answer badly on purpose on its first nights. It would never get in, and for years it would stand in front of everybody who comes later and is no better (10). Now it can do that until its 35th night at
 most, and until its 55th if it answers only every other night.
 
-**Why does a file on the line ask only for what it brings itself?** So that no file is a wall. A copy that slipped in while its original was silent holds up nobody who brings more, and neither does a lucky file (8). A part of this is still open: a step that is too small gets in while the best file of the same miner is silent, and then it counts (7). Whoever
+**Why does a file on the line ask only for what it brings itself?** So that no file is a wall. A copy that slipped in while its original was silent holds up nobody who brings more (8). A part of this is still open: a step that is too small gets in while the best file of the same miner is silent or weak (7), or because it is just below 2% and waits (9). Then it counts, and an honest 3% file behind it [may never get in](evidence.md#what-somebody-else-found). Whoever
 was silent on most nights asks for nothing at all, or it would hold up others without working.
 
 **Why 0.2% less than the files that wait?** So that no copy gets in before its original. A copy that was locked a day later has a day less behind it, and if that day was a bad one, it has its 2% sooner (2). A better file is no copy, so it
@@ -154,7 +154,7 @@ all files grow old together, because the sea or the maps have changed, then whoe
 The owner would then have to put a new free file on the line, openly, with a date. Such a file has to count only for those who lock after it, or it would take away the steps of the miners who are there already.
 That is not built yet either. Until it is, nobody can do it quietly: `lastping verify` calls a record wrong that holds any other file of ours than the published ones.
 
-*What about a file that just misses the 2%?* It earns nothing, and it is public. Somebody else can add the missing bit and get in with the whole step. So the exam
+*What about a file that just misses the 2%?* It should earn nothing, and it is public. Just below 2% it [often gets in all the same if it waits](evidence.md#what-somebody-else-found). That is a gap, and we want to close it in version 2. Somebody else can add the missing bit and get in with the whole step. So the exam
 at home says it plainly: below 2%, do not lock.
 
 ### When the pool is full
@@ -183,7 +183,7 @@ while the race runs, and look at them again for version 2 of [the rules](#how-a-
 | Attempt | What stops it | Tried |
 |---|---|---|
 | Copy the champion | The step is zero | Rehearsal: +0.0%, unpaid. Also on a private chain |
-| Lock a file early that is a little too small, and wait until it is lucky | All nights since the lock count, so waiting brings no luck | [table](evidence.md#attacks-that-got-through): a file with 1.4% gets in 4 times in 40. Until the evening of 24 December it was 40 |
+| Lock a file early that is a little too small, and wait until it is lucky | All nights since the lock count, thirty at most. That helps against a file well below 2%, and **not against one just below it** | [table](evidence.md#attacks-that-got-through): a file with 1.4% gets in 4 times in 40, one with 1.9% in [more than nine of ten](evidence.md#what-somebody-else-found). Until the evening of 24 December it was 40 |
 | Copy a file that is about to get in, and hope that it misses a night | Whoever comes later has to be better than every file that waits before it | [table](evidence.md#attacks-that-got-through): 0. Before 24 December the copy would have been paid |
 | Keep a weak file waiting, so that a better one of somebody else does not get past it | A file that waits stops only those who are no better | [table](evidence.md#attacks-that-got-through): the better one gets its whole pay |
 | Answer badly on purpose on the first nights, never get in, and stand in front of all who come later | At most the newest thirty nights count | [table](evidence.md#attacks-that-got-through): it gets in itself on its 35th night. For some hours on 24 December nobody would have got past it for years |
@@ -262,8 +262,8 @@ the file of a rival. Now all 66 are noticed, and [a test](../tests/test_lies.py)
 
 HYCOM's currents can be looked up only for some days. It deletes its forecasts after about nine and keeps the first hour of each for years.
 
-Two things help against all this. A second validator fetches everything itself. And the miner can look into the public record on the same morning and see whether the file has arrived. So this gap closes only on the
-day on which somebody else validates too.
+Two things help against all this. A second validator fetches everything itself. And the miner can look into the public record on the same morning and see whether the file has arrived. So this gap closes only
+when somebody else validates too and publishes their record. Since 2 January one from outside votes, but its record is not public yet.
 
 **What it does not compare:** the lists and the maps of buoys that are silent or [adrift](#buoys-adrift), and the map of winds and currents that the page uses for a visitor's own track, and the table of who votes, which anybody can ask the chain for with the number of its block. Nobody is paid for these.
 
@@ -271,9 +271,10 @@ day on which somebody else validates too.
 
 ### Gaps that we know
 
-Most of them are small. The first one is not, for the miner whom it hits.
+Most of them are small. The first two are not, for the miner whom they hit. `saatci-1` showed us [how large they are](evidence.md#what-somebody-else-found).
 
-- Whoever owns the best file can let it miss three nights. Meanwhile a file of theirs gets in whose step is real but smaller than 2%, and it stays. They are paid for a step that is too small, and the next miner gets less, or has to bring more ([attack 7](evidence.md#attacks-that-got-through)).
+- Whoever owns the best file can let it miss three nights, or, for a step just below 2%, be a little weaker on a single one. Meanwhile a file of theirs gets in whose step is real but smaller than 2%, and it stays. They are paid for a step that is too small, and the next miner gets less, or has to bring more ([attack 7](evidence.md#attacks-that-got-through)).
+- A file whose step is only just below 2% gets in by waiting. It is paid for a step that is too small, and an honest 3% file behind it loses more than half of its pay.
 - A slightly improved copy can get in before its original, when that one misses two of its first nights or is only just good enough ([attack 12](evidence.md#attacks-that-got-through)).
 - A crowd of files, or a file that chooses its nights, can bring in a step that is real but smaller than 2% ([luck](evidence.md#luck)).
 - An earlier lock counts first, also when that file gets in later or gets better later. Then it takes over a part of a step for which somebody else was paid until then. A file that hides its strength loses by it as well, but less than whoever built on it (by hand).
@@ -421,7 +422,7 @@ paid for, and the price rises with every new one. If it happens, the files move 
   owner enters nothing.
 - **Heavy things.** On [five weather buoys that really tore loose](evidence.md#weather-buoys-that-tore-loose) our strongest formula was as good as the networks, and for two of them a simple guess
   was as good or better. The exam asks about small buoys, so that is what the files learn. What could help is a [private exam](business.md#monetization) on a customer's own kind of object, with many old tracks: five were too few to learn from.
-- **All validators are ours.** Since 25 December three of them vote on the testnet, each with its own key and its own record. The second and the third began with a copy of the first record. From the night of 25 December on each of
-  them downloads everything itself, and on that night all three came to the same answers. That shows that separate machines agree, but not that anybody else does. And the first one decides alone: the chain lends the votes of its root validators to the validator of a subnet's owner, so
+- **The validators that decide are ours.** Since 2 January one from outside votes too. It belongs to `saatci-1`, who also mines here. Since 25 December three of ours vote on the testnet, each with its own key and its own record. The second and the third began with a copy of the first record. From the night of 25 December on each of
+  them downloads everything itself, and on that night all three came to the same answers. That shows that separate machines agree, but not that anybody else does, and the record of the one from outside is not public yet. And the first one decides alone: the chain lends the votes of its root validators to the validator of a subnet's owner, so
   it holds more than nine of ten votes. That changes only when others validate with more stake than that. The code and the sources are public, and [it can start today](validator.md#run-it-beside-us).
 - **Three days.** The map ends after 72 hours. Longer times are the first extension.
