@@ -296,6 +296,9 @@ The few live nights so far swing less, by 0.5 to 0.8%. With 0.6% the 1.9% file s
 In 32 to 44 of 100 races the honest file never gets in behind the 1.9%. The small file asks it for as much as it brings itself, so a 3% file has to be lucky too. From 4% on it always got in, but it still lost about a third of its pay (with 4%: 3.4 days instead of 5.3). Whoever owns the small file earns about 2 days for a step that should earn nothing. It is a real step and nothing is paid twice: on average both together earn less than the honest file alone. So this is harm more than profit, and it can happen without any bad will, because nobody knows before the lock whether a file brings 1.9% or 2.1%.
 The numbers of `saatci-1`, 39 of 40 races and 1.21 days instead of 3.96, fit a race of about 100 nights in which the honest file comes three to four weeks later.
 
+*Why we have not repaired it.* We looked for a repair on the same day, by simulation (by hand). The best of six: a file on the line has to show its 2% again every night, over its newest thirty nights, or it is not paid and asks for no more than a file that waits. It stops the first attack as it was sent. Behind a waiting file with 1.9% the honest one earns 2.7 days instead of 1.7. But if the best file becomes a little weaker for good, 9.8% instead of 10%, the first attack wins as before.
+And this repair lets an attack through that today's rule stops: the cheat gets 14.73 days instead of 12.73, and the honest file 3.61 instead of 5.23. So we did not take it. Both holes stay open, and version 2 needs a better idea.
+
 
 ## A validator that lies
 
